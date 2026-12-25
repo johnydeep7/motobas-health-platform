@@ -6,6 +6,8 @@ import { apiBase } from '../_lib/api-base';
 import SiteHeader from '../_components/SiteHeader';
 
 type Village = { id: string; nameAr: string; districtNameAr?: string };
+/** One level as the panel publishes it: its name, its lines, and a price only while prices are allowed on the site. */
+type PlanLevel = { plan: string; nameAr: string; featuresAr: string; monthlyPriceEgp: number | null };
 type Specialty = { key: string; nameAr: string; kind: string };
 /** The types that need a section chosen: a pharmacy, a lab or a radiology centre is its own section already. */
 const NEEDS_SPECIALTY = new Set(['CLINIC', 'INDIVIDUAL_PRACTICE', 'MEDICAL_COMPLEX']);
@@ -48,6 +50,21 @@ export default function RegisterClinicPage() {
   const [msg, setMsg] = useState('');
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The levels a place can be on, in the words the owner wrote in the panel. The prices arrive only when he has turned
+  // «إظهار الأسعار على الموقع» on, so this block never promises a number he has not approved.
+  const [plans, setPlans] = useState<PlanLevel[]>([]);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const r = await fetch(`${apiBase}/public/plan-settings`);
+        if (!r.ok) return;
+        const data = (await r.json()) as { levels?: PlanLevel[] };
+        if (Array.isArray(data.levels) && data.levels.length) setPlans(data.levels);
+      } catch {
+        /* offline: the page then says nothing about the levels */
+      }
+    })();
+  }, []);
   useEffect(() => {
     void (async () => {
       try {
@@ -226,6 +243,22 @@ export default function RegisterClinicPage() {
             </button>
             {msg && <p className="manage-message">{msg}</p>}
           </form>
+        )}
+        {plans.length > 0 && (
+          <fieldset className="form-group" data-plan-options>
+            <legend>خطط العيادة</legend>
+            <ul>
+              {plans.map((level) => (
+                <li key={level.plan}>
+                  <strong>{level.nameAr}</strong> — {level.featuresAr}
+                  {typeof level.monthlyPriceEgp === 'number' && <> — {level.monthlyPriceEgp} جنيه في الشهر</>}
+                </li>
+              ))}
+            </ul>
+            {!plans.some((level) => typeof level.monthlyPriceEgp === 'number') && (
+              <p className="note">الأسعار لسه مش نهائية، ومش معروضة هنا لحد ما تتعتمد.</p>
+            )}
+          </fieldset>
         )}
       </section>
     </main>

@@ -423,11 +423,29 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
 
 /** The three levels, in the order the clinic climbs them. */
 const CLINIC_PLANS = ['FREE', 'TIER_1', 'TIER_2'] as const;
+/**
+ * What the card says before the panel has written anything else. These mirror the API's own defaults on purpose: a read
+ * that fails must leave the card exactly as it was, not blank.
+ */
 const CLINIC_PLAN_AR: Record<string, string> = {
-  FREE: 'مجاني — مدرج في الدليل، من غير تقارير ولا بيانات',
-  TIER_1: 'المستوى الأول — التقارير والبيانات مفتوحة',
-  TIER_2: 'المستوى الثاني — للمستوى اللي بعده',
+  FREE: 'مجاني',
+  TIER_1: 'المستوى الأول',
+  TIER_2: 'المستوى الثاني',
 };
+const CLINIC_PLAN_FEATURES_AR: Record<string, string> = {
+  FREE: 'مدرج في الدليل وبيستقبل حجز، من غير تقارير ولا بيانات.',
+  TIER_1: 'تقارير العيادة وبياناتها، وسجل الزيارات.',
+  TIER_2: 'كل اللي في المستوى الأول، وكمان اللي بييجي بعد ما المكان يكبر.',
+};
+type PlanLevelView = { plan: string; nameAr: string; featuresAr: string; monthlyPriceEgp: number | null };
+const defaultLevels = (): PlanLevelView[] =>
+  CLINIC_PLANS.map((plan) => ({
+    plan,
+    nameAr: CLINIC_PLAN_AR[plan],
+    featuresAr: CLINIC_PLAN_FEATURES_AR[plan],
+    monthlyPriceEgp: null,
+  }));
+const priceText = (price: number | null) => (typeof price === 'number' ? `${price} جنيه في الشهر` : 'غير محدد');
 
 /**
  * «خطة العيادة»: what the clinic pays for, on its own card and in its own section.
@@ -435,13 +453,27 @@ const CLINIC_PLAN_AR: Record<string, string> = {
  * It opens and closes the clinic's reports and its data. It is not one of the switches that decide what may be
  * collected on a patient: those stay where they are, they stay closed by default, and this choice cannot open them.
  * Every change is written to the audit log with the reason typed here.
+ *
+ * The names, the lines under them and the monthly price are not written here: they come from «خطط العيادة والتجربة»,
+ * so renaming a level changes this card and the sentence a clinic reads when its reports are closed, in one save.
  */
 export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () => void; setMsg: (m: string) => void }) {
   const current = org.plan ?? 'FREE';
   const [plan, setPlan] = useState(current);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [levels, setLevels] = useState<PlanLevelView[]>(defaultLevels);
   useEffect(() => setPlan(current), [current]);
+  useEffect(() => {
+    void (async () => {
+      const r = await api('/manage/plan-settings');
+      if (!r.ok) return;
+      const rows = (r.data as { levels?: PlanLevelView[] }).levels;
+      if (Array.isArray(rows) && rows.length) setLevels(rows);
+    })();
+  }, []);
+  const levelOf = (key: string) => levels.find((level) => level.plan === key) ?? defaultLevels().find((level) => level.plan === key)!;
+  const chosen = levelOf(plan);
   async function save() {
     if (plan === current) {
       setMsg('الخطة زي ما هي. اختار مستوى تاني لو عايز تغيّرها.');
@@ -456,8 +488,8 @@ export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () =
     }
     setMsg(
       plan === 'FREE'
-        ? 'اتظبطت: العيادة رجعت للمجاني — التقارير والبيانات اتقفلت، والعيادة لسه مدرجة وبتستقبل حجز.'
-        : `اتظبطت: خطة العيادة بقت ${CLINIC_PLAN_AR[plan].split(' — ')[0]}، والتقارير والبيانات مفتوحة.`,
+        ? `اتظبطت: العيادة رجعت لخطة «${chosen.nameAr}» — التقارير والبيانات اتقفلت، والعيادة لسه مدرجة وبتستقبل حجز.`
+        : `اتظبطت: خطة العيادة بقت «${chosen.nameAr}» — ${chosen.featuresAr}`,
     );
     setReason('');
     reload();
@@ -467,9 +499,9 @@ export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () =
       <strong>خطة العيادة:</strong>
       <label>
         <select aria-label={`خطة العيادة — ${org.name}`} value={plan} onChange={(e) => setPlan(e.target.value as typeof plan)}>
-          {CLINIC_PLANS.map((p) => (
-            <option key={p} value={p}>
-              {CLINIC_PLAN_AR[p]}
+          {levels.map((level) => (
+            <option key={level.plan} value={level.plan}>
+              {level.nameAr} — {level.featuresAr}
             </option>
           ))}
         </select>
@@ -487,7 +519,8 @@ export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () =
       </button>
       <span className="hint">
         الخطة بتفتح وتقفل تقارير العيادة وبياناتها. مش من ضمن مفاتيح جمع بيانات المرضى، ومش بتفتح أي حاجة منها. كل تغيير بيتسجل في سجل
-        المراجعة.
+        المراجعة. السعر الشهري للمستوى ده: {priceText(chosen.monthlyPriceEgp)} — والأسماء والمزايا والأسعار بتتعدل من «خطط العيادة
+        والتجربة».
       </span>
     </div>
   );

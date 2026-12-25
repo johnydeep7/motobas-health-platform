@@ -1591,6 +1591,37 @@ model SiteContactSettings {
   @@map("site_contact_settings")
 }
 
+/// «خطط العيادة»: how long a clinic's trial runs, and whether its prices may show on the site. One row with a fixed id,
+/// written by the owner in the panel. A null column reads as the default in the code — 28 days and prices hidden — so a
+/// fresh database, a rollback and a row nobody saved all behave the same way, and this changes nothing on the live site
+/// on the day it ships.
+model PlanSettings {
+  id               String   @id @default("plans") @db.VarChar(20)
+  /// How many days a clinic's trial runs. Null means the shipped 28.
+  trialDays        Int?     @map("trial_days")
+  /// Whether the monthly prices may appear on the site. Null means no: the prices are not final yet, so the site says
+  /// nothing about them until he turns this on.
+  showPricesOnSite Boolean? @map("show_prices_on_site")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+  updatedBy        String?  @map("updated_by") @db.Uuid
+
+  @@map("plan_settings")
+}
+
+/// One level of «خطة العيادة»: the name it shows under, the Arabic lines that say what it includes, and what it costs a
+/// month. A missing row reads as the name and the lines the site already used, so nothing changes on the day this ships;
+/// a null price is «غير محدد», never a number nobody agreed to.
+model ClinicPlanSettings {
+  plan            ClinicPlan @id
+  nameAr          String?    @map("name_ar") @db.VarChar(80)
+  featuresAr      String?    @map("features_ar") @db.VarChar(600)
+  monthlyPriceEgp Int?       @map("monthly_price_egp")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+  updatedBy       String?    @map("updated_by") @db.Uuid
+
+  @@map("clinic_plan_settings")
+}
+
 /// Which reports a clinic's own screen shows, written by the owner in «تحكم الموقع». One row: the list holds the keys
 /// that are switched off, so a fresh database, a rollback and a row nobody saved all read as "everything shows" —
 /// exactly what every clinic sees today.

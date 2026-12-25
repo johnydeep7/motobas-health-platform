@@ -21,7 +21,7 @@ landed in #102 after it was first written.
 | Booking and payment | 6 | `bookings`, `booking_events`, `booking_consents`, `patient_push_subscriptions`, `payments`, `payment_accounts`. |
 | Directory | 3 | `directory_listings`, `directory_listing_hours`, `directory_claims`. |
 | Notifications and messages | 8 | `notification_outbox`, `notification_logs`, `staff_notifications`, `staff_notification_reads`, `device_tokens`, `consent_records`, `telegram_links`, `inbound_messages`. |
-| Admin, analytics and audit | 10 | `platform_admin_push_subscriptions`, `security_events`, `audit_logs`, `analytics_events`, `announcements`, `rate_limit_counters`, `site_contact_settings`, `ad_slots`, `feature_switches`, `homepage_settings`. |
+| Admin, analytics and audit | 15 | `platform_admin_push_subscriptions`, `security_events`, `audit_logs`, `analytics_events`, `announcements`, `rate_limit_counters`, `site_contact_settings`, `site_nav_settings`, `site_appearance_settings`, `report_settings`, `plan_settings`, `clinic_plan_settings`, `ad_slots`, `feature_switches`, `homepage_settings`. |
 
 ## Invariants that matter when you change the schema
 
@@ -36,9 +36,12 @@ landed in #102 after it was first written.
   patients without the owner deciding it.
 - **Nothing is published until the owner approves it.** `facility_submissions` holds what a facility proposed;
   approving copies the values into the live tables, and that copy is the only path that publishes.
-- **Settings rows are nullable on purpose.** `homepage_settings`, `site_contact_settings` and the feature
-  switches read a missing row or a cleared column as the default in code, so the page still renders on a fresh
-  database and after a rollback.
+- **Settings rows are nullable on purpose.** `homepage_settings`, `site_contact_settings`, `plan_settings`,
+  `clinic_plan_settings` and the feature switches read a missing row or a cleared column as the default in code,
+  so the page still renders on a fresh database and after a rollback. `plan_settings` holds the trial length
+  (a null reads as 28 days) and whether the plan prices may show on the site (a null reads as no);
+  `clinic_plan_settings` holds one row per level — its Arabic name, its lines and its monthly price — and a null
+  price is «غير محدد», never a number nobody set.
 - **Photos live in the database** (`branch_photos`), because the free hosting has no file storage. The public
   page reads them from a cacheable endpoint.
 - **Every status change goes through the state machine** in `apps/api/src/booking/booking.state.ts`, not through
