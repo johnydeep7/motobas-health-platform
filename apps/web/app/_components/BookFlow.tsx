@@ -801,9 +801,7 @@ function BookForm({ texts }: { texts: SiteTexts }) {
       {!busy && (needsCode || (mode === 'DIRECT' && !slotId) || !consent || !detail) && (
         <p className="hint">
           {!detail
-            ? serviceMissing
-              ? t('book.hint.serviceNotLoaded')
-              : t('book.hint.preparing')
+            ? t('book.hint.preparing')
             : needsCode
               ? t('book.hint.fillAndVerify')
               : mode === 'DIRECT' && !slotId

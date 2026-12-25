@@ -51,7 +51,7 @@ describe('the booking flow while it is still loading', () => {
     expect(screen.queryByText(SITE_TEXT_DEFAULTS['book.consent.failed'])).toBeNull();
   });
 
-  it('says the service is missing once the read has actually failed', async () => {
+  it('shows the missing-service page once the read has actually failed, not the preparing line', async () => {
     nav.pathname = '/book';
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
     vi.stubGlobal(
@@ -60,7 +60,9 @@ describe('the booking flow while it is still loading', () => {
     );
     render(<BookFlow texts={mergeSiteTexts({})} />);
 
-    expect(await screen.findByText(SITE_TEXT_DEFAULTS['book.hint.serviceNotLoaded'])).toBeInTheDocument();
+    // A failed read replaces the flow with its own page (BookFlow's `serviceMissing` branch), so the preparing
+    // line is gone and the patient is told the service is not available instead of watching a form that cannot work.
+    expect(await screen.findByText('هذه الخدمة غير موجودة أو غير متاحة للحجز الآن')).toBeInTheDocument();
     expect(screen.queryByText(SITE_TEXT_DEFAULTS['book.hint.preparing'])).toBeNull();
   });
 });
