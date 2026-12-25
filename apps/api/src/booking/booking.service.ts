@@ -1615,7 +1615,7 @@ export class BookingService {
           });
         const changed = await tx.booking.updateMany({
           where: { id: bookingId, status: current.status, slotId: current.slotId },
-          data: { status: BookingStatus.CANCELLED, cancellationReason: reason?.trim() || 'Cancelled' },
+          data: { status: BookingStatus.CANCELLED, cancellationReason: reason?.trim() || 'إلغاء بدون سبب مذكور' },
         });
         if (changed.count !== 1)
           throw new ConflictException({ code: 'BOOKING_CONCURRENT_CHANGE', message: 'Booking changed concurrently; reload and retry' });
