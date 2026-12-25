@@ -28,10 +28,13 @@ describe('رسائل الأخطاء المشتركة', () => {
   });
 
   it('never leaves a Latin word in the Arabic line', () => {
+    // The file formats are the exception, and they are written the way the patient sees them on their own computer:
+    // «JPG أو PNG» is not a half-translated sentence, it is the names of the formats. Everything else has to be Arabic.
+    const FORMATS = /\b(JPG|JPEG|PNG|WebP|PDF|HEIC)\b/g;
     for (const code of CODES) {
       // The placeholders are stripped first: `{days}` is a value waiting to be filled, not a word on a screen. What is
       // left is what a patient reads, and two Latin letters in a row there is a word, not a unit.
-      const readable = API_ERRORS[code].ar.replace(/\{\w+\}/g, '');
+      const readable = API_ERRORS[code].ar.replace(/\{\w+\}/g, '').replace(FORMATS, '');
       expect(readable, `${code}: ${API_ERRORS[code].ar}`).not.toMatch(/[A-Za-z]{2,}/);
     }
   });

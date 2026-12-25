@@ -85,7 +85,7 @@ export class ReportsService {
     // level or rewriting what it includes changes this sentence too instead of leaving it behind in the code.
     if (scope.organizationId) {
       const org = await this.prisma.organization.findUnique({ where: { id: scope.organizationId }, select: { plan: true } });
-      if (!org) throw new NotFoundException('Organization not found');
+      if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
       if (org.plan === 'FREE') throw new ForbiddenException(await this.plans.reportsUpgradeMessage());
     }
     const window = this.patientWindow(query);

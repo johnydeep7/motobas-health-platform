@@ -60,7 +60,7 @@ export class FacilityPageService {
       where: { id: branchId, ...(organizationId ? { organizationId } : {}) },
       select: { id: true, name: true, organizationId: true },
     });
-    if (!branch) throw new NotFoundException('Branch not found');
+    if (!branch) throw new NotFoundException({ code: 'FACILITY_BRANCH_NOT_FOUND', message: 'Branch not found' });
     return branch;
   }
 
@@ -93,14 +93,14 @@ export class FacilityPageService {
   private offerDate(value: string | null | undefined): Date | null {
     if (!value) return null;
     const date = new Date(`${value}T00:00:00.000Z`);
-    if (Number.isNaN(date.getTime())) throw new BadRequestException('Invalid date');
+    if (Number.isNaN(date.getTime())) throw new BadRequestException({ code: 'FACILITY_INVALID_DATE', message: 'Invalid date' });
     return date;
   }
 
   private offerDates(startsOn?: string | null, endsOn?: string | null) {
     const start = this.offerDate(startsOn);
     const end = this.offerDate(endsOn);
-    if (start && end && end < start) throw new BadRequestException('An offer cannot end before it starts');
+    if (start && end && end < start) throw new BadRequestException({ code: 'FACILITY_OFFER_END_BEFORE_START', message: 'An offer cannot end before it starts' });
     return { start, end };
   }
 
@@ -128,7 +128,7 @@ export class FacilityPageService {
   async createItem(branchId: string, dto: FacilityItemCreateDto, actor: Actor) {
     await this.assertBranch(branchId);
     const count = await this.prisma.facilityItem.count({ where: { branchId } });
-    if (count >= MAX_ITEMS) throw new BadRequestException(`A facility can keep up to ${MAX_ITEMS} items`);
+    if (count >= MAX_ITEMS) throw new BadRequestException({ code: 'FACILITY_ITEMS_LIMIT', message: `A facility can keep up to ${MAX_ITEMS} items`, max: MAX_ITEMS });
     const last = await this.prisma.facilityItem.findFirst({
       where: { branchId },
       orderBy: { position: 'desc' },
@@ -155,7 +155,7 @@ export class FacilityPageService {
 
   async updateItem(branchId: string, itemId: string, dto: FacilityItemUpdateDto, actor: Actor) {
     const current = await this.prisma.facilityItem.findFirst({ where: { id: itemId, branchId }, select: { id: true } });
-    if (!current) throw new NotFoundException('Item not found in this branch');
+    if (!current) throw new NotFoundException({ code: 'FACILITY_ITEM_NOT_FOUND', message: 'Item not found in this branch' });
     const data: Prisma.FacilityItemUpdateInput = {};
     if (dto.nameAr !== undefined) data.nameAr = this.cleanText(dto.nameAr, 180)!;
     if (dto.description !== undefined) data.description = this.cleanText(dto.description, 600);
@@ -173,7 +173,7 @@ export class FacilityPageService {
 
   async deleteItem(branchId: string, itemId: string, actor: Actor, reason?: string) {
     const current = await this.prisma.facilityItem.findFirst({ where: { id: itemId, branchId }, select: { id: true, nameAr: true } });
-    if (!current) throw new NotFoundException('Item not found in this branch');
+    if (!current) throw new NotFoundException({ code: 'FACILITY_ITEM_NOT_FOUND', message: 'Item not found in this branch' });
     return this.prisma.$transaction(async (tx) => {
       await tx.facilityItem.delete({ where: { id: itemId } });
       await this.audit(tx, actor, 'FACILITY_ITEM_DELETED', 'FacilityItem', itemId, reason, { branchId, name: current.nameAr });
@@ -202,7 +202,7 @@ export class FacilityPageService {
   async createOffer(branchId: string, dto: FacilityOfferCreateDto, actor: Actor) {
     await this.assertBranch(branchId);
     const count = await this.prisma.facilityOffer.count({ where: { branchId } });
-    if (count >= MAX_OFFERS) throw new BadRequestException(`A facility can keep up to ${MAX_OFFERS} offers`);
+    if (count >= MAX_OFFERS) throw new BadRequestException({ code: 'FACILITY_OFFERS_LIMIT', message: `A facility can keep up to ${MAX_OFFERS} offers`, max: MAX_OFFERS });
     const { start, end } = this.offerDates(dto.startsOn, dto.endsOn);
     return this.prisma.$transaction(async (tx) => {
       const offer = await tx.facilityOffer.create({
@@ -223,7 +223,7 @@ export class FacilityPageService {
 
   async updateOffer(branchId: string, offerId: string, dto: FacilityOfferUpdateDto, actor: Actor) {
     const current = await this.prisma.facilityOffer.findFirst({ where: { id: offerId, branchId }, select: { id: true } });
-    if (!current) throw new NotFoundException('Offer not found in this branch');
+    if (!current) throw new NotFoundException({ code: 'FACILITY_OFFER_NOT_FOUND', message: 'Offer not found in this branch' });
     const data: Prisma.FacilityOfferUpdateInput = {};
     if (dto.titleAr !== undefined) data.titleAr = this.cleanText(dto.titleAr, 160)!;
     if (dto.details !== undefined) data.details = this.cleanText(dto.details, 400);
@@ -242,7 +242,7 @@ export class FacilityPageService {
 
   async deleteOffer(branchId: string, offerId: string, actor: Actor, reason?: string) {
     const current = await this.prisma.facilityOffer.findFirst({ where: { id: offerId, branchId }, select: { id: true, titleAr: true } });
-    if (!current) throw new NotFoundException('Offer not found in this branch');
+    if (!current) throw new NotFoundException({ code: 'FACILITY_OFFER_NOT_FOUND', message: 'Offer not found in this branch' });
     return this.prisma.$transaction(async (tx) => {
       await tx.facilityOffer.delete({ where: { id: offerId } });
       await this.audit(tx, actor, 'FACILITY_OFFER_DELETED', 'FacilityOffer', offerId, reason, { branchId, title: current.titleAr });
@@ -284,22 +284,22 @@ export class FacilityPageService {
 
   async addPhoto(branchId: string, dto: FacilityPhotoUploadDto, actor: Actor) {
     await this.assertBranch(branchId);
-    if (!PHOTO_MIME.has(dto.mimeType)) throw new BadRequestException('Only JPEG, PNG or WebP photos are accepted');
+    if (!PHOTO_MIME.has(dto.mimeType)) throw new BadRequestException({ code: 'FACILITY_PHOTO_TYPE', message: 'Only JPEG, PNG or WebP photos are accepted' });
     const count = await this.prisma.branchPhoto.count({ where: { branchId } });
-    if (count >= MAX_PHOTOS) throw new BadRequestException(`A facility can keep up to ${MAX_PHOTOS} photos`);
+    if (count >= MAX_PHOTOS) throw new BadRequestException({ code: 'FACILITY_PHOTOS_LIMIT', message: `A facility can keep up to ${MAX_PHOTOS} photos`, max: MAX_PHOTOS });
     // Base64 carries 4 bytes for every 3 it encodes; check the decoded size before touching the database.
     const bytes = Math.floor((dto.data.length * 3) / 4);
-    if (bytes > MAX_PHOTO_BYTES) throw new BadRequestException('The photo is too large; it must be under 1.4 MB');
+    if (bytes > MAX_PHOTO_BYTES) throw new BadRequestException({ code: 'FACILITY_PHOTO_TOO_LARGE', message: 'The photo is too large; it must be under 1.4 MB' });
     let buffer: Buffer;
     try {
       buffer = Buffer.from(dto.data, 'base64');
     } catch {
-      throw new BadRequestException('The photo data is not valid base64');
+      throw new BadRequestException({ code: 'FACILITY_PHOTO_BASE64', message: 'The photo data is not valid base64' });
     }
-    if (buffer.length < 100) throw new BadRequestException('The photo data is empty');
-    if (buffer.length > MAX_PHOTO_BYTES) throw new BadRequestException('The photo is too large; it must be under 1.4 MB');
+    if (buffer.length < 100) throw new BadRequestException({ code: 'FACILITY_PHOTO_EMPTY', message: 'The photo data is empty' });
+    if (buffer.length > MAX_PHOTO_BYTES) throw new BadRequestException({ code: 'FACILITY_PHOTO_TOO_LARGE', message: 'The photo is too large; it must be under 1.4 MB' });
     // The bytes must really be the image the browser said they were, so a page can never serve something else.
-    if (!hasImageSignature(buffer, dto.mimeType)) throw new BadRequestException('The photo data does not match its type');
+    if (!hasImageSignature(buffer, dto.mimeType)) throw new BadRequestException({ code: 'FACILITY_PHOTO_MISMATCH', message: 'The photo data does not match its type' });
     // The small copy is optional and only ever a convenience: a photo without one still uploads and still shows.
     const thumb = dto.thumb ? decodeImagePayload(dto.thumb, { label: 'The small photo' }) : null;
     const last = await this.prisma.branchPhoto.findFirst({
@@ -345,7 +345,7 @@ export class FacilityPageService {
    */
   async setCover(branchId: string, photoId: string, actor: Actor) {
     const photo = await this.prisma.branchPhoto.findFirst({ where: { id: photoId, branchId }, select: { id: true } });
-    if (!photo) throw new NotFoundException('Photo not found in this branch');
+    if (!photo) throw new NotFoundException({ code: 'FACILITY_PHOTO_NOT_FOUND', message: 'Photo not found in this branch' });
     return this.prisma.$transaction(async (tx) => {
       await tx.branchPhoto.updateMany({ where: { branchId, isCover: true }, data: { isCover: false } });
       await tx.branchPhoto.update({ where: { id: photoId }, data: { isCover: true } });
@@ -356,7 +356,7 @@ export class FacilityPageService {
 
   async deletePhoto(branchId: string, photoId: string, actor: Actor, reason?: string) {
     const current = await this.prisma.branchPhoto.findFirst({ where: { id: photoId, branchId }, select: { id: true } });
-    if (!current) throw new NotFoundException('Photo not found in this branch');
+    if (!current) throw new NotFoundException({ code: 'FACILITY_PHOTO_NOT_FOUND', message: 'Photo not found in this branch' });
     return this.prisma.$transaction(async (tx) => {
       await tx.branchPhoto.delete({ where: { id: photoId } });
       await this.audit(tx, actor, 'BRANCH_PHOTO_DELETED', 'BranchPhoto', photoId, reason, { branchId });
@@ -370,7 +370,7 @@ export class FacilityPageService {
       where: { id: photoId, branchId },
       select: { mimeType: true, data: true, byteSize: true, thumbMimeType: true, thumbData: true, thumbByteSize: true },
     });
-    if (!photo) throw new NotFoundException('Photo not found');
+    if (!photo) throw new NotFoundException({ code: 'FACILITY_PHOTO_NOT_FOUND', message: 'Photo not found' });
     // An older photo has no small copy, and a page that asked for one gets the real picture rather than a 404.
     if (variant === 'thumb' && photo.thumbData && photo.thumbMimeType) {
       return { mimeType: photo.thumbMimeType, data: Buffer.from(photo.thumbData), byteSize: photo.thumbByteSize ?? photo.thumbData.length };
@@ -401,7 +401,7 @@ export class FacilityPageService {
         hours: { select: { weekday: true } },
       },
     });
-    if (!branch) throw new NotFoundException('Branch not found');
+    if (!branch) throw new NotFoundException({ code: 'FACILITY_BRANCH_NOT_FOUND', message: 'Branch not found' });
     const [pricedServices, pricedItems] = await Promise.all([
       this.prisma.branchService.count({ where: { branchId, isActive: true, price: { not: null }, priceVerifiedAt: { not: null } } }),
       this.prisma.facilityItem.count({ where: { branchId, price: { not: null } } }),
