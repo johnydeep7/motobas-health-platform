@@ -18,7 +18,10 @@ export class SchedulingService {
     });
     if (!service) throw new NotFoundException({ code: 'ORG_SERVICE_NOT_IN_BRANCH', message: 'Service not found in this branch' });
     if (!service.durationMinutes || service.durationMinutes < 5) {
-      throw new BadRequestException({ code: 'SCHEDULE_DURATION_REQUIRED', message: 'Set a valid service duration before configuring a schedule' });
+      throw new BadRequestException({
+        code: 'SCHEDULE_DURATION_REQUIRED',
+        message: 'Set a valid service duration before configuring a schedule',
+      });
     }
     return service;
   }
@@ -34,11 +37,15 @@ export class SchedulingService {
   async createRule(userId: string, organizationId: string, branchId: string, serviceId: string, dto: CreateScheduleRuleDto) {
     await this.assertService(organizationId, branchId, serviceId);
     if (minutesOfDay(dto.endTime) <= minutesOfDay(dto.startTime)) {
-      throw new BadRequestException({ code: 'SCHEDULE_END_BEFORE_START', message: 'Schedule endTime must be later than startTime; overnight shifts must be split across days' });
+      throw new BadRequestException({
+        code: 'SCHEDULE_END_BEFORE_START',
+        message: 'Schedule endTime must be later than startTime; overnight shifts must be split across days',
+      });
     }
     const from = parseLocalDate(dto.effectiveFrom);
     const to = dto.effectiveTo ? parseLocalDate(dto.effectiveTo) : null;
-    if (to && to < from) throw new BadRequestException({ code: 'SCHEDULE_EFFECTIVE_RANGE', message: 'effectiveTo cannot be before effectiveFrom' });
+    if (to && to < from)
+      throw new BadRequestException({ code: 'SCHEDULE_EFFECTIVE_RANGE', message: 'effectiveTo cannot be before effectiveFrom' });
 
     const rules = await this.prisma.scheduleRule.findMany({
       where: { branchServiceId: serviceId, weekday: dto.weekday, isActive: true },
@@ -82,7 +89,10 @@ export class SchedulingService {
         message.includes('schedule_rules_no_overlap') ||
         message.includes('23P01')
       ) {
-        throw new ConflictException({ code: 'SCHEDULE_RULE_DUPLICATE', message: 'This schedule rule duplicates or overlaps an active rule' });
+        throw new ConflictException({
+          code: 'SCHEDULE_RULE_DUPLICATE',
+          message: 'This schedule rule duplicates or overlaps an active rule',
+        });
       }
       throw error;
     }
@@ -147,10 +157,16 @@ export class SchedulingService {
     const date = parseLocalDate(dto.date);
     if (!dto.isClosed) {
       if (!dto.startTime || !dto.endTime || minutesOfDay(dto.endTime) <= minutesOfDay(dto.startTime)) {
-        throw new BadRequestException({ code: 'SCHEDULE_EXCEPTION_TIMES', message: 'An open exception requires a valid startTime and later endTime' });
+        throw new BadRequestException({
+          code: 'SCHEDULE_EXCEPTION_TIMES',
+          message: 'An open exception requires a valid startTime and later endTime',
+        });
       }
     } else if (dto.startTime || dto.endTime) {
-      throw new BadRequestException({ code: 'SCHEDULE_CLOSED_EXCEPTION_HOURS', message: 'A closed exception cannot include working hours' });
+      throw new BadRequestException({
+        code: 'SCHEDULE_CLOSED_EXCEPTION_HOURS',
+        message: 'A closed exception cannot include working hours',
+      });
     }
     const startUtc = localDateTimeToUtc(dto.date, '00:00');
     const endUtc = localDateTimeToUtc(addDays(date, 1).toISOString().slice(0, 10), '00:00');
@@ -198,7 +214,8 @@ export class SchedulingService {
     const from = parseLocalDate(dto.fromDate);
     const to = parseLocalDate(dto.toDate);
     const dayCount = Math.floor((to.getTime() - from.getTime()) / 86400000) + 1;
-    if (dayCount < 1 || dayCount > 60) throw new BadRequestException({ code: 'SCHEDULE_GENERATION_RANGE', message: 'Generation range must be between 1 and 60 days' });
+    if (dayCount < 1 || dayCount > 60)
+      throw new BadRequestException({ code: 'SCHEDULE_GENERATION_RANGE', message: 'Generation range must be between 1 and 60 days' });
     const [rules, exceptions] = await Promise.all([
       this.prisma.scheduleRule.findMany({ where: { branchServiceId: serviceId, isActive: true } }),
       this.prisma.scheduleException.findMany({ where: { branchServiceId: serviceId, date: { gte: from, lte: to } } }),
@@ -248,7 +265,8 @@ export class SchedulingService {
         }
       }
     }
-    if (rows.length > 5000) throw new BadRequestException({ code: 'SCHEDULE_SLOT_LIMIT', message: 'Generated slot count exceeds the 5,000 slot safety limit' });
+    if (rows.length > 5000)
+      throw new BadRequestException({ code: 'SCHEDULE_SLOT_LIMIT', message: 'Generated slot count exceeds the 5,000 slot safety limit' });
     let result: { count: number };
     let reopened = 0;
     try {
@@ -271,7 +289,10 @@ export class SchedulingService {
         message.includes('schedule_rules_no_overlap') ||
         message.includes('23P01')
       ) {
-        throw new ConflictException({ code: 'SCHEDULE_DOCTOR_OVERLAP', message: 'This doctor already has an overlapping schedule in another service' });
+        throw new ConflictException({
+          code: 'SCHEDULE_DOCTOR_OVERLAP',
+          message: 'This doctor already has an overlapping schedule in another service',
+        });
       }
       throw error;
     }
@@ -293,7 +314,8 @@ export class SchedulingService {
     const from = parseLocalDate(fromText);
     const to = parseLocalDate(toText);
     const dayCount = Math.floor((to.getTime() - from.getTime()) / 86400000) + 1;
-    if (dayCount < 1 || dayCount > 31) throw new BadRequestException({ code: 'SCHEDULE_QUERY_RANGE', message: 'Slot query range must be between 1 and 31 days' });
+    if (dayCount < 1 || dayCount > 31)
+      throw new BadRequestException({ code: 'SCHEDULE_QUERY_RANGE', message: 'Slot query range must be between 1 and 31 days' });
     const startUtc = localDateTimeToUtc(fromText, '00:00');
     const endUtc = localDateTimeToUtc(addDays(to, 1).toISOString().slice(0, 10), '00:00');
     const now = new Date();

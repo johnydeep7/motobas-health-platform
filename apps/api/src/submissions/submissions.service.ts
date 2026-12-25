@@ -105,7 +105,8 @@ export class SubmissionsService {
     const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true } });
     if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
     const payload = this.normalize(dto);
-    if (!payload.organization && !payload.branch && !payload.services) throw new BadRequestException({ code: 'SUBMISSION_NOTHING', message: 'Nothing to submit' });
+    if (!payload.organization && !payload.branch && !payload.services)
+      throw new BadRequestException({ code: 'SUBMISSION_NOTHING', message: 'Nothing to submit' });
 
     const open = await this.prisma.facilitySubmission.findFirst({
       where: { branchId, status: 'PENDING' },

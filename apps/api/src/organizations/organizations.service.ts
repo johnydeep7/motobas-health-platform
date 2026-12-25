@@ -200,7 +200,8 @@ export class OrganizationsService {
     const branchData: Prisma.BranchUpdateInput = {};
     if (dto.addressLine !== undefined) {
       const address = (dto.addressLine ?? '').trim();
-      if (address.length < 2) throw new BadRequestException({ code: 'ORG_ADDRESS_TOO_SHORT', message: 'addressLine must be at least 2 characters' });
+      if (address.length < 2)
+        throw new BadRequestException({ code: 'ORG_ADDRESS_TOO_SHORT', message: 'addressLine must be at least 2 characters' });
       branchData.addressLine = address;
     }
     // A phone number is optional; an empty string means "remove it", which the page then leaves out.
@@ -259,9 +260,16 @@ export class OrganizationsService {
   private normalizeHours(rows: BranchHourInput[]) {
     const seen = new Set<string>();
     return rows.map((r) => {
-      if (r.closesAt <= r.opensAt) throw new BadRequestException({ code: 'ORG_HOURS_CLOSE_AFTER_OPEN', message: `Opening hours ${r.opensAt}-${r.closesAt} must close after they open.`, opensAt: r.opensAt, closesAt: r.closesAt });
+      if (r.closesAt <= r.opensAt)
+        throw new BadRequestException({
+          code: 'ORG_HOURS_CLOSE_AFTER_OPEN',
+          message: `Opening hours ${r.opensAt}-${r.closesAt} must close after they open.`,
+          opensAt: r.opensAt,
+          closesAt: r.closesAt,
+        });
       const key = `${r.weekday}-${r.opensAt}`;
-      if (seen.has(key)) throw new BadRequestException({ code: 'ORG_HOURS_DUPLICATE', message: 'The same opening time was sent twice for one day.' });
+      if (seen.has(key))
+        throw new BadRequestException({ code: 'ORG_HOURS_DUPLICATE', message: 'The same opening time was sent twice for one day.' });
       seen.add(key);
       return { weekday: r.weekday, opensAt: r.opensAt, closesAt: r.closesAt };
     });
@@ -389,7 +397,8 @@ export class OrganizationsService {
     const specialtyIds = [...new Set(dto.specialtyIds ?? [])];
     if (specialtyIds.length) {
       const count = await this.prisma.specialty.count({ where: { id: { in: specialtyIds } } });
-      if (count !== specialtyIds.length) throw new BadRequestException({ code: 'ORG_SPECIALTIES_MISSING', message: 'One or more specialties do not exist' });
+      if (count !== specialtyIds.length)
+        throw new BadRequestException({ code: 'ORG_SPECIALTIES_MISSING', message: 'One or more specialties do not exist' });
     }
     return this.prisma.$transaction(async (tx) => {
       const doctor = await tx.doctorProfile.create({
@@ -434,7 +443,8 @@ export class OrganizationsService {
         (await this.prisma.medicalService.create({ data: { nameAr: name, category: 'CONSULTATION' }, select: { id: true } })).id;
     }
     const service = await this.prisma.medicalService.findUnique({ where: { id: medicalServiceId }, select: { id: true, isActive: true } });
-    if (!service || !service.isActive) throw new BadRequestException({ code: 'ORG_SERVICE_UNAVAILABLE', message: 'Medical service is unavailable' });
+    if (!service || !service.isActive)
+      throw new BadRequestException({ code: 'ORG_SERVICE_UNAVAILABLE', message: 'Medical service is unavailable' });
     if (dto.doctorId) {
       const link = await this.prisma.doctorOrganizationLink.findFirst({
         where: { doctorId: dto.doctorId, branchId, isActive: true },
@@ -526,7 +536,8 @@ export class OrganizationsService {
   async addMember(actorUserId: string, actorRole: MembershipRole, organizationId: string, dto: CreateMemberDto) {
     const email = dto.email.trim().toLowerCase();
     // The DTO already refuses OWNER, so ownership never moves through this screen.
-    if (dto.role === 'MANAGER' && actorRole !== MembershipRole.OWNER) throw new ForbiddenException({ code: 'ORG_ONLY_OWNER_ADDS_MANAGER', message: 'Only the owner can add a manager' });
+    if (dto.role === 'MANAGER' && actorRole !== MembershipRole.OWNER)
+      throw new ForbiddenException({ code: 'ORG_ONLY_OWNER_ADDS_MANAGER', message: 'Only the owner can add a manager' });
     // A receptionist works at one branch: the day view, the bookings list and the door queue are all per branch, so a
     // reception account with no branch signs in to «الحساب مش مربوط بأي مكان». A doctor or a manager can work across
     // the clinic's branches, so the branch stays optional for them.
@@ -557,7 +568,8 @@ export class OrganizationsService {
         where: { userId: user.id, organizationId },
         select: { id: true, status: true },
       });
-      if (current && current.status !== MembershipStatus.REVOKED) throw new ConflictException({ code: 'ORG_ALREADY_MEMBER', message: 'Already a member of this clinic' });
+      if (current && current.status !== MembershipStatus.REVOKED)
+        throw new ConflictException({ code: 'ORG_ALREADY_MEMBER', message: 'Already a member of this clinic' });
       const data = { role: dto.role as MembershipRole, branchId: dto.branchId ?? null, status: MembershipStatus.ACTIVE, revokedAt: null };
       const membership = current
         ? await tx.organizationMembership.update({ where: { id: current.id }, data })
@@ -620,7 +632,8 @@ export class OrganizationsService {
     const specialtyIds = [...new Set(args.specialtyIds ?? [])];
     if (specialtyIds.length) {
       const found = await tx.specialty.count({ where: { id: { in: specialtyIds } } });
-      if (found !== specialtyIds.length) throw new BadRequestException({ code: 'ORG_SPECIALTIES_MISSING', message: 'One or more specialties do not exist' });
+      if (found !== specialtyIds.length)
+        throw new BadRequestException({ code: 'ORG_SPECIALTIES_MISSING', message: 'One or more specialties do not exist' });
     }
     const existing = await tx.doctorProfile.findUnique({ where: { userId: args.userId }, select: { id: true } });
     let doctorId = existing?.id;
@@ -675,11 +688,13 @@ export class OrganizationsService {
       select: { id: true, userId: true, role: true, status: true },
     });
     if (!membership) throw new NotFoundException({ code: 'ORG_MEMBER_NOT_FOUND', message: 'Member not found in this clinic' });
-    if (membership.userId === actorUserId) throw new BadRequestException({ code: 'ORG_CANNOT_CHANGE_OWN_ACCESS', message: 'You cannot change your own access' });
+    if (membership.userId === actorUserId)
+      throw new BadRequestException({ code: 'ORG_CANNOT_CHANGE_OWN_ACCESS', message: 'You cannot change your own access' });
     if (membership.role === MembershipRole.MANAGER && actorRole !== MembershipRole.OWNER)
       throw new ForbiddenException({ code: 'ORG_ONLY_OWNER_CHANGES_MANAGER', message: 'Only the owner can change a manager access' });
     if (membership.role === MembershipRole.OWNER) {
-      if (actorRole !== MembershipRole.OWNER) throw new ForbiddenException({ code: 'ORG_ONLY_OWNER_CHANGES_OWNER', message: 'Only the owner can change the owner access' });
+      if (actorRole !== MembershipRole.OWNER)
+        throw new ForbiddenException({ code: 'ORG_ONLY_OWNER_CHANGES_OWNER', message: 'Only the owner can change the owner access' });
       if (status === 'REVOKED') {
         const owners = await this.prisma.organizationMembership.count({
           where: { organizationId, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE },

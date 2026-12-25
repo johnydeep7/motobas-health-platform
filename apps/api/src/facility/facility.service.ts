@@ -100,7 +100,8 @@ export class FacilityPageService {
   private offerDates(startsOn?: string | null, endsOn?: string | null) {
     const start = this.offerDate(startsOn);
     const end = this.offerDate(endsOn);
-    if (start && end && end < start) throw new BadRequestException({ code: 'FACILITY_OFFER_END_BEFORE_START', message: 'An offer cannot end before it starts' });
+    if (start && end && end < start)
+      throw new BadRequestException({ code: 'FACILITY_OFFER_END_BEFORE_START', message: 'An offer cannot end before it starts' });
     return { start, end };
   }
 
@@ -128,7 +129,12 @@ export class FacilityPageService {
   async createItem(branchId: string, dto: FacilityItemCreateDto, actor: Actor) {
     await this.assertBranch(branchId);
     const count = await this.prisma.facilityItem.count({ where: { branchId } });
-    if (count >= MAX_ITEMS) throw new BadRequestException({ code: 'FACILITY_ITEMS_LIMIT', message: `A facility can keep up to ${MAX_ITEMS} items`, max: MAX_ITEMS });
+    if (count >= MAX_ITEMS)
+      throw new BadRequestException({
+        code: 'FACILITY_ITEMS_LIMIT',
+        message: `A facility can keep up to ${MAX_ITEMS} items`,
+        max: MAX_ITEMS,
+      });
     const last = await this.prisma.facilityItem.findFirst({
       where: { branchId },
       orderBy: { position: 'desc' },
@@ -202,7 +208,12 @@ export class FacilityPageService {
   async createOffer(branchId: string, dto: FacilityOfferCreateDto, actor: Actor) {
     await this.assertBranch(branchId);
     const count = await this.prisma.facilityOffer.count({ where: { branchId } });
-    if (count >= MAX_OFFERS) throw new BadRequestException({ code: 'FACILITY_OFFERS_LIMIT', message: `A facility can keep up to ${MAX_OFFERS} offers`, max: MAX_OFFERS });
+    if (count >= MAX_OFFERS)
+      throw new BadRequestException({
+        code: 'FACILITY_OFFERS_LIMIT',
+        message: `A facility can keep up to ${MAX_OFFERS} offers`,
+        max: MAX_OFFERS,
+      });
     const { start, end } = this.offerDates(dto.startsOn, dto.endsOn);
     return this.prisma.$transaction(async (tx) => {
       const offer = await tx.facilityOffer.create({
@@ -284,12 +295,19 @@ export class FacilityPageService {
 
   async addPhoto(branchId: string, dto: FacilityPhotoUploadDto, actor: Actor) {
     await this.assertBranch(branchId);
-    if (!PHOTO_MIME.has(dto.mimeType)) throw new BadRequestException({ code: 'FACILITY_PHOTO_TYPE', message: 'Only JPEG, PNG or WebP photos are accepted' });
+    if (!PHOTO_MIME.has(dto.mimeType))
+      throw new BadRequestException({ code: 'FACILITY_PHOTO_TYPE', message: 'Only JPEG, PNG or WebP photos are accepted' });
     const count = await this.prisma.branchPhoto.count({ where: { branchId } });
-    if (count >= MAX_PHOTOS) throw new BadRequestException({ code: 'FACILITY_PHOTOS_LIMIT', message: `A facility can keep up to ${MAX_PHOTOS} photos`, max: MAX_PHOTOS });
+    if (count >= MAX_PHOTOS)
+      throw new BadRequestException({
+        code: 'FACILITY_PHOTOS_LIMIT',
+        message: `A facility can keep up to ${MAX_PHOTOS} photos`,
+        max: MAX_PHOTOS,
+      });
     // Base64 carries 4 bytes for every 3 it encodes; check the decoded size before touching the database.
     const bytes = Math.floor((dto.data.length * 3) / 4);
-    if (bytes > MAX_PHOTO_BYTES) throw new BadRequestException({ code: 'FACILITY_PHOTO_TOO_LARGE', message: 'The photo is too large; it must be under 1.4 MB' });
+    if (bytes > MAX_PHOTO_BYTES)
+      throw new BadRequestException({ code: 'FACILITY_PHOTO_TOO_LARGE', message: 'The photo is too large; it must be under 1.4 MB' });
     let buffer: Buffer;
     try {
       buffer = Buffer.from(dto.data, 'base64');
@@ -297,9 +315,11 @@ export class FacilityPageService {
       throw new BadRequestException({ code: 'FACILITY_PHOTO_BASE64', message: 'The photo data is not valid base64' });
     }
     if (buffer.length < 100) throw new BadRequestException({ code: 'FACILITY_PHOTO_EMPTY', message: 'The photo data is empty' });
-    if (buffer.length > MAX_PHOTO_BYTES) throw new BadRequestException({ code: 'FACILITY_PHOTO_TOO_LARGE', message: 'The photo is too large; it must be under 1.4 MB' });
+    if (buffer.length > MAX_PHOTO_BYTES)
+      throw new BadRequestException({ code: 'FACILITY_PHOTO_TOO_LARGE', message: 'The photo is too large; it must be under 1.4 MB' });
     // The bytes must really be the image the browser said they were, so a page can never serve something else.
-    if (!hasImageSignature(buffer, dto.mimeType)) throw new BadRequestException({ code: 'FACILITY_PHOTO_MISMATCH', message: 'The photo data does not match its type' });
+    if (!hasImageSignature(buffer, dto.mimeType))
+      throw new BadRequestException({ code: 'FACILITY_PHOTO_MISMATCH', message: 'The photo data does not match its type' });
     // The small copy is optional and only ever a convenience: a photo without one still uploads and still shows.
     const thumb = dto.thumb ? decodeImagePayload(dto.thumb, { label: 'The small photo' }) : null;
     const last = await this.prisma.branchPhoto.findFirst({
