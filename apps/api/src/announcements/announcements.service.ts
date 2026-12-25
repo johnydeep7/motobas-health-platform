@@ -153,7 +153,7 @@ export class AnnouncementsService {
       where: { id },
       select: { id: true, bodyAr: true, buttonLabel: true, buttonUrl: true, startsAt: true, endsAt: true },
     });
-    if (!current) throw new NotFoundException('Announcement not found');
+    if (!current) throw new NotFoundException({ code: 'ANNOUNCEMENT_ANNOUNCEMENT_NOT_FOUND', message: 'Announcement not found' });
     const data: Prisma.AnnouncementUpdateInput = {};
     if (dto.bodyAr !== undefined) data.bodyAr = dto.bodyAr.trim();
     if (dto.audience !== undefined) data.audience = dto.audience;
@@ -208,7 +208,7 @@ export class AnnouncementsService {
   /** The switch he asked for: one call turns an announcement off everywhere, and nothing is lost. */
   async setActive(adminId: string, id: string, dto: AnnouncementActiveDto) {
     const current = await this.prisma.announcement.findUnique({ where: { id }, select: { id: true, bodyAr: true, isActive: true } });
-    if (!current) throw new NotFoundException('Announcement not found');
+    if (!current) throw new NotFoundException({ code: 'ANNOUNCEMENT_ANNOUNCEMENT_NOT_FOUND', message: 'Announcement not found' });
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.announcement.update({
         where: { id },
@@ -229,8 +229,9 @@ export class AnnouncementsService {
 
   async remove(adminId: string, id: string, dto: AnnouncementDeleteDto) {
     const current = await this.prisma.announcement.findUnique({ where: { id }, select: { id: true, bodyAr: true } });
-    if (!current) throw new NotFoundException('Announcement not found');
-    if (dto.confirmName.trim() !== current.bodyAr.trim()) throw new BadRequestException('Confirmation name does not match');
+    if (!current) throw new NotFoundException({ code: 'ANNOUNCEMENT_ANNOUNCEMENT_NOT_FOUND', message: 'Announcement not found' });
+    if (dto.confirmName.trim() !== current.bodyAr.trim())
+      throw new BadRequestException({ code: 'ANNOUNCEMENT_CONFIRMATION_NAME_DOES_NOT_MATCH', message: 'Confirmation name does not match' });
     return this.prisma.$transaction(async (tx) => {
       await tx.announcement.delete({ where: { id } });
       // The words go into the audit log, so a deleted announcement can always be written again exactly as it was.
@@ -243,16 +244,23 @@ export class AnnouncementsService {
   private buttonParts(label?: string | null, url?: string | null) {
     const buttonLabel = trimOrNull(label);
     const buttonUrl = trimOrNull(url);
-    if (Boolean(buttonLabel) !== Boolean(buttonUrl)) throw new BadRequestException('A button needs both a label and a link');
+    if (Boolean(buttonLabel) !== Boolean(buttonUrl))
+      throw new BadRequestException({
+        code: 'ANNOUNCEMENT_A_BUTTON_NEEDS_BOTH_A_LABEL',
+        message: 'A button needs both a label and a link',
+      });
     return { buttonLabel, buttonUrl };
   }
 
   private window(startsAt?: string | null, endsAt?: string | null) {
     const from = startsAt ? new Date(startsAt) : null;
     const to = endsAt ? new Date(endsAt) : null;
-    if (from && Number.isNaN(from.getTime())) throw new BadRequestException('startsAt is not a date');
-    if (to && Number.isNaN(to.getTime())) throw new BadRequestException('endsAt is not a date');
-    if (from && to && to.getTime() <= from.getTime()) throw new BadRequestException('endsAt must be after startsAt');
+    if (from && Number.isNaN(from.getTime()))
+      throw new BadRequestException({ code: 'ANNOUNCEMENT_STARTSAT_IS_NOT_A_DATE', message: 'startsAt is not a date' });
+    if (to && Number.isNaN(to.getTime()))
+      throw new BadRequestException({ code: 'ANNOUNCEMENT_ENDSAT_IS_NOT_A_DATE', message: 'endsAt is not a date' });
+    if (from && to && to.getTime() <= from.getTime())
+      throw new BadRequestException({ code: 'ANNOUNCEMENT_ENDSAT_MUST_BE_AFTER_STARTSAT', message: 'endsAt must be after startsAt' });
     return { startsAt: from, endsAt: to };
   }
 }

@@ -211,8 +211,12 @@ export class SubmissionsService {
   /** The owner correcting a submission. Nothing is published here; the correction is what an approval would apply. */
   async correct(adminId: string, id: string, dto: FacilitySubmissionDto) {
     const current = await this.prisma.facilitySubmission.findUnique({ where: { id }, select: { id: true, status: true, payload: true } });
-    if (!current) throw new NotFoundException('Submission not found');
-    if (current.status !== 'PENDING') throw new BadRequestException('Only a pending submission can be corrected');
+    if (!current) throw new NotFoundException({ code: 'SUBMISSION_SUBMISSION_NOT_FOUND', message: 'Submission not found' });
+    if (current.status !== 'PENDING')
+      throw new BadRequestException({
+        code: 'SUBMISSION_ONLY_A_PENDING_SUBMISSION_CAN_BE',
+        message: 'Only a pending submission can be corrected',
+      });
     // The owner corrects fields; everything the facility asked for and he left alone stays as the facility sent it.
     const payload = this.merge(current.payload as Payload, this.normalize(dto));
     const saved = await this.prisma.facilitySubmission.update({
@@ -238,8 +242,12 @@ export class SubmissionsService {
    */
   async approve(adminId: string, id: string, reason?: string) {
     const row = await this.prisma.facilitySubmission.findUnique({ where: { id } });
-    if (!row) throw new NotFoundException('Submission not found');
-    if (row.status !== 'PENDING') throw new BadRequestException('This submission was already decided');
+    if (!row) throw new NotFoundException({ code: 'SUBMISSION_SUBMISSION_NOT_FOUND', message: 'Submission not found' });
+    if (row.status !== 'PENDING')
+      throw new BadRequestException({
+        code: 'SUBMISSION_THIS_SUBMISSION_WAS_ALREADY_DECIDED',
+        message: 'This submission was already decided',
+      });
     const payload = (row.adminPayload ?? row.payload) as Payload;
     await this.prisma.$transaction(async (tx) => {
       await this.apply(tx, row.organizationId, row.branchId, payload);
@@ -273,8 +281,12 @@ export class SubmissionsService {
 
   async reject(adminId: string, id: string, reason: string) {
     const row = await this.prisma.facilitySubmission.findUnique({ where: { id }, select: { id: true, status: true } });
-    if (!row) throw new NotFoundException('Submission not found');
-    if (row.status !== 'PENDING') throw new BadRequestException('This submission was already decided');
+    if (!row) throw new NotFoundException({ code: 'SUBMISSION_SUBMISSION_NOT_FOUND', message: 'Submission not found' });
+    if (row.status !== 'PENDING')
+      throw new BadRequestException({
+        code: 'SUBMISSION_THIS_SUBMISSION_WAS_ALREADY_DECIDED',
+        message: 'This submission was already decided',
+      });
     await this.prisma.facilitySubmission.update({
       where: { id },
       data: { status: 'REJECTED', decisionReason: clean(reason, 500), decidedByAdminId: adminId, decidedAt: new Date() },

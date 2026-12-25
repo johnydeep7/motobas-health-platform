@@ -280,7 +280,7 @@ export class PlatformAdminReportingService {
         metadata: true,
       },
     });
-    if (!row) throw new NotFoundException('Audit entry not found');
+    if (!row) throw new NotFoundException({ code: 'ADMIN_AUDIT_ENTRY_NOT_FOUND', message: 'Audit entry not found' });
     const [actorOf, labels] = await Promise.all([this.actorNames([row]), this.entityLabels([row])]);
     const who = actorOf(row);
     return {
@@ -631,9 +631,12 @@ export class PlatformAdminReportingService {
       where: { id: organizationId },
       select: { id: true, verificationStatus: true },
     });
-    if (!current) throw new NotFoundException('Organization not found');
+    if (!current) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
     if (!['UNVERIFIED', 'PENDING', 'REJECTED'].includes(current.verificationStatus)) {
-      throw new BadRequestException('Organization is not in a reviewable state');
+      throw new BadRequestException({
+        code: 'ADMIN_ORGANIZATION_IS_NOT_IN_A_REVIEWABLE',
+        message: 'Organization is not in a reviewable state',
+      });
     }
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.organization.update({
@@ -692,7 +695,7 @@ export class PlatformAdminReportingService {
 
   async reviewDirectoryListing(adminId: string, id: string, decision: 'VERIFIED' | 'UNVERIFIED' | 'REJECTED', reason: string) {
     const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, verificationStatus: true } });
-    if (!current) throw new NotFoundException('Listing not found');
+    if (!current) throw new NotFoundException({ code: 'ADMIN_LISTING_NOT_FOUND', message: 'Listing not found' });
     const reviewed = await this.prisma.$transaction(async (tx) => {
       // Only a verification carries who verified it and when; sending a place back to unverified clears both.
       const verified = decision === 'VERIFIED';
@@ -726,9 +729,9 @@ export class PlatformAdminReportingService {
 
   async reviewDoctor(adminId: string, doctorId: string, decision: 'VERIFIED' | 'REJECTED', reason: string) {
     const current = await this.prisma.doctorProfile.findUnique({ where: { id: doctorId }, select: { id: true, verification: true } });
-    if (!current) throw new NotFoundException('Doctor profile not found');
+    if (!current) throw new NotFoundException({ code: 'ADMIN_DOCTOR_PROFILE_NOT_FOUND', message: 'Doctor profile not found' });
     if (!['UNVERIFIED', 'PENDING', 'REJECTED'].includes(current.verification)) {
-      throw new BadRequestException('Doctor profile is not in a reviewable state');
+      throw new BadRequestException({ code: 'ADMIN_DOCTOR_PROFILE_IS_NOT_IN_A', message: 'Doctor profile is not in a reviewable state' });
     }
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.doctorProfile.update({ where: { id: doctorId }, data: { verification: decision as VerificationStatus } });
@@ -751,7 +754,11 @@ export class PlatformAdminReportingService {
       where: { id: branchId, organizationId, ...(active ? { organization: { verificationStatus: 'VERIFIED' } } : {}) },
       select: { id: true, isActive: true },
     });
-    if (!branch) throw new BadRequestException('Branch not found or organization is not verified');
+    if (!branch)
+      throw new BadRequestException({
+        code: 'ADMIN_BRANCH_NOT_FOUND_OR_ORGANIZATION_IS',
+        message: 'Branch not found or organization is not verified',
+      });
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.branch.update({ where: { id: branchId }, data: { isActive: active } });
       if (!active) await tx.branchService.updateMany({ where: { branchId }, data: { isActive: false } });
@@ -780,7 +787,10 @@ export class PlatformAdminReportingService {
       select: { id: true },
     });
     if (!offering)
-      throw new BadRequestException('Service cannot be activated until its branch, organization, and linked doctor are verified');
+      throw new BadRequestException({
+        code: 'ADMIN_SERVICE_CANNOT_BE_ACTIVATED_UNTIL_ITS',
+        message: 'Service cannot be activated until its branch, organization, and linked doctor are verified',
+      });
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.branchService.update({ where: { id: serviceId }, data: { isActive: active } });
       await tx.auditLog.create({

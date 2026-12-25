@@ -12,7 +12,8 @@ export class OrganizationMembershipGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const organizationId = String(req.params.organizationId ?? '');
     const branchId = req.params.branchId ? String(req.params.branchId) : null;
-    if (!organizationId || !req.authUser) throw new ForbiddenException('Organization context required');
+    if (!organizationId || !req.authUser)
+      throw new ForbiddenException({ code: 'AUTH_ORGANIZATION_CONTEXT_REQUIRED', message: 'Organization context required' });
 
     const allowed = req.authUser.memberships.some(
       (m) =>
@@ -20,7 +21,11 @@ export class OrganizationMembershipGuard implements CanActivate {
         roles.includes(m.role) &&
         (branchId ? m.branchId === null || m.branchId === branchId : m.branchId === null),
     );
-    if (!allowed) throw new ForbiddenException('Insufficient organization permissions');
+    if (!allowed)
+      throw new ForbiddenException({
+        code: 'AUTH_INSUFFICIENT_ORGANIZATION_PERMISSIONS',
+        message: 'Insufficient organization permissions',
+      });
     return true;
   }
 }

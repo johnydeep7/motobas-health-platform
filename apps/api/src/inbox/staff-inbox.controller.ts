@@ -5,7 +5,8 @@ import { StaffInboxService } from './staff-inbox.service';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid = (value: string | undefined, field: string) => {
   if (value === undefined || value === '') return undefined;
-  if (!UUID.test(value)) throw new BadRequestException(`${field} must be a UUID`);
+  if (!UUID.test(value))
+    throw new BadRequestException({ code: 'INBOX_X_MUST_BE_A_UUID', message: `${field} must be a UUID`, field: field });
   return value;
 };
 

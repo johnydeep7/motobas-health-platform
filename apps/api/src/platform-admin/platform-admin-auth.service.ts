@@ -45,7 +45,10 @@ export class PlatformAdminAuthService {
     if (e && e.resetAt <= Date.now()) this.failedLogins.delete(key);
     else if (e && e.count >= MAX_FAILED_LOGINS) {
       recordSecurityEvent('LOGIN_LOCKED', '/api/v1/platform-admin/login', ip);
-      throw new HttpException('Too many failed attempts; retry later', HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException(
+        { code: 'ADMIN_TOO_MANY_FAILED_ATTEMPTS_RETRY_LATER', message: 'Too many failed attempts; retry later' },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
   }
 
@@ -74,7 +77,7 @@ export class PlatformAdminAuthService {
       if (!admin) await argon2.verify(await DUMMY_HASH, password).catch(() => false);
       this.noteFailure(lockKey);
       recordSecurityEvent('ADMIN_LOGIN_FAILED', '/api/v1/platform-admin/login', ip);
-      throw new UnauthorizedException('Invalid administrator credentials');
+      throw new UnauthorizedException({ code: 'ADMIN_INVALID_ADMINISTRATOR_CREDENTIALS', message: 'Invalid administrator credentials' });
     }
     this.failedLogins.delete(lockKey);
     if (admin.totpEnabledAt) {
@@ -110,12 +113,15 @@ export class PlatformAdminAuthService {
         : null;
     if (!challenge || challenge.expiresAt <= new Date() || challenge.admin.status !== 'ACTIVE') {
       recordSecurityEvent('ADMIN_TOTP_FAILED', '/api/v1/platform-admin/login/totp', ip);
-      throw new UnauthorizedException('Sign-in challenge expired; sign in again');
+      throw new UnauthorizedException({
+        code: 'ADMIN_SIGN_IN_CHALLENGE_EXPIRED_SIGN_IN',
+        message: 'Sign-in challenge expired; sign in again',
+      });
     }
     if (challenge.attempts >= MAX_CHALLENGE_ATTEMPTS) {
       await this.prisma.platformAdminLoginChallenge.delete({ where: { id: challenge.id } }).catch(() => undefined);
       recordSecurityEvent('ADMIN_TOTP_FAILED', '/api/v1/platform-admin/login/totp', ip);
-      throw new UnauthorizedException('Too many wrong codes; sign in again');
+      throw new UnauthorizedException({ code: 'ADMIN_TOO_MANY_WRONG_CODES_SIGN_IN', message: 'Too many wrong codes; sign in again' });
     }
     await this.prisma.platformAdminLoginChallenge.update({ where: { id: challenge.id }, data: { attempts: { increment: 1 } } });
 
@@ -133,7 +139,7 @@ export class PlatformAdminAuthService {
     }
     if (!accepted) {
       recordSecurityEvent('ADMIN_TOTP_FAILED', '/api/v1/platform-admin/login/totp', ip);
-      throw new UnauthorizedException('That code is not right');
+      throw new UnauthorizedException({ code: 'ADMIN_THAT_CODE_IS_NOT_RIGHT', message: 'That code is not right' });
     }
     await this.prisma.platformAdminLoginChallenge.delete({ where: { id: challenge.id } }).catch(() => undefined);
     this.failedLogins.delete(admin.email);
@@ -187,8 +193,9 @@ export class PlatformAdminAuthService {
   /** Starts an enrolment. Returns the secret once, as a QR payload and as text for people who type it by hand. */
   async startTotpEnrolment(adminId: string) {
     const admin = await this.prisma.platformAdmin.findUnique({ where: { id: adminId }, select: { email: true, totpEnabledAt: true } });
-    if (!admin) throw new NotFoundException('Administrator not found');
-    if (admin.totpEnabledAt) throw new BadRequestException('Two-step verification is already on');
+    if (!admin) throw new NotFoundException({ code: 'ADMIN_ADMINISTRATOR_NOT_FOUND', message: 'Administrator not found' });
+    if (admin.totpEnabledAt)
+      throw new BadRequestException({ code: 'ADMIN_TWO_STEP_VERIFICATION_IS_ALREADY_ON', message: 'Two-step verification is already on' });
     const secret = generateSecret();
     await this.prisma.platformAdmin.update({ where: { id: adminId }, data: { totpSecret: secret } });
     await this.prisma.auditLog
@@ -208,13 +215,17 @@ export class PlatformAdminAuthService {
   /** Turns the factor on, and hands out the recovery codes. They are shown once and stored hashed. */
   async confirmTotpEnrolment(adminId: string, code: string) {
     const admin = await this.prisma.platformAdmin.findUnique({ where: { id: adminId }, select: { totpSecret: true, totpEnabledAt: true } });
-    if (!admin) throw new NotFoundException('Administrator not found');
-    if (admin.totpEnabledAt) throw new BadRequestException('Two-step verification is already on');
-    if (!admin.totpSecret) throw new BadRequestException('Start the enrolment first');
+    if (!admin) throw new NotFoundException({ code: 'ADMIN_ADMINISTRATOR_NOT_FOUND', message: 'Administrator not found' });
+    if (admin.totpEnabledAt)
+      throw new BadRequestException({ code: 'ADMIN_TWO_STEP_VERIFICATION_IS_ALREADY_ON', message: 'Two-step verification is already on' });
+    if (!admin.totpSecret) throw new BadRequestException({ code: 'ADMIN_START_THE_ENROLMENT_FIRST', message: 'Start the enrolment first' });
     const result = verifyTotp(admin.totpSecret, code);
     if (!result.ok || !result.counter) {
       recordSecurityEvent('ADMIN_TOTP_FAILED', '/api/v1/platform-admin/security/totp/confirm');
-      throw new UnauthorizedException('That code is not right; check the phone clock and try the current code');
+      throw new UnauthorizedException({
+        code: 'ADMIN_THAT_CODE_IS_NOT_RIGHT_CHECK',
+        message: 'That code is not right; check the phone clock and try the current code',
+      });
     }
     const codes = generateRecoveryCodes();
     await this.prisma.$transaction([
@@ -243,7 +254,8 @@ export class PlatformAdminAuthService {
       where: { id: adminId },
       select: { totpSecret: true, totpEnabledAt: true, totpLastCounter: true },
     });
-    if (!admin?.totpEnabledAt) throw new BadRequestException('Two-step verification is not on');
+    if (!admin?.totpEnabledAt)
+      throw new BadRequestException({ code: 'ADMIN_TWO_STEP_VERIFICATION_IS_NOT_ON', message: 'Two-step verification is not on' });
     const digits = String(code ?? '').replace(/\D/g, '');
     let accepted = false;
     if (admin.totpSecret && looksLikeTotpCode(code)) {
@@ -253,7 +265,7 @@ export class PlatformAdminAuthService {
     }
     if (!accepted) {
       recordSecurityEvent('ADMIN_TOTP_FAILED', '/api/v1/platform-admin/security/totp/disable');
-      throw new UnauthorizedException('That code is not right');
+      throw new UnauthorizedException({ code: 'ADMIN_THAT_CODE_IS_NOT_RIGHT', message: 'That code is not right' });
     }
     await this.prisma.$transaction([
       this.prisma.platformAdminRecoveryCode.deleteMany({ where: { adminId } }),
@@ -278,7 +290,8 @@ export class PlatformAdminAuthService {
       where: { id: adminId },
       select: { totpSecret: true, totpEnabledAt: true, totpLastCounter: true },
     });
-    if (!admin?.totpEnabledAt || !admin.totpSecret) throw new BadRequestException('Two-step verification is not on');
+    if (!admin?.totpEnabledAt || !admin.totpSecret)
+      throw new BadRequestException({ code: 'ADMIN_TWO_STEP_VERIFICATION_IS_NOT_ON', message: 'Two-step verification is not on' });
     const digits = String(code ?? '').replace(/\D/g, '');
     const result =
       digits.length === TOTP_DIGITS
@@ -288,7 +301,7 @@ export class PlatformAdminAuthService {
     const accepted = result.ok ? result : { ok: await this.consumeRecoveryCode(adminId, code), counter: undefined };
     if (!accepted.ok) {
       recordSecurityEvent('ADMIN_TOTP_FAILED', '/api/v1/platform-admin/security/recovery-codes');
-      throw new UnauthorizedException('That code is not right');
+      throw new UnauthorizedException({ code: 'ADMIN_THAT_CODE_IS_NOT_RIGHT', message: 'That code is not right' });
     }
     const codes = generateRecoveryCodes();
     await this.prisma.$transaction([

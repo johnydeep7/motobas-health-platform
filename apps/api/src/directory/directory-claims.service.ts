@@ -24,7 +24,8 @@ export class DirectoryClaimsService {
       where: { id: listingId },
       select: { id: true, nameAr: true, phone: true, specialtyAr: true, verificationStatus: true },
     });
-    if (!listing || listing.verificationStatus === VerificationStatus.REJECTED) throw new NotFoundException('Place not found');
+    if (!listing || listing.verificationStatus === VerificationStatus.REJECTED)
+      throw new NotFoundException({ code: 'DIRECTORY_PLACE_NOT_FOUND', message: 'Place not found' });
     const name = (input.name ?? '').trim();
     if (name.length < 2 || name.length > 120) throw new BadRequestException({ messageAr: 'اكتب اسمك.' });
     // normalizePhone also rejects a number that is not a real shape; both answers say the same thing to the patient.
@@ -78,7 +79,7 @@ export class DirectoryClaimsService {
       where: { id: claimId },
       select: { id: true, status: true, listingId: true, organizationId: true },
     });
-    if (!claim) throw new NotFoundException('Claim not found');
+    if (!claim) throw new NotFoundException({ code: 'DIRECTORY_CLAIM_NOT_FOUND', message: 'Claim not found' });
     if (claim.status !== DirectoryClaimStatus.PENDING) throw new BadRequestException('الطلب ده اتقرر قبل كده.');
     const saved = await this.prisma.directoryClaim.update({
       where: { id: claimId },

@@ -204,7 +204,7 @@ export class AutomationService {
     // day boundary silently shifts by the offset.
     const date = dateIn ?? previousCairoDay();
     if (!DATE_KEY.test(date) || Number.isNaN(Date.parse(`${date}T12:00:00Z`)))
-      throw new BadRequestException('Invalid date, expected YYYY-MM-DD');
+      throw new BadRequestException({ code: 'AUTOMATION_INVALID_DATE_EXPECTED_YYYY_MM_DD', message: 'Invalid date, expected YYYY-MM-DD' });
 
     const [byCreated, byVisit, places, orgs, patients, notes, top, upcoming] = await Promise.all([
       this.prisma.$queryRaw<Array<{ status: string; n: number }>>(Prisma.sql`

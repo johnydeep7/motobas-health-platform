@@ -59,7 +59,10 @@ export class LoginThrottle {
     const now = Date.now();
     const pair = this.read(this.pairs, `${identifier}\u0000${address}`, now, this.options.pairWindowMs);
     if (pair && pair.count >= this.options.pairLimit) {
-      throw new HttpException('Too many failed attempts from this address; retry in a few minutes', HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException(
+        { code: 'AUTH_TOO_MANY_FAILED_ATTEMPTS_FROM_THIS', message: 'Too many failed attempts from this address; retry in a few minutes' },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
     const account = this.read(this.identifiers, identifier, now, this.options.identifierWindowMs);
     if (!account || account.count < this.options.identifierDelayAt) return 0;

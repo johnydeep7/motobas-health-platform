@@ -595,6 +595,415 @@ export const API_ERRORS: Record<string, Entry> = {
     ar: 'مفيش حاجة تتبعت.',
     en: 'Nothing to submit.',
   },
+  // ---- the admin panel and the sections only it writes ----
+  ANNOUNCEMENT_ANNOUNCEMENT_NOT_FOUND: {
+    ar: 'الإعلان مش موجود.',
+    en: 'Announcement not found',
+  },
+  ANNOUNCEMENT_CONFIRMATION_NAME_DOES_NOT_MATCH: {
+    ar: 'الاسم اللي كتبته مش مطابق.',
+    en: 'Confirmation name does not match',
+  },
+  ANNOUNCEMENT_A_BUTTON_NEEDS_BOTH_A_LABEL: {
+    ar: 'الزرار محتاج نص ولينك مع بعض.',
+    en: 'A button needs both a label and a link',
+  },
+  ANNOUNCEMENT_STARTSAT_IS_NOT_A_DATE: {
+    ar: 'تاريخ البداية مش تاريخ صحيح.',
+    en: 'startsAt is not a date',
+  },
+  ANNOUNCEMENT_ENDSAT_IS_NOT_A_DATE: {
+    ar: 'تاريخ النهاية مش تاريخ صحيح.',
+    en: 'endsAt is not a date',
+  },
+  ANNOUNCEMENT_ENDSAT_MUST_BE_AFTER_STARTSAT: {
+    ar: 'تاريخ النهاية لازم يكون بعد البداية.',
+    en: 'endsAt must be after startsAt',
+  },
+  AUTH_INVALID_CREDENTIALS: {
+    ar: 'بيانات الدخول غلط.',
+    en: 'Invalid credentials',
+  },
+  AUTH_ACCOUNT_NOT_FOUND: {
+    ar: 'الحساب مش موجود.',
+    en: 'Account not found',
+  },
+  AUTH_INVALID_REFRESH_TOKEN: {
+    ar: 'الجلسة انتهت. سجّل دخول تاني.',
+    en: 'Invalid refresh token',
+  },
+  AUTH_SESSION_EXPIRED_OR_INVALID: {
+    ar: 'الجلسة انتهت. سجّل دخول تاني.',
+    en: 'Session expired or invalid',
+  },
+  AUTH_TOO_MANY_FAILED_ATTEMPTS_FROM_THIS: {
+    ar: 'محاولات كتير من المكان ده. جرّب تاني بعد شوية دقايق.',
+    en: 'Too many failed attempts from this address; retry in a few minutes',
+  },
+  AUTH_ORGANIZATION_CONTEXT_REQUIRED: {
+    ar: 'لازم تحدد العيادة الأول.',
+    en: 'Organization context required',
+  },
+  AUTH_INSUFFICIENT_ORGANIZATION_PERMISSIONS: {
+    ar: 'مالكش صلاحية تعمل الحاجة دي.',
+    en: 'Insufficient organization permissions',
+  },
+  AUTH_AUTHENTICATION_REQUIRED: {
+    ar: 'لازم تسجل دخول الأول.',
+    en: 'Authentication required',
+  },
+  AUTOMATION_INVALID_DATE_EXPECTED_YYYY_MM_DD: {
+    ar: 'التاريخ غير صحيح، لازم يكون بالشكل سنة-شهر-يوم.',
+    en: 'Invalid date, expected YYYY-MM-DD',
+  },
+  COMMON_X_IS_TOO_LARGE_IT_MUST: {
+    ar: 'الملف كبير، لازم يكون أصغر من الحد المسموح.',
+    en: '{label} is too large; it must be under ${(maxBytes / 1_000_000).toFixed(1)} MB',
+  },
+  DIRECTORY_PLACE_NOT_FOUND: {
+    ar: 'المكان مش موجود.',
+    en: 'Place not found',
+  },
+  DIRECTORY_CLAIM_NOT_FOUND: {
+    ar: 'طلب الاستلام مش موجود.',
+    en: 'Claim not found',
+  },
+  DIRECTORY_LISTING_NOT_FOUND: {
+    ar: 'المكان مش موجود في ميعادك.',
+    en: 'Listing not found',
+  },
+  DIRECTORY_CLINIC_NOT_FOUND: {
+    ar: 'العيادة مش موجودة.',
+    en: 'Clinic not found',
+  },
+  DIRECTORY_DATE_QUERY_PARAMETER_IS_REQUIRED_YYYY: {
+    ar: 'التاريخ مطلوب (سنة-شهر-يوم).',
+    en: 'date query parameter is required (YYYY-MM-DD)',
+  },
+  DIRECTORY_WEEKDAY_MUST_BE_0_SUNDAY_TO: {
+    ar: 'اليوم لازم يكون من ٠ (الأحد) لـ ٦ (السبت).',
+    en: 'weekday must be 0 (Sunday) to 6 (Saturday)',
+  },
+  DIRECTORY_WEEKDAY_X_WAS_SENT_TWICE: {
+    ar: 'نفس اليوم اتبعت مرتين.',
+    en: 'weekday ${day.weekday} was sent twice',
+  },
+  DIRECTORY_A_CLOSED_DAY_CANNOT_CARRY_OPENING: {
+    ar: 'اليوم المقفول ما ينفعش يكون فيه مواعيد.',
+    en: 'a closed day cannot carry opening times',
+  },
+  DIRECTORY_AT_MOST_X_OPENING_PERIODS_A: {
+    ar: 'أقصى عدد فترات في اليوم اتعدى.',
+    en: 'at most {MAX_WINDOWS_PER_DAY} opening periods a day',
+  },
+  DIRECTORY_TIMES_MUST_BE_WRITTEN_AS_HH: {
+    ar: 'الوقت لازم يتكتب بالشكل ساعة:دقيقة.',
+    en: 'times must be written as HH:MM',
+  },
+  DIRECTORY_OPENING_AND_CLOSING_TIME_CANNOT_BE: {
+    ar: 'وقت الفتح ووقت القفل ما ينفعوش يكونوا نفس الحاجة.',
+    en: 'opening and closing time cannot be the same',
+  },
+  DIRECTORY_CLOSING_TIME_MUST_BE_AFTER_OPENING: {
+    ar: 'وقت القفل لازم يكون بعد الفتح، والفترة اللي بتعدي نص الليل لازم تتحدد كده.',
+    en: 'closing time must be after opening time; a period that ends after midnight must say so',
+  },
+  DIRECTORY_A_PERIOD_THAT_ENDS_THE_NEXT: {
+    ar: 'الفترة اللي بتخلص تاني يوم لازم تقفل بعد ما تفتح.',
+    en: 'a period that ends the next day must close before it opens',
+  },
+  DIRECTORY_ONLY_ONE_PERIOD_A_DAY_CAN: {
+    ar: 'فترة واحدة بس في اليوم هي اللي تعدي نص الليل.',
+    en: 'only one period a day can run past midnight',
+  },
+  DIRECTORY_A_PERIOD_THAT_RUNS_PAST_MIDNIGHT: {
+    ar: 'الفترة اللي بتعدي نص الليل لازم تكون لوحدها في اليوم.',
+    en: 'a period that runs past midnight must be the only one that day',
+  },
+  DIRECTORY_TWO_OPENING_PERIODS_START_AT_THE: {
+    ar: 'فترتين بيبدأوا في نفس الوقت.',
+    en: 'two opening periods start at the same time',
+  },
+  GROWTH_AD_NOT_FOUND: {
+    ar: 'الإعلان مش موجود.',
+    en: 'Ad not found',
+  },
+  GROWTH_ONE_SPACE_KEEPS_UP_TO_X: {
+    ar: 'المساحة الواحدة بتاخد عدد إعلانات محدود، واتعدى.',
+    en: 'One space keeps up to {MAX_PER_PLACEMENT} ads',
+  },
+  GROWTH_ENDSON_MUST_BE_ON_OR_AFTER: {
+    ar: 'تاريخ النهاية لازم يكون في يوم البداية أو بعده.',
+    en: 'endsOn must be on or after startsOn',
+  },
+  GROWTH_UNKNOWN_SWITCH: {
+    ar: 'المفتاح غير معروف.',
+    en: 'Unknown switch',
+  },
+  GROWTH_PLACEMENT_MUST_BE_SEARCH_TOP_HOME: {
+    ar: 'مكان الإعلان غير صحيح.',
+    en: 'placement must be SEARCH_TOP, HOME_BANNER or HOME_CHIPS_BANNER',
+  },
+  GROWTH_PLACEMENT_QUERY_PARAMETER_IS_REQUIRED_SEARCH: {
+    ar: 'مكان الإعلان مطلوب.',
+    en: 'placement query parameter is required (SEARCH_TOP, HOME_BANNER or HOME_CHIPS_BANNER)',
+  },
+  HOMEPAGE_ONE_OF_THESE_ROWS_NO_LONGER: {
+    ar: 'واحد من السطور دي مابقاش موجود.',
+    en: 'One of these rows no longer exists',
+  },
+  HOMEPAGE_HOME_HIGHLIGHT_NOT_FOUND: {
+    ar: 'العنصر المميز في الرئيسية مش موجود.',
+    en: 'Home highlight not found',
+  },
+  HOMEPAGE_HOME_TESTIMONIAL_NOT_FOUND: {
+    ar: 'رأي العميل في الرئيسية مش موجود.',
+    en: 'Home testimonial not found',
+  },
+  HOMEPAGE_NOT_FOUND: {
+    ar: 'مش موجود.',
+    en: 'Not found',
+  },
+  HOMEPAGE_UNKNOWN_LIST: {
+    ar: 'القائمة غير معروفة.',
+    en: 'Unknown list',
+  },
+  INBOX_X_MUST_BE_A_UUID: {
+    ar: 'قيمة الحقل غير صحيحة.',
+    en: '{field} must be a UUID',
+  },
+  INBOX_NOT_A_MEMBER_OF_THIS_CLINIC: {
+    ar: 'انت مش عضو في العيادة دي.',
+    en: 'Not a member of this clinic',
+  },
+  INBOX_BEFORE_MUST_BE_AN_ISO_TIMESTAMP: {
+    ar: 'الوقت غير صحيح.',
+    en: 'before must be an ISO timestamp',
+  },
+  INBOX_NOTIFICATION_NOT_FOUND: {
+    ar: 'التنبيه مش موجود.',
+    en: 'Notification not found',
+  },
+  ADMIN_CONFIRMATION_NAME_DOES_NOT_MATCH: {
+    ar: 'الاسم اللي كتبته مش مطابق.',
+    en: 'Confirmation name does not match',
+  },
+  ADMIN_CANNOT_DELETE_ORGANIZATION_WITH_BOOKINGS: {
+    ar: 'ما ينفعش تتمسح: فيه {bookings} حجز مربوط بالمنشأة دي. علّقها بدل ما تمسحها.',
+    en: 'Cannot delete: {bookings} bookings reference this organization. Suspend it instead',
+  },
+  ADMIN_CANNOT_DELETE_BRANCH_WITH_BOOKINGS: {
+    ar: 'ما ينفعش يتمسح: فيه {bookings} حجز مربوط بالفرع ده. أوقفه بدل ما تمسحه.',
+    en: 'Cannot delete: {bookings} bookings reference this branch. Deactivate it instead',
+  },
+  ADMIN_MEDICAL_SERVICE_NOT_FOUND: {
+    ar: 'الخدمة الطبية مش موجودة.',
+    en: 'Medical service not found',
+  },
+  ADMIN_CANNOT_DELETE_SERVICE_IN_USE: {
+    ar: 'ما ينفعش يتمسح: فيه {offerings} خدمة فرع بتستخدمه. أوقفه بدل ما تمسحه.',
+    en: 'Cannot delete: {offerings} branch services use it. Deactivate it instead',
+  },
+  ADMIN_UNKNOWN_MEDICAL_SERVICE: {
+    ar: 'الخدمة الطبية غير معروفة.',
+    en: 'Unknown medical service',
+  },
+  ADMIN_UNKNOWN_DOCTOR: {
+    ar: 'الطبيب غير معروف.',
+    en: 'Unknown doctor',
+  },
+  ADMIN_BRANCH_SERVICE_NOT_FOUND: {
+    ar: 'خدمة الفرع مش موجودة.',
+    en: 'Branch service not found',
+  },
+  ADMIN_CANNOT_DELETE_SERVICE_WITH_BOOKINGS: {
+    ar: 'ما ينفعش يتمسح: فيه {bookings} حجز مربوط بالخدمة دي. أوقفها بدل ما تمسحها.',
+    en: 'Cannot delete: {bookings} bookings reference this service. Deactivate it instead',
+  },
+  ADMIN_UNKNOWN_ORGANIZATION: {
+    ar: 'المنشأة غير معروفة.',
+    en: 'Unknown organization',
+  },
+  ADMIN_A_BRANCH_NEEDS_ITS_ORGANIZATION: {
+    ar: 'الفرع لازم يكون تابع لمنشأة.',
+    en: 'A branch needs its organization',
+  },
+  ADMIN_THIS_EMAIL_ALREADY_HAS_A_DOCTOR: {
+    ar: 'الإيميل ده عنده صفحة طبيب بالفعل.',
+    en: 'This email already has a doctor profile',
+  },
+  ADMIN_DOCTOR_NOT_FOUND: {
+    ar: 'الطبيب مش موجود.',
+    en: 'Doctor not found',
+  },
+  ADMIN_LINK_NOT_FOUND: {
+    ar: 'اللينك مش موجود.',
+    en: 'Link not found',
+  },
+  ADMIN_SPECIALTY_NOT_FOUND: {
+    ar: 'التخصص مش موجود.',
+    en: 'Specialty not found',
+  },
+  ADMIN_ONE_OF_THESE_SECTIONS_NO_LONGER: {
+    ar: 'واحد من الأقسام دي مابقاش موجود.',
+    en: 'One of these sections no longer exists',
+  },
+  ADMIN_DIAGNOSIS_TAG_NOT_FOUND: {
+    ar: 'وسم التشخيص مش موجود.',
+    en: 'Diagnosis tag not found',
+  },
+  ADMIN_ONE_OF_THESE_TAGS_NO_LONGER: {
+    ar: 'واحد من الوسوم دي مابقاش موجود.',
+    en: 'One of these tags no longer exists',
+  },
+  ADMIN_LISTING_NOT_FOUND: {
+    ar: 'المكان مش موجود في ميعادك.',
+    en: 'Listing not found',
+  },
+  ADMIN_UNKNOWN_GOVERNORATE: {
+    ar: 'المحافظة غير معروفة.',
+    en: 'Unknown governorate',
+  },
+  ADMIN_DISTRICT_NOT_FOUND: {
+    ar: 'المركز مش موجود.',
+    en: 'District not found',
+  },
+  ADMIN_GOVERNORATE_NOT_FOUND: {
+    ar: 'المحافظة مش موجودة.',
+    en: 'Governorate not found',
+  },
+  ADMIN_CANNOT_DELETE_GOVERNORATE_WITH_DISTRICTS: {
+    ar: 'ما ينفعش تتمسح: فيه {districts} مركز تابع للمحافظة دي. امسحهم الأول.',
+    en: 'Cannot delete: {districts} districts belong to this governorate. Delete them first',
+  },
+  ADMIN_CANNOT_DELETE_DISTRICT_WITH_VILLAGES: {
+    ar: 'ما ينفعش يتمسح: فيه قرى تابعة للمركز ده.',
+    en: 'Cannot delete: {villages} villages belong to this district',
+  },
+  ADMIN_UNKNOWN_DISTRICT: {
+    ar: 'المركز غير معروف.',
+    en: 'Unknown district',
+  },
+  ADMIN_VILLAGE_NOT_FOUND: {
+    ar: 'القرية مش موجودة.',
+    en: 'Village not found',
+  },
+  ADMIN_CANNOT_DELETE_VILLAGE_WITH_BRANCHES: {
+    ar: 'ما ينفعش تتمسح: فيه {branches} فرع في القرية دي.',
+    en: 'Cannot delete: {branches} branches are located in this village',
+  },
+  ADMIN_USER_NOT_FOUND: {
+    ar: 'الحساب مش موجود.',
+    en: 'User not found',
+  },
+  ADMIN_A_NEW_ACCOUNT_NEEDS_A_DISPLAY: {
+    ar: 'الحساب الجديد محتاج اسم ظاهر.',
+    en: 'A new account needs a display name',
+  },
+  ADMIN_ALREADY_A_MEMBER_WITH_THIS_ROLE: {
+    ar: 'العضو موجود بالفعل بالدور ده.',
+    en: 'Already a member with this role',
+  },
+  ADMIN_EMAIL_ALREADY_USED_BY_ANOTHER_USER: {
+    ar: 'الإيميل ده مستخدم لحساب تاني.',
+    en: 'Email already used by another user',
+  },
+  ADMIN_PHONE_ALREADY_USED_BY_ANOTHER_USER: {
+    ar: 'الموبايل ده مستخدم لحساب تاني.',
+    en: 'Phone already used by another user',
+  },
+  ADMIN_ADMINISTRATOR_NOT_FOUND: {
+    ar: 'حساب الإدارة مش موجود.',
+    en: 'Administrator not found',
+  },
+  ADMIN_CURRENT_PASSWORD_IS_INCORRECT: {
+    ar: 'كلمة المرور الحالية غلط.',
+    en: 'Current password is incorrect',
+  },
+  ADMIN_EMAIL_ALREADY_USED_BY_ANOTHER_ADMINISTRATOR: {
+    ar: 'الإيميل ده مستخدم لحساب إدارة تاني.',
+    en: 'Email already used by another administrator',
+  },
+  ADMIN_TOO_MANY_FAILED_ATTEMPTS_RETRY_LATER: {
+    ar: 'محاولات دخول كتير غلط. جرّب بعد شوية.',
+    en: 'Too many failed attempts; retry later',
+  },
+  ADMIN_INVALID_ADMINISTRATOR_CREDENTIALS: {
+    ar: 'بيانات دخول الإدارة غلط.',
+    en: 'Invalid administrator credentials',
+  },
+  ADMIN_SIGN_IN_CHALLENGE_EXPIRED_SIGN_IN: {
+    ar: 'وقت التحقق خلص. سجّل دخول تاني.',
+    en: 'Sign-in challenge expired; sign in again',
+  },
+  ADMIN_TOO_MANY_WRONG_CODES_SIGN_IN: {
+    ar: 'أكواد غلط كتير. سجّل دخول تاني.',
+    en: 'Too many wrong codes; sign in again',
+  },
+  ADMIN_THAT_CODE_IS_NOT_RIGHT: {
+    ar: 'الكود مش صح.',
+    en: 'That code is not right',
+  },
+  ADMIN_TWO_STEP_VERIFICATION_IS_ALREADY_ON: {
+    ar: 'التحقق بخطوتين شغال بالفعل.',
+    en: 'Two-step verification is already on',
+  },
+  ADMIN_START_THE_ENROLMENT_FIRST: {
+    ar: 'ابدأ التفعيل الأول.',
+    en: 'Start the enrolment first',
+  },
+  ADMIN_THAT_CODE_IS_NOT_RIGHT_CHECK: {
+    ar: 'الكود مش صح. اتأكد من ساعة الموبايل وجرّب الكود الحالي.',
+    en: 'That code is not right; check the phone clock and try the current code',
+  },
+  ADMIN_TWO_STEP_VERIFICATION_IS_NOT_ON: {
+    ar: 'التحقق بخطوتين مش شغال.',
+    en: 'Two-step verification is not on',
+  },
+  ADMIN_AUDIT_ENTRY_NOT_FOUND: {
+    ar: 'السجل مش موجود.',
+    en: 'Audit entry not found',
+  },
+  ADMIN_ORGANIZATION_IS_NOT_IN_A_REVIEWABLE: {
+    ar: 'المنشأة مش في حالة تسمح بالمراجعة.',
+    en: 'Organization is not in a reviewable state',
+  },
+  ADMIN_DOCTOR_PROFILE_NOT_FOUND: {
+    ar: 'صفحة الطبيب مش موجودة.',
+    en: 'Doctor profile not found',
+  },
+  ADMIN_DOCTOR_PROFILE_IS_NOT_IN_A: {
+    ar: 'صفحة الطبيب مش في حالة تسمح بالمراجعة.',
+    en: 'Doctor profile is not in a reviewable state',
+  },
+  ADMIN_BRANCH_NOT_FOUND_OR_ORGANIZATION_IS: {
+    ar: 'الفرع مش موجود، أو المنشأة لسه ما اتوثقتش.',
+    en: 'Branch not found or organization is not verified',
+  },
+  ADMIN_SERVICE_CANNOT_BE_ACTIVATED_UNTIL_ITS: {
+    ar: 'الخدمة ما تتفعلش قبل ما الفرع والمنشأة والطبيب يتوثقوا.',
+    en: 'Service cannot be activated until its branch, organization, and linked doctor are verified',
+  },
+  ADMIN_PLATFORM_ADMINISTRATOR_AUTHENTICATION_REQUIR: {
+    ar: 'لازم تسجل دخول بحساب الإدارة الأول.',
+    en: 'Platform administrator authentication required',
+  },
+  ADMIN_ADMINISTRATOR_SESSION_EXPIRED_OR_INVALID: {
+    ar: 'جلسة الإدارة انتهت. سجّل دخول تاني.',
+    en: 'Administrator session expired or invalid',
+  },
+  SUBMISSION_SUBMISSION_NOT_FOUND: {
+    ar: 'الطلب مش موجود.',
+    en: 'Submission not found',
+  },
+  SUBMISSION_ONLY_A_PENDING_SUBMISSION_CAN_BE: {
+    ar: 'الطلبات اللي تحت المراجعة بس هي اللي تتصحح.',
+    en: 'Only a pending submission can be corrected',
+  },
+  SUBMISSION_THIS_SUBMISSION_WAS_ALREADY_DECIDED: {
+    ar: 'الطلب ده اتقرر فيه قبل كده.',
+    en: 'This submission was already decided',
+  },
 };
 
 /** The sentence for a code, with its values filled in, or null when the code is not known here yet. */

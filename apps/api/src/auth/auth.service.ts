@@ -65,13 +65,13 @@ export class AuthService {
       await argon2.verify(await DUMMY_HASH, password).catch(() => false); // equalize timing, avoid user enumeration
       this.throttle.noteFailure(lockKey, address);
       recordSecurityEvent('LOGIN_FAILED', '/api/v1/auth/login', address);
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException({ code: 'AUTH_INVALID_CREDENTIALS', message: 'Invalid credentials' });
     }
     const valid = await argon2.verify(user.passwordHash, password).catch(() => false);
     if (!valid) {
       this.throttle.noteFailure(lockKey, address);
       recordSecurityEvent('LOGIN_FAILED', '/api/v1/auth/login', address);
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException({ code: 'AUTH_INVALID_CREDENTIALS', message: 'Invalid credentials' });
     }
     this.throttle.noteSuccess(lockKey, address);
 
@@ -117,7 +117,7 @@ export class AuthService {
         },
       },
     });
-    if (!user) throw new UnauthorizedException('Account not found');
+    if (!user) throw new UnauthorizedException({ code: 'AUTH_ACCOUNT_NOT_FOUND', message: 'Account not found' });
     const { memberships, ...rest } = user;
     return {
       ...(await this.issueBrowserSession(userId)),
@@ -153,16 +153,18 @@ export class AuthService {
       where: { tokenHash: hashToken(refreshToken) },
       include: { user: { select: { status: true } } },
     });
-    if (!row || row.user.status !== 'ACTIVE') throw new UnauthorizedException('Invalid refresh token');
+    if (!row || row.user.status !== 'ACTIVE')
+      throw new UnauthorizedException({ code: 'AUTH_INVALID_REFRESH_TOKEN', message: 'Invalid refresh token' });
     if (row.revokedAt) {
       await this.revokeFamily(row.familyId);
-      throw new UnauthorizedException('Invalid refresh token');
+      throw new UnauthorizedException({ code: 'AUTH_INVALID_REFRESH_TOKEN', message: 'Invalid refresh token' });
     }
-    if (row.expiresAt <= new Date()) throw new UnauthorizedException('Invalid refresh token');
+    if (row.expiresAt <= new Date())
+      throw new UnauthorizedException({ code: 'AUTH_INVALID_REFRESH_TOKEN', message: 'Invalid refresh token' });
     const claimed = await this.prisma.refreshToken.updateMany({ where: { id: row.id, revokedAt: null }, data: { revokedAt: new Date() } });
     if (claimed.count !== 1) {
       await this.revokeFamily(row.familyId);
-      throw new UnauthorizedException('Invalid refresh token');
+      throw new UnauthorizedException({ code: 'AUTH_INVALID_REFRESH_TOKEN', message: 'Invalid refresh token' });
     }
     await this.prisma.authSession.updateMany({ where: { familyId: row.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
     return this.issueMobileSession(row.userId, row.familyId);
@@ -190,9 +192,9 @@ export class AuthService {
       where: { id: userId },
       select: { id: true, email: true, displayName: true, passwordHash: true },
     });
-    if (!user?.passwordHash) throw new UnauthorizedException('Invalid credentials');
+    if (!user?.passwordHash) throw new UnauthorizedException({ code: 'AUTH_INVALID_CREDENTIALS', message: 'Invalid credentials' });
     const valid = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
-    if (!valid) throw new UnauthorizedException('Invalid credentials');
+    if (!valid) throw new UnauthorizedException({ code: 'AUTH_INVALID_CREDENTIALS', message: 'Invalid credentials' });
     const problem = passwordProblem(newPassword, user);
     if (problem) throw new BadRequestException(problem);
     if (newPassword === currentPassword) throw new BadRequestException('كلمة المرور الجديدة لازم تكون مختلفة عن الحالية.');
@@ -239,7 +241,7 @@ export class AuthService {
         },
       },
     });
-    if (!user) throw new UnauthorizedException('Session expired or invalid');
+    if (!user) throw new UnauthorizedException({ code: 'AUTH_SESSION_EXPIRED_OR_INVALID', message: 'Session expired or invalid' });
     const blockers: Array<{ code: string; organizationName: string; message: string }> = [];
     for (const membership of user.memberships.filter((m) => m.role === 'OWNER')) {
       const otherOwners = await this.prisma.organizationMembership.count({
@@ -289,7 +291,7 @@ export class AuthService {
     return this.prisma.$transaction(
       async (tx) => {
         const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
-        if (!user) throw new UnauthorizedException('Session expired or invalid');
+        if (!user) throw new UnauthorizedException({ code: 'AUTH_SESSION_EXPIRED_OR_INVALID', message: 'Session expired or invalid' });
         await tx.auditLog.create({
           data: {
             actorUserId: null,

@@ -34,7 +34,11 @@ export class DirectoryController {
 
   @Get('services/:serviceId/slots')
   listPublicSlots(@Param('serviceId', new ParseUUIDPipe()) serviceId: string, @Query('date') date?: string) {
-    if (!date) throw new BadRequestException('date query parameter is required (YYYY-MM-DD)');
+    if (!date)
+      throw new BadRequestException({
+        code: 'DIRECTORY_DATE_QUERY_PARAMETER_IS_REQUIRED_YYYY',
+        message: 'date query parameter is required (YYYY-MM-DD)',
+      });
     return this.directory.listPublicSlots(serviceId, date);
   }
 
