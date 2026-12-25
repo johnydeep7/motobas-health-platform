@@ -21,6 +21,6 @@ import { CatalogSearchService } from './catalog-search.service';
     SpecialtyTaxonomyService,
     CatalogSearchService,
   ],
-  exports: [DirectoryClaimsService, SpecialtyTaxonomyService, CatalogSearchService],
+  exports: [DirectoryClaimsService, SpecialtyTaxonomyService, CatalogSearchService, DirectoryListingsService],
 })
 export class DirectoryModule {}

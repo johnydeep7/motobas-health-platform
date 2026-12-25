@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { DirectoryListingsService } from '../directory/directory-listings.service';
 import { invalidatePublicCache } from '../common/public-cache';
 import { PAGE_KEY, UpdateSeoPageDto } from './seo-pages.dto';
 
@@ -75,7 +76,22 @@ function readPages(value: Prisma.JsonValue | null | undefined): Record<string, S
  */
 @Injectable()
 export class SeoPagesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly listings: DirectoryListingsService,
+  ) {}
+
+  /**
+   * The pages there are to write words for, with what each one knows about itself.
+   *
+   * The panel needs this before it can show a preview: a page's title and description are built from how many places it
+   * holds and the nearest appointment, so the owner has to see the words the page says today, not an empty form. The
+   * facts come from the directory's own read, and the words themselves are built by the site from the same code that
+   * renders them, so a preview and a live page cannot drift.
+   */
+  async pagesIndex() {
+    return this.listings.specialtyPageFacts();
+  }
 
   /** What the pages read: only the pages he changed, with only the fields he filled. */
   async read(): Promise<SeoPagesPayload> {

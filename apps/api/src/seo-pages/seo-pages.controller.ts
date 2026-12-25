@@ -31,6 +31,13 @@ export class SeoPagesAdminController {
     return this.pages.readForAdmin();
   }
 
+  /** The pages he can write words for, with the numbers each one's words are built from. */
+  @Get('pages')
+  @Header('Cache-Control', 'no-store')
+  pages() {
+    return this.pages.pagesIndex();
+  }
+
   @Put()
   @Header('Cache-Control', 'no-store')
   update(@Req() req: PlatformAdminRequest, @Body() body: UpdateSeoPageDto) {

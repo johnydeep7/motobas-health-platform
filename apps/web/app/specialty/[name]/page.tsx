@@ -13,6 +13,7 @@ import {
   collectionJsonLd,
   collectionMetadata,
   getSeoPageOverrides,
+  nextSlotLabel,
   placeWord,
   specialtyCopy,
   specialtyCrumbs,
@@ -42,22 +43,6 @@ type Listing = {
 /** The public directory stays off until the owner turns it on, and so do the specialty pages that come from it. */
 const isEnabled = () => process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
 
-/** The earliest appointment anyone can book here, as «النهاردة ٦:٣٠ م». Null when nobody has a free slot. */
-function nextSlotLabel(places: Listing[]): string | null {
-  const times = places
-    .map((place) => (place.nextSlotAt ? new Date(place.nextSlotAt) : null))
-    .filter((date): date is Date => !!date && !Number.isNaN(date.getTime()))
-    .sort((a, b) => a.getTime() - b.getTime());
-  if (!times.length) return null;
-  const first = times[0];
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', dateStyle: 'short' }).format(new Date());
-  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', dateStyle: 'short' }).format(first);
-  const clock = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }).format(first);
-  if (day === today) return `النهاردة ${clock}`;
-  const date = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }).format(first);
-  return `${date} ${clock}`;
-}
-
 /** What the page knows: the section, how many places, the villages that hold them, and the nearest free slot. */
 async function factsOf(
   groupKey: string,
@@ -72,7 +57,7 @@ async function factsOf(
     group: { key: groupKey, nameAr, kind, count },
     count,
     villages: [...villages.entries()].map(([village, n]) => ({ nameAr: village, count: n })).sort((a, b) => b.count - a.count),
-    nextSlotLabel: nextSlotLabel(places),
+    nextSlotLabel: nextSlotLabel(places.map((place) => place.nextSlotAt ?? null)),
   };
 }
 
