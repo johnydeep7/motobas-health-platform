@@ -167,6 +167,11 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
   /** One place onto another package. The stage carries its level, so its reports follow the move. */
   async function assignClinic(clinic: Clinic, stageKey: string) {
     await save({ assignments: [{ organizationId: clinic.id, stageKey }] }, `اتنقلت «${clinic.name}» لـ${stageName(stageKey)}.`);
+    // The list is regrouped here as well, because the read that follows the save can come back a moment before the move
+    // is visible to it. A dropdown still showing the package the clinic just left reads like the move never happened.
+    setData((prev) =>
+      prev ? { ...prev, clinics: (prev.clinics ?? []).map((row) => (row.id === clinic.id ? { ...row, stageKey } : row)) } : prev,
+    );
   }
 
   async function toggleFeature(feature: Feature) {
