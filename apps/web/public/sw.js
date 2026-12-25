@@ -7,11 +7,15 @@
  *   - it never caches an HTML page, so a deploy is visible on the next navigation and no one is served yesterday's page;
  *   - it caches only the build's immutable, content-hashed assets and the icons, which cannot go stale by definition.
  *
- * What it does: keeps the site's own icons and build output out of the network on a repeat visit, shows a small
- * offline page instead of the browser's error when the phone has no connection, and displays the appointment reminder a
- * patient asked for (Web Push: the browser's own free push service, no SMS and no message credit).
+ * What it does: keeps the site's own icons out of the network on a repeat visit, shows a small offline page instead of
+ * the browser's error when the phone has no connection, and displays the appointment reminder a patient asked for
+ * (Web Push: the browser's own free push service, no SMS and no message credit).
+ *
+ * Build output is fetched from the network first and only answered from the cache when the phone is offline. The file
+ * names in this build do not change when their contents do, so the old cache-first rule kept serving yesterday's
+ * JavaScript to anyone who had the site open before a deploy: the page looked current and the code behind it was old.
  */
-const VERSION = 'motobas-v2';
+const VERSION = 'motobas-v3';
 const CACHE = `${VERSION}-static`;
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icons/icon-192.png', '/icons/icon-512.png', '/manifest.webmanifest'];
@@ -28,7 +32,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-/** Immutable build output: a hit is always the right bytes, because the file name changes when the bytes change. */
+/** The site's own icons: the bytes behind a name never change, so the cache can answer without asking. */
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(request);
@@ -36,6 +40,23 @@ async function cacheFirst(request) {
   const response = await fetch(request);
   if (response.ok && response.type === 'basic') cache.put(request, response.clone());
   return response;
+}
+
+/**
+ * Build output: the network decides, and the cache answers only when the phone is offline. A deploy is then live on the
+ * next load instead of whenever the browser happens to drop its copy.
+ */
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await fetch(request);
+    if (response.ok && response.type === 'basic') cache.put(request, response.clone());
+    return response;
+  } catch (error) {
+    const hit = await cache.match(request);
+    if (hit) return hit;
+    throw error;
+  }
 }
 
 /** A page: always the network, and only when the network is truly gone does the offline page stand in. */
@@ -55,7 +76,11 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   // The API is never cached, in either direction.
   if (url.pathname.startsWith('/api/')) return;
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') {
+  if (url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(networkFirst(request));
+    return;
+  }
+  if (url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') {
     event.respondWith(cacheFirst(request));
     return;
   }
