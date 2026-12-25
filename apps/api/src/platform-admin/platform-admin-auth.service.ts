@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { AuditActorType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { loadSecurityThresholds, recordSecurityEvent, SECURITY_EVENT_KINDS, type SecurityEventKind } from '../common/security-events';
 import { generateRecoveryCodes, generateSecret, normalizeRecoveryCode, otpauthUri, TOTP_DIGITS, verifyTotp } from '../common/totp';
 
@@ -36,14 +37,17 @@ const DUMMY_HASH = argon2.hash(randomBytes(16).toString('hex'));
  */
 @Injectable()
 export class PlatformAdminAuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly rules: PlatformRulesService,
+  ) {}
 
   private readonly failedLogins = new Map<string, { count: number; resetAt: number }>();
 
-  private assertNotLocked(key: string, ip?: string) {
+  private assertNotLocked(key: string, ip?: string, maxFailed: number = MAX_FAILED_LOGINS) {
     const e = this.failedLogins.get(key);
     if (e && e.resetAt <= Date.now()) this.failedLogins.delete(key);
-    else if (e && e.count >= MAX_FAILED_LOGINS) {
+    else if (e && e.count >= maxFailed) {
       recordSecurityEvent('LOGIN_LOCKED', '/api/v1/platform-admin/login', ip);
       throw new HttpException('Too many failed attempts; retry later', HttpStatus.TOO_MANY_REQUESTS);
     }
@@ -66,7 +70,10 @@ export class PlatformAdminAuthService {
    */
   async login(email: string, password: string, ip?: string) {
     const lockKey = email.trim().toLowerCase();
-    this.assertNotLocked(lockKey, ip);
+    // «قواعد المنصة»: how many wrong passwords lock the panel is his number. A read that fails falls back to the
+    // shipped one rather than letting the lockout disappear.
+    const maxFailed = await this.rules.get().then((rules) => rules.maxFailedLogins).catch(() => MAX_FAILED_LOGINS);
+    this.assertNotLocked(lockKey, ip, maxFailed);
     const admin = await this.prisma.platformAdmin.findUnique({ where: { email: lockKey } });
     const verified = admin && admin.status === 'ACTIVE' ? await argon2.verify(admin.passwordHash, password).catch(() => false) : false;
     if (!verified || !admin) {

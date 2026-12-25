@@ -1,8 +1,9 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { JobHeartbeatService } from '../common/job-heartbeat';
+import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PatientPushService } from './patient-push.service';
-import { cairoMinuteOfDay, queueSoonTargets, reminderDecision } from './reminder-window';
+import { DEFAULT_REMINDER_WINDOW, cairoMinuteOfDay, queueSoonTargets, reminderDecision, type ReminderWindow } from './reminder-window';
 import { cairoDayStart } from '../directory/open-now';
 
 /**
@@ -31,7 +32,27 @@ export class PatientReminderJobs implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly push: PatientPushService,
     private readonly heartbeat: JobHeartbeatService,
+    private readonly rules: PlatformRulesService,
   ) {}
+
+  /**
+   * The windows as the owner set them in «قواعد المنصة». A read that fails keeps the shipped windows rather than
+   * sending a reminder at a time he closed, and a pass without a reminder is cheaper than a wrong one.
+   */
+  private async window(): Promise<ReminderWindow> {
+    try {
+      const rules = await this.rules.get();
+      return {
+        fromMinute: rules.reminderFromMinute,
+        toMinute: rules.reminderToMinute,
+        eveningFromMinute: rules.eveningFromMinute,
+        eveningToMinute: rules.eveningToMinute,
+        minLeadMinutes: rules.reminderMinLeadMinutes,
+      };
+    } catch {
+      return DEFAULT_REMINDER_WINDOW;
+    }
+  }
 
   onModuleInit() {
     if (process.env.DISABLE_PATIENT_REMINDERS === 'true') return;
@@ -57,6 +78,7 @@ export class PatientReminderJobs implements OnModuleInit, OnModuleDestroy {
       }
       const now = new Date();
       const cairoMinute = cairoMinuteOfDay(now);
+      const window = await this.window();
       // One pass covers both windows: the evening reminder is at most twenty hours out, the last one ninety minutes.
       const due = await this.prisma.booking.findMany({
         where: { status: 'CONFIRMED', confirmedStartAt: { gt: now, lte: new Date(now.getTime() + 21 * 3_600_000) } },
@@ -69,7 +91,7 @@ export class PatientReminderJobs implements OnModuleInit, OnModuleDestroy {
       let quiet = 0;
       for (const b of due) {
         if (!b.confirmedStartAt) continue;
-        const decision = reminderDecision(b.confirmedStartAt, now, cairoMinute);
+        const decision = reminderDecision(b.confirmedStartAt, now, cairoMinute, window);
         if (!decision.kind) {
           if (decision.reason === 'too-close') tooClose += 1;
           else if (decision.reason === 'quiet-hours') quiet += 1;

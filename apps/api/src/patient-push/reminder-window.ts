@@ -39,16 +39,42 @@ export interface ReminderDecision {
   reason: 'window' | SkipReason;
 }
 
-export function reminderDecision(start: Date, now: Date, cairoMinute: number): ReminderDecision {
+/**
+ * The four clock bounds and the lead, as one object: what the owner set in «قواعد المنصة», or the values this file
+ * shipped with when he has not touched them. Passing them in keeps this function pure and testable while the numbers
+ * stop being a deploy.
+ */
+export interface ReminderWindow {
+  fromMinute: number;
+  toMinute: number;
+  eveningFromMinute: number;
+  eveningToMinute: number;
+  minLeadMinutes: number;
+}
+
+export const DEFAULT_REMINDER_WINDOW: ReminderWindow = {
+  fromMinute: WARM_FROM_MINUTE,
+  toMinute: WARM_TO_MINUTE,
+  eveningFromMinute: EVENING_FROM_MINUTE,
+  eveningToMinute: EVENING_TO_MINUTE,
+  minLeadMinutes: MIN_LEAD_MINUTES,
+};
+
+export function reminderDecision(
+  start: Date,
+  now: Date,
+  cairoMinute: number,
+  window: ReminderWindow = DEFAULT_REMINDER_WINDOW,
+): ReminderDecision {
   const leadMinutes = (start.getTime() - now.getTime()) / 60_000;
   if (!Number.isFinite(leadMinutes) || leadMinutes <= 0) return { kind: null, reason: 'not-due' };
-  if (leadMinutes < MIN_LEAD_MINUTES) return { kind: null, reason: 'too-close' };
+  if (leadMinutes < window.minLeadMinutes) return { kind: null, reason: 'too-close' };
 
-  const warm = cairoMinute >= WARM_FROM_MINUTE && cairoMinute < WARM_TO_MINUTE;
+  const warm = cairoMinute >= window.fromMinute && cairoMinute < window.toMinute;
   const hoursAhead = leadMinutes / 60;
   // The last stretch wins when both apply: "بعد ساعة" is the more useful thing to read.
   if (warm && hoursAhead >= HOUR_WINDOW.from && hoursAhead <= HOUR_WINDOW.to) return { kind: 'HOUR', reason: 'window' };
-  const eveningSlot = cairoMinute >= EVENING_FROM_MINUTE && cairoMinute < EVENING_TO_MINUTE;
+  const eveningSlot = cairoMinute >= window.eveningFromMinute && cairoMinute < window.eveningToMinute;
   if (eveningSlot && hoursAhead >= EVENING_LEAD_HOURS.from && hoursAhead <= EVENING_LEAD_HOURS.to)
     return { kind: 'EVENING', reason: 'window' };
   return { kind: null, reason: warm || eveningSlot ? 'not-due' : 'quiet-hours' };

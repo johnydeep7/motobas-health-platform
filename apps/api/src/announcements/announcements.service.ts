@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { AnnouncementActiveDto, AnnouncementCreateDto, AnnouncementDeleteDto, AnnouncementUpdateDto } from './announcements.dto';
 
 type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
@@ -34,7 +35,10 @@ const trimOrNull = (value: string | null | undefined) => {
 
 @Injectable()
 export class AnnouncementsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly rules: PlatformRulesService,
+  ) {}
 
   private audit(tx: Tx, adminId: string, action: string, id: string, reason?: string, metadata?: Record<string, unknown>) {
     return tx.auditLog.create({
@@ -63,7 +67,7 @@ export class AnnouncementsService {
         AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: now } }] }],
       },
       orderBy: { createdAt: 'desc' },
-      take: MAX_LIVE_ANNOUNCEMENTS,
+      take: (await this.rules.get()).maxLiveAnnouncements,
       select: { id: true, bodyAr: true, style: true, trigger: true, dismissible: true, buttonLabel: true, buttonUrl: true },
     });
     return rows.map((row) => ({

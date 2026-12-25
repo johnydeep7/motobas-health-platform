@@ -1620,6 +1620,31 @@ model SiteContactSettings {
   @@map("site_contact_settings")
 }
 
+/// «قواعد المنصة»: the numbers that shape what a patient meets — how many bookings a phone may hold, how long a
+/// request lives, when a reminder may go out, how long a session lasts. One row with a fixed id, written by the owner in
+/// the panel; a null column reads as the value the code shipped with, so a fresh database, a rollback and a row nobody
+/// saved all behave the same way, and this changes nothing on the live site on the day it ships.
+model PlatformRule {
+  id                         String   @id @default("rules") @db.VarChar(20)
+  maxActiveBookingsPerPhone  Int?     @map("max_active_bookings_per_phone")
+  maxBookingsPerPhonePerHour Int?     @map("max_bookings_per_phone_per_hour")
+  pendingRequestTtlHours     Int?     @map("pending_request_ttl_hours")
+  waitlistHoldMinutes        Int?     @map("waitlist_hold_minutes")
+  defaultCancelCutoffHours   Int?     @map("default_cancel_cutoff_hours")
+  reminderFromMinute         Int?     @map("reminder_from_minute")
+  reminderToMinute           Int?     @map("reminder_to_minute")
+  eveningFromMinute          Int?     @map("evening_from_minute")
+  eveningToMinute            Int?     @map("evening_to_minute")
+  reminderMinLeadMinutes     Int?     @map("reminder_min_lead_minutes")
+  maxLiveAnnouncements       Int?     @map("max_live_announcements")
+  sessionHours               Int?     @map("session_hours")
+  maxFailedLogins            Int?     @map("max_failed_logins")
+  updatedAt                  DateTime @updatedAt @map("updated_at")
+  updatedBy                  String?  @map("updated_by") @db.Uuid
+
+  @@map("platform_rules")
+}
+
 /// «خطط العيادة»: how long a clinic's trial runs, and whether its prices may show on the site. One row with a fixed id,
 /// written by the owner in the panel. A null column reads as the default in the code — 28 days and prices hidden — so a
 /// fresh database, a rollback and a row nobody saved all behave the same way, and this changes nothing on the live site

@@ -13,9 +13,14 @@ export const DEFAULT_CANCEL_CUTOFF_HOURS = 2;
 /** The widest window the panel accepts, so a typed 2000 cannot lock a clinic's patients out of cancelling. */
 export const MAX_CANCEL_CUTOFF_HOURS = 168;
 
-/** The clinic's window in hours: its own value when it has one, else the deployment default, else two. */
-export function cancelCutoffHours(value: number | null | undefined): number {
+/**
+ * The clinic's window in hours: its own value when it has one, else the platform rule the owner set in the panel, else
+ * the deployment's environment default, else two.
+ */
+export function cancelCutoffHours(value: number | null | undefined, platformDefault?: number | null): number {
   if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return Math.min(Math.floor(value), MAX_CANCEL_CUTOFF_HOURS);
+  if (typeof platformDefault === 'number' && Number.isFinite(platformDefault) && platformDefault >= 0)
+    return Math.min(Math.floor(platformDefault), MAX_CANCEL_CUTOFF_HOURS);
   const raw = (process.env.CHANGE_CUTOFF_HOURS ?? '').trim();
   const fallback = raw === '' ? Number.NaN : Number(raw);
   return Number.isFinite(fallback) && fallback >= 0 ? Math.min(Math.floor(fallback), MAX_CANCEL_CUTOFF_HOURS) : DEFAULT_CANCEL_CUTOFF_HOURS;
