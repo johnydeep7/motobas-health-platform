@@ -46,4 +46,22 @@ describe('the privacy policy', () => {
     expect(screen.getByText('مقدمة جديدة.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'شروط الاستخدام' })).toHaveAttribute('href', '/terms');
   });
+
+  it('takes the version line, the date and the day it applies from the text list', () => {
+    render(
+      <PrivacyView
+        texts={mergeSiteTexts({
+          texts: {
+            'privacy.legalLine': 'نسخة {version} · اتحادثت {updated} · تسري من {effective}',
+            'privacy.version': '٣٫٠',
+            'privacy.updated': '١ يناير ٢٠٢٧',
+            'privacy.effective': '٥ يناير ٢٠٢٧',
+          },
+        })}
+        contact={CONTACT}
+      />,
+    );
+
+    expect(screen.getByText('نسخة ٣٫٠ · اتحادثت ١ يناير ٢٠٢٧ · تسري من ٥ يناير ٢٠٢٧')).toBeInTheDocument();
+  });
 });

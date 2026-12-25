@@ -19,6 +19,7 @@ export function LegalDoc({
   blocks,
   other,
   notice,
+  versionLine,
 }: {
   eyebrow: string;
   title: string;
@@ -34,6 +35,11 @@ export function LegalDoc({
   other: { href: string; label: string };
   /** The line under the date that says what changed in this revision, when the change clause calls for one. */
   notice?: ReactNode;
+  /**
+   * The version line as the owner wrote it. When it is given it replaces the built-in one, so the date, the version and
+   * the day it takes effect are his words in «النصوص», not a sentence the code keeps for him.
+   */
+  versionLine?: ReactNode;
 }) {
   return (
     <main className="shell manage-page">
@@ -42,8 +48,12 @@ export function LegalDoc({
         <p className="eyebrow">{eyebrow}</p>
         <h1 className="page-title">{title}</h1>
         <p className="legal-updated">
-          آخر تحديث: {updated} · النسخة {version ?? '1.0'}
-          {effective ? ` · تسري من ${effective}` : ''}
+          {versionLine ?? (
+            <>
+              آخر تحديث: {updated} · النسخة {version ?? '1.0'}
+              {effective ? ` · تسري من ${effective}` : ''}
+            </>
+          )}
         </p>
         {notice && <p className="note">{notice}</p>}
         <p className="intro">{intro}</p>
