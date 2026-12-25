@@ -304,7 +304,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
               address={[c.addressLine, c.village.nameAr].filter(Boolean).join('، ')}
             />
             <p className="note">
-              الخريطة من OpenStreetMap.{' '}
+              الخريطة من خرائط الشارع المفتوح.{' '}
               <a href={mapLink(c.latitude, c.longitude)} target="_blank" rel="noopener noreferrer">
                 افتح الموقع في تطبيق الخرائط
               </a>

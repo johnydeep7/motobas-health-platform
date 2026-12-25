@@ -20,9 +20,30 @@ const BY_MESSAGE: Record<string, string> = {
 /** The default wording class-validator uses when a field has no message of its own. */
 const BY_RULE: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/\bmust be an email\b/i, () => 'الإيميل مش صحيح.'],
-  [/must be longer than or equal to (\d+) characters/i, (m) => `لازم ${m[1]} حرف على الأقل.`],
+  [/must be longer than or equal to (\d+) characters/i, (m) => `لازم ${m[1]} أحرف على الأقل.`],
   [/must be shorter than or equal to (\d+) characters/i, (m) => `لازم ${m[1]} حرف على الأكثر.`],
+  [/should not be empty/i, () => 'الحقل ده مطلوب.'],
+  [/must be a string/i, () => 'القيمة لازم تكون نص.'],
+  [/must be a number/i, () => 'القيمة لازم تكون رقم.'],
+  [/must be an integer number/i, () => 'القيمة لازم تكون رقم صحيح.'],
+  [/must be a boolean/i, () => 'القيمة لازم تكون صح أو خطأ.'],
+  [/must be an array/i, () => 'القيمة لازم تكون قايمة.'],
+  [/must be a UUID/i, () => 'المعرّف ده مش صحيح.'],
+  [/must be a URL address/i, () => 'اللينك مش صحيح.'],
+  [/must be a valid ISO 8601 date string/i, () => 'التاريخ مش صحيح.'],
+  [/must be one of the following values: (.+)/i, (m) => `اختار واحدة من القيم المتاحة: ${m[1].replace(/,/g, '، ')}.`],
+  [/must not be greater than (\d+)/i, (m) => `القيمة لازم تكون ${m[1]} أو أقل.`],
+  [/must not be less than (\d+)/i, (m) => `القيمة لازم تكون ${m[1]} أو أكتر.`],
+  [/must be a positive number/i, () => 'القيمة لازم تكون رقم موجب.'],
+  [/must contain at least (\d+) elements/i, (m) => `لازم ${m[1]} عنصر على الأقل.`],
+  [/must contain not more than (\d+) elements/i, (m) => `أقصى عدد ${m[1]} عنصر.`],
+  [/must match (\/.*\/) regular expression/i, () => 'صيغة القيمة مش مظبوطة.'],
+  [/property (\w+) should not exist/i, () => 'فيه حقل مش معروف في الطلب.'],
 ];
+
+/** A line the API wrote in Arabic is its own answer: the clinic's own refusal, a reason, a name. It is not a rule
+ * line to translate, and replacing it with a generic sentence would hide what the person needs to read. */
+const HAS_ARABIC = /[\u0600-\u06FF]/;
 
 /**
  * The Arabic line for a validation message the API sent, or the message itself when it is one this file does not
@@ -37,5 +58,9 @@ export function validationAr(message: string): string {
     const match = line.match(rule);
     if (match) return arabic(match);
   }
-  return line;
+  // A message the API already wrote in Arabic is its own answer, and it is shown as it is.
+  if (HAS_ARABIC.test(line)) return line;
+  // Nothing here may print English: a rule this file has not learned yet still answers in Arabic, and the English
+  // line stays in the API's own response for the logs and the tests.
+  return 'فيه حقل في البيانات مش مظبوط. راجع اللي كتبته وجرّب تاني.';
 }

@@ -229,7 +229,7 @@ export default function PlaceScreen({
         <T bold size={type.h2}>
           البيانات
         </T>
-        <Fact label="النوع" value={KIND_AR[l.kind] ?? l.kind} />
+        <Fact label="النوع" value={KIND_AR[l.kind] ?? 'مكان'} />
         <Fact label="التخصص" value={l.specialtyAr} />
         <Fact label="القرية أو البلد" value={l.villageNameAr} />
         <Fact label="العنوان" value={l.addressText ?? 'مفيش عنوان منشور لحد دلوقتي'} />

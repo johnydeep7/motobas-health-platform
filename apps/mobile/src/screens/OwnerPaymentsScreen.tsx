@@ -101,7 +101,7 @@ export default function OwnerPaymentsScreen({ organizationId, onExpired }: { org
               : 'لسه مفيش حساب دفع متربط.'}
           </T>
           <Field
-            label="المفتاح العام (Public key)"
+            label="المفتاح العام"
             value={f.publicKey}
             onChangeText={(v) => setF({ ...f, publicKey: v })}
             autoCapitalize="none"
@@ -109,7 +109,7 @@ export default function OwnerPaymentsScreen({ organizationId, onExpired }: { org
             style={{ writingDirection: 'ltr' }}
           />
           <Field
-            label="المفتاح السري (Secret key)"
+            label="المفتاح السري"
             value={f.secretKey}
             onChangeText={(v) => setF({ ...f, secretKey: v })}
             secureTextEntry
@@ -117,7 +117,7 @@ export default function OwnerPaymentsScreen({ organizationId, onExpired }: { org
             autoCorrect={false}
           />
           <Field
-            label="HMAC secret"
+            label="مفتاح التوقيع (HMAC)"
             value={f.hmacSecret}
             onChangeText={(v) => setF({ ...f, hmacSecret: v })}
             secureTextEntry
@@ -125,7 +125,7 @@ export default function OwnerPaymentsScreen({ organizationId, onExpired }: { org
             autoCorrect={false}
           />
           <Field
-            label="أرقام Integration IDs (بفاصلة)"
+            label="أرقام التكامل (بفاصلة)"
             value={f.integrationIds}
             onChangeText={(v) => setF({ ...f, integrationIds: v })}
             keyboardType="numbers-and-punctuation"
@@ -140,7 +140,7 @@ export default function OwnerPaymentsScreen({ organizationId, onExpired }: { org
             onPress={() => void save()}
           />
           <T muted size={type.micro}>
-            رابط الإشعارات (Webhook) اللي تحطه في Paymob: …/api/v1/payments/webhook/paymob/{organizationId}
+            رابط الإشعارات (ويب هوك) اللي تحطه في باي موب: …/api/v1/payments/webhook/paymob/{organizationId}
           </T>
           {o.account && (
             <Btn

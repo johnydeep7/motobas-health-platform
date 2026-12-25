@@ -30,13 +30,21 @@ describe('validationAr', () => {
 
   it('reads the default rule wording too', () => {
     expect(validationAr('email must be an email')).toBe('الإيميل مش صحيح.');
-    expect(validationAr('password must be longer than or equal to 8 characters')).toBe('لازم 8 حرف على الأقل.');
+    expect(validationAr('password must be longer than or equal to 8 characters')).toBe('لازم 8 أحرف على الأقل.');
     expect(validationAr('reason must be shorter than or equal to 300 characters')).toBe('لازم 300 حرف على الأكثر.');
   });
 
-  it('leaves a message it does not know as it is, and never answers with nothing', () => {
-    expect(validationAr('This place already has an owner')).toBe('This place already has an owner');
+  it('never prints an English line it does not know, and never answers with nothing', () => {
+    // A rule this file has not learned yet still answers in Arabic: no English reaches a patient's screen.
+    expect(validationAr('This place already has an owner')).toBe('فيه حقل في البيانات مش مظبوط. راجع اللي كتبته وجرّب تاني.');
     expect(validationAr('   ')).toBe('');
+  });
+
+  it('keeps a message the API wrote in Arabic as it is', () => {
+    // The API's own answer - a clinic's refusal, a reason, a name - is not a rule line and must not be replaced.
+    const reason = 'الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة بساعتين. كلم العيادة على 01004419520.';
+    expect(validationAr(reason)).toBe(reason);
+    expect(validationAr('الخطة مش متاحة')).toBe('الخطة مش متاحة');
   });
 
   it('keeps every Arabic line Arabic and non-empty', () => {

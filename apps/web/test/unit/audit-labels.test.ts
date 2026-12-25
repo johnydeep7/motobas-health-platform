@@ -18,7 +18,7 @@ describe('auditActionAr', () => {
   });
 
   it('falls back to the code rather than inventing words for something it cannot read', () => {
-    expect(auditActionAr('SOMETHING_ENTIRELY_NEW')).toBe('SOMETHING_ENTIRELY_NEW');
+    expect(auditActionAr('SOMETHING_ENTIRELY_NEW')).toBe('تغيير');
   });
 });
 

@@ -103,7 +103,7 @@ export default function PaymentsPanel({ call, organizationId }: { call: Call; or
               : 'لسه مفيش حساب دفع متربط.'}
           </p>
           <form className="manage-form" onSubmit={save} autoComplete="off">
-            <label htmlFor="pk">المفتاح العام (Public key)</label>
+            <label htmlFor="pk">المفتاح العام</label>
             <input
               id="pk"
               dir="ltr"
@@ -112,7 +112,7 @@ export default function PaymentsPanel({ call, organizationId }: { call: Call; or
               required
               minLength={8}
             />
-            <label htmlFor="sk">المفتاح السري (Secret key)</label>
+            <label htmlFor="sk">المفتاح السري</label>
             <input
               id="sk"
               type="password"
@@ -123,7 +123,7 @@ export default function PaymentsPanel({ call, organizationId }: { call: Call; or
               minLength={8}
               autoComplete="new-password"
             />
-            <label htmlFor="hm">HMAC secret</label>
+            <label htmlFor="hm">مفتاح التوقيع (HMAC)</label>
             <input
               id="hm"
               type="password"
@@ -134,12 +134,12 @@ export default function PaymentsPanel({ call, organizationId }: { call: Call; or
               minLength={8}
               autoComplete="new-password"
             />
-            <label htmlFor="ii">أرقام Integration IDs (بفاصلة)</label>
+            <label htmlFor="ii">أرقام التكامل (بفاصلة)</label>
             <input id="ii" dir="ltr" value={f.integrationIds} onChange={(e) => setF({ ...f, integrationIds: e.target.value })} required />
             <button type="submit">حفظ حساب الدفع</button>
           </form>
           <p style={{ fontSize: 13 }}>
-            رابط الإشعارات (Webhook) اللي تحطه في Paymob: <span dir="ltr">…/api/v1/payments/webhook/paymob/{organizationId}</span>
+            رابط الإشعارات (ويب هوك) اللي تحطه في باي موب: <span dir="ltr">…/api/v1/payments/webhook/paymob/{organizationId}</span>
           </p>
           {o.account && (
             <button type="button" className="danger-button" onClick={() => void removeAccount()}>

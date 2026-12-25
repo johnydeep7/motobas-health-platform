@@ -260,7 +260,7 @@ describe('«المفاتيح والمساحات» - a new ad', () => {
     expect(save).toBeDisabled();
 
     fireEvent.change(screen.getByLabelText('عنوان الإعلان'), { target: { value: 'عرض الشتاء' } });
-    fireEvent.change(screen.getByLabelText(/اللينك \(https\)/), { target: { value: 'https://example.test/winter' } });
+    fireEvent.change(screen.getByLabelText(/اللينك \(يبدأ بـ https\)/), { target: { value: 'https://example.test/winter' } });
     expect(save).toBeEnabled();
     fireEvent.click(save);
 
@@ -290,7 +290,7 @@ describe('«المفاتيح والمساحات» - a new ad', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'إعلان جديد في المساحة دي' })[1]);
     fireEvent.change(screen.getByLabelText('عنوان الإعلان'), { target: { value: 'عرض الشتاء' } });
-    fireEvent.change(screen.getByLabelText(/اللينك \(https\)/), { target: { value: 'https://example.test/winter' } });
+    fireEvent.change(screen.getByLabelText(/اللينك \(يبدأ بـ https\)/), { target: { value: 'https://example.test/winter' } });
     fireEvent.change(screen.getByLabelText('الصورة'), {
       target: { files: [new File(['x'], 'ad.png', { type: 'image/png' })] },
     });
@@ -326,7 +326,7 @@ describe('«المفاتيح والمساحات» - a new ad', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'إعلان جديد في المساحة دي' })[1]);
     fireEvent.change(screen.getByLabelText('عنوان الإعلان'), { target: { value: 'عرض الشتاء' } });
-    fireEvent.change(screen.getByLabelText(/اللينك \(https\)/), { target: { value: 'https://example.test/winter' } });
+    fireEvent.change(screen.getByLabelText(/اللينك \(يبدأ بـ https\)/), { target: { value: 'https://example.test/winter' } });
     fireEvent.change(screen.getByLabelText('الصورة'), {
       target: { files: [new File(['x'], 'ad.png', { type: 'image/png' })] },
     });

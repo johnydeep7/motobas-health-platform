@@ -329,7 +329,7 @@ export function AdForm({
         <input value={titleAr} onChange={(e) => setTitleAr(e.target.value)} maxLength={120} />
       </label>
       <label>
-        اللينك (https) <input dir="ltr" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://" />
+        اللينك (يبدأ بـ https) <input dir="ltr" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://" />
       </label>
       <label>
         من تاريخ (اختياري)

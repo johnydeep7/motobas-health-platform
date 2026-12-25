@@ -74,7 +74,7 @@ describe('admin security panel', () => {
     render(<ManagePage />);
     fireEvent.click(await screen.findByText('الأمان والتنبيهات'));
     fireEvent.click(await screen.findByText('ابدأ التفعيل'));
-    const qr = await screen.findByAltText('كود QR لتفعيل التحقق بخطوتين');
+    const qr = await screen.findByAltText('كود (QR) لتفعيل التحقق بخطوتين');
     expect(qr.getAttribute('src')?.startsWith('data:image/svg+xml')).toBe(true);
     expect(screen.getByText('GEZD GNBV GY3T QOJQ')).toBeTruthy();
     expect(screen.getByLabelText('كود التحقق')).toBeTruthy();

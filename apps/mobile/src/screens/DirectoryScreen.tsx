@@ -203,7 +203,7 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
                           overflow: 'hidden',
                         }}
                       >
-                        {KIND_AR[l.kind] ?? l.kind}
+                        {KIND_AR[l.kind] ?? 'مكان'}
                       </T>
                       {l.featured ? <Featured /> : null}
                       {l.verification !== 'VERIFIED' ? (

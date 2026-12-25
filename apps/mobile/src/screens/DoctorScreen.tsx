@@ -117,7 +117,7 @@ export default function DoctorScreen({ onExpired }: { onExpired: () => void }) {
         د. {d.fullName.replace(/^\s*د\.?\s*/, '')}
       </T>
       <T muted>
-        {d.specialties.map((x) => x.specialty.nameAr).join('، ') || 'بدون تخصص مسجل'} · {VERIFY[d.verification] ?? d.verification}
+        {d.specialties.map((x) => x.specialty.nameAr).join('، ') || 'بدون تخصص مسجل'} · {VERIFY[d.verification] ?? 'غير معروف'}
       </T>
       {s && s.doctor.branches.length > 0 && <T muted>{s.doctor.branches.map((b) => `${b.clinic} - ${b.name}`).join(' · ')}</T>}
 

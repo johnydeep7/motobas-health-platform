@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { BOOKING_STATUS_AR } from '../_lib/labels';
+import { BOOKING_STATUS_AR, PAYMENT_STATUS_AR } from '../_lib/labels';
 import { addDaysToKey as addDaysKey, cairoDayKey } from '../_lib/cairo';
 import { arabicDate, arabicDateTime, arabicDigits } from '../_lib/digits';
 import { formatPrice, PRICE_UNVERIFIED_TAG_AR } from '../_lib/facility';
@@ -199,18 +199,18 @@ function exportCsv(day: Day) {
     time(b),
     b.patientNameSnapshot,
     b.patientPhoneSnapshot,
-    BOOKING_STATUS_AR[b.status] ?? b.status,
+    BOOKING_STATUS_AR[b.status] ?? 'حالة غير معروفة',
     b.service,
     b.doctor ?? '',
     b.clinic.name,
     b.branch.name,
     b.paymentMethod === 'ONLINE' ? 'أونلاين' : 'كاش',
-    b.payment?.status ?? '',
+    b.payment?.status ? (PAYMENT_STATUS_AR[b.payment.status] ?? 'غير معروف') : '',
     b.price ?? '',
     b.operationalNote ?? '',
     b.publicReference,
   ]);
-  downloadCsv(`bookings-${day.date}.csv`, head, rows);
+  downloadCsv(`حجوزات-${day.date}.csv`, head, rows);
 }
 
 export default function ReportsPanel({
@@ -345,7 +345,7 @@ export default function ReportsPanel({
           )}
           {day.bookings.length > 0 && (
             <button type="button" onClick={() => exportCsv(day)}>
-              تنزيل كملف Excel (CSV)
+              تنزيل كملف Excel
             </button>
           )}
           {day.truncated && <p className="manage-message">النتائج كتير، ظاهر أول 1000 حجز بس.</p>}
@@ -354,7 +354,7 @@ export default function ReportsPanel({
               {day.bookings.map((b) => (
                 <article className="result-card" key={b.id}>
                   <h2>
-                    {b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span>
+                    {b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? 'حالة غير معروفة'}</span>
                   </h2>
                   <p>
                     {b.confirmedStartAt

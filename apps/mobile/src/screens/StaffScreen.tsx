@@ -737,7 +737,7 @@ function Bookings({
       renderItem={({ item: b }) => (
         <Card highlight={focused?.bookingId === b.id}>
           <T bold>
-            {b.patientNameSnapshot} · {statusAr[b.status] ?? b.status}
+            {b.patientNameSnapshot} · {statusAr[b.status] ?? 'حالة غير معروفة'}
           </T>
           <T muted>
             {b.paymentMethod === 'ONLINE'

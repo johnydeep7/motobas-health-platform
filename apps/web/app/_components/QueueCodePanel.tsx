@@ -76,7 +76,7 @@ export default function QueueCodePanel({ branchId }: { branchId: string }) {
             height={220}
             style={{ width: 220, height: 220 }}
             role="img"
-            aria-label={`كود QR لصفحة الدور: ${turnUrl}`}
+            aria-label={`كود (QR) لصفحة الدور: ${turnUrl}`}
           />
         </div>
       ) : (
@@ -93,7 +93,7 @@ export default function QueueCodePanel({ branchId }: { branchId: string }) {
           جرّب الكود زي المريض
         </a>
       </div>
-      <p className="hint">لو الشاشة على تلفزيون: افتح اللينك فوق في المتصفح، واضغط F11 عشان يبقى على الشاشة كلها.</p>
+      <p className="hint">لو الشاشة على تلفزيون: افتح اللينك فوق في المتصفح، واضغط زرار ملء الشاشة (F11) عشان يبقى على الشاشة كلها.</p>
     </div>
   );
 }

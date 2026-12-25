@@ -284,7 +284,7 @@ export default function ClinicProfilePanel({
       />
 
       <label className="field-label" htmlFor="logo">
-        لينك شعار المكان (https)
+        لينك شعار المكان: لينك يبدأ بـ https
       </label>
       <input
         id="logo"

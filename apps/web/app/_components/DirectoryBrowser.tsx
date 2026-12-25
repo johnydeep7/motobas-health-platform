@@ -357,7 +357,7 @@ export default function DirectoryBrowser({
                   <ResultCard
                     key={p.id}
                     place={p}
-                    kindLabel={kindLabels[p.kind] ?? p.kind}
+                    kindLabel={kindLabels[p.kind] ?? 'مكان'}
                     search={p.search}
                     distanceMeters={meters.get(p.id) ?? null}
                   />

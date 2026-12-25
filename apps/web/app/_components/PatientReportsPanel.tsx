@@ -298,7 +298,7 @@ export default function PatientReportsPanel({
           <div className="section-heading">
             <h3>الزيارات</h3>
             <button type="button" className="btn btn-ghost btn-sm" onClick={exportCsv} disabled={!report.rows.length}>
-              تنزيل CSV
+              تنزيل ملف (CSV)
             </button>
           </div>
           <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
