@@ -35,6 +35,13 @@ const nextConfig: NextConfig = {
     ].join('; ');
     return [
       {
+        // The build's chunk file names do not change when their bytes do, so the default `immutable` year on them kept
+        // serving yesterday's JavaScript to anyone who had the site open before a deploy - the page looked current and
+        // the code behind it was old. Revalidation is cheap: the files carry an ETag and an unchanged one answers 304.
+        source: '/_next/static/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
+      },
+      {
         source: '/:path*',
         headers: [
           { key: 'Content-Security-Policy', value: csp },
