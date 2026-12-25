@@ -11,7 +11,18 @@
  * Only text that is the same for every visitor belongs here. Anything a clinic or a patient sees about their own record
  * is theirs, and anything that decides behaviour is a rule, not a sentence.
  */
-export const SITE_TEXT_GROUPS = ['about', 'trust', 'privacy', 'terms', 'delete-account', 'partner', 'contact', 'book', 'home'] as const;
+export const SITE_TEXT_GROUPS = [
+  'about',
+  'trust',
+  'privacy',
+  'terms',
+  'delete-account',
+  'partner',
+  'contact',
+  'book',
+  'place',
+  'home',
+] as const;
 
 export type SiteTextGroup = (typeof SITE_TEXT_GROUPS)[number];
 
@@ -25,6 +36,7 @@ export const SITE_TEXT_GROUP_AR: Record<SiteTextGroup, string> = {
   partner: 'كن شريك',
   contact: 'التواصل',
   book: 'مسار الحجز',
+  place: 'صفحة المكان',
   home: 'إطارات الرئيسية',
 };
 
@@ -1425,6 +1437,138 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   { key: 'book.payment.priceNote', group: 'book', label: 'سطر طريقة الدفع — سعر الخدمة', defaultAr: ' (سعر الخدمة {price})' },
   { key: 'book.payment.cash', group: 'book', label: 'طريقة الدفع — نقدًا', defaultAr: 'نقدًا في العيادة' },
   { key: 'book.payment.online', group: 'book', label: 'طريقة الدفع — أونلاين', defaultAr: 'دفع أونلاين' },
+  // ——— صفحة المكان
+  {
+    key: 'place.approxNote',
+    group: 'place',
+    label: 'ملاحظة الإحداثيات التقريبية',
+    defaultAr: 'إحداثيات المكان تقريبية: {basis}. الاتجاهات بتوصل للنقطة التقريبية دي، مش لباب المكان.',
+  },
+  { key: 'place.unverified', group: 'place', label: 'شارة قيد التوثيق', defaultAr: 'قيد التوثيق' },
+  { key: 'place.call', group: 'place', label: 'زرار الاتصال', defaultAr: 'اتصل' },
+  { key: 'place.directions', group: 'place', label: 'زرار الاتجاهات', defaultAr: 'الاتجاهات' },
+  { key: 'place.directionsApprox', group: 'place', label: 'زرار الاتجاهات — نقطة تقريبية', defaultAr: 'الاتجاهات للنقطة التقريبية' },
+  { key: 'place.whatsapp', group: 'place', label: 'زرار واتساب', defaultAr: 'واتساب' },
+  { key: 'place.shareWhatsapp', group: 'place', label: 'زرار المشاركة على واتساب', defaultAr: 'شارك على واتساب' },
+  { key: 'place.page.aria', group: 'place', label: 'كارت صفحة المكان — الوصف', defaultAr: 'صفحة المكان' },
+  { key: 'place.page.title', group: 'place', label: 'كارت صفحة المكان — العنوان', defaultAr: 'صفحة المكان' },
+  {
+    key: 'place.page.note',
+    group: 'place',
+    label: 'كارت صفحة المكان — النص',
+    defaultAr: 'هذه الصفحة يديرها المكان بنفسه: خدماته أو منتجاته بأسعارها، والصور، والمواعيد المتاحة.',
+  },
+  { key: 'place.page.open', group: 'place', label: 'كارت صفحة المكان — الزرار', defaultAr: 'افتح صفحة المكان' },
+  { key: 'place.services.title', group: 'place', label: 'الخدمات المتاحة — العنوان', defaultAr: 'الخدمات المتاحة للحجز' },
+  {
+    key: 'place.services.note',
+    group: 'place',
+    label: 'الخدمات المتاحة — النص',
+    defaultAr: 'يتم الحجز مع {org} نفسها، وإذا كان الموعد متاحًا يتأكد فورًا.',
+  },
+  { key: 'place.services.all', group: 'place', label: 'الخدمات المتاحة — رابط كل المواعيد', defaultAr: 'كل المواعيد' },
+  { key: 'place.hours.title', group: 'place', label: 'مواعيد العمل — العنوان', defaultAr: 'مواعيد العمل' },
+  { key: 'place.hours.unknown', group: 'place', label: 'مواعيد العمل — مش معروف', defaultAr: 'مش معروف' },
+  { key: 'place.hours.closed', group: 'place', label: 'مواعيد العمل — مقفول', defaultAr: 'مقفول' },
+  {
+    key: 'place.hours.publicNote',
+    group: 'place',
+    label: 'مواعيد العمل — من مصدر عام',
+    defaultAr: 'هذه المواعيد منشورة في مصدر عام{checked}، وقد تتغير في الأعياد أو الطوارئ. اتصل بالمكان قبل الذهاب.',
+  },
+  {
+    key: 'place.hours.liveNote',
+    group: 'place',
+    label: 'مواعيد العمل — من المكان ومتزامنة',
+    defaultAr: 'هذه المواعيد منشورة للحجز، وتُحدَّث تلقائيًا عند تغيير المكان لجدول عمله.',
+  },
+  {
+    key: 'place.hours.selfNote',
+    group: 'place',
+    label: 'مواعيد العمل — سجّلها المكان',
+    defaultAr: 'هذه المواعيد سجّلها المكان نفسه. وإذا تغيّر الموعد في يوم عطلة أو عيد، فاتصل به قبل الذهاب.',
+  },
+  {
+    key: 'place.hours.none',
+    group: 'place',
+    label: 'مواعيد العمل — مفيش مواعيد',
+    defaultAr: 'مواعيد العمل غير منشورة لهذا المكان. اتصل واسأل قبل الذهاب.',
+  },
+  { key: 'place.facts.title', group: 'place', label: 'البيانات — العنوان', defaultAr: 'البيانات' },
+  { key: 'place.facts.kind', group: 'place', label: 'البيانات — النوع', defaultAr: 'النوع:' },
+  { key: 'place.facts.specialty', group: 'place', label: 'البيانات — التخصص', defaultAr: 'التخصص:' },
+  { key: 'place.facts.village', group: 'place', label: 'البيانات — القرية', defaultAr: 'القرية أو المدينة:' },
+  { key: 'place.facts.address', group: 'place', label: 'البيانات — العنوان', defaultAr: 'العنوان:' },
+  { key: 'place.facts.noAddress', group: 'place', label: 'البيانات — مفيش عنوان', defaultAr: 'لا يوجد عنوان منشور حتى الآن' },
+  { key: 'place.facts.phone', group: 'place', label: 'البيانات — التليفون', defaultAr: 'التليفون:' },
+  { key: 'place.facts.noPhone', group: 'place', label: 'البيانات — مفيش رقم', defaultAr: 'لا يوجد رقم هاتف منشور' },
+  { key: 'place.facts.place', group: 'place', label: 'البيانات — كلمة مكان', defaultAr: 'مكان' },
+  {
+    key: 'place.facts.unverified',
+    group: 'place',
+    label: 'البيانات — ملاحظة قيد التوثيق',
+    defaultAr: 'جُمعت هذه البيانات من مصدر عام ولم يتحقق منها أحد بالهاتف. اتصل وتأكد قبل الذهاب.',
+  },
+  { key: 'place.steps.title', group: 'place', label: 'خطوات الخدمة — العنوان', defaultAr: 'ما الخطوات عند الحاجة إلى خدمة أو موعد؟' },
+  { key: 'place.steps.call', group: 'place', label: 'خطوات الخدمة — اتصل على', defaultAr: 'اتصل على' },
+  { key: 'place.steps.ask', group: 'place', label: 'خطوات الخدمة — واسأل', defaultAr: 'واسأل عن المواعيد والسعر.' },
+  {
+    key: 'place.steps.noPhone',
+    group: 'place',
+    label: 'خطوات الخدمة — مفيش رقم',
+    defaultAr: 'لا يوجد رقم منشور لهذا المكان. اسأل في المنطقة أو ابحث عن العنوان في الخريطة.',
+  },
+  {
+    key: 'place.steps.online',
+    group: 'place',
+    label: 'خطوات الخدمة — الحجز متاح',
+    defaultAr: 'الحجز الإلكتروني متاح أدناه في «الخدمات المتاحة للحجز»: اختر الموعد وأكمل بياناتك.',
+  },
+  {
+    key: 'place.steps.offline',
+    group: 'place',
+    label: 'خطوات الخدمة — الحجز مش متاح',
+    defaultAr: 'الحجز الإلكتروني غير متاح لهذا المكان بعد. للحجز بموعد، اعرض',
+  },
+  { key: 'place.steps.offlineLink', group: 'place', label: 'خطوات الخدمة — نص الرابط', defaultAr: 'الخدمات المتاحة للحجز في {specialty}' },
+  {
+    key: 'place.now.open',
+    group: 'place',
+    label: 'النصيحة — مفتوح الآن',
+    defaultAr: 'المكان مفتوح الآن حسب المواعيد المنشورة. خذ معك أي تحاليل أو أشعة قديمة.',
+  },
+  {
+    key: 'place.now.closed',
+    group: 'place',
+    label: 'النصيحة — مغلق الآن',
+    defaultAr: 'المكان مغلق الآن حسب المواعيد المنشورة. اتصل لمعرفة أقرب وقت للفتح.',
+  },
+  {
+    key: 'place.now.unknown',
+    group: 'place',
+    label: 'النصيحة — مش معروف',
+    defaultAr: 'تأكد من أنه مفتوح اليوم قبل الذهاب، وخذ معك أي تحاليل أو أشعة قديمة.',
+  },
+  { key: 'place.doctors.label', group: 'place', label: 'رابط الأطباء — النص', defaultAr: 'الأطباء في المكان' },
+  { key: 'place.map.title', group: 'place', label: 'الخريطة — العنوان', defaultAr: 'المكان على الخريطة' },
+  {
+    key: 'place.map.approx',
+    group: 'place',
+    label: 'الخريطة — نقطة تقريبية',
+    defaultAr: 'الخريطة بتوريك النقطة التقريبية: {basis}. مش باب المكان بالظبط.',
+  },
+  { key: 'place.map.source', group: 'place', label: 'الخريطة — المصدر', defaultAr: 'الخريطة من خرائط الشارع المفتوح.' },
+  { key: 'place.map.open', group: 'place', label: 'الخريطة — زرار فتح التطبيق', defaultAr: 'افتح الموقع في تطبيق الخرائط' },
+  {
+    key: 'place.map.noPoint',
+    group: 'place',
+    label: 'الخريطة — مفيش نقطة',
+    defaultAr: 'لم يُسجَّل الموقع الدقيق بعد. هذا بحث بالاسم والقرية في الخرائط.',
+  },
+  { key: 'place.map.search', group: 'place', label: 'الخريطة — زرار البحث', defaultAr: 'ابحث عن المكان في الخرائط' },
+  { key: 'place.claim.title', group: 'place', label: 'الملكية — العنوان', defaultAr: 'هل هذا المكان ملكك؟' },
+  { key: 'place.eyebrow.fallback', group: 'place', label: 'النوع الافتراضي في السطر الصغير', defaultAr: 'مكان طبي' },
+  { key: 'place.basis.fallback', group: 'place', label: 'وصف الإحداثيات الافتراضي', defaultAr: 'موقع تقريبي' },
 ];
 
 /** Every default as one lookup: what a page renders when the database holds nothing for that key. */
