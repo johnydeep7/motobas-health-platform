@@ -108,7 +108,7 @@ describe('the texts panel', () => {
     render(<SiteTextsPanel call={call} />);
 
     await screen.findByText('عنوان الصفحة');
-    fireEvent.change(screen.getByPlaceholderText('مثال: about.title'), { target: { value: 'trust.title' } });
+    fireEvent.change(screen.getByPlaceholderText('مثال: عنوان الصفحة'), { target: { value: 'trust.title' } });
 
     expect(await screen.findByText('عنوان صفحة التوثيق')).toBeInTheDocument();
     expect(screen.queryByText('عنوان الصفحة')).toBeNull();

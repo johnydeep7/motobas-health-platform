@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import ContactPage, { metadata as contactMetadata } from '../../app/contact/page';
+import ContactPage, { generateMetadata as contactMetadata } from '../../app/contact/page';
 import PartnerPage, { generateMetadata as partnerMetadata } from '../../app/partner/page';
 import sitemap from '../../app/sitemap';
 import { mockFetch } from '../helpers/fetch';
@@ -37,10 +37,16 @@ describe('the contact page', () => {
     expect(screen.getAllByRole('link', { name: 'دخول الموظفين' })[0]).toHaveAttribute('href', '/staff');
   });
 
-  it('tells search engines to index it at its own address', () => {
+  it('tells search engines to index it at its own address', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
-    expect(contactMetadata.robots).toEqual({ index: true, follow: true });
-    expect(contactMetadata.alternates?.canonical).toBe(`${SITE}/contact`);
+    mockFetch((url) => {
+      if (new URL(url, 'http://x').pathname.endsWith('/public/texts')) return { body: { texts: {} } };
+      return { body: {} };
+    });
+    const metadata = await contactMetadata();
+    expect(metadata.robots).toEqual({ index: true, follow: true });
+    expect(metadata.alternates?.canonical).toBe(`${SITE}/contact`);
+    expect(metadata.title).toBe('تواصل ودعم');
   });
 });
 
