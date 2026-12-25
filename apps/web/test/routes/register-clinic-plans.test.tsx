@@ -41,7 +41,9 @@ const STAGES = {
 function site() {
   return mockFetch((url) => {
     const path = new URL(url, 'http://x').pathname.replace(/^\/api\/v1/, '');
-    if (path === '/public/plan-stages') return { body: STAGES };
+    // Prices on: this file is about the card's contents, and «إظهار الأسعار على الموقع» is the separate switch the
+    // card test file covers on its own.
+    if (path === '/public/plan-stages') return { body: { ...STAGES, showPrices: true } };
     if (path === '/directory/areas') return { body: { items: [{ id: 'v1', nameAr: 'مطوبس' }] } };
     if (path === '/directory/specialties') return { body: { items: [] } };
     return { body: {} };

@@ -18,6 +18,12 @@ type PlanStage = {
   isTrial?: boolean;
   items: Array<{ key: string; nameAr: string }>;
 };
+/**
+ * One level as «خطط العيادة» publishes it: its name, its lines, and a price only while prices are allowed on the site.
+ * It is the list the page showed before the stage cards existed, kept as the fallback for a site whose stages are all
+ * hidden or not yet filled: a clinic then still reads what the packages are, in the owner's own words.
+ */
+type PlanLevel = { plan: string; nameAr: string; featuresAr: string; monthlyPriceEgp: number | null };
 type Specialty = { key: string; nameAr: string; kind: string };
 /** The types that need a section chosen: a pharmacy, a lab or a radiology centre is its own section already. */
 const NEEDS_SPECIALTY = new Set(['CLINIC', 'INDIVIDUAL_PRACTICE', 'MEDICAL_COMPLEX']);
@@ -65,6 +71,9 @@ export default function RegisterClinicPage() {
   const [stages, setStages] = useState<PlanStage[]>([]);
   // «إظهار الأسعار على الموقع»: off means no price is printed on any card here, only when it is decided.
   const [showPrices, setShowPrices] = useState(false);
+  // The levels, and whether their prices may be printed: the fallback list, read from the same switch as the cards.
+  const [plans, setPlans] = useState<PlanLevel[]>([]);
+  const [pricesVisible, setPricesVisible] = useState(false);
   useEffect(() => {
     void (async () => {
       try {
@@ -75,6 +84,15 @@ export default function RegisterClinicPage() {
         setShowPrices(data.showPrices === true);
       } catch {
         /* offline: the page then says nothing about the packages */
+      }
+      try {
+        const levels = await fetch(`${apiBase}/public/plan-settings`);
+        if (!levels.ok) return;
+        const data = (await levels.json()) as { levels?: PlanLevel[]; pricesVisible?: boolean };
+        if (Array.isArray(data.levels) && data.levels.length) setPlans(data.levels);
+        setPricesVisible(data.pricesVisible === true);
+      } catch {
+        /* offline: no fallback list, and the page says nothing about the levels */
       }
     })();
   }, []);
@@ -258,9 +276,9 @@ export default function RegisterClinicPage() {
           </form>
         )}
         {stages.length > 0 && (
-          <section className="form-group" data-plan-options aria-label="باقات العيادة">
+          <section className="form-group" data-plan-options aria-label="خطط العيادة">
             <h2 className="page-title" style={{ fontSize: 'var(--fs-h3)' }}>
-              باقات العيادة
+              خطط العيادة
             </h2>
             <p className="page-head-sub">اختر الباقة اللي تناسبك، وتقدر تنقل بينها في أي وقت.</p>
             <div className="plan-cards">
@@ -269,6 +287,22 @@ export default function RegisterClinicPage() {
               ))}
             </div>
           </section>
+        )}
+        {/* The fallback: a site whose stages are all hidden still tells a clinic what the packages are, and prints a
+            price only while «إظهار الأسعار على الموقع» is on. */}
+        {stages.length === 0 && plans.length > 0 && (
+          <fieldset className="form-group" data-plan-options>
+            <legend>خطط العيادة</legend>
+            {!pricesVisible && <p className="note">الأسعار لسه مش نهائية، وهنعلنها قبل ما تسجّل.</p>}
+            <ul>
+              {plans.map((level) => (
+                <li key={level.plan}>
+                  <strong>{level.nameAr}</strong> — {level.featuresAr}
+                  {pricesVisible && typeof level.monthlyPriceEgp === 'number' && <> — {level.monthlyPriceEgp} جنيه في الشهر</>}
+                </li>
+              ))}
+            </ul>
+          </fieldset>
         )}
       </section>
     </main>
