@@ -37,6 +37,9 @@ export class ErrorLogFilter implements ExceptionFilter {
       captureServerError(exception, { route, method: String(req?.method ?? ''), status });
     }
     const body = exception instanceof HttpException ? exception.getResponse() : { statusCode: 500, message: 'Internal server error' };
-    res.status(status).json(typeof body === 'string' ? { statusCode: status, message: body } : body);
+    // A coded refusal arrives as an object, and an object used to pass through as it was: that dropped the statusCode
+    // every existing client and the contract collection read. The status is put back in front of whatever the refusal
+    // carries, so a body is { statusCode, code, message, … } and nothing that read the old shape breaks.
+    res.status(status).json(typeof body === 'string' ? { statusCode: status, message: body } : { statusCode: status, ...(body as object) });
   }
 }

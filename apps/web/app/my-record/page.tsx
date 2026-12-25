@@ -186,7 +186,6 @@ export default function MyRecordPage() {
     setBusy(true);
     const r = await api('/patient/identities/email/start', 'POST', { email: email.trim() });
     setBusy(false);
-    const data = (r.data ?? {}) as { message?: string; sent?: boolean };
     if (!r.ok) {
       setMsg(serverErrorText(r.data, 'مقدرناش نبعت الكود. اتأكد من الإيميل.'));
       return;
@@ -200,7 +199,6 @@ export default function MyRecordPage() {
     setBusy(true);
     const r = await api('/patient/identities/email/confirm', 'POST', { email: email.trim(), code: emailCode.trim() });
     setBusy(false);
-    const data = (r.data ?? {}) as { message?: string };
     if (!r.ok) {
       setMsg(serverErrorText(r.data, 'الكود مش صح أو انتهى. اطلب كود جديد.'));
       return;
