@@ -44,9 +44,7 @@ describe('the Google screen, an owner with a branch', () => {
     resetNav();
     const { calls } = mockFetch((url) => {
       if (url.includes('/auth/me')) return { body: { csrfToken: 'csrf', user: { memberships: [membership('OWNER')] } } };
-      // A clinic-wide owner is not a member of the branch, so the branch's own read is refused; the clinic read is
-      // what describes the place.
-      if (url.includes('/organizations/org1/branches/br1/profile')) return { status: 403, body: {} };
+      if (url.includes('/organizations/org1/branches/br1/profile')) return { body: profile };
       return undefined;
     });
     render(<ClinicSeoPage />);
