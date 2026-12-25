@@ -25,59 +25,107 @@ HEALTH="https://motobas-web.onrender.com/api/v1/health"
 
 auth=(-H "Authorization: Bearer ${GITHUB_TOKEN}" -H "Accept: application/vnd.github+json")
 
-# status <base> <head> prints ahead, behind, diverged or identical, the way the compare API sees the two commits.
+# status prints ahead, behind, diverged or identical, the way the compare API sees the two commits.
 status() {
-  curl -fsS "${auth[@]}" "${API}/compare/$1...$2" | python3 -c 'import sys, json; print(json.load(sys.stdin)["status"])'
+ curl -fsS "${auth[@]}" "${API}/compare/$1...$2" | python3 -c 'import sys, json; print(json.load(sys.stdin)["status"])'
 }
 
-# The commit the site is actually serving. A free instance spins down when idle, so the first request can take a
-# minute: retry, then fail the run rather than deploy blind.
+# The commit the site is actually serving.
+#
+# The site sleeps outside the 10:00-20:00 Cairo keep-awake window, so a deploy at night always finds the free instance
+# down. A request to a sleeping instance starts it, and until it is up Render answers 503: that is the site coming back,
+# not the site failing. Five minutes (15 x 20s) covers a cold start; only past that is "no answer" a reason to refuse.
 live_commit() {
-  for attempt in 1 2 3 4 5; do
-    body=$(curl -fsS --max-time 25 "${HEALTH}" || true)
-    sha=$(printf '%s' "${body}" \
-      | python3 -c 'import json,sys; r=json.load(sys.stdin).get("release",""); print(r.split("@",1)[1] if "@" in r else "")' 2>/dev/null || true)
-    if [ -n "${sha}" ]; then printf '%s' "${sha}"; return 0; fi
-    echo "attempt ${attempt}: the live service has not reported a commit yet" >&2
-    sleep 20
-  done
-  return 1
+ for attempt in $(seq 1 15); do
+ raw=$(curl -sS --max-time 25 -w '\n%{http_code}' "${HEALTH}" 2>/dev/null || true)
+ code=$(printf '%s' "${raw}" | tail -n 1)
+ body=$(printf '%s' "${raw}" | sed '$d')
+ sha=$(printf '%s' "${body}" \
+ | python3 -c 'import json,sys; r=json.load(sys.stdin).get("release",""); print(r.split("@",1)[1] if "@" in r else "")' 2>/dev/null || true)
+ if [ -n "${sha}" ]; then printf '%s' "${sha}"; return 0; fi
+ # One line every fourth attempt: the wait shows in the log without a page of retries.
+ if [ $((attempt % 4)) -eq 0 ]; then
+ echo "attempt ${attempt}/15 at $(date -u +%H:%M:%SZ): no commit yet (http ${code:-none})" >&2
+ fi
+ sleep 20
+ done
+ return 1
 }
 
 LIVE=$(live_commit) || { echo "::error::could not read the live commit from ${HEALTH}; not deploying blind"; exit 1; }
 echo "live commit: ${LIVE}"
 
 if [ "${LIVE}" = "${GITHUB_SHA}" ]; then
-  echo "the site already serves ${GITHUB_SHA}; nothing to ship"
-  exit 0
+ echo "the site already serves ${GITHUB_SHA}; nothing to ship"
+ exit 0
 fi
 
 how=$(status "${GITHUB_SHA}" "${LIVE}")
-# compare/<this commit>.../<live commit>: "behind" means the live commit is behind this one, so this build is newer.
+# compare/.../: "behind" means the live commit is behind this one, so this build is newer.
 case "${how}" in
-  behind) echo "the site serves ${LIVE}, older than ${GITHUB_SHA}: shipping" ;;
-  ahead)  echo "the site serves ${LIVE}, newer than ${GITHUB_SHA}: leaving :main and the site alone"; exit 0 ;;
-  *)      echo "the site serves ${LIVE}, which neither contains nor is contained by ${GITHUB_SHA} (${how}): leaving :main and the site alone"; exit 0 ;;
+ behind) echo "the site serves ${LIVE}, older than ${GITHUB_SHA}: shipping" ;;
+ ahead) echo "the site serves ${LIVE}, newer than ${GITHUB_SHA}: leaving :main and the site alone"; exit 0 ;;
+ *) echo "the site serves ${LIVE}, which neither contains nor is contained by ${GITHUB_SHA} (${how}): leaving :main and the site alone"; exit 0 ;;
 esac
 
 # Second signal: a build of newer code that already finished is the newest code there is.
 newer=$(curl -fsS "${auth[@]}" "${API}/actions/workflows/image-build.yml/runs?branch=main&status=success&per_page=10" \
-  | python3 -c "import sys, json; print(' '.join(r['head_sha'] for r in json.load(sys.stdin)['workflow_runs'] if r['head_sha'] != '${GITHUB_SHA}'))")
+ | python3 -c "import sys, json; print(' '.join(r['head_sha'] for r in json.load(sys.stdin)['workflow_runs'] if r['head_sha'] != '${GITHUB_SHA}'))")
 for sha in ${newer}; do
-  if [ "$(status "${GITHUB_SHA}" "${sha}")" = "ahead" ]; then
-    echo "${sha} is newer than ${GITHUB_SHA} and its build already succeeded. Leaving :main and the site alone."
-    exit 0
-  fi
+ if [ "$(status "${GITHUB_SHA}" "${sha}")" = "ahead" ]; then
+ echo "${sha} is newer than ${GITHUB_SHA} and its build already succeeded. Leaving :main and the site alone."
+ exit 0
+ fi
 done
 
 # :main is the moving tag render.yaml names, so a sync deploys whatever it points at. The build pushes only the
-# immutable :<sha> tag, and :main moves here, after the checks, so it can only ever move forwards.
+# immutable : tag, and :main moves here, after the checks, so it can only ever move forwards.
 docker buildx imagetools create -t "${IMAGE}:main" "${IMAGE}:${GITHUB_SHA}"
 echo "moved :main to ${GITHUB_SHA}"
 
 if [ -z "${HOOK}" ]; then
-  echo "RENDER_DEPLOY_HOOK_URL is not set; :main names this build and it can be deployed by hand"
-  exit 0
+ echo "RENDER_DEPLOY_HOOK_URL is not set; :main names this build and it can be deployed by hand"
+ exit 0
 fi
 echo "deploying ${GITHUB_SHA}"
 curl -fsS -X POST "${HOOK}&imgURL=${IMAGE}:${GITHUB_SHA}"
+
+# A deploy that fired is not a deploy that landed: the hook only starts one, and the instance still has to pull the
+# image, start, pass Render's health check and report in. A deploy that fails after the hook used to leave this run
+# green while the site kept serving yesterday's code (e49d362, 2026-12-25), so the run is not done until the site says
+# it serves this commit. Six minutes, every 20 seconds: a good deploy here takes two to four.
+EXPECTED="${GITHUB_SHA}"
+attempts=0
+last=""
+while [ "${attempts}" -lt 18 ]; do
+ sleep 20
+ attempts=$((attempts + 1))
+ raw=$(curl -sS --max-time 25 -w '\n%{http_code}' "${HEALTH}" 2>/dev/null || true)
+ body=$(printf '%s' "${raw}" | sed '$d')
+ last=$(printf '%s' "${body}" \
+ | python3 -c 'import json,sys; r=json.load(sys.stdin).get("release",""); print(r.split("@",1)[1] if "@" in r else "")' 2>/dev/null || true)
+ if [ "${last}" = "${EXPECTED}" ]; then
+ echo "live: the site serves ${EXPECTED} (check ${attempts})"
+ exit 0
+ fi
+ if [ -z "${last}" ]; then
+ continue
+ fi
+ # A release naming a commit that is not in main's history is not a deploy still starting: waiting cannot fix a site
+ # that serves code which never came through main.
+ how_main=$(status "main" "${last}" || echo unknown)
+ case "${how_main}" in
+ identical|behind) ;;
+ *)
+ echo "::error::deploy not verified: expected ${EXPECTED}, the site reports release ${last}, which is not in main's history (${how_main}), after ${attempts} checks"
+ exit 1
+ ;;
+ esac
+ # A newer deploy that already landed: the site serves code that contains this build, which is not this run's failure.
+ if [ "$(status "${EXPECTED}" "${last}" || echo unknown)" = "ahead" ]; then
+ echo "live: the site serves ${last}, newer than ${EXPECTED}; nothing to verify (check ${attempts})"
+ exit 0
+ fi
+done
+echo "::error::deploy not verified: expected ${EXPECTED}, the site still reports ${last:-nothing} after ${attempts} checks (6 minutes)"
+exit 1
