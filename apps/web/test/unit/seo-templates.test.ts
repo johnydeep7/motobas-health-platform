@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { SITE_TEXT_DEFAULTS, renderTextTemplate } from '@motobas/contracts';
+// The source, not the built package: this suite is what tells the scan those lines are exercised, and a test that reads
+// the compiled copy leaves the file it came from looking untested.
+import { SITE_TEXT_DEFAULTS } from '../../../../packages/contracts/src/texts';
+import { renderTextTemplate } from '../../../../packages/contracts/src/text-template';
 import { seoTextTemplates, specialtyCopy, specialtyVillageCopy, type SpecialtyFacts } from '../../app/_lib/seo-pages';
 
 /**
