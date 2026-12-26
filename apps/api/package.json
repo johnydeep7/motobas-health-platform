@@ -41,7 +41,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
     "@types/web-push": "^3.6.4",
-    "prisma": "^7.10.1",
+    "prisma": "^8.0.1",
     "typescript": "^5.8.2"
   }
 }
