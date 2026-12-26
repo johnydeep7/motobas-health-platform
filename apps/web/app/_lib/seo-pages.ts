@@ -12,6 +12,7 @@
  * section it saw last week has disappeared.
  */
 import type { Metadata } from 'next';
+import { renderTextTemplate } from '@motobas/contracts';
 import { apiBase } from './api-base';
 import { memoRead } from './ttl-cache';
 import { absoluteUrl } from './site';
@@ -132,6 +133,76 @@ export function nextSlotLabel(times: Array<string | null | undefined>): string |
   return `${day} ${clock}`;
 }
 
+// ---------------------------------------------------------------- the sentences he can change
+
+/**
+ * The sentences these pages repeat, as the panel in «النصوص» holds them.
+ *
+ * A collection page says one sentence about every specialty and every village, with the name, the count and the nearest
+ * appointment changing. The sentence lives in the table (group «صفحات التخصص والقرى») and the holes are filled from the
+ * page's own data here, so the owner can change its shape once without a deploy and without writing a page at a time.
+ *
+ * A key he never touched reads the sentence shipped in the code, and a blank one falls back to the same default, so a
+ * page can never render an empty title or an empty description.
+ */
+export type SeoTextTemplates = {
+  title?: string;
+  heading?: string;
+  villageTitle?: string;
+  villageHeading?: string;
+  description?: string;
+  intro?: string;
+  keywords?: string;
+  emptyDescription?: string;
+  emptyIntro?: string;
+};
+
+/** What the panel holds, keyed by the field it fills. Missing or blank keys are left undefined, so the default wins. */
+export function seoTextTemplates(texts: Record<string, string>): SeoTextTemplates {
+  const pick = (key: string) => {
+    const value = (texts[key] ?? '').trim();
+    return value || undefined;
+  };
+  return {
+    title: pick('seo.title'),
+    heading: pick('seo.heading'),
+    villageTitle: pick('seo.village.title'),
+    villageHeading: pick('seo.village.heading'),
+    description: pick('seo.description'),
+    intro: pick('seo.intro'),
+    keywords: pick('seo.keywords'),
+    emptyDescription: pick('seo.empty.description'),
+    emptyIntro: pick('seo.empty.intro'),
+  };
+}
+
+/** The values a template is filled with: everything the page knows, already written the way the sentences expect. */
+function templateValues(facts: SpecialtyFacts, place: string, villageNameAr?: string) {
+  const { group, count, villages, nextSlotLabel } = facts;
+  // A village page counts one village, so the sentence does not repeat «في ٢ قرية» about itself.
+  const villageCount = villageNameAr ? 0 : villages.length;
+  return {
+    specialty: group.nameAr,
+    subject: subjectOf(group),
+    kindWord: isSpeciality(group) ? 'تخصص' : 'نوع',
+    count: String(count),
+    places: placeWord(count),
+    place,
+    village: villageNameAr ?? '',
+    villagesPart: villageCount ? `، موزّعين على ${villageCount} ${villageWord(villageCount)}` : '',
+    villagesInPart: villageCount ? `، في ${villageCount} ${villageWord(villageCount)}` : '',
+    nextPart: nextSlotLabel ? `، وأقرب ميعاد متاح ${nextSlotLabel}` : '',
+    nextIntroPart: nextSlotLabel ? ` أقرب ميعاد متاح للحجز: ${nextSlotLabel}.` : '',
+    governorate: GOVERNORATE_AR,
+  };
+}
+
+/** The template's answer, or the default when the panel holds nothing usable for it. */
+const filled = (template: string | undefined, values: Record<string, string>, fallback: string) => {
+  const text = template ? renderTextTemplate(template, values) : '';
+  return text || fallback;
+};
+
 // ---------------------------------------------------------------- the words themselves
 
 /** «مكان» for one and two and eleven and above, «أماكن» from three to ten: a count that reads as Arabic. */
@@ -195,47 +266,77 @@ function defaultDescription(facts: SpecialtyFacts, where?: string): string {
   return clip(`${parts.join('، ')}.`, 200);
 }
 
-/** The default keywords: the phrases a patient in Mutubas actually types, with the villages that hold places. */
-function defaultKeywords(facts: SpecialtyFacts, where?: string): string {
-  const { group, villages } = facts;
-  const place = where ?? 'مطوبس';
-  const words = [
-    `${group.nameAr} ${place}`,
-    `دكاترة ${group.nameAr} في ${place}`,
-    `عيادات ${group.nameAr} ${place}`,
-    `${group.nameAr} ${GOVERNORATE_AR}`,
-    `حجز ${group.nameAr} ${place}`,
+/** The phrases a patient in Mutubas actually types, before the villages are named: the five the template holds. */
+function keywordPhrases(template: string | undefined, values: Record<string, string>): string[] {
+  const rendered = template ? renderTextTemplate(template, values) : '';
+  if (rendered)
+    return rendered
+      .split('،')
+      .map((phrase) => phrase.trim())
+      .filter(Boolean);
+  const { specialty, place } = values;
+  return [
+    `${specialty} ${place}`,
+    `دكاترة ${specialty} في ${place}`,
+    `عيادات ${specialty} ${place}`,
+    `${specialty} ${GOVERNORATE_AR}`,
+    `حجز ${specialty} ${place}`,
   ];
-  if (!where) for (const village of villages.slice(0, 4)) words.push(`${group.nameAr} ${village.nameAr}`);
+}
+
+/**
+ * The keywords: the phrases above, plus a phrase per village that holds a place in this specialty.
+ *
+ * The village names are data, not a sentence, so they stay in the code and are added after the template. A phrase that
+ * repeats (a village named like the town) is dropped once, so the list never says the same thing twice.
+ */
+function keywordsOf(facts: SpecialtyFacts, templates: SeoTextTemplates | undefined, villageNameAr?: string): string {
+  const place = villageNameAr ?? 'مطوبس';
+  const values = templateValues(facts, place, villageNameAr);
+  const words = keywordPhrases(templates?.keywords, values);
+  if (!villageNameAr) for (const village of facts.villages.slice(0, 4)) words.push(`${facts.group.nameAr} ${village.nameAr}`);
   return [...new Set(words)].join('، ');
 }
 
-/** The defaults for a specialty page, before the owner's edits. */
-export function specialtyCopy(facts: SpecialtyFacts, override?: SeoPageOverride): PageCopy {
+/** The words of a specialty page: the panel's sentences filled with this page's facts, before his per-page edits. */
+export function specialtyCopy(facts: SpecialtyFacts, override?: SeoPageOverride, templates?: SeoTextTemplates): PageCopy {
+  const values = templateValues(facts, 'مطوبس وقُراها');
+  const hasPlaces = facts.count > 0;
   return merge(
     {
-      title: defaultHeading(facts.group),
-      description: defaultDescription(facts),
-      keywords: defaultKeywords(facts),
-      heading: defaultHeading(facts.group),
-      intro: defaultIntro(facts),
-      isIndexable: facts.count > 0,
+      title: filled(templates?.title, values, defaultHeading(facts.group)),
+      heading: filled(templates?.heading, values, defaultHeading(facts.group)),
+      description: filled(hasPlaces ? templates?.description : templates?.emptyDescription, values, defaultDescription(facts)),
+      intro: filled(hasPlaces ? templates?.intro : templates?.emptyIntro, values, defaultIntro(facts)),
+      keywords: keywordsOf(facts, templates),
+      isIndexable: hasPlaces,
     },
     override,
   );
 }
 
-/** The defaults for a specialty inside one village, before the owner's edits. */
-export function specialtyVillageCopy(facts: SpecialtyFacts, villageNameAr: string, override?: SeoPageOverride): PageCopy {
-  const heading = `${subjectOf(facts.group)} في ${villageNameAr}`;
+/** The words of a specialty inside one village, before his per-page edits. */
+export function specialtyVillageCopy(
+  facts: SpecialtyFacts,
+  villageNameAr: string,
+  override?: SeoPageOverride,
+  templates?: SeoTextTemplates,
+): PageCopy {
+  const values = templateValues(facts, villageNameAr, villageNameAr);
+  const fallbackHeading = `${subjectOf(facts.group)} في ${villageNameAr}`;
+  const hasPlaces = facts.count > 0;
   return merge(
     {
-      title: heading,
-      description: defaultDescription(facts, villageNameAr),
-      keywords: defaultKeywords(facts, villageNameAr),
-      heading,
-      intro: defaultIntro({ ...facts, villages: [] }),
-      isIndexable: facts.count > 0,
+      title: filled(templates?.villageTitle, values, fallbackHeading),
+      heading: filled(templates?.villageHeading, values, fallbackHeading),
+      description: filled(
+        hasPlaces ? templates?.description : templates?.emptyDescription,
+        values,
+        defaultDescription(facts, villageNameAr),
+      ),
+      intro: filled(hasPlaces ? templates?.intro : templates?.emptyIntro, values, defaultIntro({ ...facts, villages: [] })),
+      keywords: keywordsOf(facts, templates, villageNameAr),
+      isIndexable: hasPlaces,
     },
     override,
   );

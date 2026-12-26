@@ -11,9 +11,11 @@ import {
   specialtyVillageCopy,
   specialtyVillageKey,
   specialtyVillagePath,
+  seoTextTemplates,
   type PageCopy,
   type SeoPageOverride,
   type SpecialtyFacts,
+  type SeoTextTemplates,
   type SpecialtyGroupInfo,
 } from '../../../_lib/seo-pages';
 
@@ -68,13 +70,17 @@ export function SeoTab({ setMsg }: { setMsg: (m: string) => void }) {
   });
   const [noindex, setNoindex] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** The shared sentences from «النصوص», so the preview below reads exactly what the page reads. */
+  const [templates, setTemplates] = useState<SeoTextTemplates | undefined>(undefined);
   const [error, setError] = useState('');
   /** The site's own host, read from the browser: a preview that shows a made-up address is a preview that lies. */
   const [host, setHost] = useState('');
   useEffect(() => setHost(window.location.host), []);
 
   const load = useCallback(async () => {
-    const [facts, pages] = await Promise.all([api('/manage/seo-pages/pages'), api('/manage/seo-pages')]);
+    const [facts, pages, texts] = await Promise.all([api('/manage/seo-pages/pages'), api('/manage/seo-pages'), api('/public/texts')]);
+    if (texts.ok)
+      setTemplates(seoTextTemplates(((texts.data as { texts?: Record<string, string> }).texts ?? {}) as Record<string, string>));
     if (facts.ok) {
       const data = facts.data as { items?: FactsRow[] };
       setRows(Array.isArray(data.items) ? data.items : []);
@@ -99,9 +105,9 @@ export function SeoTab({ setMsg }: { setMsg: (m: string) => void }) {
         villages: row.villages.map((village) => ({ nameAr: village.nameAr, count: village.count })),
         nextSlotLabel: nextSlotLabel([row.nextSlotAt]),
       };
-      return specialtyCopy(facts, saved[specialtyKey(row.key)]);
+      return specialtyCopy(facts, saved[specialtyKey(row.key)], templates);
     },
-    [saved],
+    [saved, templates],
   );
 
   /** The words one village page renders, the same way. */
@@ -114,9 +120,9 @@ export function SeoTab({ setMsg }: { setMsg: (m: string) => void }) {
         villages: [],
         nextSlotLabel: nextSlotLabel([village.nextSlotAt]),
       };
-      return specialtyVillageCopy(facts, village.nameAr, saved[specialtyVillageKey(row.key, village.nameAr)]);
+      return specialtyVillageCopy(facts, village.nameAr, saved[specialtyVillageKey(row.key, village.nameAr)], templates);
     },
-    [saved],
+    [saved, templates],
   );
 
   /** Open one page in the editor: its fields start from what he saved, and its preview from what it renders now. */

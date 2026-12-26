@@ -23,6 +23,7 @@ export const SITE_TEXT_GROUPS = [
   'place',
   'home',
   'legal',
+  'seo',
 ] as const;
 
 export type SiteTextGroup = (typeof SITE_TEXT_GROUPS)[number];
@@ -40,6 +41,7 @@ export const SITE_TEXT_GROUP_AR: Record<SiteTextGroup, string> = {
   place: 'صفحة المكان',
   home: 'إطارات الرئيسية',
   legal: 'صفحات القانون',
+  seo: 'صفحات التخصص والقرى (جوجل)',
 };
 
 /** One line he can change: the key it is stored under, the page it lives on, what the panel calls it, and its words. */
@@ -1620,6 +1622,45 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     group: 'legal',
     label: 'صفحة حذف الحساب — النص اللي يظهر لو الصفحة متوقفة',
     defaultAr: 'صفحة طلب حذف الحساب متوقفة مؤقتًا لحد ما نراجعها. لو عايز تحذف حسابك، كلّمنا من صفحة «تواصل معنا».',
+  },
+  // ——— صفحات التخصص والقرى: الجملة اللي بتتكرر على كل صفحة، والفراغات بتتملى من بيانات الصفحة
+  { key: 'seo.title', group: 'seo', label: 'عنوان صفحة التخصص في جوجل', defaultAr: '{subject} في مطوبس وقُراها' },
+  { key: 'seo.heading', group: 'seo', label: 'العنوان الكبير أعلى صفحة التخصص', defaultAr: '{subject} في مطوبس وقُراها' },
+  { key: 'seo.village.title', group: 'seo', label: 'عنوان صفحة القرية في جوجل', defaultAr: '{subject} في {village}' },
+  { key: 'seo.village.heading', group: 'seo', label: 'العنوان الكبير أعلى صفحة القرية', defaultAr: '{subject} في {village}' },
+  {
+    key: 'seo.description',
+    group: 'seo',
+    label: 'وصف صفحة التخصص والقرية في جوجل',
+    defaultAr: '{count} {places} {specialty} في {place}{villagesInPart}، عناوين وتليفونات ومواعيد عمل{nextPart}.',
+  },
+  {
+    key: 'seo.intro',
+    group: 'seo',
+    label: 'المقدمة أعلى صفحة التخصص والقرية',
+    defaultAr:
+      '{count} {places} في {kindWord} {specialty} داخل مطوبس وقُراها{villagesPart}. كل مكان هنا بعنوانه وتليفونه ومواعيد عمله، ولو بيستقبل حجز أونلاين بتشوف أقرب ميعاد فاضي وتحجز من غير حساب.{nextIntroPart}',
+  },
+  {
+    key: 'seo.keywords',
+    group: 'seo',
+    label: 'الكلمات المفتاحية (الجمل مفصولة بـ«،» وأسماء القرى بتتضاف لوحدها)',
+    defaultAr:
+      '{specialty} {place}، دكاترة {specialty} في {place}، عيادات {specialty} {place}، {specialty} {governorate}، حجز {specialty} {place}',
+  },
+  {
+    key: 'seo.empty.description',
+    group: 'seo',
+    label: 'وصف صفحة التخصص اللي لسه فاضية',
+    defaultAr:
+      'مفيش {specialty} مسجّلين في {place} لحد دلوقتي. شوف التخصصات اللي فيها أماكن على ميعاد، أو سجّل مكانك لو صاحب عيادة أو صيدلية أو معمل.',
+  },
+  {
+    key: 'seo.empty.intro',
+    group: 'seo',
+    label: 'مقدمة صفحة التخصص اللي لسه فاضية',
+    defaultAr:
+      'لسه مفيش {kindWord} {specialty} مسجّل في دليل مطوبس. الصفحة موجودة عشان تفضل جزء من الدليل، وأول ما يتضاف مكان في {specialty} هيظهر هنا بنفس اللحظة.',
   },
 ];
 

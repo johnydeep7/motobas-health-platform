@@ -5,6 +5,7 @@ import SiteHeader from '../../../_components/SiteHeader';
 import FacilityCard from '../../../_components/FacilityCard';
 import ResultCard from '../../../_components/ResultCard';
 import { getSiteContact } from '../../../_lib/site-contact';
+import { getSiteTexts } from '../../../_lib/texts';
 import { findSpecialtyGroupBySlug, getSpecialtyPlaces, listVillagePages } from '../../../_lib/facility-data';
 import { getFeatures } from '../../../_lib/features';
 import { KIND_AR } from '../../../_lib/kinds';
@@ -21,6 +22,7 @@ import {
   specialtyVillageCopy,
   specialtyVillageKey,
   specialtyVillagePath,
+  seoTextTemplates,
   type SpecialtyFacts,
 } from '../../../_lib/seo-pages';
 
@@ -69,8 +71,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     villages: [],
     nextSlotLabel: nextSlotLabel(places.map((place) => place.nextSlotAt ?? null)),
   };
-  const overrides = await getSeoPageOverrides();
-  const copy = specialtyVillageCopy(facts, villageNameAr, overrides[specialtyVillageKey(group.key, villageNameAr)]);
+  const [overrides, texts] = await Promise.all([getSeoPageOverrides(), getSiteTexts()]);
+  const copy = specialtyVillageCopy(
+    facts,
+    villageNameAr,
+    overrides[specialtyVillageKey(group.key, villageNameAr)],
+    seoTextTemplates(texts),
+  );
   return collectionMetadata(copy, specialtyVillagePath(group, villageNameAr));
 }
 
@@ -82,10 +89,11 @@ export default async function SpecialtyVillagePage({ params }: { params: Params 
   const group = await findSpecialtyGroupBySlug(slug);
   if (!group) notFound();
 
-  const [places, features, overrides, contact] = await Promise.all([
+  const [places, features, overrides, texts, contact] = await Promise.all([
     getSpecialtyPlaces(group.key, villageNameAr),
     getFeatures(),
     getSeoPageOverrides(),
+    getSiteTexts(),
     getSiteContact(),
   ]);
   // A village that holds nothing in this specialty has no page: the specialty page lists the villages that do, and a
@@ -99,7 +107,12 @@ export default async function SpecialtyVillagePage({ params }: { params: Params 
     villages: [],
     nextSlotLabel: nextSlotLabel(items.map((place) => place.nextSlotAt ?? null)),
   };
-  const copy = specialtyVillageCopy(facts, villageNameAr, overrides[specialtyVillageKey(group.key, villageNameAr)]);
+  const copy = specialtyVillageCopy(
+    facts,
+    villageNameAr,
+    overrides[specialtyVillageKey(group.key, villageNameAr)],
+    seoTextTemplates(texts),
+  );
   const crumbs = specialtyCrumbs(group, villageNameAr);
   const cards = features.FACILITY_CARD;
   const search = (l: Listing) =>
