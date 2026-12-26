@@ -3,9 +3,14 @@
 # Why this shape: Render's free plan gives the workspace 750 instance hours a month, a running free web
 # service spends one hour per hour, and when the allowance runs out Render suspends every free web service
 # until the first of the next month. One service awake around the clock needs ~744 hours in a 31-day month,
-# which leaves no margin at all. Awake 10:00-20:00 Cairo is 10 hours a day, ~310 hours in a 31-day month,
-# which leaves ~316 hours for visitors who wake the service outside the window. Mid-December 2026 the
-# workspace was at 448 of 750 with 17 days left, so the same window reaches 1 January with ~63 hours spare.
+# which leaves no margin at all. Awake 08:00-24:00 Cairo is 16 hours a day, ~496 hours in a 31-day month,
+# which leaves ~254 hours for visitors who wake the service outside the window. Mid-December 2026 the
+# workspace was at 448 of 750 with 17 days left, so the same window reaches 1 January with hours spare.
+#
+# Why the window is 16 hours and not 10: the ping costs nothing since it moved to /healthz (measured 26 Dec,
+# 13 pings in an hour, no movement in the database's compute), so the only cost of a longer window is the
+# app's own scheduled work, about 0.02 CU-hrs per wake. A sleeping instance takes ~105 seconds to answer the
+# first request, which is not acceptable for a patient looking for a doctor (main's decision, 2026-12-26).
 #
 # The API service (motobas-api) is suspended and its monitor 804860720 is deliberately not touched here: the
 # merged motobas-web service runs both the site and the API.
@@ -66,21 +71,21 @@ jobs:
  desired_state() {
  local hour
  hour=$(TZ=Africa/Cairo date +%-H)
- if [ "$hour" -ge 10 ] && [ "$hour" -lt 20 ]; then
+ if [ "$hour" -ge 8 ]; then
  echo 1
  else
  echo 0
  fi
  }
 
- # Seconds until the next 10:00 or 20:00 on the Cairo clock (0 when one is due now).
+ # Seconds until the next 08:00 or 00:00 on the Cairo clock (0 when one is due now).
  seconds_to_boundary() {
  local now candidate best=""
  now=$(date -u +%s)
  for offset in 0 1; do
  local day
  day=$(TZ=Africa/Cairo date -d "+${offset} day" +%Y-%m-%d)
- for hm in 10:00 20:00; do
+ for hm in 08:00 00:00; do
  candidate=$(date -d "TZ=\"Africa/Cairo\" ${day} ${hm}" +%s)
  if [ "$candidate" -gt "$now" ] && { [ -z "$best" ] || [ "$candidate" -lt "$best" ]; }; then
  best="$candidate"
