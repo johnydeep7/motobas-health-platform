@@ -31,6 +31,49 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      # The warm window, in a workflow that already runs. The site is kept awake 08:00-24:00 Cairo by UptimeRobot
+      # pinging /healthz, which answers without touching the database; outside those hours the monitor is paused so
+      # the free Render instance sleeps. This used to live in its own scheduled workflow, and when that schedule
+      # stopped firing the window stopped with it (26 Dec). Here it rides on a run that happens anyway, reads the
+      # real Cairo clock, and changes nothing when the state is already right (main's decision, 2026-12-26).
+      - name: Keep the warm window in step with the Cairo clock
+        continue-on-error: true
+        env:
+          UPTIMEROBOT_API_KEY: ${{ secrets.UPTIMEROBOT_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${UPTIMEROBOT_API_KEY:-}" ]; then
+            echo "UPTIMEROBOT_API_KEY is not set on this repository" >&2
+            exit 1
+          fi
+          MONITOR="804861967"
+          hour=$(TZ=Africa/Cairo date +%-H)
+          if [ "$hour" -ge 8 ]; then desired=1; else desired=0; fi
+          label=$([ "$desired" = 1 ] && echo resume || echo pause)
+          current=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 -X POST https://api.uptimerobot.com/v2/getMonitors \
+            --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
+            --data-urlencode "monitors=${MONITOR}" \
+            --data-urlencode "format=json")
+          status=$(echo "$current" | jq -r --arg id "$MONITOR" '.monitors[] | select(.id == ($id|tonumber)) | .status')
+          if [ -z "$status" ]; then
+            echo "monitor ${MONITOR} was not in the getMonitors answer" >&2
+            exit 1
+          fi
+          # UptimeRobot status codes: 0 = paused, 1 = not checked yet, 2 = up, 8 = seems down, 9 = down.
+          active=$([ "$status" = 0 ] && echo 0 || echo 1)
+          if [ "$active" = "$desired" ]; then
+            echo "Cairo $(TZ=Africa/Cairo date '+%H:%M'): monitor ${MONITOR} already ${label}d, nothing to do"
+            exit 0
+          fi
+          response=$(curl -sS --max-time 30 -X POST https://api.uptimerobot.com/v2/editMonitor \
+            --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
+            --data-urlencode "id=${MONITOR}" \
+            --data-urlencode "status=${desired}")
+          case "$response" in
+            *'"stat":"ok"'*) echo "Cairo $(TZ=Africa/Cairo date '+%H:%M'): monitor ${MONITOR} ${label}d" ;;
+            *) echo "monitor ${MONITOR} did not accept the change: $response" >&2; exit 1 ;;
+          esac
+
       - name: Check out the thresholds
         uses: actions/checkout@v7
 
