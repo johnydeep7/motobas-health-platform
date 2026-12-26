@@ -16,6 +16,7 @@ import AdminScreen from './src/screens/AdminScreen';
 import StaffScreen from './src/screens/StaffScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import { colors, font, TAB_BAR_HEIGHT } from './src/ui';
+import { TextsProvider } from './src/texts';
 import { BRAND_NAME } from './src/brand';
 import CairoRegular from './assets/fonts/Cairo-Regular.ttf';
 import CairoBold from './assets/fonts/Cairo-Bold.ttf';
@@ -36,7 +37,9 @@ const TABS = ALL_TABS.filter(([k]) => k !== 'admin' || process.env.EXPO_PUBLIC_S
 export default function App() {
   return (
     <SafeAreaProvider>
-      <Root />
+      <TextsProvider>
+        <Root />
+      </TextsProvider>
     </SafeAreaProvider>
   );
 }

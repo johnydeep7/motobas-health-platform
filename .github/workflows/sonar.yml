@@ -137,6 +137,12 @@ jobs:
           done
           ls -l coverage
 
+      # The app has its own suite too: the words a screen shows and the three layers behind them
+      # (shipped sentence, the last answer kept on the device, the fresh read). It writes
+      # apps/mobile/coverage/lcov.info, which sonar-project.properties imports with the rest.
+      - name: Run the mobile test suite with coverage
+        run: npm run test:mobile:coverage
+
       # The web app has its own suite: pure logic and a render test for every route, written to
       # apps/web/coverage/lcov.info. A page that throws on render fails the job here.
       - name: Run the web test suite with coverage

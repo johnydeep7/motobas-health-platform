@@ -50,6 +50,12 @@ export const markBooked = () => SecureStore.setItemAsync(BOOKED, new Date().toIS
 const PATIENT = 'motobas.patient.v1';
 export type SavedPatient = { name: string; phone: string };
 export const loadPatient = () => read<SavedPatient | null>(PATIENT, null);
+
+/** The last texts the API answered with, so a screen shows the owner's words before the network is even asked. */
+const TEXTS = 'motobas.texts.v1';
+export const loadTextsCache = () => read<Record<string, string> | null>(TEXTS, null);
+export const saveTextsCache = (texts: Record<string, string>) =>
+  SecureStore.setItemAsync(TEXTS, JSON.stringify(texts)).catch(() => undefined);
 export const savePatient = (p: SavedPatient) => SecureStore.setItemAsync(PATIENT, JSON.stringify(p));
 /** Forget the name and number this device remembered for the booking form. */
 export const clearPatient = () => SecureStore.deleteItemAsync(PATIENT);

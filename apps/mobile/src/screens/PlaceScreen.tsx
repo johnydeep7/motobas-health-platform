@@ -5,6 +5,7 @@ import { Btn, Card, Featured, Notice, T, arNum, colors, priceAr, space, type } f
 import { servicePrice } from '../facility';
 import { cairoWeekday, dayHoursText, isMobile, KIND_AR, mapsHref, placeWebUrl, readDate, telHref, waHref, WEEKDAYS_AR } from '../place';
 import { bookingState } from '../facility';
+import { useTexts } from '../texts';
 
 const slotFmt = (iso: string) =>
   new Date(iso).toLocaleString('ar-EG', {
@@ -31,6 +32,9 @@ export default function PlaceScreen({
   onBook: (service: Service, presetSlot?: { id: string; startsAt: string }) => void;
   onOpenClinic: (branchId: string) => void;
 }) {
+  // The two sentences this screen shares with «النصوص» come from the table; the rest of the page's wording is the
+  // app's own and has no key in the table yet.
+  const { t } = useTexts();
   const [l, setL] = useState<Listing | null>(null);
   const [booking, setBooking] = useState<ListingBooking | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'missing' | 'error'>('loading');
@@ -173,7 +177,7 @@ export default function PlaceScreen({
       <Card>
         <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <T muted size={type.small}>
-            {KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}
+            {KIND_AR[l.kind] ?? t('place.eyebrow.fallback')} · {l.specialtyAr}
           </T>
           {l.featured ? <Featured /> : null}
         </View>
@@ -229,7 +233,7 @@ export default function PlaceScreen({
         <T bold size={type.h2}>
           البيانات
         </T>
-        <Fact label="النوع" value={KIND_AR[l.kind] ?? 'مكان'} />
+        <Fact label="النوع" value={KIND_AR[l.kind] ?? t('place.facts.place')} />
         <Fact label="التخصص" value={l.specialtyAr} />
         <Fact label="القرية أو البلد" value={l.villageNameAr} />
         <Fact label="العنوان" value={l.addressText ?? 'مفيش عنوان منشور لحد دلوقتي'} />

@@ -129,6 +129,13 @@ export const allListings = (d: Listings | null | undefined): Listing[] => [
 /** Browse-only directory of medical places (not bookable services). Unconfirmed places carry verification UNVERIFIED. */
 export const getListings = (timeoutMs?: number) => call<Listings>('/directory/listings', { timeoutMs });
 export const listVillages = () => call<{ items: Village[] }>('/directory/villages');
+
+/**
+ * Every sentence the owner can change, read once per app start. The API answers with the shipped sentence for every
+ * key and the owner's text on top of it, so the app can show a complete screen even from a partial answer; a slow or
+ * dead server is not worth waiting on, because the app already carries the same shipped sentences in code.
+ */
+export const getPublicTexts = () => call<{ texts: Record<string, string> }>('/public/texts', { timeoutMs: 8000 });
 export type FacilityItem = {
   id: string;
   nameAr: string;
