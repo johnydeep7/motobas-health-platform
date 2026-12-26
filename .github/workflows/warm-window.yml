@@ -16,160 +16,164 @@
 # Why the cron looks like this: GitHub's scheduler is best-effort and, on a busy repository, a scheduled
 # run can start hours after its slot. The old version assumed a fire at the boundary hour would arrive on
 # time, so the 10:00 resume could be missed for a whole day and leave the site asleep. Now:
-#   * the cron only has to deliver *a* run; it fires four times an hour at minutes that are not :00,
-#     which GitHub delays the most;
-#   * the run asks the real Cairo clock (TZ=Africa/Cairo) what the state should be, so a late run still
-#     lands on the correct side of the boundary;
-#   * when a boundary is less than ten minutes away the run waits for it and switches on the minute;
-#   * the switch is idempotent: it reads the monitors first and only calls the API when the state differs.
+# * the cron only has to deliver *a* run; it fires four times an hour at minutes that are not :00,
+# which GitHub delays the most;
+# * the run asks the real Cairo clock (TZ=Africa/Cairo) what the state should be, so a late run still
+# lands on the correct side of the boundary;
+# * when a boundary is less than ten minutes away the run waits for it and switches on the minute;
+# * the switch is idempotent: it reads the monitors first and only calls the API when the state differs.
 name: Warm window
 
 on:
-  schedule:
-    - cron: '7,22,37,52 * * * *'
-    - cron: '30 19 * * *'
-  workflow_dispatch:
-    inputs:
-      state:
-        description: 'auto (use the Cairo clock), pause, or resume'
-        type: choice
-        options: [auto, pause, resume]
-        default: auto
+ schedule:
+ - cron: '7,22,37,52 * * * *'
+ - cron: '30 19 * * *'
+ workflow_dispatch:
+ inputs:
+ state:
+ description: 'auto (use the Cairo clock), pause, or resume'
+ type: choice
+ options: [auto, pause, resume]
+ default: auto
 
 permissions:
-  contents: read
+ contents: read
 
 concurrency:
-  group: warm-window
-  cancel-in-progress: false
+ group: warm-window
+ cancel-in-progress: false
 
 jobs:
-  window:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Pause or resume the monitors for the Cairo warm window
-        env:
-          UPTIMEROBOT_API_KEY: ${{ secrets.UPTIMEROBOT_API_KEY }}
-          REQUESTED_STATE: ${{ inputs.state || 'auto' }}
-        run: |
-          set -euo pipefail
-          if [ -z "${UPTIMEROBOT_API_KEY:-}" ]; then
-            echo "UPTIMEROBOT_API_KEY is not set on this repository" >&2
-            exit 1
-          fi
+ window:
+ runs-on: ubuntu-latest
+ timeout-minutes: 20
+ steps:
+ - name: Pause or resume the monitors for the Cairo warm window
+ env:
+ UPTIMEROBOT_API_KEY: ${{ secrets.UPTIMEROBOT_API_KEY }}
+ REQUESTED_STATE: ${{ inputs.state || 'auto' }}
+ run: |
+ set -euo pipefail
+ if [ -z "${UPTIMEROBOT_API_KEY:-}" ]; then
+ echo "UPTIMEROBOT_API_KEY is not set on this repository" >&2
+ exit 1
+ fi
 
-          # Only the site's monitor. 804860720 watches motobas-api, which is suspended: resuming it would
-          # ping a stopped service and turn every run red.
-          MONITORS="804861967"
-          # UptimeRobot status codes: 0 = paused, 1 = not checked yet, 2 = up, 8 = seems down, 9 = down.
-          desired_state() {
-            local hour
-            hour=$(TZ=Africa/Cairo date +%-H)
-            if [ "$hour" -ge 10 ] && [ "$hour" -lt 20 ]; then
-              echo 1
-            else
-              echo 0
-            fi
-          }
+ # Only the site's monitor. 804860720 watches motobas-api, which is suspended: resuming it would
+ # ping a stopped service and turn every run red.
+ MONITORS="804861967"
+ # UptimeRobot status codes: 0 = paused, 1 = not checked yet, 2 = up, 8 = seems down, 9 = down.
+ desired_state() {
+ local hour
+ hour=$(TZ=Africa/Cairo date +%-H)
+ if [ "$hour" -ge 10 ] && [ "$hour" -lt 20 ]; then
+ echo 1
+ else
+ echo 0
+ fi
+ }
 
-          # Seconds until the next 10:00 or 20:00 on the Cairo clock (0 when one is due now).
-          seconds_to_boundary() {
-            local now candidate best=""
-            now=$(date -u +%s)
-            for offset in 0 1; do
-              local day
-              day=$(TZ=Africa/Cairo date -d "+${offset} day" +%Y-%m-%d)
-              for hm in 10:00 20:00; do
-                candidate=$(date -d "TZ=\"Africa/Cairo\" ${day} ${hm}" +%s)
-                if [ "$candidate" -gt "$now" ] && { [ -z "$best" ] || [ "$candidate" -lt "$best" ]; }; then
-                  best="$candidate"
-                fi
-              done
-            done
-            echo $(( best - now ))
-          }
+ # Seconds until the next 10:00 or 20:00 on the Cairo clock (0 when one is due now).
+ seconds_to_boundary() {
+ local now candidate best=""
+ now=$(date -u +%s)
+ for offset in 0 1; do
+ local day
+ day=$(TZ=Africa/Cairo date -d "+${offset} day" +%Y-%m-%d)
+ for hm in 10:00 20:00; do
+ candidate=$(date -d "TZ=\"Africa/Cairo\" ${day} ${hm}" +%s)
+ if [ "$candidate" -gt "$now" ] && { [ -z "$best" ] || [ "$candidate" -lt "$best" ]; }; then
+ best="$candidate"
+ fi
+ done
+ done
+ echo $(( best - now ))
+ }
 
-          case "$REQUESTED_STATE" in
-            pause)  state=0 ;;
-            resume) state=1 ;;
-            auto)
-              wait=$(seconds_to_boundary)
-              if [ "$wait" -le 600 ]; then
-                echo "Cairo $(TZ=Africa/Cairo date '+%H:%M:%S'): boundary in ${wait}s, waiting for it so the switch lands on the minute"
-                sleep "$wait"
-              fi
-              state=$(desired_state)
-              ;;
-            *)
-              echo "unknown requested state: $REQUESTED_STATE" >&2
-              exit 1
-              ;;
-          esac
-          label=$([ "$state" = 1 ] && echo resume || echo pause)
-          echo "Cairo $(TZ=Africa/Cairo date '+%Y-%m-%d %H:%M:%S %Z'): target state is ${label}"
+ case "$REQUESTED_STATE" in
+ pause) state=0 ;;
+ resume) state=1 ;;
+ auto)
+ wait=$(seconds_to_boundary)
+ if [ "$wait" -le 600 ]; then
+ echo "Cairo $(TZ=Africa/Cairo date '+%H:%M:%S'): boundary in ${wait}s, waiting for it so the switch lands on the minute"
+ sleep "$wait"
+ fi
+ state=$(desired_state)
+ ;;
+ *)
+ echo "unknown requested state: $REQUESTED_STATE" >&2
+ exit 1
+ ;;
+ esac
+ label=$([ "$state" = 1 ] && echo resume || echo pause)
+ echo "Cairo $(TZ=Africa/Cairo date '+%Y-%m-%d %H:%M:%S %Z'): target state is ${label}"
 
-          current=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 -X POST https://api.uptimerobot.com/v2/getMonitors \
-            --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
-            --data-urlencode "monitors=$(echo $MONITORS | tr ' ' '-')" \
-            --data-urlencode "format=json")
-          echo "$current" | jq -r '.monitors[] | "monitor \(.id) is \(if .status==0 then "paused" else "active" end) (status \(.status))"'
+ current=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 -X POST https://api.uptimerobot.com/v2/getMonitors \
+ --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
+ --data-urlencode "monitors=$(echo $MONITORS | tr ' ' '-')" \
+ --data-urlencode "format=json")
+ echo "$current" | jq -r '.monitors[] | "monitor \(.id) is \(if .status==0 then "paused" else "active" end) (status \(.status))"'
 
-          for id in $MONITORS; do
-            status=$(echo "$current" | jq -r --arg id "$id" '.monitors[] | select(.id == ($id|tonumber)) | .status')
-            if [ -z "$status" ]; then
-              echo "monitor ${id} was not in the getMonitors answer" >&2
-              exit 1
-            fi
-            active=$([ "$status" = 0 ] && echo 0 || echo 1)
-            if [ "$active" = "$state" ]; then
-              echo "monitor ${id}: already ${label}d, nothing to do"
-              continue
-            fi
-            response=$(curl -sS --max-time 30 -X POST https://api.uptimerobot.com/v2/editMonitor \
-              --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
-              --data-urlencode "id=${id}" \
-              --data-urlencode "status=${state}")
-            case "$response" in
-              *'"stat":"ok"'*) echo "monitor ${id}: ${label}d" ;;
-              *) echo "monitor ${id} did not accept the change: $response" >&2; exit 1 ;;
-            esac
-          done
+ for id in $MONITORS; do
+ status=$(echo "$current" | jq -r --arg id "$id" '.monitors[] | select(.id == ($id|tonumber)) | .status')
+ if [ -z "$status" ]; then
+ echo "monitor ${id} was not in the getMonitors answer" >&2
+ exit 1
+ fi
+ active=$([ "$status" = 0 ] && echo 0 || echo 1)
+ if [ "$active" = "$state" ]; then
+ echo "monitor ${id}: already ${label}d, nothing to do"
+ continue
+ fi
+ response=$(curl -sS --max-time 30 -X POST https://api.uptimerobot.com/v2/editMonitor \
+ --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
+ --data-urlencode "id=${id}" \
+ --data-urlencode "status=${state}")
+ case "$response" in
+ *'"stat":"ok"'*) echo "monitor ${id}: ${label}d" ;;
+ *) echo "monitor ${id} did not accept the change: $response" >&2; exit 1 ;;
+ esac
+ done
 
-          # Confirm the change. UptimeRobot needs a few seconds before getMonitors reports it, so poll
-          # briefly instead of trusting the first read, and fail the run when the state never lands.
-          mismatched=1
-          for attempt in 1 2 3 4 5 6; do
-            sleep 5
-            after=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 -X POST https://api.uptimerobot.com/v2/getMonitors \
-              --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
-              --data-urlencode "monitors=$(echo $MONITORS | tr ' ' '-')" \
-              --data-urlencode "format=json")
-            mismatched=0
-            for id in $MONITORS; do
-              status=$(echo "$after" | jq -r --arg id "$id" '.monitors[] | select(.id == ($id|tonumber)) | .status')
-              active=$([ "$status" = 0 ] && echo 0 || echo 1)
-              [ "$active" = "$state" ] || mismatched=1
-            done
-            [ "$mismatched" = 0 ] && break
-          done
-          echo "$after" | jq -r '.monitors[] | "monitor \(.id) now \(if .status==0 then "paused" else "active" end) (status \(.status))"'
-          if [ "$mismatched" != 0 ]; then
-            echo "monitors did not reach the ${label}d state" >&2
-            exit 1
-          fi
-          echo "confirmed: both monitors are ${label}d"
+ # Confirm the change. UptimeRobot needs a few seconds before getMonitors reports it, so poll
+ # briefly instead of trusting the first read, and fail the run when the state never lands.
+ mismatched=1
+ for attempt in 1 2 3 4 5 6; do
+ sleep 5
+ after=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 -X POST https://api.uptimerobot.com/v2/getMonitors \
+ --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
+ --data-urlencode "monitors=$(echo $MONITORS | tr ' ' '-')" \
+ --data-urlencode "format=json")
+ mismatched=0
+ for id in $MONITORS; do
+ status=$(echo "$after" | jq -r --arg id "$id" '.monitors[] | select(.id == ($id|tonumber)) | .status')
+ active=$([ "$status" = 0 ] && echo 0 || echo 1)
+ [ "$active" = "$state" ] || mismatched=1
+ done
+ [ "$mismatched" = 0 ] && break
+ done
+ echo "$after" | jq -r '.monitors[] | "monitor \(.id) now \(if .status==0 then "paused" else "active" end) (status \(.status))"'
+ if [ "$mismatched" != 0 ]; then
+ echo "monitors did not reach the ${label}d state" >&2
+ exit 1
+ fi
+ echo "confirmed: both monitors are ${label}d"
 
-          # A second warmer. UptimeRobot checks every five minutes, but a free Render instance can still be
-          # spun down or restarted under it (a 502 gap on 2026-12-10 11:05-11:20 outlived three checks), so
-          # every fire during the window also hits both services itself and fails the run when one is not 200.
-          if [ "$state" = 1 ]; then
-            for url in https://motobas-web.onrender.com/; do
-              code=$(curl -sS -o /dev/null -w "%{http_code} %{time_total}s" --max-time 70 "$url" || echo "no-answer")
-              echo "keep-warm ${url} -> ${code}"
-              case "$code" in
-                200*) ;;
-                *) echo "keep-warm ${url} did not answer 200: ${code}" >&2; exit 1 ;;
-              esac
-            done
-          fi
+ # A second warmer. UptimeRobot checks every five minutes, but a free Render instance can still be
+ # spun down or restarted under it (a 502 gap on 2026-12-10 11:05-11:20 outlived three checks), so
+ # every fire during the window also hits the service itself and fails the run when it is not 200.
+ #
+ # It hits /healthz, not the home page. /healthz answers without touching the API or the database (PR #494), so this
+ # keeps the instance warm for visitors and lets the database sleep through the window; the home page would wake the
+ # database on every fire (main's decision, 2026-12-26).
+ if [ "$state" = 1 ]; then
+ for url in https://motobas-web.onrender.com/healthz; do
+ code=$(curl -sS -o /dev/null -w "%{http_code} %{time_total}s" --max-time 70 "$url" || echo "no-answer")
+ echo "keep-warm ${url} -> ${code}"
+ case "$code" in
+ 200*) ;;
+ *) echo "keep-warm ${url} did not answer 200: ${code}" >&2; exit 1 ;;
+ esac
+ done
+ fi
