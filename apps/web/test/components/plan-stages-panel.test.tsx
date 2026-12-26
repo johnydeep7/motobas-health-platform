@@ -146,6 +146,14 @@ describe('«المراحل والميزات»', () => {
       assignments: Array<{ organizationId: string; stageKey: string }>;
     };
     expect(body.assignments).toEqual([{ organizationId: 'org-1', stageKey: 'SUBSCRIBER' }]);
+
+    // The clinic is drawn under its new package even when the read that comes after the save still answers with the old
+    // one: a dropdown showing the stage the clinic just left reads like nothing happened. The row moves to the other
+    // section, so it is found again rather than reused.
+    await waitFor(() => {
+      const moved = screen.getByText('عيادة د.مني حسن سعد').closest('li')!;
+      expect(moved.querySelector('select')).toHaveValue('SUBSCRIBER');
+    });
   });
 
   it('draws no percentage anywhere on the screen', async () => {
