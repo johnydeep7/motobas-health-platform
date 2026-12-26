@@ -15,112 +15,69 @@ name: Security watch
 # the compromise (main's decision, 2026-12-26: soften, not disable). The panel in the app shows the state immediately;
 # the email can be up to six hours behind.
 on:
-  schedule:
-    - cron: '0 */6 * * *'
-  workflow_dispatch:
+ schedule:
+ - cron: '0 */6 * * *'
+ workflow_dispatch:
 
 permissions:
-  contents: read
+ contents: read
 
 concurrency:
-  group: security-watch
-  cancel-in-progress: false
+ group: security-watch
+ cancel-in-progress: false
 
 jobs:
-  watch:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      # The warm window, in a workflow that already runs. The site is kept awake 08:00-24:00 Cairo by UptimeRobot
-      # pinging /healthz, which answers without touching the database; outside those hours the monitor is paused so
-      # the free Render instance sleeps. This used to live in its own scheduled workflow, and when that schedule
-      # stopped firing the window stopped with it (26 Dec). Here it rides on a run that happens anyway, reads the
-      # real Cairo clock, and changes nothing when the state is already right (main's decision, 2026-12-26).
-      - name: Keep the warm window in step with the Cairo clock
-        continue-on-error: true
-        env:
-          UPTIMEROBOT_API_KEY: ${{ secrets.UPTIMEROBOT_API_KEY }}
-        run: |
-          set -euo pipefail
-          if [ -z "${UPTIMEROBOT_API_KEY:-}" ]; then
-            echo "UPTIMEROBOT_API_KEY is not set on this repository" >&2
-            exit 1
-          fi
-          MONITOR="804861967"
-          hour=$(TZ=Africa/Cairo date +%-H)
-          if [ "$hour" -ge 8 ]; then desired=1; else desired=0; fi
-          label=$([ "$desired" = 1 ] && echo resume || echo pause)
-          current=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 -X POST https://api.uptimerobot.com/v2/getMonitors \
-            --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
-            --data-urlencode "monitors=${MONITOR}" \
-            --data-urlencode "format=json")
-          status=$(echo "$current" | jq -r --arg id "$MONITOR" '.monitors[] | select(.id == ($id|tonumber)) | .status')
-          if [ -z "$status" ]; then
-            echo "monitor ${MONITOR} was not in the getMonitors answer" >&2
-            exit 1
-          fi
-          # UptimeRobot status codes: 0 = paused, 1 = not checked yet, 2 = up, 8 = seems down, 9 = down.
-          active=$([ "$status" = 0 ] && echo 0 || echo 1)
-          if [ "$active" = "$desired" ]; then
-            echo "Cairo $(TZ=Africa/Cairo date '+%H:%M'): monitor ${MONITOR} already ${label}d, nothing to do"
-            exit 0
-          fi
-          response=$(curl -sS --max-time 30 -X POST https://api.uptimerobot.com/v2/editMonitor \
-            --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
-            --data-urlencode "id=${MONITOR}" \
-            --data-urlencode "status=${desired}")
-          case "$response" in
-            *'"stat":"ok"'*) echo "Cairo $(TZ=Africa/Cairo date '+%H:%M'): monitor ${MONITOR} ${label}d" ;;
-            *) echo "monitor ${MONITOR} did not accept the change: $response" >&2; exit 1 ;;
-          esac
+ watch:
+ runs-on: ubuntu-24.04
+ timeout-minutes: 5
+ steps:
+ - name: Check out the thresholds
+ uses: actions/checkout@v7
 
-      - name: Check out the thresholds
-        uses: actions/checkout@v7
+ - name: Count the security events and compare them with the thresholds
+ env:
+ DATABASE_URL: ${{ secrets.DATABASE_URL }}
+ run: |
+ set -euo pipefail
+ if [ -z "${DATABASE_URL:-}" ]; then
+ echo "DATABASE_URL is not set on this repository" >&2
+ exit 1
+ fi
+ if ! command -v psql >/dev/null 2>&1; then
+ sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+ fi
 
-      - name: Count the security events and compare them with the thresholds
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          set -euo pipefail
-          if [ -z "${DATABASE_URL:-}" ]; then
-            echo "DATABASE_URL is not set on this repository" >&2
-            exit 1
-          fi
-          if ! command -v psql >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
-          fi
+ WINDOW="$(jq -r '.windowMinutes' ops/security-watch.json)"
 
-          WINDOW="$(jq -r '.windowMinutes' ops/security-watch.json)"
+ # The table is created by the API on first use and by the migration, so a brand new deployment may not have
+ # one yet. Nothing has ever been refused there, so there is nothing to report.
+ if [ "$(psql "$DATABASE_URL" -At -c "SELECT to_regclass('public.security_events') IS NOT NULL")" != "t" ]; then
+ echo "security_events does not exist yet: the API has not recorded anything on this database" >> "$GITHUB_STEP_SUMMARY"
+ exit 0
+ fi
 
-          # The table is created by the API on first use and by the migration, so a brand new deployment may not have
-          # one yet. Nothing has ever been refused there, so there is nothing to report.
-          if [ "$(psql "$DATABASE_URL" -At -c "SELECT to_regclass('public.security_events') IS NOT NULL")" != "t" ]; then
-            echo "security_events does not exist yet: the API has not recorded anything on this database" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
+ # Nothing below prints a kind, a total or a timestamp. The numbers are database-derived and this log can be
+ # public, so the run reports only whether a threshold was crossed; the admin panel shows the figures.
 
-          # Nothing below prints a kind, a total or a timestamp. The numbers are database-derived and this log can be
-          # public, so the run reports only whether a threshold was crossed; the admin panel shows the figures.
+ # One row per kind that has a threshold, summed over the window.
+ psql "$DATABASE_URL" -At -F '|' -c "
+ SELECT kind, SUM(count)::int
+ FROM security_events
+ WHERE bucket_start > now() - interval '${WINDOW} minutes'
+ GROUP BY kind" > /tmp/window.txt
 
-          # One row per kind that has a threshold, summed over the window.
-          psql "$DATABASE_URL" -At -F '|' -c "
-            SELECT kind, SUM(count)::int
-            FROM security_events
-            WHERE bucket_start > now() - interval '${WINDOW} minutes'
-            GROUP BY kind" > /tmp/window.txt
+ tripped=0
+ while IFS='|' read -r kind total; do
+ [ -n "${kind:-}" ] || continue
+ limit="$(jq -r --arg k "$kind" '.alertOn[$k] // empty' ops/security-watch.json)"
+ [ -n "$limit" ] || continue
+ if [ "$total" -ge "$limit" ]; then
+ tripped=$((tripped + 1))
+ fi
+ done < /tmp/window.txt
 
-          tripped=0
-          while IFS='|' read -r kind total; do
-            [ -n "${kind:-}" ] || continue
-            limit="$(jq -r --arg k "$kind" '.alertOn[$k] // empty' ops/security-watch.json)"
-            [ -n "$limit" ] || continue
-            if [ "$total" -ge "$limit" ]; then
-              tripped=$((tripped + 1))
-            fi
-          done < /tmp/window.txt
-
-          if [ "$tripped" -gt 0 ]; then
-            echo "::error::A security threshold was crossed. Open the admin panel under الأمان والتنبيهات for the numbers."
-            exit 1
-          fi
-          echo "security watch ran; no threshold crossed"
+ if [ "$tripped" -gt 0 ]; then
+ echo "::error::A security threshold was crossed. Open the admin panel under الأمان والتنبيهات for the numbers."
+ exit 1
+ fi
+ echo "security watch ran; no threshold crossed"
