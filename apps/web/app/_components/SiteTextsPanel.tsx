@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SEO_TEMPLATE_TOKENS } from '@motobas/contracts';
 import { serverErrorText } from '../_lib/server-error';
 
 /**
@@ -126,6 +127,13 @@ export default function SiteTextsPanel({ call }: { call: Call }) {
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="مثال: عنوان الصفحة" />
         </label>
       </div>
+
+      {(group || data.groups[0]?.group) === 'seo' && (
+        <p className="note" data-text-tokens>
+          الفراغات دي بتتملى لوحدها من بيانات الصفحة، وسيبها زي ما هي في مكانها:{' '}
+          {SEO_TEMPLATE_TOKENS.map((token) => `${token.token} ${token.labelAr}`).join('، ')}.
+        </p>
+      )}
 
       {changed.length > 0 && (
         <p className="note" data-texts-changed>

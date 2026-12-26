@@ -5,6 +5,7 @@ import SiteHeader from '../../_components/SiteHeader';
 import FacilityCard from '../../_components/FacilityCard';
 import ResultCard from '../../_components/ResultCard';
 import { getSiteContact } from '../../_lib/site-contact';
+import { getSiteTexts } from '../../_lib/texts';
 import { findSpecialtyGroupBySlug, getSpecialtyPlaces, listSpecialtyGroups } from '../../_lib/facility-data';
 import { getFeatures } from '../../_lib/features';
 import { KIND_AR } from '../../_lib/kinds';
@@ -20,6 +21,7 @@ import {
   specialtyKey,
   specialtyPath,
   specialtyVillagePath,
+  seoTextTemplates,
   type SpecialtyFacts,
 } from '../../_lib/seo-pages';
 
@@ -68,8 +70,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!group) return { title: 'ميعادك', robots: { index: false, follow: true } };
   const places = (await getSpecialtyPlaces(group.key)) as unknown as Listing[];
   const facts = await factsOf(group.key, group.nameAr, group.kind, places.length, places);
-  const overrides = await getSeoPageOverrides();
-  const copy = specialtyCopy(facts, overrides[specialtyKey(group.key)]);
+  const [overrides, texts] = await Promise.all([getSeoPageOverrides(), getSiteTexts()]);
+  const copy = specialtyCopy(facts, overrides[specialtyKey(group.key)], seoTextTemplates(texts));
   return collectionMetadata(copy, specialtyPath(group));
 }
 
@@ -79,16 +81,17 @@ export default async function SpecialtyPage({ params }: { params: Params }) {
   const group = await findSpecialtyGroupBySlug(slug);
   if (!group) notFound();
 
-  const [places, features, groups, overrides, contact] = await Promise.all([
+  const [places, features, groups, overrides, texts, contact] = await Promise.all([
     getSpecialtyPlaces(group.key),
     getFeatures(),
     listSpecialtyGroups(),
     getSeoPageOverrides(),
+    getSiteTexts(),
     getSiteContact(),
   ]);
   const items = places as unknown as Listing[];
   const facts = await factsOf(group.key, group.nameAr, group.kind, items.length, items);
-  const copy = specialtyCopy(facts, overrides[specialtyKey(group.key)]);
+  const copy = specialtyCopy(facts, overrides[specialtyKey(group.key)], seoTextTemplates(texts));
   const crumbs = specialtyCrumbs(group);
   const cards = features.FACILITY_CARD;
   const search = (l: Listing) =>
