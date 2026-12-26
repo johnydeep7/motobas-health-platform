@@ -10,74 +10,74 @@
 name: Security watch
 
 #
-# Hourly, not every five minutes: every run is billed as at least a whole Actions minute, so a half-hourly schedule
-# would cost 1,440 minutes a month on a private repository, which is most of the free allowance for a check that
-# almost always finds nothing. An hour is the compromise: the panel shows the state immediately, the email can be up
-# to an hour behind.
+# Every six hours, not hourly: every run opens a connection to Neon, and a connection wakes the compute, so an hourly
+# check spends the database's free compute around the clock for a check that almost always finds nothing. Six hours is
+# the compromise (main's decision, 2026-12-26: soften, not disable). The panel in the app shows the state immediately;
+# the email can be up to six hours behind.
 on:
-  schedule:
-    - cron: '0 * * * *'
-  workflow_dispatch:
+ schedule:
+ - cron: '0 */6 * * *'
+ workflow_dispatch:
 
 permissions:
-  contents: read
+ contents: read
 
 concurrency:
-  group: security-watch
-  cancel-in-progress: false
+ group: security-watch
+ cancel-in-progress: false
 
 jobs:
-  watch:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Check out the thresholds
-        uses: actions/checkout@v7
+ watch:
+ runs-on: ubuntu-24.04
+ timeout-minutes: 5
+ steps:
+ - name: Check out the thresholds
+ uses: actions/checkout@v7
 
-      - name: Count the security events and compare them with the thresholds
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          set -euo pipefail
-          if [ -z "${DATABASE_URL:-}" ]; then
-            echo "DATABASE_URL is not set on this repository" >&2
-            exit 1
-          fi
-          if ! command -v psql >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
-          fi
+ - name: Count the security events and compare them with the thresholds
+ env:
+ DATABASE_URL: ${{ secrets.DATABASE_URL }}
+ run: |
+ set -euo pipefail
+ if [ -z "${DATABASE_URL:-}" ]; then
+ echo "DATABASE_URL is not set on this repository" >&2
+ exit 1
+ fi
+ if ! command -v psql >/dev/null 2>&1; then
+ sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+ fi
 
-          WINDOW="$(jq -r '.windowMinutes' ops/security-watch.json)"
+ WINDOW="$(jq -r '.windowMinutes' ops/security-watch.json)"
 
-          # The table is created by the API on first use and by the migration, so a brand new deployment may not have
-          # one yet. Nothing has ever been refused there, so there is nothing to report.
-          if [ "$(psql "$DATABASE_URL" -At -c "SELECT to_regclass('public.security_events') IS NOT NULL")" != "t" ]; then
-            echo "security_events does not exist yet: the API has not recorded anything on this database" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
+ # The table is created by the API on first use and by the migration, so a brand new deployment may not have
+ # one yet. Nothing has ever been refused there, so there is nothing to report.
+ if [ "$(psql "$DATABASE_URL" -At -c "SELECT to_regclass('public.security_events') IS NOT NULL")" != "t" ]; then
+ echo "security_events does not exist yet: the API has not recorded anything on this database" >> "$GITHUB_STEP_SUMMARY"
+ exit 0
+ fi
 
-          # Nothing below prints a kind, a total or a timestamp. The numbers are database-derived and this log can be
-          # public, so the run reports only whether a threshold was crossed; the admin panel shows the figures.
+ # Nothing below prints a kind, a total or a timestamp. The numbers are database-derived and this log can be
+ # public, so the run reports only whether a threshold was crossed; the admin panel shows the figures.
 
-          # One row per kind that has a threshold, summed over the window.
-          psql "$DATABASE_URL" -At -F '|' -c "
-            SELECT kind, SUM(count)::int
-            FROM security_events
-            WHERE bucket_start > now() - interval '${WINDOW} minutes'
-            GROUP BY kind" > /tmp/window.txt
+ # One row per kind that has a threshold, summed over the window.
+ psql "$DATABASE_URL" -At -F '|' -c "
+ SELECT kind, SUM(count)::int
+ FROM security_events
+ WHERE bucket_start > now() - interval '${WINDOW} minutes'
+ GROUP BY kind" > /tmp/window.txt
 
-          tripped=0
-          while IFS='|' read -r kind total; do
-            [ -n "${kind:-}" ] || continue
-            limit="$(jq -r --arg k "$kind" '.alertOn[$k] // empty' ops/security-watch.json)"
-            [ -n "$limit" ] || continue
-            if [ "$total" -ge "$limit" ]; then
-              tripped=$((tripped + 1))
-            fi
-          done < /tmp/window.txt
+ tripped=0
+ while IFS='|' read -r kind total; do
+ [ -n "${kind:-}" ] || continue
+ limit="$(jq -r --arg k "$kind" '.alertOn[$k] // empty' ops/security-watch.json)"
+ [ -n "$limit" ] || continue
+ if [ "$total" -ge "$limit" ]; then
+ tripped=$((tripped + 1))
+ fi
+ done < /tmp/window.txt
 
-          if [ "$tripped" -gt 0 ]; then
-            echo "::error::A security threshold was crossed. Open the admin panel under الأمان والتنبيهات for the numbers."
-            exit 1
-          fi
-          echo "security watch ran; no threshold crossed"
+ if [ "$tripped" -gt 0 ]; then
+ echo "::error::A security threshold was crossed. Open the admin panel under الأمان والتنبيهات for the numbers."
+ exit 1
+ fi
+ echo "security watch ran; no threshold crossed"
