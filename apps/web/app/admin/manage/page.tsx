@@ -689,7 +689,16 @@ export default function ManagePage() {
  */
 function TabPanel({ shown, children }: { shown: boolean; children: ReactNode }) {
   return (
-    <div hidden={!shown} style={{ display: shown ? undefined : 'none' }} data-admin-panel={shown ? 'shown' : 'hidden'}>
+    <div
+      hidden={!shown}
+      // Kept on the page but out of everything else: `inert` keeps a kept section out of the tab order, out of the
+      // accessibility tree and out of the way of the pointer, and `aria-hidden` says the same to a screen reader that
+      // reads the attributes rather than the tree. Without them a hidden section is still clickable by a keyboard.
+      aria-hidden={!shown}
+      inert={!shown}
+      style={{ display: shown ? undefined : 'none' }}
+      data-admin-panel={shown ? 'shown' : 'hidden'}
+    >
       {children}
     </div>
   );

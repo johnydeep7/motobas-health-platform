@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
+import { inVisiblePanel } from '../helpers/admin-tab';
 
 type Reply = { status?: number; body?: unknown };
 
@@ -296,7 +297,8 @@ describe('admin panel tabs', () => {
     fireEvent.click(screen.getByRole('link', { name: 'المدفوعات' }));
 
     expect(await screen.findByText('المدفوعات والفواتير (1)')).toBeInTheDocument();
-    expect(screen.getByText(/عيادة النور/)).toBeInTheDocument();
+    // «عيادة النور» is in the facilities section that stays on the page too, so the read is scoped to the one on screen.
+    expect(inVisiblePanel().getByText(/عيادة النور/)).toBeInTheDocument();
   });
 
   it('shows the traffic numbers and the per-clinic split', async () => {
