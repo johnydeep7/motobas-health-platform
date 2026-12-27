@@ -361,9 +361,11 @@ export default function StaffPage() {
         }
         setBranches(list);
         if (!extra.length) {
-          // Nothing to open: every membership is clinic-wide and the clinic has no branch at all. That is the one
-          // case that really is an unlinked account, and it keeps its own screen instead of an empty desk.
-          if (!ms.some((m) => m.branchId)) setUnlinked(true);
+          // Nothing to open: the clinic has no branch at all. An owner or a manager still reaches the desk through the
+          // clinic itself, which is what the payment and report panels hang off. A receptionist whose only membership
+          // is the whole clinic has no branch to land on, and that is the case that really is an unlinked account.
+          const reachesClinic = ms.some((m) => m.branchId || ['OWNER', 'MANAGER'].includes(m.role));
+          if (!reachesClinic) setUnlinked(true);
           return;
         }
         setMemberships([...ms, ...extra]);
