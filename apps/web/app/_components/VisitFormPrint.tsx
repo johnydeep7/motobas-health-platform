@@ -15,7 +15,6 @@ import type { VisitSection } from './VisitFormPanel';
  */
 
 type Answers = Record<string, unknown>;
-const text = (value: unknown) => (value === null || value === undefined || value === '' ? '—' : String(value));
 
 const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 function arabicDate(key: string): string {
