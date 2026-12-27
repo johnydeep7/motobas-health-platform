@@ -415,7 +415,7 @@ export class WaitlistService {
       where: { id: entryId },
       select: { tokenHash: true, tokenExpiresAt: true },
     });
-    if (!entry || !sameSecret(token, entry.tokenHash) || entry.tokenExpiresAt <= new Date())
+    if (!entry || !sameSecret(token, entry.tokenHash) || !entry.tokenExpiresAt || entry.tokenExpiresAt <= new Date())
       throw new UnauthorizedException({ code: 'WAITLIST_LINK_INVALID', message: 'اللينك ده مش صالح.' });
     const now = new Date();
     const changed = await this.prisma.slotWaitlistEntry.updateMany({
