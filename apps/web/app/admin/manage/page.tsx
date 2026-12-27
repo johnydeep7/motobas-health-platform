@@ -51,7 +51,7 @@ import { ReviewsTab } from './tabs/ReviewsTab';
 import { AccountTab } from './tabs/AccountTab';
 import { SeoTab } from './tabs/SeoTab';
 import { FollowUpsTab } from './tabs/FollowUpsTab';
-
+import { WaitlistTab } from './tabs/WaitlistTab';
 /** Every section of the panel, as its own address: /admin/manage#places opens the places section. */
 const TAB_KEYS = [
   'site',
@@ -61,6 +61,7 @@ const TAB_KEYS = [
   'reports',
   'plans',
   'rules',
+  'waitlist',
   'texts',
   'legal',
   'stages',
@@ -105,6 +106,7 @@ const TAB_KEYS = [
 const SECTION_READS: Record<string, string[]> = {
   plans: ['/manage/plan-settings'],
   rules: ['/manage/rules'],
+  waitlist: ['/manage/waitlist/settings', '/manage/waitlist'],
   stages: ['/manage/plan-stages'],
   legal: ['/manage/legal-settings'],
   orgs: ['/manage/organizations', '/manage/places', '/manage/medical-services', '/manage/doctors'],
@@ -139,6 +141,7 @@ export default function ManagePage() {
     | 'reports'
     | 'plans'
     | 'rules'
+    | 'waitlist'
     | 'texts'
     | 'legal'
     | 'stages'
@@ -382,6 +385,7 @@ export default function ManagePage() {
         ['reports', 'تقارير المؤسسة'],
         ['plans', 'خطط العيادة والتجربة'],
         ['rules', 'قواعد المنصة'],
+        ['waitlist', 'قايمة الانتظار'],
         ['texts', 'النصوص'],
         ['legal', 'صفحات القانون'],
         ['stages', 'المراحل والميزات'],
@@ -540,6 +544,14 @@ export default function ManagePage() {
           {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'rules' && <PlatformRulesPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'waitlist' && (
+            <WaitlistTab
+              call={async (path, method, body) => {
+                const r = await api(path, method, body);
+                return { ok: r.ok, data: r.data as Record<string, unknown> };
+              }}
+            />
+          )}
           {tab === 'texts' && <SiteTextsPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'legal' && <LegalPublishPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}

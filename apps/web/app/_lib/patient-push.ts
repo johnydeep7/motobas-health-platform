@@ -37,7 +37,7 @@ export function keyBytes(base64: string): Uint8Array {
   return bytes;
 }
 
-async function serverConfig(): Promise<{ enabled: boolean; publicKey: string | null }> {
+export async function serverConfig(): Promise<{ enabled: boolean; publicKey: string | null }> {
   try {
     const res = await fetch(`${apiBase}${CONFIG}`, { cache: 'no-store' });
     if (!res.ok) return { enabled: false, publicKey: null };
@@ -48,13 +48,13 @@ async function serverConfig(): Promise<{ enabled: boolean; publicKey: string | n
   }
 }
 
-async function activeRegistration(): Promise<ServiceWorkerRegistration> {
+export async function activeRegistration(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration();
   if (!existing) await navigator.serviceWorker.register('/sw.js');
   return navigator.serviceWorker.ready;
 }
 
-async function currentSubscription(): Promise<PushSubscription | null> {
+export async function currentSubscription(): Promise<PushSubscription | null> {
   const registration = await activeRegistration();
   return registration.pushManager.getSubscription();
 }

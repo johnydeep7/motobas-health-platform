@@ -13,6 +13,7 @@ import { AdminAlertsModule } from '../admin-alerts/admin-alerts.module';
 import { GrowthModule } from '../growth/growth.module';
 import { BookingCodesModule } from '../booking-codes/booking-codes.module';
 import { PlatformRulesModule } from '../platform-rules/platform-rules.module';
+import { PatientPushModule } from '../patient-push/patient-push.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { PlatformRulesModule } from '../platform-rules/platform-rules.module';
     GrowthModule,
     BookingCodesModule,
     PlatformRulesModule,
+    PatientPushModule,
   ],
   controllers: [BookingController],
   providers: [BookingService, BookingExpiryJob, SessionAuthGuard, OrganizationMembershipGuard, PlatformAdminGuard],
