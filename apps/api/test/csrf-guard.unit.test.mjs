@@ -6,7 +6,7 @@
 // cookies, so the guard passed its tests while being broken for real people. Each case below is stated for BOTH browsers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPublicWritePath, needsCsrfCheck, UNSAFE_METHODS } from '../dist/common/public-writes.js';
+import { isPublicPatientWrite, isPublicWritePath, needsCsrfCheck, UNSAFE_METHODS } from '../dist/common/public-writes.js';
 
 /** A write from a browser that never signed in. */
 const stranger = (path, method = 'POST') => needsCsrfCheck({ path, method, isLogin: false, hasSession: false, hasAdminSession: false });
@@ -91,4 +91,39 @@ test('a path that only looks public is still checked', () => {
   assert.equal(patient('/api/v1/bookings/organizations'), true);
   assert.equal(patient('/api/v1/publicity'), true, 'a prefix without the slash is a different path');
   assert.equal(patient('/api/v1/directory/listings/listing-1/claims'), true);
+});
+
+test('every write a patient makes under /public/ is named, and none of them is behind the check', () => {
+  const patientWrites = [
+    '/api/v1/public/contact',
+    '/api/v1/public/partner',
+    '/api/v1/public/clinic-signup',
+    '/api/v1/public/patient-reminders/subscribe',
+    '/api/v1/public/patient-reminders/unsubscribe',
+    '/api/v1/public/patient-visit-attachments',
+    '/api/v1/public/patient-visit-attachments/file',
+    '/api/v1/public/patient-visit-attachments/consent',
+    '/api/v1/public/patient-visit-attachments/withdraw',
+    '/api/v1/public/patient-follow-up',
+    '/api/v1/public/patient-follow-up/cancel',
+    '/api/v1/public/waitlist/offers/offer-1/accept',
+    '/api/v1/public/waitlist/offers/offer-1/decline',
+    '/api/v1/public/waitlist/reminders/subscribe',
+    '/api/v1/public/waitlist/reminders/unsubscribe',
+  ];
+  for (const path of patientWrites) {
+    assert.equal(isPublicPatientWrite(path), true, `${path} is one of the patient's writes`);
+    assert.equal(patient(path), false, `${path} must not be refused to a signed-in visitor`);
+  }
+});
+
+test('a write under a public read controller is no longer exempt just because of its prefix', () => {
+  // The controllers behind the site's own pages live under /public/ and only read; the panel writes through
+  // /platform-admin/manage/. A prefix that exempted everything under /public/ would exempt the next write added there,
+  // silently. These are not routes today — the test states the rule that keeps them out of the exemption tomorrow.
+  assert.equal(isPublicPatientWrite('/api/v1/public/site-appearance'), false);
+  assert.equal(patient('/api/v1/public/site-appearance', 'PATCH'), true);
+  assert.equal(patient('/api/v1/public/texts', 'PATCH'), true);
+  assert.equal(patient('/api/v1/public/home/blocks/reorder'), true);
+  assert.equal(patient('/api/v1/public/patient-reminders/config', 'POST'), true, 'the config is a read, not a write');
 });
