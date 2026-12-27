@@ -3,6 +3,10 @@ import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CLINIC_PLANS,
+  FREE_BRANCH_CAP_DEFAULT,
+  FREE_BRANCH_CAP_MAX,
+  FREE_STAFF_CAP_DEFAULT,
+  FREE_STAFF_CAP_MAX,
   FREE_PILOT_CLINICS_MAX,
   PLAN_FEATURES_AR,
   PLAN_FEATURES_MAX,
@@ -59,6 +63,10 @@ export class PlanSettingsService {
     showPricesOnSite: boolean;
     setupFeeEgp: number | null;
     freePilotClinics: number | null;
+    /** The free stage's branch cap, with the shipped default applied. */
+    freeBranchCap: number;
+    /** The free stage's staff cap, with the shipped default applied. */
+    freeStaffCap: number;
     levels: PlanLevel[];
   }> {
     const [settings, rows] = await Promise.all([
@@ -70,6 +78,8 @@ export class PlanSettingsService {
       showPricesOnSite: settings?.showPricesOnSite ?? false,
       setupFeeEgp: typeof settings?.setupFeeEgp === 'number' ? settings.setupFeeEgp : null,
       freePilotClinics: typeof settings?.freePilotClinics === 'number' ? settings.freePilotClinics : null,
+      freeBranchCap: typeof settings?.freeBranchCap === 'number' ? settings.freeBranchCap : FREE_BRANCH_CAP_DEFAULT,
+      freeStaffCap: typeof settings?.freeStaffCap === 'number' ? settings.freeStaffCap : FREE_STAFF_CAP_DEFAULT,
       levels: buildPlanLevels(rows),
     };
   }
@@ -95,6 +105,14 @@ export class PlanSettingsService {
       setupFeeText: setupFeeText(settings?.setupFeeEgp),
       freePilotClinics: typeof settings?.freePilotClinics === 'number' ? settings.freePilotClinics : null,
       freePilotText: freePilotText(settings?.freePilotClinics),
+      freeBranchCap: typeof settings?.freeBranchCap === 'number' ? settings.freeBranchCap : FREE_BRANCH_CAP_DEFAULT,
+      freeBranchCapDefault: FREE_BRANCH_CAP_DEFAULT,
+      freeBranchCapIsDefault: typeof settings?.freeBranchCap !== 'number',
+      freeBranchCapMax: FREE_BRANCH_CAP_MAX,
+      freeStaffCap: typeof settings?.freeStaffCap === 'number' ? settings.freeStaffCap : FREE_STAFF_CAP_DEFAULT,
+      freeStaffCapDefault: FREE_STAFF_CAP_DEFAULT,
+      freeStaffCapIsDefault: typeof settings?.freeStaffCap !== 'number',
+      freeStaffCapMax: FREE_STAFF_CAP_MAX,
       levels: levels.map((level) => {
         const row = rows.find((candidate) => candidate.plan === level.plan);
         return {
@@ -110,6 +128,8 @@ export class PlanSettingsService {
         featuresMax: PLAN_FEATURES_MAX,
         setupFeeMaxEgp: SETUP_FEE_MAX_EGP,
         freePilotClinicsMax: FREE_PILOT_CLINICS_MAX,
+        freeBranchCapMax: FREE_BRANCH_CAP_MAX,
+        freeStaffCapMax: FREE_STAFF_CAP_MAX,
       },
     };
   }
@@ -208,6 +228,27 @@ export class PlanSettingsService {
         field: 'freePilotClinics',
         from: before.freePilotClinics,
         to: dto.freePilotClinics,
+      });
+    }
+
+    // «حدود الباقة المجانية»: the two caps belong beside the trial length and the pilot count, because they are rules
+    // about what a clinic gets for free, not the price of a package.
+    // One list for both caps, so the two can never drift apart: the same read, the same guard, the same audit row.
+    const capFields = [
+      { field: 'freeBranchCap', fallback: FREE_BRANCH_CAP_DEFAULT },
+      { field: 'freeStaffCap', fallback: FREE_STAFF_CAP_DEFAULT },
+    ] as const;
+    for (const { field, fallback } of capFields) {
+      const next = dto[field];
+      if (next === undefined || next === before[field]) continue;
+      Object.assign(platform, { [field]: next });
+      Object.assign(platformCreate, { [field]: next });
+      changes.push({
+        entityType: 'PlanSettings',
+        entityId: PLAN_SETTINGS_ID,
+        field,
+        from: before[field],
+        to: next ?? fallback,
       });
     }
 
