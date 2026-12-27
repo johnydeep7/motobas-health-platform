@@ -99,8 +99,11 @@ test('the card lists the stage own features, in the panel order', () => {
 test('the price in words: trial, priced, and «غير محدد»', () => {
   const stages = buildStages();
   assert.equal(stagePriceText(stages[0], 28), 'مجاني لمدة 4 أسابيع');
-  assert.equal(stagePriceText(stages[1], 28), '200 جنيه في الشهر');
-  assert.equal(stagePriceText(stages[3], 28), 'غير محدد');
+  assert.equal(stagePriceText(stages[1], 28), '249 جنيه في الشهر');
+  assert.equal(stagePriceText(stages[3], 28), '449 جنيه في الشهر');
+  // A price he cleared reads «غير محدد» and never the shipped number.
+  const cleared = buildStages([{ key: 'YOURS', monthlyPriceEgp: null }]).find((stage) => stage.key === 'YOURS');
+  assert.equal(stagePriceText(cleared, 28), 'غير محدد');
   assert.equal(stagePriceText({ ...stages[1], monthlyPriceEgp: 0, isTrial: false }, 28), 'مجاني');
 });
 
