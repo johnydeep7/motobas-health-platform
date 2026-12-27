@@ -85,22 +85,6 @@ function patientXlsxRows(report: Report): XlsxCell[][] {
 }
 
 /**
- * One table of bars. The three breakdowns that draw bars are the same table with different rows, so they are written
- * once: a change to how a bar looks reaches all three.
- */
-function BarTable({ rows, max }: { rows: Array<{ key: string; label: string; count: number }>; max: number }) {
-  return (
-    <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-      <tbody>
-        {rows.map((row) => (
-          <Bar key={row.key} label={row.label} value={row.count} max={max} count={row.count} />
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-/**
  * One column of counts: a heading and its rows. Every breakdown on the page is the same shape, so it is written once
  * instead of five times, and a new breakdown cannot drift into a different look.
  */
