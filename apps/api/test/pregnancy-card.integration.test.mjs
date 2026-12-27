@@ -167,16 +167,35 @@ test('the doctor sees the repeating section and the worked-out field as the owne
 });
 
 test('a repeating section stores a list of rows under its own key', async () => {
+  // The rows carry this section's own fields: a row keyed by another section's field has nothing to store.
+  const date = await admin('POST', `/platform-admin/manage/specialty-forms/sections/${ctx.visits.id}/fields`, {
+    labelAr: 'تاريخ الزيارة',
+    type: 'DATE',
+  });
+  assert.equal(date.status, 201);
+  ctx.visitDate = await date.json();
+  const weight = await admin('POST', `/platform-admin/manage/specialty-forms/sections/${ctx.visits.id}/fields`, {
+    labelAr: 'الوزن',
+    type: 'NUMBER',
+    unitAr: 'كجم',
+  });
+  assert.equal(weight.status, 201);
+  ctx.rowWeight = await weight.json();
+
   const r = await asDoctor('PUT', `/me/doctor/bookings/${ctx.booking.id}/visit-form`, {
     answers: {
-      [ctx.visits.sectionKey]: [{ [ctx.lmp.fieldKey]: '2026-01-01' }, { [ctx.lmp.fieldKey]: '2026-02-01' }],
+      [ctx.visits.sectionKey]: [
+        { [ctx.visitDate.fieldKey]: '2026-03-01', [ctx.rowWeight.fieldKey]: 62 },
+        { [ctx.visitDate.fieldKey]: '2026-04-01', [ctx.rowWeight.fieldKey]: 64.5 },
+      ],
     },
   });
   assert.equal(r.status, 200, JSON.stringify(await r.clone().json()));
   const saved = await r.json();
   assert.equal(Array.isArray(saved.answers[ctx.visits.sectionKey]), true);
   assert.equal(saved.answers[ctx.visits.sectionKey].length, 2);
-  assert.equal(saved.answers[ctx.visits.sectionKey][1][ctx.visitDate.fieldKey], '2026-03-01');
+  assert.equal(saved.answers[ctx.visits.sectionKey][1][ctx.visitDate.fieldKey], '2026-04-01');
+  assert.equal(saved.answers[ctx.visits.sectionKey][0][ctx.rowWeight.fieldKey], 62, 'a row keeps its own number');
 });
 
 test('a row that is not an object, and a value the shape cannot hold, are both refused', async () => {
