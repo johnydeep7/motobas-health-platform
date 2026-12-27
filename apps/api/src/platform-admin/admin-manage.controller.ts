@@ -181,18 +181,6 @@ export class AdminManageController {
   }
 
   // ---------- Organizations ----------
-  /**
-   * The phone's sections screen: how much work is waiting in each section that has a queue. Counts only, no rows.
-   *
-   * `Cache-Control: no-store` because it is a number about right now: a cached count is a count that lies about a
-   * booking that just came in.
-   */
-  @Get('section-counts')
-  @Header('Cache-Control', 'no-store')
-  sectionCounts() {
-    return this.manage.sectionCounts();
-  }
-
   @Get('organizations') listOrganizations() {
     return this.manage.listOrganizations();
   }
