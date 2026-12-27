@@ -30,6 +30,7 @@ import { arabicDateTime } from '../_lib/digits';
 import { doctorName } from '../_lib/names';
 import DateField from '../_components/DateField';
 import QueueCodePanel from '../_components/QueueCodePanel';
+import WaitlistPanel from '../_components/WaitlistPanel';
 import QueueDeskPanel from '../_components/QueueDeskPanel';
 import ClinicModulesPanel from '../_components/ClinicModulesPanel';
 import ClinicPhoneNav from '../_components/ClinicPhoneNav';
@@ -976,6 +977,14 @@ export default function StaffPage() {
                   followUpsOpen={followUpsOpen}
                   attachmentsOpen={attachmentsOpen}
                   clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''}
+                  onChanged={() => void load(scope, status)}
+                />
+              ) : null}
+              {view === 'today' && panelBranchId && !clinicWide ? (
+                <WaitlistPanel
+                  call={api3}
+                  organizationId={scope.split('|')[0]}
+                  branchId={panelBranchId}
                   onChanged={() => void load(scope, status)}
                 />
               ) : null}

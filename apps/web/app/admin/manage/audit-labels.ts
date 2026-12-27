@@ -69,6 +69,8 @@ const ENTITY_AR: Record<string, string> = {
   VisitAttachment: 'مرفق زيارة',
   VisitAttachmentConsent: 'موافقة على مرفقات زيارة',
   WaitlistEntry: 'قايمة انتظار',
+  WaitlistOffer: 'عرض من قايمة الانتظار',
+  SLOT: 'ميعاد',
   AuditLog: 'سطر في السجل',
 };
 

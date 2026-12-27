@@ -4,6 +4,7 @@ import * as webPush from 'web-push';
 import { PrismaService } from '../prisma/prisma.service';
 import type { PushSubscriptionDto } from './patient-push.dto';
 import type { ReminderKind } from './reminder-window';
+import { fillOfferText, readWaitlistSettings } from '../waitlist/waitlist.settings';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 
@@ -218,6 +219,116 @@ export class PatientPushService {
         }
       }
     }
+    return sent;
+  }
+
+  /**
+   * «قايمة الانتظار»: a browser asking to hear about one entry in the line. The entry's own secret proved it is theirs
+   * before this is called, and the row is the same table a booking reminder uses: one browser, one row, whichever of the
+   * two it is hearing about.
+   */
+  async subscribeWaitlistEntry(entryId: string, subscription: { endpoint: string; keys: { p256dh: string; auth: string } }) {
+    const others = await this.prisma.patientPushSubscription.count({
+      where: { waitlistEntryId: entryId, endpoint: { not: subscription.endpoint } },
+    });
+    if (others >= MAX_SUBSCRIPTIONS_PER_BOOKING) throw new ConflictException('عدد الأجهزة اللي مفعّلة على الدور ده وصل الحد.');
+    await this.prisma.patientPushSubscription.upsert({
+      where: { endpoint: subscription.endpoint },
+      update: {
+        waitlistEntryId: entryId,
+        bookingId: null,
+        p256dh: subscription.keys.p256dh,
+        auth: subscription.keys.auth,
+        lastSeenAt: new Date(),
+      },
+      create: { waitlistEntryId: entryId, endpoint: subscription.endpoint, p256dh: subscription.keys.p256dh, auth: subscription.keys.auth },
+    });
+    return { ok: true };
+  }
+
+  /** The patient turns the waiting-list notification off on this browser. */
+  async unsubscribeWaitlistEntry(entryId: string, endpoint: string) {
+    const gone = await this.prisma.patientPushSubscription.deleteMany({ where: { waitlistEntryId: entryId, endpoint } });
+    return { ok: true, removed: gone.count };
+  }
+
+  /**
+   * «الميعاد فتح»: one freed time, to every browser the person in line asked to hear on.
+   *
+   * The link carries the offer's own secret, because it is the only thing that lets them answer without an account. A
+   * browser that is gone (uninstalled, permission revoked) is forgotten instead of retried for ever, exactly like a
+   * reminder. Returns how many pushes went out; the clinic's own list shows the offer either way.
+   */
+  async sendWaitlistOffer(offerId: string, token: string): Promise<number> {
+    if (!this.enabled) return 0;
+    const offer = await this.prisma.waitlistOffer.findUnique({
+      where: { id: offerId },
+      select: {
+        id: true,
+        status: true,
+        expiresAt: true,
+        entryId: true,
+        slot: {
+          select: {
+            startsAt: true,
+            branchService: {
+              select: {
+                medicalService: { select: { nameAr: true } },
+                branch: { select: { name: true, organization: { select: { name: true } } } },
+              },
+            },
+          },
+        },
+        entry: { select: { status: true } },
+      },
+    });
+    if (!offer || offer.status !== 'SENT' || offer.expiresAt <= new Date()) return 0;
+    const subscriptions = await this.prisma.patientPushSubscription.findMany({
+      where: { waitlistEntryId: offer.entryId },
+      select: { id: true, endpoint: true, p256dh: true, auth: true },
+    });
+    if (!subscriptions.length) return 0;
+    const settings = await readWaitlistSettings(this.prisma);
+    const minutes = Math.max(1, Math.round((offer.expiresAt.getTime() - Date.now()) / 60_000));
+    const when = new Intl.DateTimeFormat('ar-EG', {
+      timeZone: 'Africa/Cairo',
+      weekday: 'long',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(offer.slot.startsAt);
+    const vars = {
+      clinic: offer.slot.branchService.branch.organization.name,
+      service: offer.slot.branchService.medicalService.nameAr,
+      when,
+      minutes: String(minutes),
+    };
+    const origin = (process.env.WEB_ORIGIN ?? '').split(',')[0].trim();
+    const payload = JSON.stringify({
+      title: fillOfferText(settings.pushTitleAr, vars),
+      body: fillOfferText(settings.pushBodyAr, vars),
+      tag: `waitlist-${offer.id}`,
+      url: `${origin}/waitlist/offer?o=${offer.id}&t=${encodeURIComponent(token)}`,
+    });
+    this.prepare();
+    let sent = 0;
+    for (const row of subscriptions) {
+      try {
+        await webPush.sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } }, payload, {
+          TTL: 900,
+          urgency: 'high',
+        });
+        await this.prisma.patientPushSubscription.update({ where: { id: row.id }, data: { lastSeenAt: new Date() } });
+        sent += 1;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) {
+          await this.prisma.patientPushSubscription.delete({ where: { id: row.id } }).catch(() => undefined);
+        } else {
+          this.logger.warn(`waitlist offer ${offer.id} push failed: ${(e as Error).message}`);
+        }
+      }
+    }
+    if (sent) await this.prisma.waitlistOffer.updateMany({ where: { id: offer.id, notifiedAt: null }, data: { notifiedAt: new Date() } });
     return sent;
   }
 }

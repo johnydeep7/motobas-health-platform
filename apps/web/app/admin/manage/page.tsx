@@ -54,6 +54,7 @@ import { AuditTab } from './tabs/AuditTab';
 import { ReviewsTab } from './tabs/ReviewsTab';
 import { AccountTab } from './tabs/AccountTab';
 import { SeoTab } from './tabs/SeoTab';
+import { WaitlistTab } from './tabs/WaitlistTab';
 import { FollowUpsTab } from './tabs/FollowUpsTab';
 
 /**
@@ -67,6 +68,7 @@ import { FollowUpsTab } from './tabs/FollowUpsTab';
 const SECTION_READS: Record<string, string[]> = {
   plans: ['/manage/plan-settings'],
   rules: ['/manage/rules'],
+  waitlist: ['/manage/waitlist/settings', '/manage/waitlist'],
   stages: ['/manage/plan-stages'],
   legal: ['/manage/legal-settings'],
   orgs: ['/manage/organizations', '/manage/places', '/manage/medical-services', '/manage/doctors'],
@@ -447,6 +449,14 @@ export default function ManagePage() {
               {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
               {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
               {tab === 'rules' && <PlatformRulesPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'waitlist' && (
+                <WaitlistTab
+                  call={async (path, method, body) => {
+                    const r = await api(path, method, body);
+                    return { ok: r.ok, data: r.data as Record<string, unknown> };
+                  }}
+                />
+              )}
               {tab === 'texts' && <SiteTextsPanel call={(path, method, body) => api(path, method, body)} />}
               {tab === 'legal' && <LegalPublishPanel call={(path, method, body) => api(path, method, body)} />}
               {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}

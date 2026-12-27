@@ -31,6 +31,7 @@ import { PatientPushModule } from './patient-push/patient-push.module';
 import { PatientModule } from './patient/patient.module';
 import { GrowthModule } from './growth/growth.module';
 import { SubmissionsModule } from './submissions/submissions.module';
+import { WaitlistModule } from './waitlist/waitlist.module';
 import { ClinicModulesModule } from './clinic-modules/clinic-modules.module';
 import { VisitFollowUpsModule } from './visit-follow-ups/visit-follow-ups.module';
 import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.module';
@@ -69,6 +70,7 @@ import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.mo
     PatientModule,
     GrowthModule,
     SubmissionsModule,
+    WaitlistModule,
     ClinicModulesModule,
     VisitFollowUpsModule,
     VisitAttachmentsModule,
