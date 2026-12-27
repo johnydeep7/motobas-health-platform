@@ -4,7 +4,8 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import SiteHeader from '../../_components/SiteHeader';
 import { apiClient } from '../../_lib/api-client';
-import { savedWaitlistLink } from '../../_lib/waitlist';
+import { forgetWaitlistLink, savedWaitlistLink } from '../../_lib/waitlist';
+import { useConfirm } from '../../_lib/use-confirm';
 import type { WaitlistStatusView } from '../../_lib/waitlist';
 
 const api = apiClient();
@@ -27,7 +28,9 @@ function StatusScreen() {
   const [entryId, setEntryId] = useState(params.get('e') ?? '');
   const [token, setToken] = useState(params.get('t') ?? '');
   const [view, setView] = useState<WaitlistStatusView | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'bad-link'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'bad-link' | 'left'>('loading');
+  const [busy, setBusy] = useState(false);
+  const { confirm, dialog } = useConfirm();
 
   const load = useCallback(async (id: string, secret: string) => {
     if (!id || !secret) {
@@ -52,6 +55,20 @@ function StatusScreen() {
   useEffect(() => {
     void load(entryId, token);
   }, [entryId, token, load]);
+
+  /** «شيل نفسي»: off the list, with the link this device kept. The button asks first, then the page says it is done. */
+  const leave = async () => {
+    setBusy(true);
+    const res = await api('/bookings/waitlist/leave', 'DELETE', { entryId, token });
+    setBusy(false);
+    if (!res.ok) {
+      setState('bad-link');
+      return;
+    }
+    forgetWaitlistLink();
+    setView(null);
+    setState('left');
+  };
 
   const statusText: Record<string, string> = {
     WAITING: 'إنت في القايمة، ومستنيين ميعاد يفضى.',
@@ -81,6 +98,25 @@ function StatusScreen() {
               {view.position ? ` · إنت رقم ${view.position}` : ''}
             </p>
             <p className="hint">{statusText[view.status] ?? ''}</p>
+            {view.status === 'WAITING' || view.status === 'OFFERED' ? (
+              <button
+                type="button"
+                className="chip"
+                disabled={busy}
+                data-waitlist-leave
+                onClick={() =>
+                  confirm({
+                    title: 'تشيل نفسك من القايمة؟',
+                    description: 'هنشيل اسمك ورقمك من قايمة اليوم ده، ومش هيوصلك إشعار لو ميعاد فضى. تقدر تسجل تاني في أي وقت.',
+                    confirmLabel: 'شيلني',
+                    danger: true,
+                    onConfirm: () => void leave(),
+                  })
+                }
+              >
+                {busy ? 'بنشيل اسمك…' : 'شيل نفسي من القايمة'}
+              </button>
+            ) : null}
             {view.offer ? (
               <p className="security-note" role="status">
                 فيه ميعاد متاح لك: <strong>{when.format(new Date(view.offer.startsAt))}</strong>.{' '}
@@ -89,6 +125,12 @@ function StatusScreen() {
             ) : null}
           </>
         ) : null}
+        {state === 'left' ? (
+          <p className="security-note" role="status">
+            شيلنا اسمك من القايمة. لو غيرت رأيك، سجّل تاني من صفحة العيادة في أي وقت.
+          </p>
+        ) : null}
+        {dialog}
       </main>
     </>
   );
