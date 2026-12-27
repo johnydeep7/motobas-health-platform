@@ -1704,6 +1704,12 @@ model PlanSettings {
   /// «أول … عيادة مجانًا»: how many of the first clinics take the top package at no charge. A rule about who pays, not a
   /// price, so it is written here beside the trial length instead of in the code.
   freePilotClinics Int?     @map("free_pilot_clinics")
+  /// «فروع الباقة المجانية»: how many branches a clinic on the free stage may have. Null means the shipped 1. A clinic
+  /// already above it keeps every branch it has; the cap only refuses a new one.
+  freeBranchCap    Int?     @map("free_branch_cap")
+  /// «حسابات الفريق في الباقة المجانية»: how many memberships a clinic on the free stage may have. Null means the
+  /// shipped 3, counting the owner. A clinic already above it keeps its people; the cap only refuses a new membership.
+  freeStaffCap     Int?     @map("free_staff_cap")
   updatedAt        DateTime @updatedAt @map("updated_at")
   updatedBy        String?  @map("updated_by") @db.Uuid
 

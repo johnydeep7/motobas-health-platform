@@ -2,7 +2,9 @@ import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
 import {
   CLINIC_PLANS,
+  FREE_BRANCH_CAP_MAX,
   FREE_PILOT_CLINICS_MAX,
+  FREE_STAFF_CAP_MAX,
   PLAN_FEATURES_MAX,
   PLAN_NAME_MAX,
   PLAN_REASON_MAX,
@@ -61,6 +63,16 @@ export class UpdatePlanSettingsDto {
   @Type(() => Number)
   @WholeCountField('عدد العيادات المجانية', FREE_PILOT_CLINICS_MAX)
   freePilotClinics?: number | null;
+
+  /** How many branches a clinic on the free stage may have. Null puts it back on the shipped 1. */
+  @Type(() => Number)
+  @WholeCountField('حد الفروع في الباقة المجانية', FREE_BRANCH_CAP_MAX)
+  freeBranchCap?: number | null;
+
+  /** How many team accounts a clinic on the free stage may have, the owner included. Null puts it back on the shipped 3. */
+  @Type(() => Number)
+  @WholeCountField('حد حسابات الفريق في الباقة المجانية', FREE_STAFF_CAP_MAX)
+  freeStaffCap?: number | null;
 
   @IsOptional()
   @IsArray()
