@@ -174,7 +174,22 @@ jobs:
           # database on every fire (main's decision, 2026-12-26).
           if [ "$state" = 1 ]; then
             for url in https://motobas-web.onrender.com/healthz; do
-              code=$(curl -sS -o /dev/null -w "%{http_code} %{time_total}s" --max-time 70 "$url" || echo "no-answer")
+              # A sleeping free instance can take ~105 seconds to answer its first request, which is longer than the
+              # 70 seconds this used to allow, so a fire that found the site asleep failed the run while the ping was
+              # doing its job. The first attempt now gets three minutes, and a failure on it is retried once after ten
+              # seconds: a timeout there is the instance starting, not the site being down (main's decision,
+              # 2026-12-26).
+              code=""
+              for attempt in 1 2; do
+                code=$(curl -sS -o /dev/null -w "%{http_code} %{time_total}s" --max-time 180 "$url" || echo "no-answer")
+                case "$code" in
+                  200*) break ;;
+                esac
+                if [ "$attempt" = 1 ]; then
+                  echo "keep-warm ${url} -> ${code}; retrying in 10s (a cold start can outlast one attempt)" >&2
+                  sleep 10
+                fi
+              done
               echo "keep-warm ${url} -> ${code}"
               case "$code" in
                 200*) ;;
