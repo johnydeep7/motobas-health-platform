@@ -1,5 +1,9 @@
 // «حقول محسوبة»: the pregnancy dates the visit screen works out for itself.
-// Run: node --test apps/api/test/derived-fields.unit.test.mjs (after `npm run build:contracts`)
+// Run: node --test apps/api/test/derived-fields.integration.test.mjs (after `npm run build:contracts`)
+//
+// This lives in the integration shard on purpose: `packages/contracts` is not measured by any coverage run today, and
+// the shard is the only place a file's lines are counted (`test:integration:coverage` → c8 over `*.integration.test.mjs`).
+// A `*.unit.test.mjs` twin would pass and still leave the file at 0%.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
