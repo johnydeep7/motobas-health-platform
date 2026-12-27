@@ -41,7 +41,12 @@ type Settings = {
   stats?: { last24h?: Record<string, number>; pendingNow?: number };
   awaiting?: Awaiting[];
 };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const errOf = (data: unknown): string => {
   const body = data as { message?: unknown } | null;
@@ -97,17 +102,21 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
     setPhone(data.receivingPhone ?? '');
   }, []);
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/booking-codes');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب إعدادات كود الواتساب. جرّب تحديث الصفحة.');
-      return;
-    }
-    apply(r.data as Settings);
-  }, [call, apply]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      const r = await call('/manage/booking-codes', 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!r.ok) {
+        setErr('مقدرتش أجيب إعدادات كود الواتساب. جرّب تحديث الصفحة.');
+        return;
+      }
+      apply(r.data as Settings);
+    },
+    [call, apply],
+  );
 
   // Read once when the section opens: `call` is a new function on every render of the panel around it, and following it
   // would wipe the confirmation he just got and anything he had typed but not saved.
@@ -115,7 +124,9 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
   useEffect(() => {
     if (read.current) return;
     read.current = true;
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   async function toggle() {
