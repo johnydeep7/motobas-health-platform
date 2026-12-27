@@ -109,6 +109,48 @@ export class PatientPushService {
    * Returns how many pushes went out. A booking that is not confirmed, or one with no browser subscribed, is a clean
    * skip: nothing is written and nothing is retried.
    */
+  /**
+   * One message the platform composed itself, to every browser that asked to be reminded about this booking.
+   *
+   * Used by «تذكير المتابعة», which is not tied to the appointment's own time: the doctor picks a day after the visit.
+   * The same rules hold as for the timed reminders — nothing is sent to a browser that did not ask, a browser that is
+   * gone is forgotten instead of retried for ever, and the caller is told how many pushes actually went out.
+   */
+  async sendMessage(bookingId: string, message: { title: string; body: string; tag: string; url: string }): Promise<number> {
+    if (!this.enabled) return 0;
+    const pending = await this.prisma.patientPushSubscription.findMany({
+      where: { bookingId },
+      select: { id: true, endpoint: true, p256dh: true, auth: true },
+    });
+    if (!pending.length) return 0;
+    const payload = JSON.stringify({
+      title: message.title.slice(0, 120),
+      body: message.body.slice(0, 400),
+      tag: message.tag,
+      url: message.url,
+    });
+    this.prepare();
+    let sent = 0;
+    for (const row of pending) {
+      try {
+        await webPush.sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } }, payload, {
+          TTL: 24 * 3_600,
+          urgency: 'normal',
+        });
+        await this.prisma.patientPushSubscription.update({ where: { id: row.id }, data: { lastSeenAt: new Date() } });
+        sent += 1;
+      } catch (error) {
+        const status = (error as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) {
+          await this.prisma.patientPushSubscription.delete({ where: { id: row.id } }).catch(() => undefined);
+        } else {
+          this.logger.warn(`message for ${bookingId} failed: ${(error as Error).message}`);
+        }
+      }
+    }
+    return sent;
+  }
+
   async send(bookingId: string, kind: ReminderKind): Promise<number> {
     if (!this.enabled) return 0;
     const booking = await this.prisma.booking.findUnique({

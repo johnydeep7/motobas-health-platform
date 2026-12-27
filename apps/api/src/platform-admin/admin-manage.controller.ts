@@ -340,6 +340,16 @@ export class AdminManageController {
     return this.manage.setQueue(req.platformAdmin!.id, organizationId, body.enabled, body.reason);
   }
 
+  /** «تذكير المتابعة» for one clinic, behind the platform switch of the same name. */
+  @Patch('organizations/:organizationId/follow-ups')
+  setFollowUps(
+    @Req() req: PlatformAdminRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Body() body: QueueSwitchDto,
+  ) {
+    return this.manage.setFollowUps(req.platformAdmin!.id, organizationId, body.enabled, body.reason);
+  }
+
   // ---------- Branch services (offerings) ----------
   @Post('branches/:branchId/services') createBranchService(
     @Req() req: PlatformAdminRequest,

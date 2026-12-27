@@ -270,6 +270,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
             <BookingAcceptance org={o} reload={load} setMsg={setMsg} />
             <CancelWindow org={o} reload={load} setMsg={setMsg} />
             <QueueSwitch org={o} reload={load} setMsg={setMsg} />
+            <FollowUpsSwitch org={o} reload={load} setMsg={setMsg} />
             <ClinicModules org={o} reload={load} setMsg={setMsg} />
             <div className="result-meta" style={{ flexWrap: 'wrap' }}>
               <button type="button" className="admin-submit" onClick={() => setFileId(o.id)}>
@@ -1110,6 +1111,44 @@ export function QueueSwitch({ org, reload, setMsg }: { org: Org; reload: () => v
         {on
           ? 'الاستقبال بيحرّك الحالة بضغطة، والمريض بيشوف دوره. لو المفتاح العام مقفول، الشاشة هتفضل مقفولة للكل.'
           : 'مقفول: مفيش شاشة طابور ولا ترتيب للمريض عند العيادة دي.'}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * «تذكير المتابعة» for one clinic: whether this clinic may put a follow-up reminder on a finished visit.
+ *
+ * Closed until it is opened here — the trial clinics first. The platform switch VISIT_FOLLOW_UP sits above it.
+ */
+export function FollowUpsSwitch({ org, reload, setMsg }: { org: Org; reload: () => void; setMsg: (m: string) => void }) {
+  const on = org.followUpsEnabled === true;
+  const [busy, setBusy] = useState(false);
+  async function flip() {
+    setBusy(true);
+    const r = await api(`/manage/organizations/${org.id}/follow-ups`, 'PATCH', { enabled: !on });
+    setBusy(false);
+    if (!r.ok) {
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setMsg(
+      on
+        ? 'اتقفل تذكير المتابعة للعيادة دي: مفيش تذكيرات جديدة، واللي متسجل مش هيتبعت.'
+        : 'اتفتح تذكير المتابعة للعيادة دي. اتأكد إن مفتاح «تذكير المتابعة» العام مفتوح كمان من «المفاتيح والمساحات».',
+    );
+    reload();
+  }
+  return (
+    <div className="queue-switch" data-follow-ups-switch={org.id}>
+      <strong>تذكير المتابعة:</strong>
+      <button type="button" disabled={busy} aria-pressed={on} className={on ? 'chip on' : 'chip'} onClick={() => void flip()}>
+        {on ? 'مفتوح للعيادة دي' : 'مقفول'}
+      </button>
+      <span className="hint">
+        {on
+          ? 'الدكتور يحدد بعد كام يوم، والمريض بيوصله تذكير مجاني على إشعارات المتصفح.'
+          : 'مقفول: مفيش تذكيرات متابعة عند العيادة دي.'}
       </span>
     </div>
   );

@@ -9,6 +9,7 @@ import { relativeDayLabel } from '../_lib/cairo';
 import DateField from './DateField';
 import QRCode from 'qrcode';
 import { doctorName } from '../_lib/names';
+import VisitFollowUpControl from './VisitFollowUpControl';
 
 /**
  * «شاشة اليوم»: the first thing reception sees when the panel opens.
@@ -70,6 +71,7 @@ export default function TodayPanel({
   clinicName,
   canConfirm = false,
   factsOpen = false,
+  followUpsOpen = false,
   onChanged,
 }: {
   call: Call;
@@ -85,6 +87,8 @@ export default function TodayPanel({
    * same way the public booking page hides it.
    */
   factsOpen?: boolean;
+  /** «تذكير المتابعة»: whether the platform's switch is open. The clinic's own switch is the server's answer. */
+  followUpsOpen?: boolean;
   /** The list behind the day screen reloads from the same event, so both views agree after an action. */
   onChanged?: () => void;
 }) {
@@ -100,6 +104,8 @@ export default function TodayPanel({
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [busyId, setBusyId] = useState('');
+  /** «تذكير المتابعة»: the visit whose reminder is open under the list, and nothing else. */
+  const [followUpFor, setFollowUpFor] = useState('');
   const [picker, setPicker] = useState<{ booking: DayBooking; date: string; slots: Slot[]; loading: boolean } | null>(null);
   // out or written down: the server keeps only its hash.
   // The six digits reception shows for the booking in front of it, and the QR the patient can scan instead of typing.
@@ -415,6 +421,11 @@ export default function TodayPanel({
           تأكيد حساب المريض
         </button>
       )}
+      {followUpsOpen && b.status === 'COMPLETED' && (
+        <button type="button" onClick={() => setFollowUpFor(followUpFor === b.id ? '' : b.id)}>
+          {followUpFor === b.id ? 'إغلاق المتابعة' : 'متابعة'}
+        </button>
+      )}
       {canConfirm && (
         <button type="button" disabled={busyId === b.id} onClick={() => void issuePatientCode(b)}>
           كود للمريض
@@ -583,6 +594,14 @@ export default function TodayPanel({
                       {b.patientPhoneSnapshot} · {b.publicReference}
                     </p>
                     {actions(b, false)}
+                    {followUpFor === b.id ? (
+                      <VisitFollowUpControl
+                        call={call}
+                        base={`/organizations/${organizationId}/branches/${branchId}/bookings/${b.id}/follow-up`}
+                        defaultDays={14}
+                        onClose={() => setFollowUpFor('')}
+                      />
+                    ) : null}
                   </article>
                 );
               })}

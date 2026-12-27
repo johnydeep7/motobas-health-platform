@@ -511,6 +511,9 @@ model Organization {
   /// «وحدة العلاج الطبيعي»: treatment plans, sessions and packages. Off until the owner opens it here, and the
   /// platform switch MODULE_PHYSIO still sits above it.
   modulePhysio       Boolean                  @default(false) @map("module_physio")
+  /// «تذكير المتابعة»: whether this clinic may put a follow-up reminder on a visit it finished. Closed until the owner
+  /// opens it here — the trial clinics first — with the VISIT_FOLLOW_UP platform switch above it.
+  followUpsEnabled   Boolean                  @default(false) @map("follow_ups_enabled")
   dentalMaterials    DentalMaterial[]
   dentalTemplates    DentalProcedureTemplate[]
   dentalCases        DentalCase[]
@@ -982,6 +985,8 @@ model Booking {
   /// «كود واتساب»: the code the patient sends to the clinic's WhatsApp before the visit is trusted. Present only on a
   /// booking made while the owner's switch was open.
   code                 BookingCode?
+  /// «تذكير المتابعة»: the one reminder the doctor put on this visit, if any.
+  followUp             VisitFollowUp?
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
   @@index([branchId, status, confirmedStartAt])
@@ -2261,4 +2266,56 @@ model PhysioSession {
 
   @@unique([planId, number])
   @@map("physio_sessions")
+}
+
+/// «تذكير المتابعة»: the doctor says this visit needs a follow-up after a number of days, and the patient gets one free
+/// browser reminder on that day.
+///
+/// One row per visit, editable after the visit is closed and cancellable by the clinic, by the patient or by the owner.
+/// Nothing here sends anything: the job reads the rows that came due and hands them to the same Web Push channel the
+/// evening and hour reminders already use, so a follow-up costs nothing and needs no SMS account.
+model VisitFollowUp {
+  id                String    @id @default(uuid()) @db.Uuid
+  bookingId         String    @unique @map("booking_id") @db.Uuid
+  organizationId    String    @map("organization_id") @db.Uuid
+  branchId          String    @map("branch_id") @db.Uuid
+  doctorId          String?   @map("doctor_id") @db.Uuid
+  /// How many days after the visit the patient should come back. The doctor picks it; the panel sets the default.
+  intervalDays      Int       @map("interval_days")
+  /// The Cairo day the reminder goes out, stored so a later change to the interval never rewrites an agreed date by
+  /// accident, and so the panel's list can be read without arithmetic.
+  dueOn             DateTime  @map("due_on") @db.Date
+  noteAr            String?   @map("note_ar") @db.VarChar(300)
+  createdByUserId   String?   @map("created_by_user_id") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  /// The instant this reminder was pushed, once. A rescheduled reminder clears it and pushes again on its new day.
+  sentAt            DateTime? @map("sent_at") @db.Timestamptz(3)
+  /// The patient, the clinic or the owner cancelled it. The row stays as the record of what was scheduled.
+  cancelledAt       DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  cancelledByUserId String?   @map("cancelled_by_user_id") @db.Uuid
+  cancelReason      String?   @map("cancel_reason") @db.VarChar(300)
+  booking           Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([dueOn, sentAt, cancelledAt])
+  @@index([organizationId, dueOn])
+  @@map("visit_follow_ups")
+}
+
+/// The numbers and the words behind «تذكير المتابعة», written in the panel. One row, like the other settings tables; a
+/// missing row reads as the values the code ships with, so a fresh database behaves like the live site.
+model FollowUpSettings {
+  id                  String   @id @default("follow-up") @db.VarChar(20)
+  /// The interval the doctor's screen offers first, in days. The doctor may change it on the visit.
+  defaultIntervalDays Int?     @map("default_interval_days")
+  /// The shortest and longest interval the screen offers and the server accepts.
+  minIntervalDays     Int?     @map("min_interval_days")
+  maxIntervalDays     Int?     @map("max_interval_days")
+  /// The reminder as the patient reads it, with {clinic}, {service} and {days} replaced on the server.
+  titleAr             String?  @map("title_ar") @db.VarChar(120)
+  bodyAr              String?  @map("body_ar") @db.VarChar(400)
+  updatedAt           DateTime @updatedAt @map("updated_at")
+  updatedBy           String?  @map("updated_by") @db.Uuid
+
+  @@map("follow_up_settings")
 }
