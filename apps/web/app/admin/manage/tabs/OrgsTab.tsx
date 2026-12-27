@@ -1128,6 +1128,32 @@ export function FollowUpsSwitch({ org, reload, setMsg }: { org: Org; reload: () 
   async function flip() {
     setBusy(true);
     const r = await api(`/manage/organizations/${org.id}/follow-ups`, 'PATCH', { enabled: !on });
+    setBusy(false);
+    if (!r.ok) {
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setMsg(
+      on
+        ? 'اتقفل تذكير المتابعة للعيادة دي: مفيش تذكيرات جديدة، واللي متسجل مش هيتبعت.'
+        : 'اتفتح تذكير المتابعة للعيادة دي. اتأكد إن مفتاح «تذكير المتابعة» العام مفتوح كمان من «المفاتيح والمساحات».',
+    );
+    reload();
+  }
+  return (
+    <div className="queue-switch" data-follow-ups-switch={org.id}>
+      <strong>تذكير المتابعة:</strong>
+      <button type="button" disabled={busy} aria-pressed={on} className={on ? 'chip on' : 'chip'} onClick={() => void flip()}>
+        {on ? 'مفتوح للعيادة دي' : 'مقفول'}
+      </button>
+      <span className="hint">
+        {on ? 'الدكتور يحدد بعد كام يوم، والمريض بيوصله تذكير مجاني على إشعارات المتصفح.' : 'مقفول: مفيش تذكيرات متابعة عند العيادة دي.'}
+      </span>
+    </div>
+  );
+}
+
+/**
  * «مرفقات الزيارة» for one clinic: whether this clinic may file a prescription, a lab result or a scan against a visit.
  *
  * Closed for every clinic until it is opened here — the trial clinics first. The platform switch VISIT_ATTACHMENTS sits
@@ -1146,21 +1172,12 @@ export function AttachmentsSwitch({ org, reload, setMsg }: { org: Org; reload: (
     }
     setMsg(
       on
-        ? 'اتقفل تذكير المتابعة للعيادة دي: مفيش تذكيرات جديدة، واللي متسجل مش هيتبعت.'
-        : 'اتفتح تذكير المتابعة للعيادة دي. اتأكد إن مفتاح «تذكير المتابعة» العام مفتوح كمان من «المفاتيح والمساحات».',
         ? 'اتقفلت مرفقات الزيارة للعيادة دي: مفيش رفع ولا تنزيل، والمرفقات المحفوظة مش بتتقرأ.'
         : 'اتفتحت مرفقات الزيارة للعيادة دي. اتأكد إن مفتاح «مرفقات الزيارة» العام مفتوح كمان من «المفاتيح والمساحات».',
     );
     reload();
   }
   return (
-    <div className="queue-switch" data-follow-ups-switch={org.id}>
-      <strong>تذكير المتابعة:</strong>
-      <button type="button" disabled={busy} aria-pressed={on} className={on ? 'chip on' : 'chip'} onClick={() => void flip()}>
-        {on ? 'مفتوح للعيادة دي' : 'مقفول'}
-      </button>
-      <span className="hint">
-        {on ? 'الدكتور يحدد بعد كام يوم، والمريض بيوصله تذكير مجاني على إشعارات المتصفح.' : 'مقفول: مفيش تذكيرات متابعة عند العيادة دي.'}
     <div className="queue-switch" data-attachments-switch={org.id}>
       <strong>مرفقات الزيارة:</strong>
       <button type="button" disabled={busy} aria-pressed={on} className={on ? 'chip on' : 'chip'} onClick={() => void flip()}>

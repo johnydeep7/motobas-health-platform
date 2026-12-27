@@ -434,6 +434,8 @@ export default function TodayPanel({
       {followUpsOpen && b.status === 'COMPLETED' && (
         <button type="button" onClick={() => setFollowUpFor(followUpFor === b.id ? '' : b.id)}>
           {followUpFor === b.id ? 'إغلاق المتابعة' : 'متابعة'}
+        </button>
+      )}
       {attachmentsOpen && ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(b.status) && (
         <button type="button" onClick={() => setAttachFor(attachFor === b.id ? '' : b.id)}>
           {attachFor === b.id ? 'إغلاق المرفقات' : 'المرفقات'}
@@ -613,6 +615,8 @@ export default function TodayPanel({
                         base={`/organizations/${organizationId}/branches/${branchId}/bookings/${b.id}/follow-up`}
                         defaultDays={14}
                         onClose={() => setFollowUpFor('')}
+                      />
+                    ) : null}
                     {attachFor === b.id ? (
                       <VisitAttachmentsPanel
                         call={call}

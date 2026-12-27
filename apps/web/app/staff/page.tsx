@@ -189,13 +189,10 @@ export default function StaffPage() {
     let alive = true;
     void fetch(`${apiBase}/public/features`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean; VISIT_FOLLOW_UP?: boolean } } | null) => {
+      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean; VISIT_FOLLOW_UP?: boolean; VISIT_ATTACHMENTS?: boolean } } | null) => {
         if (alive) {
           setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
           setFollowUpsOpen(d?.switches?.VISIT_FOLLOW_UP === true);
-      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean; VISIT_ATTACHMENTS?: boolean } } | null) => {
-        if (alive) {
-          setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
           setAttachmentsOpen(d?.switches?.VISIT_ATTACHMENTS === true);
         }
       })
