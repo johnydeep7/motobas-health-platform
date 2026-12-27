@@ -115,8 +115,8 @@ test('the price switch is the only thing that decides whether a price is publish
   assert.equal(on.status, 200);
   const shown = await publicRead();
   assert.equal(shown.showPrices, true);
-  assert.equal(shown.stages.find((stage) => stage.key === 'SUBSCRIBER').priceText, '200 جنيه في الشهر');
-  assert.equal(shown.stages.find((stage) => stage.key === 'START').priceText, 'مجاني لمدة 4 أسابيع');
+  assert.equal(shown.stages.find((stage) => stage.key === 'SUBSCRIBER').priceText, '249 جنيه في الشهر');
+  assert.equal(shown.stages.find((stage) => stage.key === 'START').priceText, 'مجاني لمدة أسبوعين');
   const admin = await (await adminCall('GET', '/platform-admin/manage/plan-stages')).json();
   assert.equal(admin.showPricesOnSite, true, 'the panel reads the same switch');
   const rows = await auditRows('PlanSettings');
@@ -133,7 +133,7 @@ test('only an administrator can read the panel copy or save a change', async () 
   assert.equal((await call(live, J, 'PATCH', '/platform-admin/manage/plan-stages', { trialDays: 10 })).status, 401);
   const byOwner = await call(live, ctx.ownerH, 'PATCH', '/platform-admin/manage/plan-stages', { trialDays: 10 });
   assert.ok([401, 403].includes(byOwner.status), 'a clinic owner is not an administrator: ' + byOwner.status);
-  assert.equal((await publicRead()).trialDays, 28, 'a refused write changed nothing');
+  assert.equal((await publicRead()).trialDays, 14, 'a refused write changed nothing');
 });
 
 test('the panel copy carries every switch the code has, with its state and its stage', async () => {
@@ -169,7 +169,7 @@ test('a price change without a reason is refused, and with one it is saved and l
     stages: [{ key: 'SUBSCRIBER', monthlyPriceEgp: 250 }],
   });
   assert.equal(refused.status, 400);
-  assert.equal((await stageOf()).monthlyPriceEgp, 200, 'the refused price was not saved');
+  assert.equal((await stageOf()).monthlyPriceEgp, 249, 'the refused price was not saved');
 
   const saved = await adminCall('PATCH', '/platform-admin/manage/plan-stages', {
     stages: [{ key: 'SUBSCRIBER', monthlyPriceEgp: 250 }],

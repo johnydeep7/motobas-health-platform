@@ -13,6 +13,7 @@ import {
   stageForPlan,
   stagePriceText,
   stageRevenue,
+  stageYearlyPriceText,
   trialLengthText,
 } from '../dist/plan-stages/plan-stages.defaults.js';
 import { FEATURE_KEYS } from '../dist/growth/features.service.js';
@@ -30,12 +31,23 @@ test('the four stages ship in climbing order with his names', () => {
   );
 });
 
-test('the prices he set, and no invented one', () => {
+test('the decided price list, monthly and yearly, and no invented number', () => {
   const stages = buildStages();
-  assert.equal(stages[0].monthlyPriceEgp, 0);
-  assert.equal(stages[1].monthlyPriceEgp, 200);
-  assert.equal(stages[2].monthlyPriceEgp, 400);
-  assert.equal(stages[3].monthlyPriceEgp, null, '«ميعادك ميعاد» has no price until he sets one');
+  assert.equal(stages[0].monthlyPriceEgp, 0, '«بداية ميعاد» is the free stage');
+  assert.equal(stages[1].monthlyPriceEgp, 249, '«مشترك ميعاد» — level one');
+  assert.equal(stages[1].yearlyPriceEgp, 2490);
+  assert.equal(stages[2].monthlyPriceEgp, 400, '«دعم ميعاد» keeps the number it shipped with');
+  assert.equal(stages[3].monthlyPriceEgp, 449, '«ميعادك ميعاد» — level two');
+  assert.equal(stages[3].yearlyPriceEgp, 4490);
+  assert.equal(stages[0].yearlyPriceEgp, null, 'a free stage has no yearly price to print');
+});
+
+test('the yearly price is its own number, never the monthly one times twelve', () => {
+  const stages = buildStages();
+  assert.equal(stageYearlyPriceText(stages[1]), '2490 جنيه في السنة');
+  assert.equal(stageYearlyPriceText(stages[0]), null, 'no yearly figure on a stage that has none');
+  const cleared = buildStages([{ key: 'SUBSCRIBER', monthlyPriceEgp: 249, yearlyPriceEgp: null }]);
+  assert.equal(stageYearlyPriceText(cleared.find((s) => s.key === 'SUBSCRIBER')), null);
 });
 
 test('a saved row overrides the shipped one field by field', () => {
