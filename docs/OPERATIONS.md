@@ -8,13 +8,34 @@
 
 ## A database from nothing
 
-`npm run db:deploy` on an empty database stops at `20261222120000_feature_switch_copy`: that release wrote the switch
-copy into a `VARCHAR(400)` column and one Arabic paragraph is longer, so it fails on a fresh database. The release stays
-as it is — it is applied on the live database, and editing an applied migration breaks its checksum and blocks every
-deploy after it — so a new environment takes a baseline first: run `npx prisma migrate resolve --applied
-20261222120000_feature_switch_copy` once, then `npm run db:deploy`, which applies everything after it (including
-`20261225120000_feature_switch_description_text`, which widens the column to `TEXT`). A restore of the daily dump needs
-none of this.
+`npm run db:deploy` builds the whole schema on an empty database and needs nothing else: no baseline, no `migrate
+resolve`, no `db push`. That is the second way back when the daily dump is gone, so it has to work on its own.
+
+The one release that used to stop it is fixed where it fails: `20261222115000_feature_switch_description_text` widens
+`feature_switches.description_ar` to `TEXT` before `20261222120000_feature_switch_copy` writes the panel's Arabic copy
+into it. It sits earlier in the directory on purpose — the copy release is applied on the live database, so its bytes
+stay untouched and its checksum still matches — and it does nothing on a database that already ran
+`20261225120000_feature_switch_description_text`, which carries the same widening later.
+
+What a `VARCHAR(400)` allows depends on the encoding: 400 characters on a UTF-8 database, but 400 **bytes** on one
+created with a C locale (`SQL_ASCII`), where the Arabic paragraph is about twice as long. The live database counts
+characters — the copy release fitted there — and a cluster built with a C locale does not, which is where it stops at
+"value too long for type character varying(400)". Build a new environment as UTF-8 (`initdb -E UTF8 --locale=C.UTF-8`)
+and check it before loading anything: `psql -c 'show server_encoding'` has to answer `UTF8`.
+
+`.github/workflows/migrations-from-empty.yml` builds both encodings from the migrations on every pull request that
+touches `prisma/`, so the next release that overflows a column is caught there instead of on a restore.
+
+`npx prisma migrate resolve` has one use: a database that already failed mid-migration, where `db:deploy` stops with
+`P3009 migrate found failed migrations in the target database`. Mark the failed release rolled back and deploy again:
+
+    npx prisma migrate resolve --rolled-back 20261222120000_feature_switch_copy
+    npm run db:deploy
+
+Never `--applied` on a release that did not run. It records the migration as done while its SQL never executed, so its
+rows are missing and the next release that needs them fails instead — `--applied 20261222120000_feature_switch_copy`
+moved this very failure to `20261222160000_patient_accounts`, which is what an earlier version of this page told you to
+do. A restore of the daily dump needs none of this.
 
 ## Production checklist
 - Run behind HTTPS reverse proxy; set `NODE_ENV=production`, `TRUST_PROXY=1`, explicit `WEB_ORIGIN`.
