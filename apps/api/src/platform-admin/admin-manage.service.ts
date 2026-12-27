@@ -339,6 +339,10 @@ export class AdminManageService {
         { followUpsEnabled: enabled, from: org.followUpsEnabled, name: org.name },
       );
       return { followUpsEnabled: enabled };
+    });
+  }
+
+  /**
    * «مرفقات الزيارة» for one clinic: whether this clinic may file a prescription, a lab result or a scan against a
    * visit. Closed for every clinic until the owner opens it here — the trial clinics first — and the platform switch
    * VISIT_ATTACHMENTS still sits above it: closing that one closes the feature at every clinic at once.
