@@ -1051,3 +1051,8 @@ html{font-size:var(--fs-body)}
    on the band with the word inside it, and a chip that starts a booking is a 48px target like every other action. */
 .facility-page .clinic-hero .open-now{background:color-mix(in srgb,var(--c-on-grad) 14%,transparent);color:var(--c-on-grad);border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-3)}
 .facility-page .chip{min-height:var(--tap-min)}
+
+/* A row on its way out: it fades where it is, then the list is read again without it. The fade is short enough to read
+   as the row leaving rather than the list reloading, and it is off when the person asked for less motion. */
+.result-card.is-leaving{opacity:0;transform:scale(.985);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.result-card.is-leaving{transition:none}}
