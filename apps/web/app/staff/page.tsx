@@ -634,13 +634,15 @@ export default function StaffPage() {
         </section>
       ) : (
         <section className="results-head page-head">
-          <div className="shell">
-            <h1>{pageTitle}</h1>
-            {packageNames[scope.split('|')[0]] && (
-              <p className="note" data-package-line>
-                أنت على باقة {packageNames[scope.split('|')[0]]}.
-              </p>
-            )}
+          <div className="staff-head">
+            <div>
+              <h1>{pageTitle}</h1>
+              {packageNames[scope.split('|')[0]] && (
+                <p className="note" data-package-line>
+                  أنت على باقة {packageNames[scope.split('|')[0]]}.
+                </p>
+              )}
+            </div>
           </div>
           {/* One screen, five jobs. The desk's day, its reports, the clinic's own settings, how it looks to a patient
               outside, and the account: the same grouping the admin panel uses, so a person who runs one of them is not

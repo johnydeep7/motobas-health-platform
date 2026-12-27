@@ -1705,6 +1705,10 @@ footer .footer-note {
 .staff-body {
   padding-inline: 14px;
 }
+/* The page title belongs to the same column as the branch, the day and the cards, not to the page's reading column. */
+.staff-head {
+  padding-inline: 14px;
+}
 
 /* «لوحة الاستقبال»: sixteen screens used to be sixteen identical buttons in one row. They are now five named groups, so
    the desk reads «النهاردة» first and finds the rest by what they are about. On a phone the groups stack, which is the
@@ -1804,6 +1808,15 @@ footer .footer-note {
      168px is that header rounded up, and the small slack keeps «خروج» on screen if the title ever takes a second line. */
   .staff-page.manage-page {
     padding-inline: 0;
+  }
+  /* The list is 236 wide with a 28 gap, so the title starts where the content starts and ends where it ends. */
+  .staff-head {
+    padding-inline: 264px 24px;
+  }
+  .staff-head > div {
+    width: 100%;
+    max-width: 1100px;
+    margin-inline: auto;
   }
   .staff-body {
     --staff-head: 168px;
