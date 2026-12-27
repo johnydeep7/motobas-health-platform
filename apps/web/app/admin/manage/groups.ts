@@ -177,9 +177,16 @@ export function filterGroups(query: string): { title: string; tabs: [AdminTab, s
 }
 
 /** The sections with work waiting, biggest queue first, and never a section whose count is zero. */
-export function pendingSections(counts: SectionCounts | null): { key: AdminTab; label: string; count: number; icon: 'mail' | 'calendar' | 'shield' | 'pencil' }[] {
+export function pendingSections(
+  counts: SectionCounts | null,
+): { key: AdminTab; label: string; count: number; icon: 'mail' | 'calendar' | 'shield' | 'pencil' }[] {
   if (!counts) return [];
-  return COUNTED_SECTIONS.map((section) => ({ key: section.key, label: sectionLabel(section.key), count: counts[section.count] ?? 0, icon: section.icon }))
+  return COUNTED_SECTIONS.map((section) => ({
+    key: section.key,
+    label: sectionLabel(section.key),
+    count: counts[section.count] ?? 0,
+    icon: section.icon,
+  }))
     .filter((section) => section.count > 0)
     .sort((a, b) => b.count - a.count);
 }

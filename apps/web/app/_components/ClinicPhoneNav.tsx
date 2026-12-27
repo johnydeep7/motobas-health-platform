@@ -48,7 +48,16 @@ export default function ClinicPhoneNav({
   const tabs: MobileTab[] = CLINIC_TABS.filter((tab) => (tab.key === 'reports' || tab.key === 'clinic' ? canManage : true)).map((tab) => ({
     key: tab.key,
     label: tab.label,
-    icon: tab.key === 'today' ? 'calendar' : tab.key === 'bookings' ? 'bookings' : tab.key === 'reports' ? 'reports' : tab.key === 'clinic' ? 'clinic' : 'more',
+    icon:
+      tab.key === 'today'
+        ? 'calendar'
+        : tab.key === 'bookings'
+          ? 'bookings'
+          : tab.key === 'reports'
+            ? 'reports'
+            : tab.key === 'clinic'
+              ? 'clinic'
+              : 'more',
     active: current === tab.key,
     // The bookings tab carries the count of what the bell is holding: a new booking, a cancellation, a reschedule.
     badge: tab.key === 'bookings' ? unread : undefined,

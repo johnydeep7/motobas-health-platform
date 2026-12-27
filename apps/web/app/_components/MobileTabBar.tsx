@@ -20,15 +20,7 @@ export type MobileTab = {
   badge?: number;
 };
 
-export default function MobileTabBar({
-  tabs,
-  onSelect,
-  label,
-}: {
-  tabs: MobileTab[];
-  onSelect: (key: string) => void;
-  label: string;
-}) {
+export default function MobileTabBar({ tabs, onSelect, label }: { tabs: MobileTab[]; onSelect: (key: string) => void; label: string }) {
   return (
     <nav className="m-tabbar" aria-label={label}>
       {tabs.map((tab) => (

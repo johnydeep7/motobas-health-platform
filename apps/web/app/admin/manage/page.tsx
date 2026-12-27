@@ -55,7 +55,6 @@ import { ReviewsTab } from './tabs/ReviewsTab';
 import { AccountTab } from './tabs/AccountTab';
 import { SeoTab } from './tabs/SeoTab';
 
-
 /**
  * The reads each section opens with, as its own component asks for them.
  *
@@ -363,96 +362,104 @@ export default function ManagePage() {
               </button>
             )}
             <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">
-          {GROUPS.map((g) => (
-            <div className="admin-tab-group" key={g.title}>
-              <h3>{g.title}</h3>
-              <div className="admin-tab-row">
-                {g.tabs.map(([k, l]) => (
-                  <a
-                    key={k}
-                    href={`#${k}`}
-                    className={`admin-tab${tab === k ? ' active' : ''}`}
-                    aria-current={tab === k ? 'page' : undefined}
-                    data-admin-tab={k}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      window.history.replaceState(null, '', `#${k}`);
-                      selectTab(k);
-                    }}
-                  >
-                    {l}
-                  </a>
-                ))}
-              </div>
-            </div>
-          ))}
-        </nav>
-        {secAlert && (
-          <p role="alert" className="manage-message admin-msg" style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}>
-            فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
-            <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('security')}>
-              افتح
-            </button>
-          </p>
-        )}
-        {inboxAlert && (
-          <p role="status" className="manage-message admin-msg" style={{ borderColor: '#0f6b4f', background: '#eef7f5', fontWeight: 700 }}>
-            وصلتك {inboxAlert.count} رسالة جديدة{inboxAlert.who ? `، آخرها من ${inboxAlert.who}` : ''}.
-            <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('inbox')}>
-              افتح الرسائل
-            </button>
-          </p>
-        )}
-        {msg && (
-          <p className="manage-message admin-msg" role="status">
-            {msg}
-          </p>
-        )}
-        <div ref={panelRef} id="admin-panel" tabIndex={-1}>
-          {tab === 'orgs' && <OrgsTab setMsg={setMsg} />}
-          {tab === 'pages' && <PagesTab setMsg={setMsg} />}
-          {tab === 'services' && <ServicesTab setMsg={setMsg} />}
-          {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
-          {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
-          {tab === 'diagnosis' && <DiagnosisTagsTab setMsg={setMsg} />}
-          {tab === 'blocks' && <HomeBlocksTab setMsg={setMsg} />}
-          {tab === 'featured' && <FeaturedTab setMsg={setMsg} />}
-          {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
-          {tab === 'claims' && <ClaimsTab setMsg={setMsg} />}
-          {tab === 'places' && <PlacesTab setMsg={setMsg} />}
-          {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
-          {tab === 'bookingcodes' && <BookingCodesPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'users' && <UsersTab setMsg={setMsg} />}
-          {tab === 'patients' && <PatientsTab setMsg={setMsg} />}
-          {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
-          {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
-          {tab === 'reviews' && <ReviewsTab setMsg={setMsg} />}
-          {tab === 'audit' && <AuditTab />}
-          {tab === 'announcements' && <AnnouncementsPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'growth' && <GrowthPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'review' && <ReviewQueuePanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'site' && <SiteAppearancePanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'visibility' && <SiteVisibilityPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'seo' && <SeoTab setMsg={setMsg} />}
-          {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'rules' && <PlatformRulesPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'texts' && <SiteTextsPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'legal' && <LegalPublishPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}
-          {/* The same panel the home tab draws: the words, the chips and the order of the sections. It lives here too so
+              {GROUPS.map((g) => (
+                <div className="admin-tab-group" key={g.title}>
+                  <h3>{g.title}</h3>
+                  <div className="admin-tab-row">
+                    {g.tabs.map(([k, l]) => (
+                      <a
+                        key={k}
+                        href={`#${k}`}
+                        className={`admin-tab${tab === k ? ' active' : ''}`}
+                        aria-current={tab === k ? 'page' : undefined}
+                        data-admin-tab={k}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          window.history.replaceState(null, '', `#${k}`);
+                          selectTab(k);
+                        }}
+                      >
+                        {l}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </nav>
+            {secAlert && (
+              <p
+                role="alert"
+                className="manage-message admin-msg"
+                style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}
+              >
+                فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
+                <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('security')}>
+                  افتح
+                </button>
+              </p>
+            )}
+            {inboxAlert && (
+              <p
+                role="status"
+                className="manage-message admin-msg"
+                style={{ borderColor: '#0f6b4f', background: '#eef7f5', fontWeight: 700 }}
+              >
+                وصلتك {inboxAlert.count} رسالة جديدة{inboxAlert.who ? `، آخرها من ${inboxAlert.who}` : ''}.
+                <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('inbox')}>
+                  افتح الرسائل
+                </button>
+              </p>
+            )}
+            {msg && (
+              <p className="manage-message admin-msg" role="status">
+                {msg}
+              </p>
+            )}
+            <div ref={panelRef} id="admin-panel" tabIndex={-1}>
+              {tab === 'orgs' && <OrgsTab setMsg={setMsg} />}
+              {tab === 'pages' && <PagesTab setMsg={setMsg} />}
+              {tab === 'services' && <ServicesTab setMsg={setMsg} />}
+              {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
+              {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
+              {tab === 'diagnosis' && <DiagnosisTagsTab setMsg={setMsg} />}
+              {tab === 'blocks' && <HomeBlocksTab setMsg={setMsg} />}
+              {tab === 'featured' && <FeaturedTab setMsg={setMsg} />}
+              {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
+              {tab === 'claims' && <ClaimsTab setMsg={setMsg} />}
+              {tab === 'places' && <PlacesTab setMsg={setMsg} />}
+              {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
+              {tab === 'bookingcodes' && <BookingCodesPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'users' && <UsersTab setMsg={setMsg} />}
+              {tab === 'patients' && <PatientsTab setMsg={setMsg} />}
+              {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
+              {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
+              {tab === 'reviews' && <ReviewsTab setMsg={setMsg} />}
+              {tab === 'audit' && <AuditTab />}
+              {tab === 'announcements' && <AnnouncementsPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'growth' && <GrowthPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'review' && <ReviewQueuePanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'site' && <SiteAppearancePanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'visibility' && <SiteVisibilityPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'seo' && <SeoTab setMsg={setMsg} />}
+              {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'rules' && <PlatformRulesPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'texts' && <SiteTextsPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'legal' && <LegalPublishPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}
+              {/* The same panel the home tab draws: the words, the chips and the order of the sections. It lives here too so
           «تحكم الموقع» is the one place he has to remember, and both screens write the same settings row. */}
-          {tab === 'sitehome' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'contact' && (
-            <>
-              <SiteNavSettingsPanel call={(path, method, body) => api(path, method, body)} />
-              <SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} />
-            </>
-          )}
-          {tab === 'home' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'account' && <AccountTab setMsg={setMsg} />}
+              {tab === 'sitehome' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'contact' && (
+                <>
+                  <SiteNavSettingsPanel call={(path, method, body) => api(path, method, body)} />
+                  <SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} />
+                </>
+              )}
+              {tab === 'home' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'account' && <AccountTab setMsg={setMsg} />}
             </div>
           </>
         )}

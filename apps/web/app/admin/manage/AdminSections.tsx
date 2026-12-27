@@ -16,13 +16,7 @@ import type { AdminTab, SectionCounts } from './groups';
  * `counts` is null until the API answers, and the waiting block is simply absent then: a block of zeros that turns into
  * numbers would tell him he had nothing to do.
  */
-export default function AdminSections({
-  counts,
-  onSelect,
-}: {
-  counts: SectionCounts | null;
-  onSelect: (key: AdminTab) => void;
-}) {
+export default function AdminSections({ counts, onSelect }: { counts: SectionCounts | null; onSelect: (key: AdminTab) => void }) {
   const [query, setQuery] = useState('');
   const pending = pendingSections(counts);
   const groups = filterGroups(query);
@@ -33,13 +27,7 @@ export default function AdminSections({
       <p className="admin-sections-kicker">لوحة الإدارة</p>
       <label className="admin-search">
         <span className="sr-only">دوّر على قسم</span>
-        <input
-          type="search"
-          value={query}
-          placeholder="دوّر على قسم"
-          aria-label="دوّر على قسم"
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <input type="search" value={query} placeholder="دوّر على قسم" aria-label="دوّر على قسم" onChange={(e) => setQuery(e.target.value)} />
         <NavIcon name="search" size={20} />
       </label>
 

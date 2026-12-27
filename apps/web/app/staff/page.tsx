@@ -575,12 +575,7 @@ export default function StaffPage() {
     <main className="shell manage-page staff-page">
       <SiteHeader nav="none" cta={false}>
         {memberships && (
-          <NotificationBell
-            call={api3}
-            organizationId={scope.split('|')[0] || undefined}
-            onOpen={openBooking}
-            onUnreadChange={setUnread}
-          />
+          <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} onUnreadChange={setUnread} />
         )}
       </SiteHeader>
       {!memberships ? (
