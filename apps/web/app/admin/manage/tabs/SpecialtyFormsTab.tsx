@@ -429,10 +429,7 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                           >
                             ضيف الحقل
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setFieldDraft({ sectionId: '', labelAr: '', type: 'TEXT', unitAr: '', options: '' })}
-                          >
+                          <button type="button" onClick={() => setFieldDraft(emptyDraft)}>
                             إلغاء
                           </button>
                         </div>
