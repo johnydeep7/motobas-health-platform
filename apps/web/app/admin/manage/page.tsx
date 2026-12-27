@@ -40,6 +40,7 @@ import { ServicesTab } from './tabs/ServicesTab';
 import { DoctorsTab } from './tabs/DoctorsTab';
 import { SpecialtiesTab } from './tabs/SpecialtiesTab';
 import { DiagnosisTagsTab } from './tabs/DiagnosisTagsTab';
+import { SpecialtyFormsTab } from './tabs/SpecialtyFormsTab';
 import { HomeBlocksTab } from './tabs/HomeBlocksTab';
 import { FeaturedTab } from './tabs/FeaturedTab';
 import { ListingsTab } from './tabs/ListingsTab';
@@ -76,6 +77,7 @@ const SECTION_READS: Record<string, string[]> = {
   services: ['/manage/medical-services'],
   doctors: ['/manage/doctors', '/manage/organizations', '/manage/specialties'],
   specialties: ['/manage/specialties'],
+  forms: ['/manage/specialty-forms'],
   blocks: ['/manage/home-blocks'],
   featured: ['/manage/directory-listings'],
   listings: ['/manage/directory-listings', '/manage/organizations'],
@@ -425,6 +427,7 @@ export default function ManagePage() {
               {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
               {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
               {tab === 'diagnosis' && <DiagnosisTagsTab setMsg={setMsg} />}
+              {tab === 'forms' && <SpecialtyFormsTab setMsg={setMsg} />}
               {tab === 'blocks' && <HomeBlocksTab setMsg={setMsg} />}
               {tab === 'featured' && <FeaturedTab setMsg={setMsg} />}
               {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
