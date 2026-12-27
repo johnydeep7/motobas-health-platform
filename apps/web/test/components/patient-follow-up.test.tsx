@@ -21,14 +21,29 @@ describe('the patient follow-up reminder', () => {
     vi.unstubAllGlobals();
   });
 
-  it('draws nothing when the clinic has the feature closed', async () => {
+  it('draws nothing, and logs nothing, when the clinic has the feature closed', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     mockFetch(() => ({ status: 404, body: { code: 'VISIT_FOLLOW_UP_CLOSED_FOR_CLINIC' } }));
     const { container } = render(<PatientFollowUp reference="REF1" token="t" />);
     await waitFor(() => expect(container.querySelector('.patient-follow-up')).toBeNull());
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  it('hides but writes a fault to the log when the answer is broken', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockFetch(() => ({ status: 500, body: { statusCode: 500, message: 'Internal server error' } }));
+    const { container } = render(<PatientFollowUp reference="REF1" token="t" />);
+    await waitFor(() => expect(log).toHaveBeenCalled());
+    expect(container.querySelector('.patient-follow-up')).toBeNull();
+    log.mockRestore();
   });
 
   it('draws nothing when the visit has no reminder', async () => {
-    mockFetch(() => ({ body: null }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => null, headers: new Headers() }) as unknown as Response),
+    );
     const { container } = render(<PatientFollowUp reference="REF1" token="t" />);
     await waitFor(() => expect(container.querySelector('.patient-follow-up')).toBeNull());
   });
