@@ -29,7 +29,7 @@ const reads = () => ({ ok: true, status: 200, data: settings });
 describe('the WhatsApp code section of the admin panel', () => {
   it('says the switch is off, shows the counts, and saves the settings it was given', async () => {
     const call = vi.fn(async (path: string, method?: string) => {
-      if (!method) return reads();
+      if (!method || method === 'GET') return reads();
       if (path.endsWith('/preview')) return { ok: true, status: 200, data: { message: 'كود 482913 لحجز MTB-1' } };
       return { ok: true, status: 200, data: { ...settings, changed: 1 } };
     });
@@ -47,7 +47,7 @@ describe('the WhatsApp code section of the admin panel', () => {
   it('asks before opening the switch, and flips it through the same endpoint the other switches use', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const call = vi.fn(async (path: string, method?: string) => {
-      if (!method) return reads();
+      if (!method || method === 'GET') return reads();
       return { ok: true, status: 200, data: { ...settings, isOpen: true } };
     });
     render(<BookingCodesPanel call={call} />);
