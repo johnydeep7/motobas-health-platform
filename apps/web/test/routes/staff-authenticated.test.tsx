@@ -166,6 +166,8 @@ describe('staff dashboard, signed in', () => {
     await screen.findByText('محمد علي');
     await openList();
     fireEvent.click(screen.getByRole('button', { name: 'خلصت' }));
+    // The page asks first: the refusal is what comes back when he says yes.
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، خلصت' }));
     expect(await screen.findByText('مينفعش تقفل الزيارة دي؛ الحجز مش مؤكد.')).toBeInTheDocument();
   });
 
