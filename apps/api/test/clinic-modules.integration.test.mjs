@@ -25,7 +25,13 @@ const call = (s, method, p, body) =>
     body: body ? JSON.stringify(body) : undefined,
   });
 
-const switchOn = (key) => prisma.featureSwitch.upsert({ where: { key }, create: { key, isEnabled: true }, update: { isEnabled: true } });
+/** The row the panel writes when the owner opens a switch: the key, the words it shows, and the state. */
+const switchOn = (key) =>
+  prisma.featureSwitch.upsert({
+    where: { key },
+    create: { key, labelAr: key, descriptionAr: 'اختبار الوحدة', isEnabled: true },
+    update: { isEnabled: true },
+  });
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
