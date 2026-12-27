@@ -21,7 +21,8 @@ import {
   STAGE_PRICE_MAX_EGP,
   STAGE_REASON_MAX,
 } from './plan-stages.defaults';
-import { TRIAL_DAYS_MAX, TRIAL_DAYS_MIN } from '../plan-settings/plan-settings.defaults';
+import { FREE_PILOT_CLINICS_MAX, SETUP_FEE_MAX_EGP, TRIAL_DAYS_MAX, TRIAL_DAYS_MIN } from '../plan-settings/plan-settings.defaults';
+import { EgpField, WholeCountField } from '../common/price-field.decorators';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -40,12 +41,12 @@ export class PlanStageUpdateDto {
   nameAr?: string | null;
 
   /** Null clears the price back to «غير محدد»; a number is whole Egyptian pounds a month. */
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsInt({ message: 'السعر لازم يكون رقم صحيح بالجنيه.' })
-  @Min(0, { message: 'السعر ما ينفعش يكون أقل من صفر.' })
-  @Max(STAGE_PRICE_MAX_EGP, { message: 'السعر أكبر من أي سعر معقول. راجع الرقم.' })
+  @EgpField('السعر', STAGE_PRICE_MAX_EGP)
   monthlyPriceEgp?: number | null;
+
+  /** The same package paid for a year. Null clears it to «غير محدد», and the card then shows the monthly price alone. */
+  @EgpField('السعر السنوي', STAGE_PRICE_MAX_EGP)
+  yearlyPriceEgp?: number | null;
 
   /** Whether the clinic signup page shows this stage. A stage whose content is not real yet stays off. */
   @IsOptional()
@@ -121,13 +122,26 @@ export class PlanStageAssignmentDto {
  * the reason the panel insists on whenever a price moves.
  */
 export class UpdatePlanStagesDto {
-  /** Null puts the trial back on the shipped 28 days. */
+  /** Null puts the trial back on the shipped 14 days. */
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsInt({ message: 'مدة التجربة لازم تكون عدد أيام صحيح.' })
   @Min(TRIAL_DAYS_MIN, { message: `أقل مدة تجربة ${TRIAL_DAYS_MIN} يوم.` })
   @Max(TRIAL_DAYS_MAX, { message: `أطول مدة تجربة ${TRIAL_DAYS_MAX} يوم.` })
   trialDays?: number | null;
+
+  /**
+   * The one-time fee a clinic pays when it joins, whichever package it takes. Zero is the decided «بدون رسوم تأسيس», and
+   * null is «غير محدد». Written here because this is the tab that owns the price list.
+   */
+  @Type(() => Number)
+  @EgpField('رسوم التأسيس', SETUP_FEE_MAX_EGP)
+  setupFeeEgp?: number | null;
+
+  /** «أول … عيادة مجانًا»: how many of the first clinics take the top package at no charge. */
+  @Type(() => Number)
+  @WholeCountField('عدد العيادات المجانية', FREE_PILOT_CLINICS_MAX)
+  freePilotClinics?: number | null;
 
   /**
    * «إظهار الأسعار على الموقع» — the only switch that decides whether a price may appear on the site. It lives here

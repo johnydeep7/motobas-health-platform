@@ -117,6 +117,7 @@ the places that publish bookable services. It is not a marketplace and it does n
 | `project-pack/09-configuration.md` | Every environment variable by name, what it is for, and which service needs it. Names only, never values. |
 | `project-pack/10-conventions.md` | The rules a change must follow: testing, Arabic copy, labels on paid positions, no fabricated figures, migrations, and the one push that cannot be made with the automation token. |
 | `project-pack/11-gaps-and-roadmap.md` | What does not work yet, what has never been proven, what is deliberately off, and the order the owner agreed for what comes next. |
+| `project-pack/12-scaling-costs.md` | What the project costs today, at 10 clinics, at 50 and at 200, which limit breaks first at each step, what stays free and what cannot — every price read from the provider's own page on 27 December 2026, with the link. |
 
 ## How to use it
 

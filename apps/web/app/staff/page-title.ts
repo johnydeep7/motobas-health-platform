@@ -20,6 +20,7 @@ export type StaffView =
   | 'profile'
   | 'facility'
   | 'queue'
+  | 'modules'
   | 'password';
 
 /** The two words that follow the place: a lab, a pharmacy or a medical complex says its own name here. */
@@ -49,6 +50,8 @@ export function staffPageTitle(view: StaffView, words: StaffWords): string {
       return 'صفحة المكان';
     case 'queue':
       return 'كود الباب والشاشة';
+    case 'modules':
+      return 'وحدات العيادة';
     case 'reviews':
       return 'تقييمات المرضى';
     case 'payments':

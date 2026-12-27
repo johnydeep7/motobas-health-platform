@@ -14,6 +14,8 @@ export type PlanCardStage = {
   nameAr: string;
   /** The price in words, or null while «إظهار الأسعار على الموقع» is off: the API does not send a number it may not show. */
   priceText: string | null;
+  /** The same package paid for a year, or null when he has not set a yearly price: the card then prints the monthly one alone. */
+  yearlyPriceText?: string | null;
   isTrial?: boolean;
   items: Array<{ key: string; nameAr: string }>;
 };
@@ -41,6 +43,13 @@ export default function PlanCard({
       <p className="plan-card-price" data-plan-price={showPrice ? 'shown' : 'hidden'}>
         {showPrice && stage.priceText ? stage.priceText : 'السعر بيتحدد بعد التجربة'}
       </p>
+      {/* The yearly price is its own line and its own number: it is never the monthly figure times twelve, and a stage with
+          no yearly price simply does not have the line. */}
+      {showPrice && stage.yearlyPriceText && (
+        <p className="plan-card-yearly" data-plan-yearly-price>
+          أو {stage.yearlyPriceText}
+        </p>
+      )}
       {stage.items.length > 0 && (
         <ul className="plan-card-items">
           {stage.items.map((item) => (

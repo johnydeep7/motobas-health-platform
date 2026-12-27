@@ -30,6 +30,13 @@ const STATUS_AR: Record<string, string> = { ACTIVE: 'شغال', REVOKED: 'موق
 
 const api = apiClient('');
 
+/** The server's own sentence when it refuses a new member, so the screen can repeat it instead of guessing. */
+const passwordReasonOf = (data: unknown): string | null => {
+  const message = (data as { message?: string | string[] } | null)?.message;
+  if (Array.isArray(message)) return message.filter(Boolean).join(' · ') || null;
+  return typeof message === 'string' && message.trim() ? message : null;
+};
+
 export default function TeamPage() {
   const [checking, setChecking] = useState(true);
   const [memberships, setMemberships] = useState<Membership[] | null>(null);
@@ -65,6 +72,15 @@ export default function TeamPage() {
       const managed = user.memberships.filter((m) => !m.branchId && ['OWNER', 'MANAGER'].includes(m.role));
       setMemberships(managed);
       if (!managed.length) {
+        // Reception and doctors land here from a link or a bookmark, and the screen they need is the day, not a refusal.
+        // Anyone with a membership is sent to their own screen; only an account with nothing to run reads the message.
+        // Reception lands here from a bookmark or a link and the screen it needs is the day, so it is sent there instead
+        // of reading a refusal. A doctor keeps the closed screen: «صفحتي» is a different job, not this one with a link.
+        const onlyDoctor = user.memberships.every((m) => m.role === 'DOCTOR');
+        if (user.memberships.length && !onlyDoctor) {
+          window.location.replace('/staff');
+          return;
+        }
         setDenied(true);
         setMsg('الشاشة دي لصاحب المنشأة أو المدير بس.');
         return;
@@ -132,7 +148,13 @@ export default function TeamPage() {
     const body: Record<string, string | string[]> = { email: form.email.trim(), role: form.role };
     if (form.branchId) body.branchId = form.branchId;
     if (form.displayName.trim()) body.displayName = form.displayName.trim();
-    if (form.temporaryPassword) body.temporaryPassword = form.temporaryPassword;
+    if (form.temporaryPassword) {
+      if (form.temporaryPassword.length < 12) {
+        setMsg('كلمة المرور المؤقتة لازم ١٢ حرف على الأقل، والاسم والبريد زي ما هما.');
+        return;
+      }
+      body.temporaryPassword = form.temporaryPassword;
+    }
     // A doctor is added with the section he practises and, if he has one, a picture: the profile the clinic sees is
     // made here, not left for someone to fill in later.
     if (form.role === 'DOCTOR' && form.specialtyId) body.specialtyIds = [form.specialtyId];
@@ -145,7 +167,9 @@ export default function TeamPage() {
           ? 'الشخص ده عضو في المنشأة بالفعل.'
           : r.status === 403
             ? 'مش مسموح لك تضيف الدور ده.'
-            : 'مقدرناش نضيف العضو. اتأكد من البريد، والاسم وكلمة المرور المؤقتة لو الحساب جديد.',
+            : r.status === 400
+              ? (passwordReasonOf(r.data) ?? 'البيانات ناقصة. اتأكد من البريد والاسم، وكلمة المرور المؤقتة لو الحساب جديد.')
+              : 'مقدرناش نضيف العضو. جرّب تاني، ولو المشكلة فضلت كلّم الدعم.',
       );
       return;
     }

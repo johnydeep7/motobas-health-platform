@@ -31,6 +31,7 @@ import { doctorName } from '../_lib/names';
 import DateField from '../_components/DateField';
 import QueueCodePanel from '../_components/QueueCodePanel';
 import WaitlistPanel from '../_components/WaitlistPanel';
+import ClinicModulesPanel from '../_components/ClinicModulesPanel';
 import { staffPageTitle } from './page-title';
 
 type Membership = {
@@ -228,6 +229,7 @@ export default function StaffPage() {
     | 'profile'
     | 'facility'
     | 'queue'
+    | 'modules'
     | 'password'
   >('today');
   // True while the account is running on a password the platform admin set: the panel asks for its own password.
@@ -484,8 +486,15 @@ export default function StaffPage() {
       try {
         const r = await api('/plan-stages/mine');
         if (!alive || !r.ok) return;
-        const list = (r.data as { stages?: Array<{ organizationId: string; stageNameAr: string }> }).stages ?? [];
-        setPackageNames(Object.fromEntries(list.map((row) => [row.organizationId, row.stageNameAr])));
+        const list =
+          (r.data as { stages?: Array<{ organizationId: string; stageNameAr: string; priceText?: string | null }> }).stages ?? [];
+        // The package name and its price come from the same read, so the line on the account cannot say one thing while
+        // the signup page says another. A price the owner has not published arrives as null, and the line stops at the name.
+        setPackageNames(
+          Object.fromEntries(
+            list.map((row) => [row.organizationId, row.priceText ? `${row.stageNameAr} · ${row.priceText}` : row.stageNameAr]),
+          ),
+        );
       } catch {
         /* offline: the line simply does not show */
       }
@@ -690,6 +699,11 @@ export default function StaffPage() {
               </button>
             )}
             {canManage && (
+              <button type="button" onClick={() => setView(view === 'modules' ? 'list' : 'modules')}>
+                {view === 'modules' ? 'رجوع' : 'وحدات العيادة'}
+              </button>
+            )}
+            {canManage && (
               <button type="button" onClick={() => setView(view === 'reviews' ? 'list' : 'reviews')}>
                 {view === 'reviews' ? 'رجوع' : 'تقييمات المرضى'}
               </button>
@@ -818,6 +832,9 @@ export default function StaffPage() {
           ) : null}
           {view === 'reportSettings' && canManage ? (
             <ReportVisibilityPanel organizationId={scope.split('|')[0]} canEdit={canManage} />
+          ) : null}
+          {view === 'modules' && canManage && panelBranchId ? (
+            <ClinicModulesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
           ) : null}
           {view === 'queue' && canManage && queueBranchId ? <QueueCodePanel branchId={queueBranchId} /> : null}
           {view === 'patientReports' && canManage ? (

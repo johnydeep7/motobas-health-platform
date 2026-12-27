@@ -146,7 +146,8 @@ describe('«الخدمات» - what an existing service shows and allows', () =>
     fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'كشف' } });
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
 
-    expect(await screen.findByText('الاسم غير مطابق.')).toBeInTheDocument();
+    // The refusal names what it accepts instead of only saying the name is wrong.
+    expect(await screen.findByText(/اكتب بالظبط واحد من دول/)).toBeInTheDocument();
     expect(writes.length).toBe(0);
 
     fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'كشف عام' } });

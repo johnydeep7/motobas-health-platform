@@ -40,6 +40,11 @@ on:
       - 'quality/e2e/**'
       - 'apps/mobile/**'
       - '.github/workflows/app-e2e.yml'
+  pull_request:
+    paths:
+      - 'quality/e2e/**'
+      - 'apps/mobile/**'
+      - '.github/workflows/app-e2e.yml'
   schedule:
     - cron: '30 2 * * *'
 

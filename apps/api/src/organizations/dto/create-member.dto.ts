@@ -10,7 +10,7 @@ export class CreateMemberDto {
   /** Leave empty for a person who works across all the clinic's branches. */
   @IsOptional() @IsUUID() branchId?: string;
   /** Only for a new account: the temporary password the owner hands over in person. */
-  @IsOptional() @IsString() @Length(12, 72) temporaryPassword?: string;
+  @IsOptional() @IsString() @Length(12, 72, { message: 'كلمة المرور المؤقتة لازم تكون ١٢ حرف على الأقل.' }) temporaryPassword?: string;
   /** For a doctor: the sections he practises, his picture and a line about him. All optional, all editable later. */
   @IsOptional() @IsArray() @ArrayMaxSize(20) @IsUUID('4', { each: true }) specialtyIds?: string[];
   @IsOptional() @IsString() @MaxLength(500) photoUrl?: string;

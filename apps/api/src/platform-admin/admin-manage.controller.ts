@@ -23,6 +23,8 @@ import {
   AdminProfileDto,
   BookingAcceptanceDto,
   CancelCutoffDto,
+  ClinicKindDto,
+  ClinicModuleDto,
   BranchSeedDto,
   BranchServiceCreateDto,
   BranchServiceUpdateDto,
@@ -302,6 +304,26 @@ export class AdminManageController {
     @Body() body: CancelCutoffDto,
   ) {
     return this.manage.setCancelCutoff(req.platformAdmin!.id, organizationId, body.hours, body.reason);
+  }
+
+  /** «نوع العيادة»: which module this clinic can be given. It does not open anything by itself. */
+  @Patch('organizations/:organizationId/clinic-kind')
+  setClinicKind(
+    @Req() req: PlatformAdminRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Body() body: ClinicKindDto,
+  ) {
+    return this.manage.setClinicKind(req.platformAdmin!.id, organizationId, body.kind ?? null, body.reason);
+  }
+
+  /** One module for one clinic, behind the platform switch of the same name. */
+  @Patch('organizations/:organizationId/modules')
+  setClinicModule(
+    @Req() req: PlatformAdminRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Body() body: ClinicModuleDto,
+  ) {
+    return this.manage.setClinicModule(req.platformAdmin!.id, organizationId, body.module, body.enabled, body.reason);
   }
 
   // ---------- Branch services (offerings) ----------

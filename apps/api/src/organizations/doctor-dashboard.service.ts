@@ -123,8 +123,9 @@ export class DoctorDashboardService {
       id: r.id,
       publicReference: r.publicReference,
       patientName: r.patientNameSnapshot,
-      // The last three digits are enough for the doctor to know which patient it is; the full number stays with
-      // reception, and on a screen that gets screenshotted it is not there to be forwarded.
+      // The doctor sees the number of his own patient: he is the one who calls about a result or a late arrival, and
+      // three digits are not a number. The list is his own day, read by him, behind his own sign-in.
+      patientPhone: r.patientPhoneSnapshot,
       phoneTail: r.patientPhoneSnapshot.slice(-3),
       time: at(r),
       status: r.status,
@@ -148,11 +149,17 @@ export class DoctorDashboardService {
     const todayCompleted = completed.filter(inDay);
 
     // The patients who came back to him: everyone he saw, with how often, and when the last time was.
-    const byPatient = new Map<string, { name: string; phoneTail: string; visits: number; lastVisit: Date | null }>();
+    const byPatient = new Map<string, { name: string; phone: string; phoneTail: string; visits: number; lastVisit: Date | null }>();
     for (const r of rows) {
       if (!ACTIVE.includes(r.status as (typeof ACTIVE)[number])) continue;
       const key = r.patientPhoneSnapshot;
-      const seen = byPatient.get(key) ?? { name: r.patientNameSnapshot, phoneTail: key.slice(-3), visits: 0, lastVisit: null };
+      const seen = byPatient.get(key) ?? {
+        name: r.patientNameSnapshot,
+        phone: key,
+        phoneTail: key.slice(-3),
+        visits: 0,
+        lastVisit: null,
+      };
       seen.name = r.patientNameSnapshot;
       if (r.status === 'COMPLETED') {
         seen.visits += 1;
@@ -266,6 +273,8 @@ export class DoctorDashboardService {
         id: r.id,
         publicReference: r.publicReference,
         patientName: r.patientNameSnapshot,
+        // His own patient, his own call: the number, not its last three digits.
+        patientPhone: r.patientPhoneSnapshot,
         phoneTail: r.patientPhoneSnapshot.slice(-3),
         status: r.status,
         mode: r.mode,
