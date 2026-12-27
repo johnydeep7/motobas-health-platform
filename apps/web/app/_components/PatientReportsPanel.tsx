@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { arabicDigits } from '../_lib/digits';
+import { arabicDigits, figure } from '../_lib/digits';
 import { cairoDayKey } from '../_lib/cairo';
 import { downloadCsv } from '../_lib/csv';
+import { ReportBars, ReportCard, ReportSkeleton, ReportStat, ReportStats } from './ReportBlocks';
 
 type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
 
@@ -62,22 +63,6 @@ function patientCsvRows(report: Report) {
 }
 
 /**
- * One table of bars. The three breakdowns that draw bars are the same table with different rows, so they are written
- * once: a change to how a bar looks reaches all three.
- */
-function BarTable({ rows, max }: { rows: Array<{ key: string; label: string; count: number }>; max: number }) {
-  return (
-    <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-      <tbody>
-        {rows.map((row) => (
-          <Bar key={row.key} label={row.label} value={row.count} max={max} count={row.count} />
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-/**
  * One column of counts: a heading and its rows. Every breakdown on the page is the same shape, so it is written once
  * instead of five times, and a new breakdown cannot drift into a different look.
  */
@@ -93,28 +78,6 @@ function CountList({ title, items }: { title: string; items: Array<{ key: string
         ))}
       </ul>
     </div>
-  );
-}
-
-/** One bar, drawn as a plain div: no chart library, and it reads on a phone. */
-function Bar({ value, max, label, count }: { value: number; max: number; label: string; count: number }) {
-  return (
-    <tr>
-      <th style={{ textAlign: 'start', fontWeight: 400, whiteSpace: 'nowrap' }}>{label}</th>
-      <td style={{ width: '100%' }}>
-        <span
-          style={{
-            display: 'inline-block',
-            height: 10,
-            width: `${max > 0 ? Math.max((value / max) * 100, value ? 3 : 0) : 0}%`,
-            background: '#0f766e',
-            borderRadius: 3,
-            verticalAlign: 'middle',
-          }}
-        />{' '}
-        {arabicDigits(count)}
-      </td>
-    </tr>
   );
 }
 
@@ -191,6 +154,13 @@ export default function PatientReportsPanel({
   const maxDay = useMemo(() => Math.max(1, ...(report?.byDay ?? []).slice(0, 14).map((d) => d.visits)), [report]);
   const maxAgeBand = useMemo(() => Math.max(1, ...(report?.byAge ?? []).map((a) => a.visits)), [report]);
 
+  /** «٣٠ يوم / ٩٠ يوم / سنة»: the same window the two date fields hold, set in one press. */
+  const quickRange = (days: number) => {
+    setTo(cairoDayKey());
+    setFrom(keyAgo(days - 1));
+  };
+  const activeRange = [30, 90, 365].find((d) => from === keyAgo(d - 1) && to === cairoDayKey()) ?? null;
+
   if (error)
     return (
       <section className="manage-panel" data-patient-reports-error>
@@ -202,11 +172,33 @@ export default function PatientReportsPanel({
     <section className="manage-panel" aria-label="تقارير العيادة" data-patient-reports>
       <div className="section-heading">
         <h2>تقارير العيادة</h2>
-        {report && (
-          <span data-reports-range>
-            {report.window.from} — {report.window.to}
+        <span className="rep-head-tools">
+          {report && (
+            <span data-reports-range className="note">
+              {report.window.from} — {report.window.to}
+            </span>
+          )}
+          <span className="rep-ranges" role="group" aria-label="مدة التقرير">
+            {[
+              { days: 30, label: '٣٠ يوم' },
+              { days: 90, label: '٩٠ يوم' },
+              { days: 365, label: 'سنة' },
+            ].map((option) => (
+              <button
+                key={option.days}
+                type="button"
+                className={`chip btn-sm${activeRange === option.days ? ' on' : ''}`}
+                aria-pressed={activeRange === option.days}
+                onClick={() => quickRange(option.days)}
+              >
+                {option.label}
+              </button>
+            ))}
           </span>
-        )}
+          <button type="button" className="btn btn-ghost btn-sm" onClick={exportCsv} disabled={!report?.rows.length}>
+            تنزيل ملف (CSV)
+          </button>
+        </span>
       </div>
 
       <div className="dir-filter-row" role="group" aria-label="فلاتر التقرير" style={{ flexWrap: 'wrap', gap: 6 }}>
@@ -247,9 +239,27 @@ export default function PatientReportsPanel({
       </div>
 
       {!report ? (
-        <p className="note">جاري تحميل التقرير…</p>
+        <ReportSkeleton />
       ) : (
         <>
+          <ReportStats>
+            <ReportStat
+              label="الزيارات"
+              value={figure(report.totals.visits)}
+              hint={`${arabicDigits(report.totals.patients)} مريض`}
+            />
+            <ReportStat label="المرضى" value={figure(report.totals.patients)} hint="باسم ورقم مختلفين" />
+            <ReportStat
+              label="ذكور / إناث"
+              value={`${figure(report.byGender.male)} / ${figure(report.byGender.female)}`}
+              hint={report.byGender.unknown ? `${arabicDigits(report.byGender.unknown)} غير محدد` : 'كل الزيارات مسجّلة'}
+            />
+            <ReportStat
+              label="أعلى خدمة"
+              value={report.topServices[0] ? figure(report.topServices[0].visits) : '—'}
+              hint={report.topServices[0]?.name ?? 'مفيش زيارات'}
+            />
+          </ReportStats>
           <p data-reports-totals>
             {arabicDigits(report.totals.visits)} زيارة · {arabicDigits(report.totals.patients)} مريض · ذكور{' '}
             {arabicDigits(report.byGender.male)} · إناث {arabicDigits(report.byGender.female)} · غير محدد{' '}
@@ -272,18 +282,29 @@ export default function PatientReportsPanel({
             <p className="note">الزيارات في المدة دي أكتر من اللي التقرير بيقراه في مرة واحدة، فالأرقام مش كاملة. قلّل المدة.</p>
           )}
 
-          <h3>فئات السن</h3>
-          <BarTable rows={report.byAge.map((b) => ({ key: b.key, label: b.labelAr, count: b.visits }))} max={maxAgeBand} />
+          <ReportCard title="فئات السن" subtitle="الزيارات بحسب سن المريض في آخر يوم في المدة">
+            <ReportBars
+              rows={report.byAge.map((b) => ({ key: b.key, label: b.labelAr, value: b.visits }))}
+              max={maxAgeBand}
+              emptyLabel="مفيش زيارات فيها تاريخ ميلاد في المدة دي."
+            />
+          </ReportCard>
 
-          <h3>بالساعة</h3>
-          <BarTable
-            rows={report.byHour.filter((h) => h.visits > 0).map((h) => ({ key: String(h.hour), label: clock(h.hour), count: h.visits }))}
-            max={maxHour}
-          />
-          {report.byHour.every((h) => h.visits === 0) && <p className="note">مفيش زيارات في المدة دي.</p>}
+          <ReportCard title="بالساعة" subtitle="الزيارات بحسب ساعة اليوم في توقيت القاهرة">
+            <ReportBars
+              rows={report.byHour.filter((h) => h.visits > 0).map((h) => ({ key: String(h.hour), label: clock(h.hour), value: h.visits }))}
+              max={maxHour}
+              emptyLabel="مفيش زيارات في المدة دي."
+            />
+          </ReportCard>
 
-          <h3>آخر الأيام</h3>
-          <BarTable rows={report.byDay.slice(0, 14).map((d) => ({ key: d.key, label: dayLabel(d.key), count: d.visits }))} max={maxDay} />
+          <ReportCard title="آخر الأيام" subtitle="آخر ١٤ يوم في المدة، الأحدث الأول">
+            <ReportBars
+              rows={report.byDay.slice(0, 14).map((d) => ({ key: d.key, label: dayLabel(d.key), value: d.visits }))}
+              max={maxDay}
+              emptyLabel="مفيش زيارات في آخر الأيام."
+            />
+          </ReportCard>
 
           <div className="report-split" style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
             <CountList title="بالشهر" items={report.byMonth.map((m) => ({ key: m.key, label: m.labelAr, visits: m.visits }))} />
@@ -297,9 +318,6 @@ export default function PatientReportsPanel({
 
           <div className="section-heading">
             <h3>الزيارات</h3>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={exportCsv} disabled={!report.rows.length}>
-              تنزيل ملف (CSV)
-            </button>
           </div>
           <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
             <thead>

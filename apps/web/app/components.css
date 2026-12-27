@@ -2222,3 +2222,274 @@ footer .footer-note {
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   «التقارير»: the three blocks a report is built from (ReportBlocks.tsx).
+
+   A report screen is read, not used: it has no tap target of its own, so the rules here are about type, rhythm and
+   one accent. Every value comes from tokens.css; nothing here invents a colour or a size. Logical properties only
+   (padding-inline, margin-inline, text-align:start), so the blocks sit the right way round in RTL without a mirror
+   stylesheet, and the bars fill from the start edge, which in Arabic is the right one.
+   --------------------------------------------------------------------------- */
+
+.rep-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin-block: var(--sp-4);
+}
+@media (min-width: 900px) {
+  .rep-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+}
+
+.rep-stat {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-4);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-sm);
+}
+.rep-stat__label {
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  color: var(--c-muted);
+}
+.rep-stat__value {
+  font-size: var(--fs-h1);
+  line-height: var(--lh-tight);
+  font-weight: var(--fw-bold);
+  color: var(--c-brand-900);
+}
+.rep-stat__hint {
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  color: var(--c-muted);
+}
+
+/* The comparison chip: only drawn when there is a real earlier period to compare with, so its absence is information
+   too. Colour carries the direction, and the words say it again for anyone who cannot see the colour. */
+.rep-delta {
+  justify-self: start;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  font-weight: var(--fw-semi);
+  background: var(--c-surface-2);
+  color: var(--c-muted);
+}
+.rep-delta.is-up {
+  background: var(--c-success-soft);
+  color: var(--c-success);
+}
+.rep-delta.is-down.is-bad {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.rep-card {
+  padding: var(--sp-4);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-sm);
+  margin-block-end: var(--sp-4);
+}
+@media (min-width: 900px) {
+  .rep-card {
+    padding: var(--sp-5);
+  }
+}
+.rep-card__head {
+  display: grid;
+  gap: 2px;
+}
+.rep-card__title {
+  margin: 0;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  color: var(--c-brand-900);
+}
+.rep-card__sub {
+  margin: 0;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  color: var(--c-muted);
+}
+.rep-card__big {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin: var(--sp-3) 0 var(--sp-2);
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  font-weight: var(--fw-bold);
+  color: var(--c-brand-900);
+}
+.rep-card__big-note {
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  font-weight: 400;
+  color: var(--c-muted);
+}
+.rep-card__foot {
+  margin-block-start: var(--sp-3);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  color: var(--c-muted);
+}
+
+.rep-bars {
+  list-style: none;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.rep-bar {
+  display: grid;
+  grid-template-columns: minmax(64px, 34%) 1fr auto;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.rep-bar__label {
+  color: var(--c-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rep-bar__track {
+  display: block;
+  block-size: 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-line);
+  overflow: hidden;
+}
+.rep-bar__fill {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--r-pill);
+  background: var(--c-brand-700);
+  transition: width 180ms var(--ease);
+}
+.rep-bar__value {
+  min-width: 3ch;
+  text-align: end;
+  color: var(--c-ink);
+  font-weight: var(--fw-semi);
+}
+
+.rep-empty-inline {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-small);
+  color: var(--c-muted);
+}
+
+.rep-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+  color: var(--c-muted);
+}
+.rep-empty svg {
+  opacity: 0.7;
+}
+.rep-empty__title {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-semi);
+  color: var(--c-ink);
+}
+.rep-empty__body {
+  margin: 0;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+}
+
+/* The loading state draws the shape of what is coming instead of a spinner: on a free host the first paint can take a
+   few seconds, and a screen that already looks like a report is easier to wait for than an empty one. */
+.rep-skel {
+  display: grid;
+  gap: var(--sp-3);
+  margin-block: var(--sp-4);
+}
+.rep-skel__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+@media (min-width: 900px) {
+  .rep-skel__row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.rep-skel__stat {
+  block-size: 84px;
+  border-radius: var(--r-card);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-line);
+}
+.rep-skel__block {
+  block-size: 140px;
+  border-radius: var(--r-card);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-line);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rep-skel__stat,
+  .rep-skel__block {
+    animation: rep-skel-pulse 1.6s var(--ease) infinite alternate;
+  }
+}
+@keyframes rep-skel-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rep-bar__fill {
+    transition: none;
+  }
+  .rep-skel__stat,
+  .rep-skel__block {
+    animation: none;
+  }
+}
+
+/* The report's own header row: the period buttons and the export sit with the title, so the window and the file are
+   one press away instead of being hunted for under the table. */
+.rep-head-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.rep-ranges {
+  display: inline-flex;
+  gap: var(--sp-1);
+}
+.rep-ranges .chip {
+  min-height: var(--tap-min);
+  min-width: auto;
+  padding-inline: var(--sp-3);
+  font-size: var(--fs-micro);
+}
+@media (max-width: 600px) {
+  .rep-head-tools {
+    inline-size: 100%;
+  }
+}
