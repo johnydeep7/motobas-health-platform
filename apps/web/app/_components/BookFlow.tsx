@@ -862,10 +862,7 @@ function BookForm({ texts }: { texts: SiteTexts }) {
           It is the same button, sticky in the form's own flow, so it is the last thing on the page and always in
           reach. */}
       <div className="book-submit-bar" data-book-submit-bar>
-        <button
-          type="submit"
-          disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}
-        >
+        <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}>
           {mode === 'DIRECT' ? t('book.submit.confirm') : t('book.submit.request')}
         </button>
       </div>

@@ -180,10 +180,7 @@ export default function AdminInboxPanel({ call }: { call: Call }) {
 
       <div className="facility-admin-list">
         {rows.map((row) => (
-          <article
-            className={`facility-admin-row${leaving.includes(row.id) ? ' is-leaving' : ''}`}
-            key={row.id}
-          >
+          <article className={`facility-admin-row${leaving.includes(row.id) ? ' is-leaving' : ''}`} key={row.id}>
             <div className="facility-row-main">
               <strong>{row.name}</strong>
               <span className="facility-badge">{row.kind === 'PARTNER' ? 'شريك' : 'تواصل'}</span>

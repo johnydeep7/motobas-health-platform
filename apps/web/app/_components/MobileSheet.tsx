@@ -133,12 +133,7 @@ export default function MobileSheet({
           <h2>{headTitle}</h2>
           <span className="m-sheet-head-actions">
             {detail ? null : (
-              <button
-                type="button"
-                className="m-sheet-size"
-                aria-pressed={full}
-                onClick={() => setFull((was) => !was)}
-              >
+              <button type="button" className="m-sheet-size" aria-pressed={full} onClick={() => setFull((was) => !was)}>
                 {full ? 'صغّر' : 'ملء الشاشة'}
               </button>
             )}
@@ -148,9 +143,7 @@ export default function MobileSheet({
           </span>
         </div>
         {detail ? (
-          <div className="m-sheet-detail">
-            {typeof detail.body === 'function' ? detail.body(onClose) : detail.body}
-          </div>
+          <div className="m-sheet-detail">{typeof detail.body === 'function' ? detail.body(onClose) : detail.body}</div>
         ) : (
           groups.map((group) => (
             <div className="m-sheet-group" key={group.title}>
@@ -175,14 +168,7 @@ export default function MobileSheet({
                 };
                 if (row.href) {
                   return (
-                    <a
-                      key={row.key}
-                      className={className}
-                      href={row.href}
-                      data-sheet-row={row.key}
-                      ref={remember}
-                      onClick={onClose}
-                    >
+                    <a key={row.key} className={className} href={row.href} data-sheet-row={row.key} ref={remember} onClick={onClose}>
                       {body}
                     </a>
                   );
