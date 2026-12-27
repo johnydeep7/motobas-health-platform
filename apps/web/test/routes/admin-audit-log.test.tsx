@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
+import { inVisiblePanel } from '../helpers/admin-tab';
 import { adminPanelFetch } from '../helpers/admin-panel';
 
 const org = {
@@ -53,7 +54,7 @@ describe('the change log screen', () => {
     expect(await screen.findByRole('heading', { name: 'سجل الإدارة' })).toBeInTheDocument();
     // The action reads as a sentence, and the thing it touched reads by name, not as a UUID.
     expect(await screen.findByText(/إيقاف منشأة/)).toBeInTheDocument();
-    expect(screen.getByText(/عيادة النور/)).toBeInTheDocument();
+    expect(inVisiblePanel().getByText(/عيادة النور/)).toBeInTheDocument();
     expect(screen.getAllByText(/أحمد سعيد/).length).toBeGreaterThan(0);
     expect(screen.getByText('السبب: شكاوى متكررة')).toBeInTheDocument();
     // And it is a section like the rest: a link with its own address.
