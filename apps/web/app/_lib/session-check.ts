@@ -32,11 +32,12 @@ export function checkSession<T>(
 ): () => void {
   let cancelled = false;
   let answered = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  // The timer is read inside `settle`, which only ever runs after this line: `work` settles in a microtask, and the
+  // deadline itself is this timer. Declaring it first would mean writing it twice for no reason.
   const settle = (value: T | null, failed: boolean) => {
     if (cancelled || answered) return;
     answered = true;
-    if (timer) clearTimeout(timer);
+    clearTimeout(timer);
     // A handler that throws must not leave `checking` true for ever: it is inside this try for the same reason the
     // deadline exists.
     try {
@@ -45,7 +46,7 @@ export function checkSession<T>(
       onSettled?.();
     }
   };
-  timer = setTimeout(() => {
+  const timer = setTimeout(() => {
     if (cancelled) return;
     onDeadline?.();
     onSettled?.();
@@ -56,6 +57,6 @@ export function checkSession<T>(
   );
   return () => {
     cancelled = true;
-    if (timer) clearTimeout(timer);
+    clearTimeout(timer);
   };
 }
