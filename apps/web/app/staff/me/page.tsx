@@ -6,8 +6,8 @@ import type { LoginResult } from '../../_components/LoginForm';
 import { STAFF_RECOVERY } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 import { BOOKING_MODE_AR, BOOKING_STATUS_AR } from '../../_lib/labels';
-import { arabicDigits, arabicDateTime, arabicFigure } from '../../_lib/digits';
-import { RATING_SCALE, ratingWords, stars } from '../../_lib/ratings';
+import { arabicDigits, arabicDateTime, figure } from '../../_lib/digits';
+import { RATING_SCALE, ratingFigure, stars } from '../../_lib/ratings';
 import { doctorName } from '../../_lib/names';
 import { formatPrice } from '../../_lib/facility';
 import SiteHeader from '../../_components/SiteHeader';
@@ -431,15 +431,15 @@ export default function DoctorMePage() {
                     <h2>النهاردة</h2>
                     <ul className="stat-strip">
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicFigure(summary.today.bookings)}</strong>
+                        <strong className="stat-figure">{figure(summary.today.bookings)}</strong>
                         <span>حجز</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicFigure(summary.today.remaining)}</strong>
+                        <strong className="stat-figure">{figure(summary.today.remaining)}</strong>
                         <span>لسه جايين</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicFigure(summary.today.completed)}</strong>
+                        <strong className="stat-figure">{figure(summary.today.completed)}</strong>
                         <span>خلصوا</span>
                       </li>
                     </ul>
@@ -483,23 +483,23 @@ export default function DoctorMePage() {
                     <h2>أرقامك</h2>
                     <ul className="stat-strip">
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicFigure(n!.today.completed)}</strong>
+                        <strong className="stat-figure">{figure(n!.today.completed)}</strong>
                         <span>كشف النهاردة</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicFigure(n!.week.completed)}</strong>
+                        <strong className="stat-figure">{figure(n!.week.completed)}</strong>
                         <span>كشف آخر ٧ أيام</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicFigure(n!.month.completed)}</strong>
+                        <strong className="stat-figure">{figure(n!.month.completed)}</strong>
                         <span>كشف آخر {arabicDigits(n!.windowDays)} يوم</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicFigure(n!.month.returningPatients)}</strong>
+                        <strong className="stat-figure">{figure(n!.month.returningPatients)}</strong>
                         <span>مريض رجع لك</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicFigure(n!.month.noShow)}</strong>
+                        <strong className="stat-figure">{figure(n!.month.noShow)}</strong>
                         <span>مجاش</span>
                       </li>
                     </ul>
@@ -647,7 +647,7 @@ export default function DoctorMePage() {
                         <p className="note">
                           {arabicDigits(summary.reviews.count)} تقييم ·{' '}
                           <span aria-hidden="true">{stars(Math.round(summary.reviews.average ?? 0))}</span> المتوسط{' '}
-                          {ratingWords(summary.reviews.average)} من {RATING_SCALE}
+                          {ratingFigure(summary.reviews.average)} من {RATING_SCALE}
                         </p>
                         <div className="results-list">
                           {summary.reviews.items.map((r) => (

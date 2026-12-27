@@ -72,13 +72,13 @@ Numbers use `.tnum` (tabular figures) so counts, prices and times do not shift. 
 
 ### A figure that stands alone
 
-Arabic-Indic «٠» is a dot and «٥» is a circle. Inside a sentence that is fine: «خمس حجوزات» reads as five. On its own, in a big tile or a report figure, a dot reads as an empty placeholder and a circle reads as a zero — a five star average came back from a walkthrough as "the average shows 0". So a figure that stands alone follows three rules:
+Arabic-Indic «٥» is a circle and «٠» is a dot. Inside a sentence that is fine: «خمس حجوزات» reads as five. On its own — a stat card, a counter, a badge, a rating — a five is the same shape as a zero and a zero is a speck, so a five star average came back from a walkthrough as "the average shows 0".
 
-- **Zero is said in words.** «مفيش» where the figure counts something that could have happened (`arabicFigure`), «صفر» where it measures something. A bare «٠» is never a figure.
-- **A rating average is said in words** for a whole or a half (`ratingWords`: «خمسة»، «أربعة ونصف»), and in digits only when it is neither, beside its stars and its scale.
-- **Everything else stays Arabic-Indic.** A count of two digits or more is unambiguous; the site does not switch to Latin digits.
+**A figure that stands alone is written in Western digits.** Prose, labels and captions keep Arabic-Indic. The site already writes prices the Western way («249 جنيه في الشهر»), so this makes one class of number consistent instead of mixing two systems on the same page.
 
-Digits inside a sentence are not a figure: they keep Arabic-Indic and their words around them.
+- `figure(value)` in `_lib/digits.ts` for counts and figures.
+- `ratingFigure(average)` in `_lib/ratings.ts` for a rating average; the scale stays spelled beside it («من خمس نجوم»).
+- Numbers inside a sentence keep Arabic-Indic and their words around them: «٥ حجوزات».
 
 ## Rules for a page
 

@@ -78,10 +78,9 @@ describe('the period report adds up', () => {
 
     expect(await screen.findByText('٩')).toBeInTheDocument();
     expect(screen.getByText('منهم ٩ فعّال')).toBeInTheDocument();
-    // A zero rate is said in a word: «٠٪» is a dot before a percent sign, and reads as nothing at all.
-    expect(within(tile('إلغاء')).getByText('مفيش')).toBeInTheDocument();
-    expect(within(tile('عدم حضور')).getByText('مفيش')).toBeInTheDocument();
-    expect(screen.queryByText('٠٪')).toBeNull();
+    // Zero cancellations and zero no-shows both read «٠٪», so each is read inside its own tile.
+    expect(within(tile('إلغاء')).getByText('٠٪')).toBeInTheDocument();
+    expect(within(tile('عدم حضور')).getByText('٠٪')).toBeInTheDocument();
     expect(screen.getAllByText('من أصل ٩').length).toBeGreaterThanOrEqual(1);
   });
 });

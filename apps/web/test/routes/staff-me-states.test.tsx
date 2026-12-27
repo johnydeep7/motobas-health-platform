@@ -114,8 +114,8 @@ describe('doctor screen, a doctor with nothing on today', () => {
     expect(screen.getByRole('heading', { name: 'النهاردة' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'أرقامك' })).toBeInTheDocument();
     expect(screen.getByText('لسه مفيش مرضى اتكشفوا عندك.')).toBeInTheDocument();
-    // A zero figure is said in words: «٠» is a dot in Arabic-Indic digits and reads as an empty tile.
-    expect(screen.getByText('كشف النهاردة').closest('li')?.textContent).toContain('مفيش');
+    // A figure that stands alone is Western digits: «٠» is a dot and reads as an empty tile.
+    expect(screen.getByText('كشف النهاردة').closest('li')?.textContent).toContain('0');
     expect(screen.getByText('كشف النهاردة').closest('li')?.textContent).not.toContain('٠');
     // The visit notes section is for visits that happened; with none, it is not offered at all.
     expect(screen.queryByRole('heading', { name: 'ملاحظات الزيارات' })).toBeNull();

@@ -281,8 +281,8 @@ describe('doctor page: his day, his patients, his numbers and what they said', (
     expect(screen.getByText('٩ كشف × ١٥٠ جنيه = ١٣٥٠ جنيه')).toBeInTheDocument();
     expect(screen.getByText(/سعر الكشف كامل × عدد الكشوف/)).toBeInTheDocument();
     expect(screen.getByText(/دكتورة محترمة/)).toBeInTheDocument();
-    // Said in a word: «٥» is a circle in Arabic-Indic digits and reads as a zero at a glance.
-    expect(screen.getByText(/المتوسط خمسة من خمس/)).toBeInTheDocument();
+    // Western digits: «٥» is a circle in Arabic-Indic and reads as a zero at a glance.
+    expect(screen.getByText(/المتوسط 5 من خمس/)).toBeInTheDocument();
   });
 
   it('marks a patient as arrived from his own day', async () => {

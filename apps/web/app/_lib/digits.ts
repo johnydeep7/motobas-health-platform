@@ -21,17 +21,15 @@ export function arabicDigits(value: string | number): string {
 }
 
 /**
- * A figure standing on its own, as the reader sees it: Arabic-Indic digits, except zero.
+ * A figure standing on its own: a stat card, a counter, a badge, a rating.
  *
- * «٠» in Arabic-Indic is a dot. On its own in a big tile a dot reads as an empty placeholder or a speck, not as a
- * number, so a zero figure is said in words instead: «مفيش» where the figure counts something that could have
- * happened, «صفر» where it measures something. Any other value stays in Arabic-Indic digits, so a figure never comes
- * out Latin inside an Arabic screen.
+ * Arabic-Indic «٥» is a circle and «٠» is a dot, so at display size a five reads as a zero and a zero reads as an empty
+ * tile — a five star average came back from a walkthrough as "the average shows 0". A figure that has to be scanned and
+ * compared is written in Western digits, the way the site already writes prices («249 جنيه في الشهر»); prose and labels
+ * keep Arabic-Indic, so one screen never mixes two systems inside the same class of number.
  */
-export function arabicFigure(value: string | number, zero = 'مفيش'): string {
-  const n = typeof value === 'number' ? value : Number(value);
-  if (Number.isFinite(n) && n === 0) return zero;
-  return arabicDigits(value);
+export function figure(value: string | number): string {
+  return String(value);
 }
 
 const pad2 = (n: string) => n.padStart(2, '0');
