@@ -61,6 +61,19 @@ One grep is cheaper than a CI cycle:
 grep -rn "toHaveBeenCalledWith('/" apps/web/test --include=*.tsx
 ```
 
+The same change breaks a mock that decides what to answer by asking whether a method was passed at all:
+
+```ts
+const call = vi.fn(async (path: string, method?: string) => {
+  if (!method) return reads(); // a read — until the panel started saying 'GET'
+  return write();
+});
+```
+
+`if (!method || method === 'GET') return reads();` is the fix. Both forms are the same mistake: the test knew how the
+call used to look instead of what the call means. `apps/web/test/routes/booking-codes-panel.test.tsx` carries the fixed
+version; `legal-publish-panel.test.tsx` still has the old one and will need it when its panel takes the signal.
+
 ## A path list belongs to the thing it protects
 
 Two separate lessons from the same week, both about a list that decides something:

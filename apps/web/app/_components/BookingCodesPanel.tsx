@@ -102,11 +102,15 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
     setPhone(data.receivingPhone ?? '');
   }, []);
 
+  // The panel's read is started once per mount and follows the values it needs, not the identity of the `call` prop:
+  // a parent that re-renders must not wipe the confirmation he just got or what he typed but has not saved.
+  const callRef = useRef(call);
+  callRef.current = call;
   const load = useCallback(
     async (signal?: AbortSignal) => {
       setBusy(true);
       setErr('');
-      const r = await call('/manage/booking-codes', 'GET', undefined, signal);
+      const r = await callRef.current('/manage/booking-codes', 'GET', undefined, signal);
       if (signal?.aborted) return;
       setBusy(false);
       if (!r.ok) {
@@ -115,15 +119,11 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
       }
       apply(r.data as Settings);
     },
-    [call, apply],
+    [apply],
   );
 
-  // Read once when the section opens: `call` is a new function on every render of the panel around it, and following it
-  // would wipe the confirmation he just got and anything he had typed but not saved.
-  const read = useRef(false);
+  // Read once when the section opens, and cancel it if the section closes before the answer comes.
   useEffect(() => {
-    if (read.current) return;
-    read.current = true;
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
