@@ -365,7 +365,11 @@ export class BookingService {
           });
           // The code the patient will send to the clinic's WhatsApp. Written here rather than after the commit, so the
           // digits in the answer always belong to a booking that really exists.
-          if (codesOpen && codeSettings)
+          //
+          // Only a request needs one. A direct booking is confirmed the moment it is written, so a code for it would ask
+          // the clinic to confirm what the patient was already told is confirmed — the disagreement this feature must not
+          // create. The patient's receipt draws no code card for it, and the day screen awaits nothing.
+          if (codesOpen && codeSettings && input.mode !== PublicBookingMode.DIRECT)
             verification = await this.codes.issueInTransaction(
               tx,
               {

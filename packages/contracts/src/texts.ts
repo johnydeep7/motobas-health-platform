@@ -1393,6 +1393,12 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     defaultAr: 'لم نتمكن من تحميل نص الموافقة. حدّث الصفحة لإكمال الحجز.',
   },
   { key: 'book.submit.confirm', group: 'book', label: 'زرار الحجز — تأكيد', defaultAr: 'تأكيد الحجز' },
+  {
+    key: 'book.rememberPhone',
+    group: 'book',
+    label: 'خانة «احفظ رقمي» تحت خانة التليفون',
+    defaultAr: 'احفظ رقمي على الجهاز للمرة الجاية (الرقم بس، من غير الاسم)',
+  },
   { key: 'book.submit.request', group: 'book', label: 'زرار الحجز — طلب', defaultAr: 'أرسل طلب الحجز' },
   { key: 'book.openTelegram', group: 'book', label: 'زرار فتح تليجرام', defaultAr: 'افتح بوت تليجرام' },
   { key: 'book.page.title', group: 'book', label: 'عنوان الصفحة', defaultAr: 'احجز ميعادك' },
