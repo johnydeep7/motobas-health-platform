@@ -31,6 +31,7 @@ import { PatientPushModule } from './patient-push/patient-push.module';
 import { PatientModule } from './patient/patient.module';
 import { GrowthModule } from './growth/growth.module';
 import { SubmissionsModule } from './submissions/submissions.module';
+import { WaitlistModule } from './waitlist/waitlist.module';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { SubmissionsModule } from './submissions/submissions.module';
     PatientModule,
     GrowthModule,
     SubmissionsModule,
+    WaitlistModule,
   ],
 })
 export class AppModule {}

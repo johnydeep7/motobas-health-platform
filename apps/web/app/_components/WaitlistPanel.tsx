@@ -1,0 +1,132 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { phoneTel, whatsappTo } from '../_lib/clinic';
+import { BOOKING_STATUS_AR } from '../_lib/labels';
+
+/**
+ * «قايمة الانتظار» في لوحة الاستقبال: who is waiting, for which day, and what was offered to whom.
+ *
+ * Reception lives on this screen all day, and a patient walking in saying «أنا مسجل في قايمة الانتظار» should be answered
+ * here without opening anything else. A time that was offered and is still held shows its clock, and «خد الميعاد للمريض»
+ * is the same answer the patient gives from their link — for the ones who answer on the phone instead of the browser.
+ */
+type Row = {
+  id: string;
+  dayKey: string;
+  patientName: string;
+  patientPhone: string;
+  status: string;
+  createdAt: string;
+  offeredAt: string | null;
+  offer: { id: string; expiresAt: string; startsAt: string } | null;
+  doctorName: string | null;
+  serviceName: string;
+  branchName: string;
+};
+
+const statusAr: Record<string, string> = {
+  WAITING: 'مستني',
+  OFFERED: 'اتعرض عليه',
+  CLAIMED: 'خد الميعاد',
+  EXPIRED: 'فاتت المدة',
+  CANCELLED: 'شال نفسه',
+};
+
+const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
+
+export default function WaitlistPanel({
+  call,
+  organizationId,
+  branchId,
+  onChanged,
+}: {
+  call: (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; data: Record<string, unknown> }>;
+  organizationId: string;
+  branchId: string;
+  onChanged?: () => void;
+}) {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [showClosed, setShowClosed] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState('');
+  const base = `/bookings/organizations/${organizationId}/branches/${branchId}/waitlist`;
+
+  const load = useCallback(async () => {
+    const res = await call(`${base}${showClosed ? '?all=1' : ''}`);
+    if (res.ok) setRows((res.data.items as Row[]) ?? []);
+  }, [call, base, showClosed]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const claim = async (offerId: string) => {
+    setBusy(offerId);
+    setMessage('');
+    const res = await call(`${base}/${offerId}/claim`, 'POST', {});
+    setBusy('');
+    if (!res.ok) {
+      const code = (res.data as { code?: string }).code;
+      setMessage(code === 'WAITLIST_OFFER_CLOSED' ? 'الميعاد ده خلص وقته قبل ما نلحق نحجزه.' : 'مقدرناش نحجز الميعاد. جرّب تاني.');
+      await load();
+      return;
+    }
+    const data = res.data as { publicReference?: string };
+    setMessage(data.publicReference ? `اتحجز للمريض برقم ${data.publicReference} — لسه محتاج تأكيد زي أي طلب.` : 'اتحجز للمريض.');
+    await load();
+    onChanged?.();
+  };
+
+  return (
+    <section className="staff-panel" aria-labelledby="wl-panel-h" data-staff-waitlist>
+      <h2 id="wl-panel-h">قايمة الانتظار</h2>
+      <p className="hint">
+        اللي سجلوا إنهم عايزين أقرب ميعاد. أول ما حجز يتلغي، أول واحد في الدور بيوصله إشعار على المتصفح، والميعاد بيتثبت له
+        لمدة قصيرة. لو المريض رد على التليفون بدل المتصفح، احجزهوله من هنا.
+      </p>
+      <label className="consent-agree" htmlFor="wl-show-closed">
+        <input id="wl-show-closed" type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />
+        اعرض كمان اللي خلص واللي شال نفسه
+      </label>
+      {message ? (
+        <p className="manage-message" role="status">
+          {message}
+        </p>
+      ) : null}
+      {rows.length === 0 ? (
+        <p className="manage-message">مفيش حد في القايمة دلوقتي.</p>
+      ) : (
+        <ul className="staff-list">
+          {rows.map((row) => (
+            <li key={row.id} className="staff-row" data-waitlist-row>
+              <div>
+                <strong>{row.patientName}</strong> · {row.serviceName}
+                {row.doctorName ? ` · ${row.doctorName}` : ''} · يوم {row.dayKey}
+                <br />
+                <span className="hint">
+                  {statusAr[row.status] ?? row.status}
+                  {row.offer ? ` · الميعاد ${timeOnly.format(new Date(row.offer.startsAt))} محجوز له لحد ${timeOnly.format(new Date(row.offer.expiresAt))}` : ''}
+                </span>
+              </div>
+              <div className="staff-row-actions">
+                <a href={`tel:${phoneTel(row.patientPhone)}`} dir="ltr">
+                  {row.patientPhone}
+                </a>{' '}
+                <a href={whatsappTo(row.patientPhone)} target="_blank" rel="noreferrer">
+                  واتساب
+                </a>
+                {row.offer ? (
+                  <button type="button" className="chip" disabled={busy === row.offer.id} onClick={() => void claim(row.offer.id)}>
+                    {busy === row.offer.id ? 'بنحجز…' : 'خد الميعاد للمريض'}
+                  </button>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="hint">حالة الحجز بعد ما ياخده: {BOOKING_STATUS_AR.PENDING ?? 'طلب جديد'} — بيتأكد من شاشة اليوم زي أي طلب.</p>
+    </section>
+  );
+}

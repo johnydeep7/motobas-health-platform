@@ -693,6 +693,7 @@ model DoctorProfile {
 
   @@index([fullName])
   @@map("doctor_profiles")
+  waitlistEntries           SlotWaitlistEntry[]
 }
 
 /// One bounded portrait per doctor, looked up separately so ordinary staff/booking reads never load image bytes.
@@ -869,6 +870,7 @@ model AvailabilitySlot {
   doctor          DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
   bookings        Booking[]
   holds           SlotHold[]
+  waitlistOffers  WaitlistOffer[]
 
   @@unique([id, branchServiceId])
   @@index([branchServiceId, startsAt, status])
@@ -961,9 +963,30 @@ model Booking {
 }
 
 enum WaitlistStatus {
+  /// In line: nobody has been offered a time yet.
   WAITING
+  /// A time was just offered to this patient and is being kept for them for the offer window.
+  OFFERED
+  /// They took it: the freed time became their booking.
   CLAIMED
+  /// Their window passed without an answer, so the time went to the next person in line.
+  EXPIRED
+  /// The patient took themselves off the list, or said no to the time offered.
   CANCELLED
+}
+
+/// «العرض»: one freed time offered to one person in line, with its own short window and its own secret link.
+enum WaitlistOfferStatus {
+  /// Sent: waiting for the patient's answer until `expiresAt`.
+  SENT
+  /// The patient took the time, and it became their booking.
+  ACCEPTED
+  /// The patient said they cannot take it, so it moves on to the next person immediately.
+  DECLINED
+  /// The window ran out with no answer.
+  EXPIRED
+  /// Someone else took the same time first.
+  SUPERSEDED
 }
 
 /// «قايمة الانتظار»: a patient who wants a day that is full leaves a name and a phone, and takes the first slot that
@@ -977,14 +1000,78 @@ model SlotWaitlistEntry {
   patientName     String        @map("patient_name") @db.VarChar(120)
   patientPhone    String        @map("patient_phone") @db.VarChar(20)
   status          WaitlistStatus @default(WAITING)
+  /// The doctor the patient asked for. Null means «أي دكتور» of that service, and a freed time goes to them only when
+  /// it is with the doctor they named.
+  doctorId        String?       @map("doctor_id") @db.Uuid
+  /// The secret their own page is opened with, stored as a hash the way a booking's management token is. The patient
+  /// keeps it from the join screen, and it is the only thing that lets them see or answer their own offer.
+  tokenHash       String?       @map("token_hash") @db.VarChar(255)
+  tokenExpiresAt  DateTime?     @map("token_expires_at") @db.Timestamptz(3)
+  /// When a time was last offered to this patient: the staff list says «اتعرض عليه» from it.
+  offeredAt       DateTime?     @map("offered_at") @db.Timestamptz(3)
   createdAt       DateTime      @default(now()) @map("created_at")
   claimedAt       DateTime?     @map("claimed_at")
   /// The booking the freed slot became, once it was handed over.
   bookingId       String?       @map("booking_id") @db.Uuid
   branchService   BranchService @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
+  doctor          DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  offers          WaitlistOffer[]
+  pushSubscriptions PatientPushSubscription[]
 
   @@index([branchServiceId, dayKey, status, createdAt])
+  @@index([doctorId])
   @@map("slot_waitlist_entries")
+}
+
+/// «العرض»: one freed time, offered to one person in line for a short window.
+///
+/// A freed slot is not handed to a stranger and not handed silently to the front of the line: the first few people
+/// waiting for that day are each told, at the same moment, that the time opened, and each of them gets a link only they
+/// hold. The first to answer gets the booking; the others go back to waiting for the next time that frees up. The time
+/// itself is kept by one `SlotHold` for the whole window, so nobody outside the list can take it while the offers stand.
+///
+/// A row is the record of one offer and never of a time: `expiresAt` is what ends it, and the sweep only tidies the row
+/// afterwards, so a stopped sweeper cannot keep a slot away from patients.
+model WaitlistOffer {
+  id          String              @id @default(uuid()) @db.Uuid
+  entryId     String              @map("entry_id") @db.Uuid
+  slotId      String              @map("slot_id") @db.Uuid
+  /// The booking this offer became, once the patient took the time.
+  bookingId   String?             @map("booking_id") @db.Uuid
+  /// The secret in the patient's link, stored as a hash: the link is the proof, and there is no account.
+  tokenHash   String              @map("token_hash") @db.VarChar(255)
+  status      WaitlistOfferStatus @default(SENT)
+  expiresAt   DateTime            @map("expires_at") @db.Timestamptz(3)
+  /// When the browser push for this offer went out. Null when the patient had no browser subscribed: the clinic still
+  /// sees the offer and can call them.
+  notifiedAt  DateTime?           @map("notified_at") @db.Timestamptz(3)
+  respondedAt DateTime?           @map("responded_at") @db.Timestamptz(3)
+  createdAt   DateTime            @default(now()) @map("created_at")
+  entry       SlotWaitlistEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  slot        AvailabilitySlot    @relation(fields: [slotId], references: [id], onDelete: Cascade)
+
+  @@index([slotId, status])
+  @@index([entryId])
+  @@index([status, expiresAt])
+  @@map("waitlist_offers")
+}
+
+/// «إعدادات قايمة الانتظار»: the switch, how many people hear about a freed time at once, and the words of the browser
+/// notification. One row with a fixed id; a null column reads as the value the code shipped with, and the offer window
+/// itself is not here: it is «مدة تثبيت الموعد» in «قواعد المنصة», so one number has one home.
+model WaitlistSettings {
+  id          String   @id @default("waitlist") @db.VarChar(20)
+  /// The switch he turns the whole thing off with. Null reads as on: he asked for this feature on 2026-12-27.
+  enabled     Boolean?
+  /// How many people in line are told about one freed time at the same moment. The first to answer takes it.
+  notifyCount Int?     @map("notify_count")
+  /// The notification's title and body, with {clinic} {service} {when} {minutes} filled in by the server.
+  pushTitleAr String?  @map("push_title_ar") @db.VarChar(120)
+  pushBodyAr  String?  @map("push_body_ar") @db.VarChar(300)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedBy   String?  @map("updated_by") @db.Uuid
+
+  @@map("waitlist_settings")
 }
 
 /// «سجل الزيارات»: one short note a doctor writes about one visit that actually happened, in his own words, and the
@@ -1092,7 +1179,12 @@ model BookingConsent {
 /// A row belongs to the booking, not to a patient account (a booking needs no account), and it dies with the booking.
 model PatientPushSubscription {
   id                 String    @id @default(uuid()) @db.Uuid
-  bookingId          String    @map("booking_id") @db.Uuid
+  /// The booking this browser asked to be reminded about. Null on a browser that subscribed from the waiting list,
+  /// where there is no booking yet: the row then carries `waitlistEntryId` instead, and the database refuses a row
+  /// with both or neither.
+  bookingId          String?   @map("booking_id") @db.Uuid
+  /// The waiting-list entry this browser asked to hear about. The same browser can hold both, as two rows.
+  waitlistEntryId    String?   @map("waitlist_entry_id") @db.Uuid
   endpoint           String    @unique @db.VarChar(500)
   p256dh             String    @db.VarChar(200)
   auth               String    @db.VarChar(100)
@@ -1103,9 +1195,11 @@ model PatientPushSubscription {
   hourRemindedFor    DateTime? @map("hour_reminded_for") @db.Timestamptz(3)
   /// «فاضل ٣ على دورك»: the appointment instant this device was told it is nearly its turn for. Once per visit.
   queueRemindedFor   DateTime? @map("queue_reminded_for") @db.Timestamptz(3)
-  booking            Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  booking            Booking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  waitlistEntry      SlotWaitlistEntry? @relation(fields: [waitlistEntryId], references: [id], onDelete: Cascade)
 
   @@index([bookingId])
+  @@index([waitlistEntryId])
   @@map("patient_push_subscriptions")
 }
 
