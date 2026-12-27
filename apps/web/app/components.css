@@ -448,6 +448,76 @@ body.has-install-prompt {
   min-height: var(--tap-min);
   justify-self: start;
 }
+/* A doctor's specialties: chips for what is set, one select to add another, in the add form and on every row. */
+.admin-specialties {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  grid-column: 1/-1;
+  padding: var(--sp-2) 0;
+}
+.admin-specialties .chip {
+  min-height: 34px;
+  padding: 4px 12px;
+  gap: var(--sp-1);
+  font-size: var(--fs-small);
+}
+.admin-specialties .chip button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.admin-specialties select {
+  min-height: var(--tap-min);
+  padding: 8px 10px;
+  border: 1.5px solid var(--c-line-strong);
+  border-radius: var(--r-field);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-small);
+}
+.admin-specialties-none {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--c-warn);
+}
+/* The doctor's free slots: one collapsible day each, so fourteen days stay a short list instead of a column of chips. */
+.slot-days {
+  display: grid;
+  gap: var(--sp-2);
+}
+.slot-day {
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-field);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-surface);
+}
+.slot-day > summary {
+  cursor: pointer;
+  font-size: var(--fs-small);
+  color: var(--c-ink);
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.slot-day > p {
+  margin: var(--sp-2) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.slot-day .chip {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: var(--fs-small);
+}
+
 .admin-field {
   display: grid;
   gap: var(--sp-1);
@@ -1065,14 +1135,6 @@ footer .footer-note {
   margin: 8px 0 0;
   color: var(--c-muted, #52616b);
 }
-.queue-own {
-  margin: 14px 0 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #fff6e5;
-  border: 1px solid #f0d9a8;
-  font-weight: 700;
-}
 .queue-list {
   margin-top: 18px;
 }
@@ -1091,10 +1153,6 @@ footer .footer-note {
   padding: 10px 12px;
   border: 1px solid var(--c-line, #e5e1d8);
   border-radius: 12px;
-}
-.queue-list li.is-own {
-  border-color: var(--c-brand, #0f766e);
-  background: var(--c-brand-soft, #e8f2f0);
 }
 .queue-pos {
   font-weight: 800;
@@ -1933,4 +1991,191 @@ footer .footer-note {
 /* The one action on the card, at the start of the line rather than stretched across it. */
 .home-challenge .challenge-card .btn {
   align-self: flex-start;
+}
+
+/* «مرفقات الزيارة»: the clinic's small panel under a day-screen row, and the patient's block on the manage page.
+   A list of files is a list of rows on a phone, so nothing here is wider than the panel it sits in. */
+.visit-attachments {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: #fff;
+}
+.visit-attachments-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.visit-attachments-list,
+.patient-attachments ul {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.visit-attachments-list li,
+.patient-attachments li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.visit-attachment-kind {
+  font-weight: 700;
+  color: var(--brand);
+}
+.visit-attachment-name {
+  overflow-wrap: anywhere;
+}
+.visit-attachment-remove {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.visit-attachment-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.visit-attachment-upload label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.visit-attachment-consent {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+}
+.patient-attachments {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: #fff;
+}
+
+/* ---------------------------------------------------------------------------
+   The confirmation dialog (ConfirmDialog.tsx).
+
+   Radix brings the behaviour: focus goes into the box and stays there, Escape cancels, and the choice is announced as
+   a dialog with a title and a description. These rules bring the look. They were missing when the dialog went in —
+   its five class names were drawn in no stylesheet — so the box rendered as bare text at the bottom of the page under
+   an invisible overlay. A wide screen centres it; a phone gets the sheet from the bottom, the shape «المزيد» already
+   uses there, because a person on a phone knows that shape.
+
+   Every colour, radius, shadow and step below is a token from tokens.css.
+   --------------------------------------------------------------------------- */
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: #073b388c;
+  animation: confirm-fade 0.16s var(--ease);
+}
+.confirm-box {
+  position: fixed;
+  z-index: 71;
+  inset-inline: 0;
+  top: 50%;
+  margin-inline: auto;
+  box-sizing: border-box;
+  width: min(440px, calc(100% - var(--sp-6)));
+  transform: translateY(-50%);
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-float);
+  animation: confirm-in 0.18s var(--ease);
+}
+.confirm-title {
+  margin: 0;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink);
+}
+.confirm-desc {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--c-muted);
+}
+/* The two answers side by side, cancel first in the reading direction: on a phone they share the width, on a wide
+   screen they keep their own size and sit at the start of the row. */
+.confirm-actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.confirm-actions .btn {
+  flex: 1 1 0;
+}
+@media (min-width: 560px) {
+  .confirm-actions {
+    justify-content: flex-start;
+  }
+  .confirm-actions .btn {
+    flex: 0 0 auto;
+    min-width: 128px;
+  }
+}
+
+/* On a phone the box is the sheet from the bottom, with the same grab handle, radius and safe-area padding as
+   «المزيد», so the two read as the same kind of surface. */
+@media (max-width: 559px) {
+  .confirm-box {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    transform: none;
+    border-radius: 22px 22px 0 0;
+    padding: var(--sp-3) var(--sp-5) calc(var(--sp-5) + env(safe-area-inset-bottom, 0px));
+    animation: confirm-sheet-in 0.22s var(--ease);
+  }
+  .confirm-box::before {
+    content: '';
+    width: 44px;
+    height: 4px;
+    border-radius: var(--r-pill);
+    background: var(--c-line-strong);
+    margin: 0 auto var(--sp-1);
+  }
+}
+
+@keyframes confirm-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.98);
+  }
+}
+@keyframes confirm-sheet-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirm-overlay,
+  .confirm-box {
+    animation: none;
+  }
 }

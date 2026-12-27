@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanIdentifier, loginErrorText } from '../../app/_components/LoginForm';
+import { cleanIdentifier, loginErrorText, refusedCredentials } from '../../app/_components/LoginForm';
 
 describe('cleanIdentifier', () => {
   it('turns Arabic-Indic digits in a phone number into Latin ones', () => {
@@ -33,16 +33,33 @@ describe('loginErrorText', () => {
     expect(loginErrorText({ ok: false, status: 429 })).toContain('ربع ساعة');
   });
 
-  it('treats 401 and 400 as wrong credentials', () => {
-    expect(loginErrorText({ ok: false, status: 401 })).toContain('غلط');
-    expect(loginErrorText({ ok: false, status: 400 })).toContain('غلط');
+  it('treats 400, 401 and 403 as wrong credentials, and says so without blaming the server', () => {
+    for (const status of [400, 401, 403]) {
+      expect(loginErrorText({ ok: false, status })).toContain('غلط');
+      expect(loginErrorText({ ok: false, status })).not.toContain('بيصحى');
+    }
   });
 
-  it('explains the free-tier cold start on 502, 503 and 504', () => {
-    for (const status of [502, 503, 504]) expect(loginErrorText({ ok: false, status })).toContain('بيصحى');
+  it('never calls a server failure a wrong password, and never calls it a sleeping site', () => {
+    for (const status of [500, 502, 503, 504]) {
+      expect(loginErrorText({ ok: false, status })).toContain('خطأ في السيرفر');
+      expect(loginErrorText({ ok: false, status })).not.toContain('غلط');
+    }
   });
 
-  it('falls back to a plain message for anything else', () => {
-    expect(loginErrorText({ ok: false, status: 500 })).toContain('مشكلة غير متوقعة');
+  it('keeps the four cases apart: network, throttle, credentials, server', () => {
+    const texts = [
+      loginErrorText({ ok: false, status: 0, networkError: true }),
+      loginErrorText({ ok: false, status: 429 }),
+      loginErrorText({ ok: false, status: 401 }),
+      loginErrorText({ ok: false, status: 500 }),
+    ];
+    expect(new Set(texts).size).toBe(4);
+  });
+
+  it('knows which answers are about the person’s typing, so the field can keep what they wrote', () => {
+    for (const status of [400, 401, 403]) expect(refusedCredentials({ ok: false, status })).toBe(true);
+    expect(refusedCredentials({ ok: false, status: 500 })).toBe(false);
+    expect(refusedCredentials({ ok: false, status: 0, networkError: true })).toBe(false);
   });
 });

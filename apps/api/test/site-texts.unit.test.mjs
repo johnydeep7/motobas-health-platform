@@ -3,12 +3,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SITE_TEXTS, SITE_TEXT_DEFAULTS, SITE_TEXT_GROUPS, SITE_TEXT_GROUP_AR, isSiteTextKey } from '@motobas/contracts';
 
-test('every key is unique, and starts with the group it belongs to', () => {
+/**
+ * Two groups hold several pages, and each page names its own keys: «صفحات القانون» carries privacy.*, terms.* and
+ * delete.*, and «حذف بياناتك» carries delete.*. Those are listed here rather than renamed, because a sentence the owner
+ * already edited in the panel is stored by its key: renaming the key would orphan his words.
+ */
+const PAGE_PREFIXES = { legal: ['privacy', 'terms', 'delete'], 'delete-account': ['delete'] };
+
+test('every key is unique, and belongs to the group it says it does', () => {
   const keys = SITE_TEXTS.map((entry) => entry.key);
   assert.equal(new Set(keys).size, keys.length, 'a repeated key would make one sentence overwrite another');
   for (const entry of SITE_TEXTS) {
-    assert.ok(entry.key.startsWith(`${entry.group}.`), `${entry.key} belongs to ${entry.group}`);
-    assert.ok(SITE_TEXT_GROUPS.includes(entry.group));
+    assert.ok(SITE_TEXT_GROUPS.includes(entry.group), `${entry.key} names a real group`);
+    const page = entry.key.split('.')[0];
+    assert.ok(
+      entry.key.startsWith(`${entry.group}.`) || (PAGE_PREFIXES[entry.group] ?? []).includes(page),
+      `${entry.key} belongs to ${entry.group}`,
+    );
   }
 });
 

@@ -267,7 +267,7 @@ describe('LoginForm', () => {
     await waitFor(() => expect(submit).toHaveBeenCalledWith('01004419520', 'a-long-password-1'));
   });
 
-  it('shows the Arabic reason a login failed and clears the password', async () => {
+  it('shows the Arabic reason a login failed and leaves the password there to be corrected', async () => {
     const submit = vi.fn(async () => ({ ok: false, status: 401 }));
     render(<LoginForm title="دخول الموظفين" idLabel="الإيميل" idKind="email" submit={submit} />);
 
@@ -276,7 +276,8 @@ describe('LoginForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('البريد/الموبايل أو كلمة المرور غلط');
-    expect(screen.getByLabelText('كلمة المرور')).toHaveValue('');
+    // A refused password is a typo to fix, not a field to empty: the person can see what they typed and correct it.
+    expect(screen.getByLabelText('كلمة المرور')).toHaveValue('wrong-password');
   });
 
   it('says it is checking the existing session instead of flashing the form as empty', () => {

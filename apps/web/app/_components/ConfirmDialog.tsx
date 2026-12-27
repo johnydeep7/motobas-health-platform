@@ -41,10 +41,12 @@ export default function ConfirmDialog({
           {description ? <AlertDialog.Description className="confirm-desc">{description}</AlertDialog.Description> : null}
           <div className="confirm-actions">
             <AlertDialog.Cancel asChild>
-              <button type="button">{cancelLabel}</button>
+              <button type="button" className="btn btn-ghost">
+                {cancelLabel}
+              </button>
             </AlertDialog.Cancel>
             <AlertDialog.Action asChild>
-              <button type="button" className={danger ? 'danger-button' : undefined} onClick={onConfirm}>
+              <button type="button" className={danger ? 'btn btn-danger' : 'btn btn-accent'} onClick={onConfirm}>
                 {confirmLabel}
               </button>
             </AlertDialog.Action>

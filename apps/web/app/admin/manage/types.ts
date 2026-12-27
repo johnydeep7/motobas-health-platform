@@ -51,6 +51,8 @@ export type Org = {
   modulePhysio?: boolean;
   /** «الطابور الحي»: the clinic's own switch, off until the owner opens it here. */
   queueEnabled?: boolean;
+  /** «مرفقات الزيارة»: the clinic's own switch, off until the owner opens it here. */
+  attachmentsEnabled?: boolean;
   branches: Branch[];
   _count: { memberships: number };
   isFeatured?: boolean;

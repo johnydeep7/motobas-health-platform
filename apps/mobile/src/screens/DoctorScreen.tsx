@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { doctorMe, doctorReply, doctorSummary, doctorUpdateBio, staffAction, DoctorMe, DoctorSummary } from '../api';
-import { Btn, Card, Field, Notice, T, arNum, dayLabel, fmtTime, priceAr, space, statusAr, type } from '../ui';
+import { Btn, Card, Field, Notice, T, arNum, dayLabel, fmtTime, priceAr, ratingWords, space, statusAr, type } from '../ui';
 
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const VERIFY: Record<string, string> = { UNVERIFIED: 'غير موثق', PENDING: 'قيد المراجعة', VERIFIED: 'موثق', REJECTED: 'مرفوض' };
@@ -197,7 +197,7 @@ export default function DoctorScreen({ onExpired }: { onExpired: () => void }) {
           {!s.reviews.count && <T muted>لسه محدش قيّمك. المريض بيقيّم بعد الزيارة من صفحة متابعة حجزه.</T>}
           {!!s.reviews.count && (
             <T muted>
-              {arNum(s.reviews.count)} تقييم · المتوسط {arNum(s.reviews.average ?? 0)} من ٥
+              {arNum(s.reviews.count)} تقييم · المتوسط {ratingWords(s.reviews.average)} من خمس
             </T>
           )}
           {s.reviews.items.map((r) => (

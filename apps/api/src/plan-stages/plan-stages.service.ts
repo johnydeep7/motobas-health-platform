@@ -4,7 +4,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import { invalidatePublicCache } from '../common/public-cache';
 import { FEATURE_COPY, FeaturesService } from '../growth/features.service';
 import { PlanSettingsService } from '../plan-settings/plan-settings.service';
-import { FREE_PILOT_CLINICS_MAX, SETUP_FEE_MAX_EGP, freePilotText, setupFeeText } from '../plan-settings/plan-settings.defaults';
+import {
+  FREE_BRANCH_CAP_DEFAULT,
+  FREE_BRANCH_CAP_MAX,
+  FREE_PILOT_CLINICS_MAX,
+  FREE_STAFF_CAP_DEFAULT,
+  FREE_STAFF_CAP_MAX,
+  SETUP_FEE_MAX_EGP,
+  freePilotText,
+  setupFeeText,
+} from '../plan-settings/plan-settings.defaults';
 import {
   CARD_ITEMS_MAX,
   FEATURE_LINE_AR,
@@ -71,6 +80,8 @@ export class PlanStagesService {
       showPricesOnSite: plans.showPricesOnSite,
       setupFeeEgp: plans.setupFeeEgp,
       freePilotClinics: plans.freePilotClinics,
+      freeBranchCap: plans.freeBranchCap,
+      freeStaffCap: plans.freeStaffCap,
     };
   }
 
@@ -120,7 +131,7 @@ export class PlanStagesService {
    */
   async readForAdmin() {
     await this.ensure();
-    const { stages, features, trialDays, showPricesOnSite, setupFeeEgp, freePilotClinics } = await this.read();
+    const { stages, features, trialDays, showPricesOnSite, setupFeeEgp, freePilotClinics, freeBranchCap, freeStaffCap } = await this.read();
     const switches = await this.features.map();
     // Every place, with the stage it actually sits on: the stage it was put on, or the one its level maps to. This is
     // the list the panel moves a clinic between packages from, so it is read once here instead of per stage — and it is
@@ -152,6 +163,15 @@ export class PlanStagesService {
       setupFeeText: setupFeeText(setupFeeEgp),
       freePilotClinics,
       freePilotText: freePilotText(freePilotClinics),
+      /**
+       * «حدود الباقة المجانية»: one branch and the owner plus two staff, and the caps the rule actually reads. They sit
+       * here because this is the tab that sells the stages: the limit on the free one and the price of the paid one are
+       * two halves of the same decision.
+       */
+      freeBranchCap,
+      freeBranchCapDefault: FREE_BRANCH_CAP_DEFAULT,
+      freeStaffCap,
+      freeStaffCapDefault: FREE_STAFF_CAP_DEFAULT,
       /**
        * «الإيراد المتوقع»: the clinics on each stage times that stage's price. A stage holding clinics with no price is
        * named rather than counted as zero, and a clinic sitting on no stage at all is counted apart instead of vanishing
@@ -191,6 +211,8 @@ export class PlanStagesService {
         cardItemsMax: CARD_ITEMS_MAX,
         setupFeeMaxEgp: SETUP_FEE_MAX_EGP,
         freePilotClinicsMax: FREE_PILOT_CLINICS_MAX,
+        freeBranchCapMax: FREE_BRANCH_CAP_MAX,
+        freeStaffCapMax: FREE_STAFF_CAP_MAX,
       },
     };
   }
@@ -349,6 +371,26 @@ export class PlanStagesService {
         to: dto.freePilotClinics,
       });
     }
+    // «حدود الباقة المجانية»: the two caps that decide what a free clinic may have. Written from this tab because this is
+    // where the free stage and the paid ones are set against each other.
+    if (dto.freeBranchCap !== undefined && dto.freeBranchCap !== before.freeBranchCap) {
+      changes.push({
+        entityType: 'PlanSettings',
+        entityId: 'plans',
+        field: 'freeBranchCap',
+        from: before.freeBranchCap,
+        to: dto.freeBranchCap,
+      });
+    }
+    if (dto.freeStaffCap !== undefined && dto.freeStaffCap !== before.freeStaffCap) {
+      changes.push({
+        entityType: 'PlanSettings',
+        entityId: 'plans',
+        field: 'freeStaffCap',
+        from: before.freeStaffCap,
+        to: dto.freeStaffCap,
+      });
+    }
 
     for (const incoming of dto.stages ?? []) {
       if (!isStageKey(incoming.key)) throw new BadRequestException('فيه مرحلة مش معروفة.');
@@ -486,7 +528,9 @@ export class PlanStagesService {
       dto.trialDays === undefined &&
       dto.showPricesOnSite === undefined &&
       dto.setupFeeEgp === undefined &&
-      dto.freePilotClinics === undefined
+      dto.freePilotClinics === undefined &&
+      dto.freeBranchCap === undefined &&
+      dto.freeStaffCap === undefined
     ) {
       return { ...(await this.readForAdmin()), changed: 0 };
     }
@@ -496,7 +540,9 @@ export class PlanStagesService {
         dto.trialDays !== undefined ||
         dto.showPricesOnSite !== undefined ||
         dto.setupFeeEgp !== undefined ||
-        dto.freePilotClinics !== undefined
+        dto.freePilotClinics !== undefined ||
+        dto.freeBranchCap !== undefined ||
+        dto.freeStaffCap !== undefined
       ) {
         const update: Prisma.PlanSettingsUpdateInput = { updatedBy: adminId };
         const create: Prisma.PlanSettingsCreateInput = { id: 'plans', updatedBy: adminId };
@@ -515,6 +561,14 @@ export class PlanStagesService {
         if (dto.freePilotClinics !== undefined) {
           update.freePilotClinics = dto.freePilotClinics;
           create.freePilotClinics = dto.freePilotClinics;
+        }
+        if (dto.freeBranchCap !== undefined) {
+          update.freeBranchCap = dto.freeBranchCap;
+          create.freeBranchCap = dto.freeBranchCap;
+        }
+        if (dto.freeStaffCap !== undefined) {
+          update.freeStaffCap = dto.freeStaffCap;
+          create.freeStaffCap = dto.freeStaffCap;
         }
         await tx.planSettings.upsert({ where: { id: 'plans' }, create, update });
       }

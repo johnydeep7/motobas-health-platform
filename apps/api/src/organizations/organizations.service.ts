@@ -3,6 +3,7 @@ import * as argon2 from 'argon2';
 import { AuditActorType, MembershipRole, MembershipStatus, Prisma, UserStatus } from '../generated/prisma/client';
 import { CreateMemberDto } from './dto/create-member.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { ClinicLimitsService } from '../common/clinic-limits.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { CreateBranchDto } from './dto/create-branch.dto';
 import { CreateDoctorDto } from './dto/create-doctor.dto';
@@ -11,13 +12,19 @@ import { BranchHourInput, UpdateBranchProfileDto } from './dto/update-branch-pro
 
 @Injectable()
 export class OrganizationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly limits: ClinicLimitsService,
+  ) {}
 
   async createOrganization(userId: string, dto: CreateOrganizationDto) {
     return this.prisma.$transaction(async (tx) => {
       // Same default as the public sign-up: a facility created here has not been verified, so it starts on
       // «يحتاج تأكيد من العيادة» and its services inherit that policy.
       const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type, bookingAcceptance: 'CONFIRM' } });
+      // A brand-new organisation has no stage yet, so the cap passes; the check is here so the owner membership is
+      // created through the same rule as every other membership.
+      await this.limits.assertStaffAllowed(organization.id, tx);
       await tx.organizationMembership.create({
         data: {
           userId,
@@ -357,6 +364,8 @@ export class OrganizationsService {
     return this.prisma.$transaction(async (tx) => {
       const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
       if (!organization) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+      // «حدود الباقة»: a clinic on the free stage gets one branch; a clinic already above the cap keeps what it has.
+      await this.limits.assertBranchAllowed(organizationId, tx);
       const branch = await tx.branch.create({
         data: {
           organizationId,
@@ -571,6 +580,9 @@ export class OrganizationsService {
       if (current && current.status !== MembershipStatus.REVOKED)
         throw new ConflictException({ code: 'ORG_ALREADY_MEMBER', message: 'Already a member of this clinic' });
       const data = { role: dto.role as MembershipRole, branchId: dto.branchId ?? null, status: MembershipStatus.ACTIVE, revokedAt: null };
+      // «حدود الباقة»: only a NEW membership meets the cap. Bringing back someone this clinic already had is churn inside
+      // its own count, so a grandfathered clinic keeps the right to do it.
+      if (!current) await this.limits.assertStaffAllowed(organizationId, tx);
       const membership = current
         ? await tx.organizationMembership.update({ where: { id: current.id }, data })
         : await tx.organizationMembership.create({ data: { ...data, userId: user.id, organizationId } });

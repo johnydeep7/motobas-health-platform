@@ -5,6 +5,7 @@ import { IsEnum, IsString, IsUUID, Length, Matches, MaxLength, IsOptional } from
 import * as argon2 from 'argon2';
 import { AuditActorType, MembershipRole, MembershipStatus, OrganizationType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ClinicLimitsService } from '../common/clinic-limits.service';
 import { normalizePhone } from '../booking/phone';
 import { clientIp } from '../common/client-ip';
 import { hashIp } from '../common/security-events';
@@ -58,7 +59,10 @@ export class ClinicSignupDto {
  */
 @Controller('public/clinic-signup')
 export class ClinicSignupController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly limits: ClinicLimitsService,
+  ) {}
 
   @Post()
   @HttpCode(201)
@@ -125,6 +129,10 @@ export class ClinicSignupController {
         const org = await tx.organization.create({
           data: { name: dto.clinicName.trim(), type: dto.type, verificationStatus: 'PENDING', specialtyAr, bookingAcceptance: 'CONFIRM' },
         });
+        // «حدود الباقة»: the first branch of a brand-new clinic. A new row has no stage, so this passes; it is here so
+        // the signup path is guarded by the same rule as every other path rather than by a promise that it is safe.
+        await this.limits.assertBranchAllowed(org.id, tx);
+        await this.limits.assertStaffAllowed(org.id, tx);
         await tx.branch.create({
           data: {
             organizationId: org.id,
