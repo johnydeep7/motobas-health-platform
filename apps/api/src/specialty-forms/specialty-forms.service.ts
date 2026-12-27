@@ -203,7 +203,9 @@ export class SpecialtyFormsService {
               sortOrder: (index + 1) * 10,
               fields: {
                 create: section.fields.map((field, fieldIndex) => ({
-                  fieldKey: `f${fieldIndex + 1}`,
+                  // Unique within the form, not only within the section: the answers of a visit are keyed by this name,
+                  // and two sections that both start at «f1» would overwrite each other on a real patient.
+                  fieldKey: `f${index + 1}-${fieldIndex + 1}`,
                   labelAr: field.labelAr,
                   fieldType: field.type,
                   unitAr: field.unitAr ?? null,

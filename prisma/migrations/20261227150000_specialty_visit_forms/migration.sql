@@ -41,7 +41,7 @@ CREATE TABLE "specialty_form_fields" (
     "label_ar" VARCHAR(120) NOT NULL,
     "field_type" VARCHAR(20) NOT NULL DEFAULT 'TEXT',
     "unit_ar" VARCHAR(30),
-    "options" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    "options" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "help_ar" VARCHAR(300),
     "is_required" BOOLEAN NOT NULL DEFAULT false,
     "sort_order" INTEGER NOT NULL DEFAULT 0,
@@ -91,47 +91,47 @@ WHERE (s."key" = 'dental' OR s."name_ar" = 'أسنان')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'خريطة الأسنان', 'TOOTH_MAP', NULL, ARRAY['سليم', 'تسوس', 'حشو', 'عصب', 'خلع', 'تلبيس', 'متابعة']::TEXT[], 'اختار الحالة من فوق وبعدين دوس على السن', false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'خريطة الأسنان', 'TOOTH_MAP', NULL, ARRAY['سليم', 'تسوس', 'حشو', 'عصب', 'خلع', 'تلبيس', 'متابعة']::TEXT[], 'اختار الحالة من فوق وبعدين دوس على السن', false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'dental' OR s."name_ar" = 'أسنان')
   AND sec."title_ar" = 'فحص الفم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'نظافة الفم', 'SELECT', NULL, ARRAY['جيدة', 'متوسطة', 'سيئة']::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'نظافة الفم', 'SELECT', NULL, ARRAY['جيدة', 'متوسطة', 'سيئة']::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'dental' OR s."name_ar" = 'أسنان')
   AND sec."title_ar" = 'فحص الفم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'نزيف اللثة', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'نزيف اللثة', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'dental' OR s."name_ar" = 'أسنان')
   AND sec."title_ar" = 'فحص الفم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'ملاحظات الفم', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-4', 'ملاحظات الفم', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'dental' OR s."name_ar" = 'أسنان')
   AND sec."title_ar" = 'فحص الفم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-4'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -145,36 +145,36 @@ WHERE (s."key" = 'dental' OR s."name_ar" = 'أسنان')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'الإجراء', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'الإجراء', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'dental' OR s."name_ar" = 'أسنان')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'جلسات متبقية', 'NUMBER', 'جلسة', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'جلسات متبقية', 'NUMBER', 'جلسة', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'dental' OR s."name_ar" = 'أسنان')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'تعليمات بعد الجلسة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-3', 'تعليمات بعد الجلسة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'dental' OR s."name_ar" = 'أسنان')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-3'
   );
 
 -- أطفال
@@ -195,47 +195,47 @@ WHERE (s."key" = 'children' OR s."name_ar" = 'أطفال')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'الوزن', 'NUMBER', 'كجم', ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'الوزن', 'NUMBER', 'كجم', ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'children' OR s."name_ar" = 'أطفال')
   AND sec."title_ar" = 'القياسات'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'الطول', 'NUMBER', 'سم', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'الطول', 'NUMBER', 'سم', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'children' OR s."name_ar" = 'أطفال')
   AND sec."title_ar" = 'القياسات'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'محيط الرأس', 'NUMBER', 'سم', ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'محيط الرأس', 'NUMBER', 'سم', ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'children' OR s."name_ar" = 'أطفال')
   AND sec."title_ar" = 'القياسات'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'الحرارة', 'NUMBER', '°م', ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-4', 'الحرارة', 'NUMBER', '°م', ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'children' OR s."name_ar" = 'أطفال')
   AND sec."title_ar" = 'القياسات'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-4'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -249,47 +249,47 @@ WHERE (s."key" = 'children' OR s."name_ar" = 'أطفال')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'التطعيم المستحق', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'التطعيم المستحق', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'children' OR s."name_ar" = 'أطفال')
   AND sec."title_ar" = 'التطعيمات والتغذية'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'تاريخ التطعيم', 'DATE', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'تاريخ التطعيم', 'DATE', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'children' OR s."name_ar" = 'أطفال')
   AND sec."title_ar" = 'التطعيمات والتغذية'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'الرضاعة والتغذية', 'SELECT', NULL, ARRAY['طبيعية', 'صناعية', 'مختلطة', 'أكل عادي']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-3', 'الرضاعة والتغذية', 'SELECT', NULL, ARRAY['طبيعية', 'صناعية', 'مختلطة', 'أكل عادي']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'children' OR s."name_ar" = 'أطفال')
   AND sec."title_ar" = 'التطعيمات والتغذية'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'ملاحظات النمو', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-4', 'ملاحظات النمو', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'children' OR s."name_ar" = 'أطفال')
   AND sec."title_ar" = 'التطعيمات والتغذية'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-4'
   );
 
 -- باطنة
@@ -310,47 +310,47 @@ WHERE (s."key" = 'internal' OR s."name_ar" = 'باطنة')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'ضغط الدم', 'TEXT', NULL, ARRAY[]::TEXT[], 'مثال: 120/80', false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'ضغط الدم', 'TEXT', NULL, ARRAY[]::TEXT[], 'مثال: 120/80', false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal' OR s."name_ar" = 'باطنة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'النبض', 'NUMBER', '/دقيقة', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'النبض', 'NUMBER', '/دقيقة', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal' OR s."name_ar" = 'باطنة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'الحرارة', 'NUMBER', '°م', ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'الحرارة', 'NUMBER', '°م', ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal' OR s."name_ar" = 'باطنة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'سكر عشوائي', 'NUMBER', 'mg/dL', ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-4', 'سكر عشوائي', 'NUMBER', 'mg/dL', ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal' OR s."name_ar" = 'باطنة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-4'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -364,47 +364,47 @@ WHERE (s."key" = 'internal' OR s."name_ar" = 'باطنة')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'الشكوى الرئيسية', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'الشكوى الرئيسية', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal' OR s."name_ar" = 'باطنة')
   AND sec."title_ar" = 'الشكوى والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'مدة الأعراض', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'مدة الأعراض', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal' OR s."name_ar" = 'باطنة')
   AND sec."title_ar" = 'الشكوى والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'فحص البطن', 'SELECT', NULL, ARRAY['طبيعي', 'ألم', 'انتفاخ']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-3', 'فحص البطن', 'SELECT', NULL, ARRAY['طبيعي', 'ألم', 'انتفاخ']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal' OR s."name_ar" = 'باطنة')
   AND sec."title_ar" = 'الشكوى والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'خطة العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-4', 'خطة العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal' OR s."name_ar" = 'باطنة')
   AND sec."title_ar" = 'الشكوى والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-4'
   );
 
 -- نساء وتوليد
@@ -425,58 +425,58 @@ WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'آخر دورة (LMP)', 'DATE', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'آخر دورة (LMP)', 'DATE', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   AND sec."title_ar" = 'المتابعة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'أسابيع الحمل', 'NUMBER', 'أسبوع', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'أسابيع الحمل', 'NUMBER', 'أسبوع', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   AND sec."title_ar" = 'المتابعة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'ضغط الدم', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'ضغط الدم', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   AND sec."title_ar" = 'المتابعة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'الوزن', 'NUMBER', 'كجم', ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-4', 'الوزن', 'NUMBER', 'كجم', ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   AND sec."title_ar" = 'المتابعة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-4'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f5', 'حركة الجنين', 'SELECT', NULL, ARRAY['طبيعية', 'قليلة', 'غير محسوسة', 'لا ينطبق']::TEXT[], NULL, false, 50, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-5', 'حركة الجنين', 'SELECT', NULL, ARRAY['طبيعية', 'قليلة', 'غير محسوسة', 'لا ينطبق']::TEXT[], NULL, false, 50, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   AND sec."title_ar" = 'المتابعة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f5'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-5'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -490,25 +490,25 @@ WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'فحص الحوض', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'فحص الحوض', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   AND sec."title_ar" = 'ملاحظات'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'ملاحظات الحمل', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'ملاحظات الحمل', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   AND sec."title_ar" = 'ملاحظات'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 -- عظام
@@ -529,47 +529,47 @@ WHERE (s."key" = 'ortho' OR s."name_ar" = 'عظام')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'مكان الألم', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'مكان الألم', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ortho' OR s."name_ar" = 'عظام')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'حركة المفصل', 'SELECT', NULL, ARRAY['كاملة', 'محدودة', 'مؤلمة']::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'حركة المفصل', 'SELECT', NULL, ARRAY['كاملة', 'محدودة', 'مؤلمة']::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ortho' OR s."name_ar" = 'عظام')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'قوة العضلات', 'SELECT', NULL, ARRAY['طبيعية', 'ضعيفة', 'ضعيفة جدًا']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'قوة العضلات', 'SELECT', NULL, ARRAY['طبيعية', 'ضعيفة', 'ضعيفة جدًا']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ortho' OR s."name_ar" = 'عظام')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'تورم', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-4', 'تورم', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ortho' OR s."name_ar" = 'عظام')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-4'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -583,36 +583,36 @@ WHERE (s."key" = 'ortho' OR s."name_ar" = 'عظام')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'نوع الأشعة', 'SELECT', NULL, ARRAY['أشعة عادية', 'رنين مغناطيسي', 'مقطعية', 'موجات صوتية', 'لا يوجد']::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'نوع الأشعة', 'SELECT', NULL, ARRAY['أشعة عادية', 'رنين مغناطيسي', 'مقطعية', 'موجات صوتية', 'لا يوجد']::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ortho' OR s."name_ar" = 'عظام')
   AND sec."title_ar" = 'الأشعة والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'نتيجة الأشعة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'نتيجة الأشعة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ortho' OR s."name_ar" = 'عظام')
   AND sec."title_ar" = 'الأشعة والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'خطة العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-3', 'خطة العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ortho' OR s."name_ar" = 'عظام')
   AND sec."title_ar" = 'الأشعة والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-3'
   );
 
 -- أنف وأذن وحنجرة
@@ -633,47 +633,47 @@ WHERE (s."key" = 'ent' OR s."name_ar" = 'أنف وأذن وحنجرة')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'الأذن اليمنى', 'SELECT', NULL, ARRAY['طبيعية', 'التهاب', 'انثقاب', 'شمع']::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'الأذن اليمنى', 'SELECT', NULL, ARRAY['طبيعية', 'التهاب', 'انثقاب', 'شمع']::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ent' OR s."name_ar" = 'أنف وأذن وحنجرة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'الأذن اليسرى', 'SELECT', NULL, ARRAY['طبيعية', 'التهاب', 'انثقاب', 'شمع']::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'الأذن اليسرى', 'SELECT', NULL, ARRAY['طبيعية', 'التهاب', 'انثقاب', 'شمع']::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ent' OR s."name_ar" = 'أنف وأذن وحنجرة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'الأنف', 'SELECT', NULL, ARRAY['طبيعي', 'انسداد', 'التهاب جيوب', 'حساسية']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'الأنف', 'SELECT', NULL, ARRAY['طبيعي', 'انسداد', 'التهاب جيوب', 'حساسية']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ent' OR s."name_ar" = 'أنف وأذن وحنجرة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'الحلق واللوزتين', 'SELECT', NULL, ARRAY['طبيعي', 'التهاب', 'تضخم']::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-4', 'الحلق واللوزتين', 'SELECT', NULL, ARRAY['طبيعي', 'التهاب', 'تضخم']::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ent' OR s."name_ar" = 'أنف وأذن وحنجرة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-4'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -687,36 +687,36 @@ WHERE (s."key" = 'ent' OR s."name_ar" = 'أنف وأذن وحنجرة')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'السمع', 'SELECT', NULL, ARRAY['طبيعي', 'ضعف بسيط', 'ضعف واضح']::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'السمع', 'SELECT', NULL, ARRAY['طبيعي', 'ضعف بسيط', 'ضعف واضح']::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ent' OR s."name_ar" = 'أنف وأذن وحنجرة')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ent' OR s."name_ar" = 'أنف وأذن وحنجرة')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'متابعة بعد', 'NUMBER', 'يوم', ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-3', 'متابعة بعد', 'NUMBER', 'يوم', ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'ent' OR s."name_ar" = 'أنف وأذن وحنجرة')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-3'
   );
 
 -- جلدية
@@ -737,47 +737,47 @@ WHERE (s."key" = 'derma' OR s."name_ar" = 'جلدية')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'المنطقة المصابة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'المنطقة المصابة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'derma' OR s."name_ar" = 'جلدية')
   AND sec."title_ar" = 'الوصف'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'وصف الجلد', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'وصف الجلد', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'derma' OR s."name_ar" = 'جلدية')
   AND sec."title_ar" = 'الوصف'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'مدة المشكلة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'مدة المشكلة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'derma' OR s."name_ar" = 'جلدية')
   AND sec."title_ar" = 'الوصف'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'حكة', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-4', 'حكة', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'derma' OR s."name_ar" = 'جلدية')
   AND sec."title_ar" = 'الوصف'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-4'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -791,25 +791,25 @@ WHERE (s."key" = 'derma' OR s."name_ar" = 'جلدية')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'العلاج الموضعي', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'العلاج الموضعي', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'derma' OR s."name_ar" = 'جلدية')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'العلاج بالفم', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'العلاج بالفم', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'derma' OR s."name_ar" = 'جلدية')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 -- قلب وأوعية دموية
@@ -830,47 +830,47 @@ WHERE (s."key" = 'cardio' OR s."name_ar" = 'قلب وأوعية دموية')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'ضغط الدم', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'ضغط الدم', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'cardio' OR s."name_ar" = 'قلب وأوعية دموية')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'النبض', 'NUMBER', '/دقيقة', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'النبض', 'NUMBER', '/دقيقة', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'cardio' OR s."name_ar" = 'قلب وأوعية دموية')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'رسم القلب (ECG)', 'SELECT', NULL, ARRAY['طبيعي', 'تغيرات', 'لم يُعمل']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'رسم القلب (ECG)', 'SELECT', NULL, ARRAY['طبيعي', 'تغيرات', 'لم يُعمل']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'cardio' OR s."name_ar" = 'قلب وأوعية دموية')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'تورم القدمين', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-4', 'تورم القدمين', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'cardio' OR s."name_ar" = 'قلب وأوعية دموية')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-4'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -884,25 +884,25 @@ WHERE (s."key" = 'cardio' OR s."name_ar" = 'قلب وأوعية دموية')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'الأدوية الحالية', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'الأدوية الحالية', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'cardio' OR s."name_ar" = 'قلب وأوعية دموية')
   AND sec."title_ar" = 'الأدوية والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'خطة العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'خطة العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'cardio' OR s."name_ar" = 'قلب وأوعية دموية')
   AND sec."title_ar" = 'الأدوية والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 -- جهاز هضمي وكبد
@@ -923,36 +923,36 @@ WHERE (s."key" = 'internal-gastro' OR s."name_ar" = 'جهاز هضمي وكبد'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'الأعراض', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'الأعراض', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal-gastro' OR s."name_ar" = 'جهاز هضمي وكبد')
   AND sec."title_ar" = 'الشكوى'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'مدة الأعراض', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'مدة الأعراض', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal-gastro' OR s."name_ar" = 'جهاز هضمي وكبد')
   AND sec."title_ar" = 'الشكوى'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'فحص البطن', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'فحص البطن', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal-gastro' OR s."name_ar" = 'جهاز هضمي وكبد')
   AND sec."title_ar" = 'الشكوى'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -966,36 +966,36 @@ WHERE (s."key" = 'internal-gastro' OR s."name_ar" = 'جهاز هضمي وكبد'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'إنزيمات الكبد', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'إنزيمات الكبد', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal-gastro' OR s."name_ar" = 'جهاز هضمي وكبد')
   AND sec."title_ar" = 'الفحوص والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'الموجات الصوتية', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'الموجات الصوتية', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal-gastro' OR s."name_ar" = 'جهاز هضمي وكبد')
   AND sec."title_ar" = 'الفحوص والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'خطة العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-3', 'خطة العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'internal-gastro' OR s."name_ar" = 'جهاز هضمي وكبد')
   AND sec."title_ar" = 'الفحوص والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-3'
   );
 
 -- مخ وأعصاب
@@ -1016,47 +1016,47 @@ WHERE (s."key" = 'neuro' OR s."name_ar" = 'مخ وأعصاب')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'الوعي', 'SELECT', NULL, ARRAY['واعٍ', 'مشوش', 'نعسان']::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'الوعي', 'SELECT', NULL, ARRAY['واعٍ', 'مشوش', 'نعسان']::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'neuro' OR s."name_ar" = 'مخ وأعصاب')
   AND sec."title_ar" = 'الفحص العصبي'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'قوة الأطراف', 'SELECT', NULL, ARRAY['طبيعية', 'ضعف بسيط', 'ضعف واضح']::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'قوة الأطراف', 'SELECT', NULL, ARRAY['طبيعية', 'ضعف بسيط', 'ضعف واضح']::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'neuro' OR s."name_ar" = 'مخ وأعصاب')
   AND sec."title_ar" = 'الفحص العصبي'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'ردود الفعل', 'SELECT', NULL, ARRAY['طبيعية', 'زائدة', 'ضعيفة']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'ردود الفعل', 'SELECT', NULL, ARRAY['طبيعية', 'زائدة', 'ضعيفة']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'neuro' OR s."name_ar" = 'مخ وأعصاب')
   AND sec."title_ar" = 'الفحص العصبي'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'صداع', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-4', 'صداع', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'neuro' OR s."name_ar" = 'مخ وأعصاب')
   AND sec."title_ar" = 'الفحص العصبي'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-4'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -1070,36 +1070,36 @@ WHERE (s."key" = 'neuro' OR s."name_ar" = 'مخ وأعصاب')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'التشخيص المبدئي', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'التشخيص المبدئي', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'neuro' OR s."name_ar" = 'مخ وأعصاب')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'أشعة مقطعية أو رنين', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'أشعة مقطعية أو رنين', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'neuro' OR s."name_ar" = 'مخ وأعصاب')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-3', 'العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'neuro' OR s."name_ar" = 'مخ وأعصاب')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-3'
   );
 
 -- روماتيزم ومفاصل
@@ -1120,47 +1120,47 @@ WHERE (s."key" = 'rheuma' OR s."name_ar" = 'روماتيزم ومفاصل')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'المفاصل المصابة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'المفاصل المصابة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'rheuma' OR s."name_ar" = 'روماتيزم ومفاصل')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'تيبس صباحي', 'NUMBER', 'دقيقة', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'تيبس صباحي', 'NUMBER', 'دقيقة', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'rheuma' OR s."name_ar" = 'روماتيزم ومفاصل')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'شدة الألم', 'NUMBER', 'من ١٠', ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'شدة الألم', 'NUMBER', 'من ١٠', ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'rheuma' OR s."name_ar" = 'روماتيزم ومفاصل')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'تورم', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-4', 'تورم', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'rheuma' OR s."name_ar" = 'روماتيزم ومفاصل')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-4'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -1174,36 +1174,36 @@ WHERE (s."key" = 'rheuma' OR s."name_ar" = 'روماتيزم ومفاصل')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'عامل الروماتويد', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'عامل الروماتويد', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'rheuma' OR s."name_ar" = 'روماتيزم ومفاصل')
   AND sec."title_ar" = 'التحاليل والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'CRP', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'CRP', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'rheuma' OR s."name_ar" = 'روماتيزم ومفاصل')
   AND sec."title_ar" = 'التحاليل والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'خطة العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-3', 'خطة العلاج', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'rheuma' OR s."name_ar" = 'روماتيزم ومفاصل')
   AND sec."title_ar" = 'التحاليل والخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-3'
   );
 
 -- جراحة عامة
@@ -1224,36 +1224,36 @@ WHERE (s."key" = 'surgery' OR s."name_ar" = 'جراحة عامة')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'الشكوى', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'الشكوى', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'surgery' OR s."name_ar" = 'جراحة عامة')
   AND sec."title_ar" = 'التقييم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'فحص الجرح', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'فحص الجرح', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'surgery' OR s."name_ar" = 'جراحة عامة')
   AND sec."title_ar" = 'التقييم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'علامات التهاب', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'علامات التهاب', 'BOOLEAN', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'surgery' OR s."name_ar" = 'جراحة عامة')
   AND sec."title_ar" = 'التقييم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -1267,36 +1267,36 @@ WHERE (s."key" = 'surgery' OR s."name_ar" = 'جراحة عامة')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'الإجراء', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'الإجراء', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'surgery' OR s."name_ar" = 'جراحة عامة')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'موعد العملية', 'DATE', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'موعد العملية', 'DATE', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'surgery' OR s."name_ar" = 'جراحة عامة')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'تعليمات بعد العملية', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-3', 'تعليمات بعد العملية', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'surgery' OR s."name_ar" = 'جراحة عامة')
   AND sec."title_ar" = 'الخطة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-3'
   );
 
 -- علاج طبيعي
@@ -1317,36 +1317,36 @@ WHERE (s."key" = 'physio' OR s."name_ar" = 'علاج طبيعي')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'مدى الحركة', 'NUMBER', 'درجة', ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'مدى الحركة', 'NUMBER', 'درجة', ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'physio' OR s."name_ar" = 'علاج طبيعي')
   AND sec."title_ar" = 'التقييم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'قوة العضلات', 'SELECT', NULL, ARRAY['طبيعية', 'ضعيفة', 'ضعيفة جدًا']::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'قوة العضلات', 'SELECT', NULL, ARRAY['طبيعية', 'ضعيفة', 'ضعيفة جدًا']::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'physio' OR s."name_ar" = 'علاج طبيعي')
   AND sec."title_ar" = 'التقييم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'شدة الألم', 'NUMBER', 'من ١٠', ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'شدة الألم', 'NUMBER', 'من ١٠', ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'physio' OR s."name_ar" = 'علاج طبيعي')
   AND sec."title_ar" = 'التقييم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -1360,36 +1360,36 @@ WHERE (s."key" = 'physio' OR s."name_ar" = 'علاج طبيعي')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'نوع الجلسة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'نوع الجلسة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'physio' OR s."name_ar" = 'علاج طبيعي')
   AND sec."title_ar" = 'الجلسة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'عدد الجلسات المقررة', 'NUMBER', 'جلسة', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'عدد الجلسات المقررة', 'NUMBER', 'جلسة', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'physio' OR s."name_ar" = 'علاج طبيعي')
   AND sec."title_ar" = 'الجلسة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'تمارين منزلية', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-3', 'تمارين منزلية', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'physio' OR s."name_ar" = 'علاج طبيعي')
   AND sec."title_ar" = 'الجلسة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-3'
   );
 
 -- تخاطب وتنمية مهارات
@@ -1410,36 +1410,36 @@ WHERE (s."key" = 'speech' OR s."name_ar" = 'تخاطب وتنمية مهارات
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'مستوى الكلام', 'SELECT', NULL, ARRAY['مناسب للسن', 'متأخر بسيط', 'متأخر واضح']::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'مستوى الكلام', 'SELECT', NULL, ARRAY['مناسب للسن', 'متأخر بسيط', 'متأخر واضح']::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'speech' OR s."name_ar" = 'تخاطب وتنمية مهارات')
   AND sec."title_ar" = 'التقييم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'عدد الكلمات', 'NUMBER', 'كلمة', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'عدد الكلمات', 'NUMBER', 'كلمة', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'speech' OR s."name_ar" = 'تخاطب وتنمية مهارات')
   AND sec."title_ar" = 'التقييم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'الفهم', 'SELECT', NULL, ARRAY['جيد', 'جزئي', 'ضعيف']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'الفهم', 'SELECT', NULL, ARRAY['جيد', 'جزئي', 'ضعيف']::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'speech' OR s."name_ar" = 'تخاطب وتنمية مهارات')
   AND sec."title_ar" = 'التقييم'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -1453,36 +1453,36 @@ WHERE (s."key" = 'speech' OR s."name_ar" = 'تخاطب وتنمية مهارات
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'هدف الجلسة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'هدف الجلسة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'speech' OR s."name_ar" = 'تخاطب وتنمية مهارات')
   AND sec."title_ar" = 'الجلسة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'خطة الجلسة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'خطة الجلسة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'speech' OR s."name_ar" = 'تخاطب وتنمية مهارات')
   AND sec."title_ar" = 'الجلسة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'واجب منزلي', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-3', 'واجب منزلي', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'speech' OR s."name_ar" = 'تخاطب وتنمية مهارات')
   AND sec."title_ar" = 'الجلسة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-3'
   );
 
 -- طب الأسرة
@@ -1503,58 +1503,58 @@ WHERE (s."key" = 'family' OR s."name_ar" = 'طب الأسرة')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'ضغط الدم', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-1', 'ضغط الدم', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'family' OR s."name_ar" = 'طب الأسرة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'الوزن', 'NUMBER', 'كجم', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-2', 'الوزن', 'NUMBER', 'كجم', ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'family' OR s."name_ar" = 'طب الأسرة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'الطول', 'NUMBER', 'سم', ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-3', 'الطول', 'NUMBER', 'سم', ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'family' OR s."name_ar" = 'طب الأسرة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-3'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f4', 'الحرارة', 'NUMBER', '°م', ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-4', 'الحرارة', 'NUMBER', '°م', ARRAY[]::TEXT[], NULL, false, 40, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'family' OR s."name_ar" = 'طب الأسرة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f4'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-4'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f5', 'سكر صائم', 'NUMBER', 'mg/dL', ARRAY[]::TEXT[], NULL, false, 50, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-5', 'سكر صائم', 'NUMBER', 'mg/dL', ARRAY[]::TEXT[], NULL, false, 50, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'family' OR s."name_ar" = 'طب الأسرة')
   AND sec."title_ar" = 'الفحص'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f5'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1-5'
   );
 
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "sort_order", "is_active", "created_at", "updated_at")
@@ -1568,35 +1568,35 @@ WHERE (s."key" = 'family' OR s."name_ar" = 'طب الأسرة')
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f1', 'الشكوى', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-1', 'الشكوى', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'family' OR s."name_ar" = 'طب الأسرة')
   AND sec."title_ar" = 'المتابعة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f1'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-1'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f2', 'الأمراض المزمنة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-2', 'الأمراض المزمنة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'family' OR s."name_ar" = 'طب الأسرة')
   AND sec."title_ar" = 'المتابعة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-2'
   );
 
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f3', 'خطة المتابعة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f2-3', 'خطة المتابعة', 'TEXT', NULL, ARRAY[]::TEXT[], NULL, false, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f ON f."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f."specialty_id"
 WHERE (s."key" = 'family' OR s."name_ar" = 'طب الأسرة')
   AND sec."title_ar" = 'المتابعة'
   AND NOT EXISTS (
-    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f3'
+    SELECT 1 FROM "specialty_form_fields" ff WHERE ff."section_id" = sec."id" AND ff."field_key" = 'f2-3'
   );
 
