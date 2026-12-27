@@ -1786,6 +1786,20 @@ footer .footer-note {
   .staff-main {
     max-width: 1100px;
   }
+  /* On a laptop that is only 768 tall the list is still taller than the screen, so it gets tighter: the explainer
+     line goes and the gaps shrink, and «خروج» comes back onto the first screen. */
+  @media (max-height: 860px) {
+    .staff-nav {
+      gap: 10px;
+    }
+    .staff-nav-note {
+      display: none;
+    }
+    .staff-nav-group .chip {
+      min-height: 38px;
+      padding: 5px 14px;
+    }
+  }
   .staff-nav-group .chips {
     flex-direction: column;
     align-items: stretch;
