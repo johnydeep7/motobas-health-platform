@@ -31,7 +31,8 @@ export const FEATURE_KEYS = [
   'VISIT_ATTACHMENTS',
   'VISIT_FOLLOW_UP',
   'MODULE_DENTAL',
-  'MODULE_PHYSIO',] as const;
+  'MODULE_PHYSIO',
+] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export type FeatureMap = Record<FeatureKey, boolean>;
@@ -95,6 +96,7 @@ export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: 
     labelAr: 'تذكير المتابعة بعد الزيارة',
     descriptionAr:
       'الدكتور بعد ما يقفل الزيارة يقول إن المريض محتاج متابعة بعد كام يوم، والمريض يوصله تذكير مجاني على المتصفح يوم الميعاد، ومنه يحجز المتابعة على طول. مفيش رسائل مدفوعة: نفس قناة إشعارات المتصفح اللي بتبعت تذكير المساء وقبل الميعاد بساعة. المدة الافتراضية ونص التذكير وقايمة المتابعات كلها من لوحة الإدارة. مقفول افتراضيًا: وهو مقفول مفيش تذكير بيتبعت ومفيش حقل بيظهر في شاشة الدكتور.',
+  },
   MODULE_DENTAL: {
     labelAr: 'وحدة عيادة الأسنان',
     descriptionAr:
@@ -103,7 +105,8 @@ export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: 
   MODULE_PHYSIO: {
     labelAr: 'وحدة العلاج الطبيعي',
     descriptionAr:
-      'باكدجات بجلسات وسعر، وخطة علاج لكل مريض بعدد الجلسات، وجلسات متسلسلة تتسجل حضورها، والخطة بتتقفل لوحدها لما جلساتها تخلص. بتتفتح للعيادة من ملفها، ولازم نوع العيادة يكون «علاج طبيعي». مقفولة افتراضيًا.',  },
+      'باكدجات بجلسات وسعر، وخطة علاج لكل مريض بعدد الجلسات، وجلسات متسلسلة تتسجل حضورها، والخطة بتتقفل لوحدها لما جلساتها تخلص. بتتفتح للعيادة من ملفها، ولازم نوع العيادة يكون «علاج طبيعي». مقفولة افتراضيًا.',
+  },
   BOOKING_WHATSAPP_CODE: {
     labelAr: 'كود واتساب قبل تأكيد الحجز',
     descriptionAr:
