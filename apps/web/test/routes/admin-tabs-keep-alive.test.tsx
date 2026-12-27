@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
 import { inVisiblePanel } from '../helpers/admin-tab';
@@ -147,5 +147,67 @@ describe('the order sections are dropped in', () => {
     expect(screen.queryByText('الحجوزات (0)')).toBeNull();
     expect(shownPanels().length).toBe(1);
     expect(inVisiblePanel().getByText('المدفوعات والفواتير (0)')).toBeInTheDocument();
+  });
+});
+
+describe('the panel on a phone', () => {
+  const realMatchMedia = window.matchMedia;
+
+  const phoneWidth = () => {
+    // jsdom has no media queries at all, and the panel asks about exactly one width: below 1024px it is a screen of
+    // sections, above it the strip of tabs.
+    window.matchMedia = ((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+  };
+
+  afterEach(() => {
+    window.matchMedia = realMatchMedia;
+  });
+
+  it('opens on the screen of sections, opens one, and comes back to the list', async () => {
+    phoneWidth();
+    adminPanelFetch({ organizations: [org], bookings: { count: 0, bookings: [] } });
+    render(<ManagePage />);
+
+    // The phone layout is the screen of sections, not a section with a strip of thirty-eight tabs over it.
+    expect(await screen.findByLabelText('دوّر على قسم')).toBeInTheDocument();
+    expect(shownPanels().length).toBe(0);
+
+    fireEvent.click(screen.getByRole('link', { name: 'الحجوزات' }));
+    expect(await screen.findByText('الحجوزات (0)')).toBeInTheDocument();
+    // Inside a section, the way back to the list is above it.
+    const back = document.querySelector('[data-admin-back]');
+    expect(back).not.toBeNull();
+
+    fireEvent.click(back as HTMLElement);
+    expect(await screen.findByLabelText('دوّر على قسم')).toBeInTheDocument();
+  });
+});
+
+describe('a section opened from its address', () => {
+  it('opens that section on screen, with the one the panel starts on kept behind it', async () => {
+    window.history.replaceState(null, '', '/admin/manage#bookings');
+    adminPanelFetch({ organizations: [org], bookings: { count: 0, bookings: [] } });
+    render(<ManagePage />);
+
+    expect(await screen.findByText('الحجوزات (0)')).toBeInTheDocument();
+    // One section on screen, and it is the one the address named.
+    expect(shownPanels().length).toBe(1);
+    expect(inVisiblePanel().getByText('الحجوزات (0)')).toBeInTheDocument();
+
+    // The panel starts on «المنشآت» and the address moves it, so that one is opened too and stays behind, hidden. Read
+    // from the section itself - its own search box - and not from its row count: the count is a number its rows bring
+    // with them, so it says nothing about whether the section was kept, only how far its read has got.
+    await waitFor(() => expect(document.querySelectorAll('[data-admin-panel="hidden"]').length).toBe(1));
+    const behind = document.querySelector('[data-admin-panel="hidden"]') as HTMLElement;
+    expect(within(behind).getByLabelText('بحث في المنشآت')).toBeInTheDocument();
   });
 });
