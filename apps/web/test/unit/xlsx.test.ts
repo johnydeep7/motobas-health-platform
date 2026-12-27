@@ -68,11 +68,7 @@ describe('the Excel export', () => {
   });
 
   it('says so instead of throwing when the workbook cannot be built', async () => {
-    writeXlsxFile.mockImplementationOnce(() => ({
-      toFile: async () => {
-        throw new Error('chunk failed to load');
-      },
-    }));
+    toFile.mockRejectedValueOnce(new Error('chunk failed to load'));
     expect(await downloadXlsx('تقرير.xlsx', sheet)).toBe(false);
     expect(XLSX_FAILED_AR).toContain('Excel');
   });

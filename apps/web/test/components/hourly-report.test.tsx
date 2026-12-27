@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import HourlyReport from '../../app/_components/HourlyReport';
 import { downloadXlsx } from '../../app/_lib/xlsx';
 
@@ -89,7 +89,7 @@ describe('the hourly report', () => {
     const { load } = loader(report());
     render(<HourlyReport load={load} base="/reports" />);
     const button = await screen.findByRole('button', { name: 'تنزيل ملف (Excel)' });
-    button.click();
+    fireEvent.click(button);
     await waitFor(() => expect(vi.mocked(downloadXlsx)).toHaveBeenCalledTimes(1));
     const [filename, sheet] = vi.mocked(downloadXlsx).mock.calls[0];
     expect(filename).toBe('حجوزات-بالساعة-2026-12-06-2026-12-12.xlsx');

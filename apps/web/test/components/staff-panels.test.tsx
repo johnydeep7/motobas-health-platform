@@ -120,7 +120,8 @@ describe('reports panel', () => {
     expect(screen.getByText(/مؤكد: ٢ · قيد المراجعة: ١/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /حجوزات يوم 2026-12-07 بالساعة/ })).toBeInTheDocument();
     expect(screen.getByText('محمد علي')).toBeInTheDocument();
-    expect(screen.getByText('تنزيل كملف Excel')).toBeInTheDocument();
+    expect(screen.getByText('تنزيل ملف (CSV)')).toBeInTheDocument();
+    expect(screen.getByText('تنزيل ملف (Excel)')).toBeInTheDocument();
     expect(screen.getByText('أكتر يوم زحمة الأحد.')).toBeInTheDocument();
     expect(screen.getByText('+١٢٪')).toBeInTheDocument();
     expect(screen.getByText(/متوسط آخر ٤ أسابيع/)).toBeInTheDocument();
