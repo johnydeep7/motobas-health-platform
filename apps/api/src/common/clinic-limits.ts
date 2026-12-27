@@ -54,11 +54,7 @@ const staffMessage = (cap: number): string =>
  * One check, used by every path that creates a branch or a membership, so the rule cannot differ between the panel, the
  * signup form and the clinic's own screen.
  */
-export function checkClinicLimit(
-  kind: ClinicLimitKind,
-  subject: ClinicLimitSubject,
-  caps: ClinicLimitCaps,
-): ClinicLimitCheck {
+export function checkClinicLimit(kind: ClinicLimitKind, subject: ClinicLimitSubject, caps: ClinicLimitCaps): ClinicLimitCheck {
   const cap = kind === 'branch' ? caps.freeBranchCap : caps.freeStaffCap;
   const count = kind === 'branch' ? subject.branches : subject.members;
   const messageAr = kind === 'branch' ? branchMessage(cap) : staffMessage(cap);

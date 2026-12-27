@@ -78,8 +78,7 @@ export class PlanSettingsService {
       showPricesOnSite: settings?.showPricesOnSite ?? false,
       setupFeeEgp: typeof settings?.setupFeeEgp === 'number' ? settings.setupFeeEgp : null,
       freePilotClinics: typeof settings?.freePilotClinics === 'number' ? settings.freePilotClinics : null,
-      freeBranchCap:
-        typeof settings?.freeBranchCap === 'number' ? settings.freeBranchCap : FREE_BRANCH_CAP_DEFAULT,
+      freeBranchCap: typeof settings?.freeBranchCap === 'number' ? settings.freeBranchCap : FREE_BRANCH_CAP_DEFAULT,
       freeStaffCap: typeof settings?.freeStaffCap === 'number' ? settings.freeStaffCap : FREE_STAFF_CAP_DEFAULT,
       levels: buildPlanLevels(rows),
     };
@@ -106,8 +105,7 @@ export class PlanSettingsService {
       setupFeeText: setupFeeText(settings?.setupFeeEgp),
       freePilotClinics: typeof settings?.freePilotClinics === 'number' ? settings.freePilotClinics : null,
       freePilotText: freePilotText(settings?.freePilotClinics),
-      freeBranchCap:
-        typeof settings?.freeBranchCap === 'number' ? settings.freeBranchCap : FREE_BRANCH_CAP_DEFAULT,
+      freeBranchCap: typeof settings?.freeBranchCap === 'number' ? settings.freeBranchCap : FREE_BRANCH_CAP_DEFAULT,
       freeBranchCapDefault: FREE_BRANCH_CAP_DEFAULT,
       freeBranchCapIsDefault: typeof settings?.freeBranchCap !== 'number',
       freeBranchCapMax: FREE_BRANCH_CAP_MAX,
