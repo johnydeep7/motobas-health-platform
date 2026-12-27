@@ -31,6 +31,37 @@ export function isClaimPath(path: string): boolean {
 }
 
 /**
+ * The writes a patient makes under the public prefix, named one by one.
+ *
+ * `/api/v1/public/` also holds the read-only controllers behind the site's own pages (site appearance, texts, legal
+ * settings, the homepage blocks, the rules). They have no writes of their own — the panel writes those through
+ * `/api/v1/platform-admin/manage/` — but a prefix that exempts everything under it would exempt the next write somebody
+ * adds there too, and nothing would say so. So the patient's writes are listed: a new one is a line in this list, and a
+ * write added anywhere else stays behind the CSRF check until someone decides otherwise.
+ */
+export const PUBLIC_PATIENT_WRITES: ReadonlySet<string> = new Set([
+  '/api/v1/public/contact',
+  '/api/v1/public/partner',
+  '/api/v1/public/clinic-signup',
+  '/api/v1/public/patient-reminders/subscribe',
+  '/api/v1/public/patient-reminders/unsubscribe',
+  '/api/v1/public/patient-visit-attachments',
+  '/api/v1/public/patient-visit-attachments/file',
+  '/api/v1/public/patient-visit-attachments/consent',
+  '/api/v1/public/patient-visit-attachments/withdraw',
+  '/api/v1/public/patient-follow-up',
+  '/api/v1/public/patient-follow-up/cancel',
+]);
+
+/** The patient's writes whose last part is the offer's or the browser's own id, so they are matched by their stem. */
+export const PUBLIC_PATIENT_PREFIXES: readonly string[] = ['/api/v1/public/waitlist/offers/', '/api/v1/public/waitlist/reminders/'];
+
+/** Is this one of the writes a patient makes with no account? */
+export function isPublicPatientWrite(path: string): boolean {
+  return PUBLIC_PATIENT_WRITES.has(path) || PUBLIC_PATIENT_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
+/**
  * The writes the public site makes, each one with what it carries instead of a session: a booking's own form, a
  * booking's management token, a waiting-list entry's secret, a device's subscription, a claim, a counter.
  */
@@ -46,8 +77,9 @@ export function isPublicWritePath(path: string): boolean {
     // about a person — and a signed-in visitor's page views are worth exactly as much as a stranger's.
     path === '/api/v1/analytics/track' ||
     path === '/api/v1/analytics/track-batch' ||
-    // The waiting list's offers and reminders, the contact form, the clinic sign-up: all under the public prefix.
-    path.startsWith('/api/v1/public/') ||
+    // The patient's own writes under the public prefix: the contact form, the clinic sign-up, the visit attachments,
+    // the follow-up, the browser's reminders and the waiting list's offers.
+    isPublicPatientWrite(path) ||
     isPatientDoorPath(path) ||
     isClaimPath(path)
   );
