@@ -175,6 +175,18 @@ function PasswordPanel({
   );
 }
 
+/**
+ * The longest the desk waits on the API before the screen stops waiting for it.
+ *
+ * A cold API or a dropped connection used to leave «لحظة، بنشوف لو إنت داخل بالفعل...» on the login screen for ever: the
+ * session was created on the server, the reply never arrived, and the form looked dead until the page was reloaded. Six
+ * seconds is longer than a normal answer and shorter than a person's patience: whatever has not answered by then is
+ * treated as «no answer», so the form opens and the next attempt can be made.
+ */
+const API_WAIT_MS = 6000;
+const withinWait = <T,>(work: Promise<T>): Promise<T> =>
+  Promise.race([work, new Promise<T>((_, reject) => setTimeout(() => reject(new Error('api-timeout')), API_WAIT_MS))]);
+
 export default function StaffPage() {
   const [checking, setChecking] = useState(true);
   // The platform decides whether the desk may write «تاريخ الميلاد» و«النوع»; the server refuses it either way.
@@ -394,7 +406,7 @@ export default function StaffPage() {
     let alive = true;
     void (async () => {
       try {
-        const r = await api('/auth/me');
+        const r = await withinWait(api('/auth/me'));
         if (alive && r.ok) {
           setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
           enter((r.data as { user: { memberships: Membership[] } }).user);
@@ -413,7 +425,7 @@ export default function StaffPage() {
     setMsg('');
     let r: Awaited<ReturnType<typeof api>>;
     try {
-      r = await api('/auth/login', 'POST', { identifier, password });
+      r = await withinWait(api('/auth/login', 'POST', { identifier, password }));
     } catch {
       return { ok: false, status: 0, networkError: true };
     }
