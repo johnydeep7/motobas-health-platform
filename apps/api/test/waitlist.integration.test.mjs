@@ -259,3 +259,87 @@ test('a wrong secret, and a second answer on the same offer, are both refused', 
   });
   assert.equal(again.status, 409, 'the same offer cannot be taken twice');
 });
+
+// «الميعاد ده خلص وقته»: the quarter of an hour the product promises really ends. The offer stops being answerable, and
+// the visit that was being kept is not written for anybody.
+test('an offer whose window ran out is refused, and no visit is written', async () => {
+  const startsAt = new Date(Date.now() + 5 * 24 * 3600_000);
+  const slot = await prisma.availabilitySlot.create({
+    data: {
+      branchServiceId: ctx.service.id,
+      slotKey: `${tag}-slot2`,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 30 * 60_000),
+      capacity: 1,
+      bookedCount: 0,
+    },
+  });
+  const held = await fetch(`${API}/bookings`, {
+    method: 'POST',
+    headers: { ...J, 'idempotency-key': randomUUID() },
+    body: JSON.stringify({
+      branchServiceId: ctx.service.id,
+      mode: 'DIRECT',
+      slotId: slot.id,
+      patientName: 'صاحب الميعاد التاني',
+      patientPhone: '01000000021',
+      consentAccepted: true,
+      consentVersion: BOOKING_CONSENT_VERSION,
+      paymentMethod: 'CASH_AT_CLINIC',
+    }),
+  });
+  assert.ok(held.ok, 'the second slot was booked: ' + held.status);
+  const booking = await held.json();
+
+  const joined = await fetch(`${API}/bookings/waitlist`, {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({
+      branchServiceId: ctx.service.id,
+      dayKey: dayKey(startsAt),
+      patientName: 'مستني الميعاد',
+      patientPhone: '01000000022',
+      consentAccepted: true,
+      consentVersion: BOOKING_CONSENT_VERSION,
+    }),
+  });
+  const entry = await joined.json();
+  assert.equal(joined.status, 201, 'the patient joined the line for that day');
+
+  const cancel = await fetch(`${API}/bookings/manage/cancel`, {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({ publicReference: booking.publicReference, manageToken: booking.manageToken, reason: 'ظرف طارئ' }),
+  });
+  assert.ok(cancel.ok, 'the slot was freed: ' + cancel.status);
+
+  const offer = await prisma.waitlistOffer.findFirst({ where: { slotId: slot.id, status: 'SENT' } });
+  assert.ok(offer, 'the freed time was offered to the one waiting');
+
+  const status = await fetch(`${API}/bookings/waitlist/status`, {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({ entryId: entry.id, token: entry.token }),
+  });
+  const view = await status.json();
+  assert.equal(view.offer.id, offer.id);
+
+  // The window ends the way the clock ends it: the offer's own deadline is now in the past.
+  await prisma.waitlistOffer.update({ where: { id: offer.id }, data: { expiresAt: new Date(Date.now() - 60_000) } });
+
+  const visitsBefore = await prisma.booking.count({ where: { branchServiceId: ctx.service.id } });
+  const late = await fetch(`${API}/public/waitlist/offers/${offer.id}/accept`, {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({ token: view.offer.token }),
+  });
+  assert.equal(late.status, 409, 'an offer past its deadline cannot be taken');
+  assert.equal((await late.json()).code, 'WAITLIST_OFFER_CLOSED');
+  assert.equal(
+    await prisma.booking.count({ where: { branchServiceId: ctx.service.id } }),
+    visitsBefore,
+    'nothing was written for a window that had already ended',
+  );
+  const still = await prisma.slotWaitlistEntry.findUnique({ where: { id: entry.id } });
+  assert.equal(still.bookingId, null, 'the waiting patient owns no visit');
+});
