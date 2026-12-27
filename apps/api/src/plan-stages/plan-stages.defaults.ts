@@ -56,7 +56,7 @@ export const STAGE_DEFAULTS: readonly StageDefault[] = [
   },
   {
     key: 'SUBSCRIBER',
-    nameAr: 'مشترك ميعاد',
+    nameAr: 'المستوى ١ — ملف المريض والتقارير',
     position: 2,
     // The decided list of 2026-12-27: 249 a month, or 2,490 a year — two months' worth less than twelve monthly payments.
     // Below the Egyptian market's 325 median and above the 200 stage that would put a Mutubas clinic out of reach.
@@ -81,7 +81,7 @@ export const STAGE_DEFAULTS: readonly StageDefault[] = [
   },
   {
     key: 'YOURS',
-    nameAr: 'ميعادك ميعاد',
+    nameAr: 'المستوى ٢ — النمو',
     position: 4,
     // The top package on the decided list: 449 a month, or 4,490 a year. Set here rather than left unset because this is
     // the package the first clinics are given free, and a card with no figure cannot be compared with anything.
