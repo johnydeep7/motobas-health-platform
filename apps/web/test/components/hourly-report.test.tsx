@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import HourlyReport from '../../app/_components/HourlyReport';
+import { downloadXlsx } from '../../app/_lib/xlsx';
+
+// The workbook itself is tested in test/unit/xlsx.test.ts; here the panel is asked whether it hands the hour table to it.
+vi.mock('../../app/_lib/xlsx', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../app/_lib/xlsx')>();
+  return { ...actual, downloadXlsx: vi.fn(async () => true) };
+});
 
 const report = (extra: Record<string, unknown> = {}) => ({
   enabled: true,
@@ -76,5 +83,17 @@ describe('the hourly report', () => {
     const { container } = render(<HourlyReport load={load} base="/reports" />);
     await waitFor(() => expect(container.textContent).toContain('مقدرناش نقرا التقرير'));
     expect(container.querySelector('[data-hourly-report]')).toBeNull();
+  });
+
+  it('offers the hour table as a workbook, with the hours and their counts as numbers', async () => {
+    const { load } = loader(report());
+    render(<HourlyReport load={load} base="/reports" />);
+    const button = await screen.findByRole('button', { name: 'تنزيل ملف (Excel)' });
+    button.click();
+    await waitFor(() => expect(vi.mocked(downloadXlsx)).toHaveBeenCalledTimes(1));
+    const [filename, sheet] = vi.mocked(downloadXlsx).mock.calls[0];
+    expect(filename).toBe('حجوزات-بالساعة-2026-12-06-2026-12-12.xlsx');
+    expect(sheet.rows).toHaveLength(24);
+    expect(sheet.rows[9]).toEqual([{ text: '09:00' }, { number: 3 }, { number: 2 }]);
   });
 });

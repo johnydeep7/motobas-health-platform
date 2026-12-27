@@ -7,6 +7,7 @@ import { arabicDate, arabicDateTime, arabicDigits } from '../_lib/digits';
 import { formatPrice, PRICE_UNVERIFIED_TAG_AR } from '../_lib/facility';
 import DateField from './DateField';
 import { downloadCsv } from '../_lib/csv';
+import { downloadXlsx, XLSX_FAILED_AR, xlsxDay, type XlsxCell } from '../_lib/xlsx';
 
 type Day = {
   date: string;
@@ -173,30 +174,35 @@ function Bars({
   );
 }
 
+const DAY_CSV_HEAD = [
+  'التاريخ',
+  'الوقت',
+  'الاسم',
+  'الموبايل',
+  'الحالة',
+  'الخدمة',
+  'الدكتور',
+  'العيادة',
+  'الفرع',
+  'الدفع',
+  'حالة الدفع',
+  'السعر',
+  'ملاحظة',
+  'مرجع',
+];
+/** How wide Excel draws each of those columns, in the same order. */
+const DAY_XLSX_WIDTHS = [12, 8, 22, 16, 14, 18, 16, 16, 16, 10, 14, 10, 30, 14];
+
+/** The slot a booking is for, in Cairo time: the one thing both files say about the time. */
+function slotTime(b: Day['bookings'][number]) {
+  const t = b.confirmedStartAt ?? b.preferredStartAt;
+  return t ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }).format(new Date(t)) : '';
+}
+
 function exportCsv(day: Day) {
-  const head = [
-    'التاريخ',
-    'الوقت',
-    'الاسم',
-    'الموبايل',
-    'الحالة',
-    'الخدمة',
-    'الدكتور',
-    'العيادة',
-    'الفرع',
-    'الدفع',
-    'حالة الدفع',
-    'السعر',
-    'ملاحظة',
-    'مرجع',
-  ];
-  const time = (b: Day['bookings'][number]) => {
-    const t = b.confirmedStartAt ?? b.preferredStartAt;
-    return t ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }).format(new Date(t)) : '';
-  };
   const rows = day.bookings.map((b) => [
     day.date,
-    time(b),
+    slotTime(b),
     b.patientNameSnapshot,
     b.patientPhoneSnapshot,
     BOOKING_STATUS_AR[b.status] ?? 'حالة غير معروفة',
@@ -210,7 +216,43 @@ function exportCsv(day: Day) {
     b.operationalNote ?? '',
     b.publicReference,
   ]);
-  downloadCsv(`حجوزات-${day.date}.csv`, head, rows);
+  downloadCsv(`حجوزات-${day.date}.csv`, DAY_CSV_HEAD, rows);
+}
+
+/**
+ * The same day for the workbook: the same columns and the same words, but the day typed as a date and the price typed as
+ * a number, so Excel can sort by the day and total the money instead of reading both as text.
+ */
+function dayXlsxRows(day: Day): XlsxCell[][] {
+  return day.bookings.map((b) => {
+    const price = b.price === null || b.price === '' ? Number.NaN : Number(b.price);
+    return [
+      xlsxDay(day.date),
+      { text: slotTime(b) },
+      { text: b.patientNameSnapshot },
+      { text: b.patientPhoneSnapshot },
+      { text: BOOKING_STATUS_AR[b.status] ?? 'حالة غير معروفة' },
+      { text: b.service },
+      { text: b.doctor ?? '' },
+      { text: b.clinic.name },
+      { text: b.branch.name },
+      { text: b.paymentMethod === 'ONLINE' ? 'أونلاين' : 'كاش' },
+      { text: b.payment?.status ? (PAYMENT_STATUS_AR[b.payment.status] ?? 'غير معروف') : '' },
+      Number.isFinite(price) ? { number: price, format: '#,##0.00' } : { text: '' },
+      { text: b.operationalNote ?? '' },
+      { text: b.publicReference },
+    ];
+  });
+}
+
+/** The day as a real workbook, built in the browser from the rows the page is showing. */
+function exportXlsx(day: Day) {
+  return downloadXlsx(`حجوزات-${day.date}.xlsx`, {
+    name: 'الحجوزات',
+    title: `حجوزات يوم ${day.date}`,
+    columns: DAY_CSV_HEAD.map((header, i) => ({ header, width: DAY_XLSX_WIDTHS[i] })),
+    rows: dayXlsxRows(day),
+  });
 }
 
 export default function ReportsPanel({
@@ -244,6 +286,7 @@ export default function ReportsPanel({
   const [day, setDay] = useState<Day | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [err, setErr] = useState('');
+  const [exportError, setExportError] = useState('');
   // Which blocks the owner switched off in «تحكم الموقع». Empty until the answer arrives, so a slow call shows the
   // reports the clinic is used to rather than a screen that flickers as blocks disappear.
   const [hidden, setHidden] = useState<string[]>([]);
@@ -344,10 +387,16 @@ export default function ReportsPanel({
             <p>{day.byBranch.map((b) => `${b.clinic} / ${b.branch}: ${arabicDigits(b.bookings)}`).join(' · ')}</p>
           )}
           {day.bookings.length > 0 && (
-            <button type="button" onClick={() => exportCsv(day)}>
-              تنزيل كملف Excel
-            </button>
+            <>
+              <button type="button" onClick={() => exportCsv(day)}>
+                تنزيل ملف (CSV)
+              </button>
+              <button type="button" onClick={() => void exportXlsx(day).then((ok) => setExportError(ok ? '' : XLSX_FAILED_AR))}>
+                تنزيل ملف (Excel)
+              </button>
+            </>
           )}
+          {exportError && <p className="manage-message">{exportError}</p>}
           {day.truncated && <p className="manage-message">النتائج كتير، ظاهر أول 1000 حجز بس.</p>}
           {show('todayList') && (
             <div className="results-list">

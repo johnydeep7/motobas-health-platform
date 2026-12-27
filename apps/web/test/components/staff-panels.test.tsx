@@ -7,6 +7,14 @@ import PaymentsPanel from '../../app/_components/PaymentsPanel';
 import PhoneBookingPanel from '../../app/_components/PhoneBookingPanel';
 import ClinicProfilePanel from '../../app/_components/ClinicProfilePanel';
 import { pickDate } from '../helpers/date-picker';
+import { downloadXlsx } from '../../app/_lib/xlsx';
+
+// The workbook is built by its own module, tested in test/unit/xlsx.test.ts. Here the panel is asked whether it hands
+// the right day to it, so the library is replaced with a recorder.
+vi.mock('../../app/_lib/xlsx', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../app/_lib/xlsx')>();
+  return { ...actual, downloadXlsx: vi.fn(async () => true) };
+});
 
 type Reply = { ok?: boolean; status?: number; data?: unknown };
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
@@ -178,10 +186,41 @@ describe('reports panel', () => {
     const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: true, data: day } : { ok: true, data: stats });
     render(<ReportsPanel load={load} base="/reports" />);
 
-    fireEvent.click(await screen.findByText('تنزيل كملف Excel'));
+    fireEvent.click(await screen.findByText('تنزيل ملف (CSV)'));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(click).toHaveBeenCalledTimes(1);
     click.mockRestore();
+  });
+
+  it('downloads the same day as a workbook, with the day typed as a date and the price as a number', async () => {
+    const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: true, data: day } : { ok: true, data: stats });
+    render(<ReportsPanel load={load} base="/reports" />);
+
+    fireEvent.click(await screen.findByText('تنزيل ملف (Excel)'));
+    await waitFor(() => expect(vi.mocked(downloadXlsx)).toHaveBeenCalledTimes(1));
+    const [filename, sheet] = vi.mocked(downloadXlsx).mock.calls[0];
+    expect(filename).toBe('حجوزات-2026-12-07.xlsx');
+    // The same fourteen columns as the CSV, in the same order.
+    expect(sheet.columns.map((column) => column.header)).toEqual([
+      'التاريخ',
+      'الوقت',
+      'الاسم',
+      'الموبايل',
+      'الحالة',
+      'الخدمة',
+      'الدكتور',
+      'العيادة',
+      'الفرع',
+      'الدفع',
+      'حالة الدفع',
+      'السعر',
+      'ملاحظة',
+      'مرجع',
+    ]);
+    expect(sheet.rows).toHaveLength(day.bookings.length);
+    expect(sheet.rows[0][0]).toMatchObject({ date: new Date(Date.UTC(2026, 11, 7)) });
+    expect(sheet.rows[0][11]).toMatchObject({ number: 150 });
+    expect(sheet.rows[0][2]).toMatchObject({ text: 'محمد علي' });
   });
 
   it('warns when the day was truncated to the first thousand bookings', async () => {

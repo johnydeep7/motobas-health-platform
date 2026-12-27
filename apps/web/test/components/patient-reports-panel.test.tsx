@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import PatientReportsPanel from '../../app/_components/PatientReportsPanel';
+import { downloadXlsx } from '../../app/_lib/xlsx';
+
+// The workbook itself is tested in test/unit/xlsx.test.ts; here the panel is asked whether it hands the right visits to it.
+vi.mock('../../app/_lib/xlsx', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../app/_lib/xlsx')>();
+  return { ...actual, downloadXlsx: vi.fn(async () => true) };
+});
 
 // «تقارير العيادة» in the clinic panel: the filters, the two «غير محدد» lines, the empty state, the failed read, and the
 // attachments block that stays closed.
@@ -99,6 +106,22 @@ describe('«تقارير العيادة»', () => {
     expect(await screen.findByText(/زيارة ·/)).toBeInTheDocument();
     expect(screen.getByText('مفيش زيارات في المدة دي.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'تنزيل ملف (CSV)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'تنزيل ملف (Excel)' })).toBeDisabled();
+  });
+
+  it('hands the visits to the workbook with the date and the age typed', async () => {
+    setup(async (path) => ({ ok: true, data: path.includes('/patients') ? report() : { tags: [] } }));
+    await screen.findByText(/زيارة ·/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'تنزيل ملف (Excel)' }));
+    await waitFor(() => expect(vi.mocked(downloadXlsx)).toHaveBeenCalledTimes(1));
+    const [filename, sheet] = vi.mocked(downloadXlsx).mock.calls[0];
+    expect(filename).toBe('تقرير-2026-11-25-2026-12-24.xlsx');
+    expect(sheet.rows).toHaveLength(2);
+    expect(sheet.rows[0][3]).toMatchObject({ date: new Date(Date.UTC(2026, 11, 20)) });
+    expect(sheet.rows[0][4]).toMatchObject({ number: 41 });
+    // A visit with no birth date says so, the same way the page does.
+    expect(sheet.rows[1][4]).toMatchObject({ text: 'غير محدد' });
   });
 
   it('says the read failed instead of showing an empty page', async () => {
