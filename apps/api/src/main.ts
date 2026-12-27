@@ -11,6 +11,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { AppModule } from './app.module';
 import { clientIp } from './common/client-ip';
 import { isDoctorProfileUploadPath, isPhotoUploadPath, normalizePath } from './common/request-path';
+import { needsCsrfCheck } from './common/public-writes';
 import { getRateStore } from './common/rate-limit';
 import { recordSecurityEvent } from './common/security-events';
 import { startErrorTracking } from './common/sentry';
@@ -61,7 +62,6 @@ async function bootstrap() {
     .filter(Boolean);
   if (allowedOrigins.includes('*')) throw new Error('WEB_ORIGIN must be an explicit origin allow-list when credentials are enabled');
   const rateMultiplier = Math.max(1, Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1) || 1); // test environments only
-  const unsafeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
   // Visitor address: the web proxy forwards it with a shared secret (the API is reached through two load balancers).
   // See common/client-ip.ts for what that means for callers that reach the API directly.
   const rateStore = getRateStore((m) => console.warn(m));
@@ -150,23 +150,10 @@ async function bootstrap() {
       path === '/api/v1/platform-admin/login' ||
       path === '/api/v1/patient/login' ||
       path === '/api/v1/patient/register';
-    // Public endpoints never read the session cookie, so a staff/admin cookie left in the same browser must not block a patient booking.
-    // A claim is a public write like a booking: no session, no cookie read, rate limited by address. A patient who
-    // happens to be signed in, or the owner checking his own site as admin, must not be turned away by CSRF.
-    const isClaim = path.startsWith('/api/v1/directory/listings/') && path.endsWith('/claim');
-    // The patient's door reads the device cookie, never the session: someone who happens to be signed in as staff or as
-    // an admin on the same browser — the owner checking his own site, a receptionist on the clinic's laptop — must not be
-    // turned away by CSRF on the way in. The paths behind the door (/patient/devices, /patient/identities) do read the
-    // session and stay protected.
-    const isPatientDoor = path === '/api/v1/patient/entry' || path.startsWith('/api/v1/patient/verify/');
-    const isPublicWrite =
-      path === '/api/v1/bookings' ||
-      path.startsWith('/api/v1/bookings/manage/') ||
-      path.startsWith('/api/v1/bookings/otp/') ||
-      path.startsWith('/api/v1/public/') ||
-      isPatientDoor ||
-      isClaim;
-    if (unsafeMethods.has(req.method) && !isLogin && !isPublicWrite && (hasSession || hasAdminSession)) {
+    // Which writes the public makes, and whether this browser holds a session at all, are one decision in
+    // common/public-writes: public endpoints never read the session cookie, so a staff/admin cookie left in the same
+    // browser must not block a patient booking, joining the waiting list or reporting a page view.
+    if (needsCsrfCheck({ path, method: req.method, isLogin, hasSession, hasAdminSession })) {
       const origin = req.get('origin');
       if (!origin || !allowedOrigins.includes(origin))
         return res.status(403).json({ statusCode: 403, message: 'Untrusted request origin' });
