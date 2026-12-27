@@ -93,10 +93,21 @@ export default function MobileSheet({
     };
   }, [open, onClose]);
 
-  // A second view puts the focus on the way back, and leaving it puts the focus back on the row that opened it.
+  // A second view puts the focus on the way back, and leaving it puts the focus back on the row that opened it. The
+  // row does not exist while the view is showing, so the focus cannot be moved on the click itself: the row comes back
+  // in the next render, and that is when it is reachable. `pendingRowFocus` is the row that is waiting for it.
+  const pendingRowFocus = useRef<string | null>(null);
   useEffect(() => {
     if (!open) return;
-    if (detail) backRef.current?.focus();
+    if (detail) {
+      backRef.current?.focus();
+      return;
+    }
+    const key = pendingRowFocus.current;
+    if (!key) return;
+    pendingRowFocus.current = null;
+    const row = rowRefs.current.get(key);
+    if (row && typeof row.focus === 'function') row.focus();
   }, [detail, open]);
 
   if (!open) return null;
@@ -108,12 +119,9 @@ export default function MobileSheet({
   };
 
   const leaveDetail = () => {
-    const key = detail?.key;
+    pendingRowFocus.current = detail?.key ?? null;
     setDetail(null);
     setFull(false);
-    if (!key) return;
-    const row = rowRefs.current.get(key);
-    if (row && typeof row.focus === 'function') row.focus();
   };
 
   // The row carries its second view one level down: the sheet reads the view, not the row.
