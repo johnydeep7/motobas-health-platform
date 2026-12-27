@@ -68,12 +68,15 @@ jobs:
       - name: Set up the API
         uses: ./.github/actions/api-setup
 
-      # The suite spawns the built API and exercises it over HTTP; it writes coverage/lcov.info.
-      - name: Run this shard of the integration suite with coverage
+      # Two suites, one measurement: the integration files spawn the built API and exercise it over HTTP, and the unit
+      # files test the same built code directly. Both run under c8, because a unit test that never runs is a test nobody
+      # can trust: until 27 December 2026 this line listed only the integration files, so every *.unit.test.mjs in
+      # apps/api/test was never executed in CI and never counted in coverage.
+      - name: Run this shard of the API suite with coverage
         run: |
           set -euo pipefail
           shard=${{ matrix.shard }}
-          files=$(ls apps/api/test/*.integration.test.mjs | awk -v s="$shard" -v n=4 'NR % n == s % n')
+          files=$(ls apps/api/test/*.integration.test.mjs apps/api/test/*.unit.test.mjs | awk -v s="$shard" -v n=4 'NR % n == s % n')
           echo "shard $shard runs:"; echo "$files"
           test -n "$files" || { echo "shard $shard has no files"; exit 1; }
           npx c8 --reporter=lcov --reporter=text-summary --report-dir=coverage \
