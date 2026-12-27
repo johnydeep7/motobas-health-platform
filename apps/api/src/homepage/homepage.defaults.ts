@@ -101,11 +101,14 @@ export const CHALLENGE_METRIC_LABELS: Record<ChallengeMetric, string> = {
 /**
  * The goal and the floor each figure starts with, before he edits them.
  *
+ * The bookings goal is a hundred a month: a town the size of Mutubas can plausibly reach it once a few clinics are
+ * taking bookings, so a full bar means something. He moves it from the panel whenever it stops being the right number.
+ *
  * The floor is not decoration: a bar that says «٣ من ٥٠» on the first morning of the month is worse than no bar, so a
  * figure below it keeps the whole section off the page rather than drawing a number too small to mean anything.
  */
 export const CHALLENGE_METRIC_DEFAULTS: Record<ChallengeMetric, { target: number; minValue: number }> = {
-  BOOKINGS_MONTH: { target: 50, minValue: 5 },
+  BOOKINGS_MONTH: { target: 100, minValue: 5 },
   VISITS_MONTH: { target: 1000, minValue: 20 },
   PLACES: { target: 200, minValue: 20 },
 };
@@ -339,19 +342,21 @@ export const DEFAULT_SECTIONS: HomepageSection[] = [
   // public page must not advertise activity that is not real. The four directory figures are unaffected by this switch.
   { key: 'stats', enabled: true, limit: 4, minBookings: 5, showBookings: false, tiles: DEFAULT_TILES.map((tile) => ({ ...tile })) },
   // «تحدي الشهر»: a goal counted from what the platform already knows, never from a number typed into a field. It opens
-  // on the directory count — the one figure that is real on the day it ships — and he points it at the month's visits or
-  // bookings from «الرئيسية» whenever those counts are his own and not a review agent's. The words carry the figures as
-  // {value}, {target}, {remaining} and {unit}, so he can write the sentence and the page fills in the count.
+  // on the month's confirmed bookings, because that is the figure a visitor relates to — other people getting their turn
+  // — and not how many places the directory holds, which is our goal and not theirs. Under the floor the whole section
+  // stays off the page, so a month with nothing real behind it shows nothing rather than a small number dressed up. The
+  // words carry the figures as {value}, {target}, {remaining} and {unit}, so he writes the sentence and the page fills
+  // in the count.
   {
     key: 'challenge',
     enabled: true,
     limit: 1,
-    metric: 'PLACES',
-    target: CHALLENGE_METRIC_DEFAULTS.PLACES.target,
-    minValue: CHALLENGE_METRIC_DEFAULTS.PLACES.minValue,
-    titleAr: 'الدليل بيكبر',
-    sublineAr: 'وصلنا {value} من {target} {unit}، وفاضل {remaining}. كل مكان جديد بيقرّب حد من عيادة قريبة منه.',
-    buttonAr: 'ابحث عن مكان',
+    metric: 'BOOKINGS_MONTH',
+    target: CHALLENGE_METRIC_DEFAULTS.BOOKINGS_MONTH.target,
+    minValue: CHALLENGE_METRIC_DEFAULTS.BOOKINGS_MONTH.minValue,
+    titleAr: 'تحدي الشهر',
+    sublineAr: 'وصلنا {value} من {target} {unit}، وفاضل {remaining}. كل حجز معناه حد وقف دوره في البيت بدل ما يستنى.',
+    buttonAr: 'احجز دورك',
     href: '/search',
   },
   {

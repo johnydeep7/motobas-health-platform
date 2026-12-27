@@ -30,7 +30,7 @@ test('a floor of zero lets the figure show from the first one', () => {
   assert.deepEqual(challengeProgress(1, 50, 0), { percent: 2, remaining: 49, reached: false });
 });
 
-test('the section sits after the numbers and ships switched on, counting the directory', () => {
+test("the section sits after the numbers and ships counting the month's bookings", () => {
   const order = DEFAULT_SECTIONS.map((section) => section.key);
   assert.equal(order.indexOf('challenge'), order.indexOf('stats') + 1);
   assert.ok(SECTION_KEYS.includes('challenge'));
@@ -38,11 +38,12 @@ test('the section sits after the numbers and ships switched on, counting the dir
   const challenge = DEFAULT_SECTIONS.find((section) => section.key === 'challenge');
   assert.ok(challenge);
   assert.equal(challenge.enabled, true);
-  // The directory count is the one figure that is real on the day it ships: the month's bookings and visits start at
-  // zero and are still full of review agents' test traffic.
-  assert.equal(challenge.metric, 'PLACES');
-  assert.equal(challenge.target, CHALLENGE_METRIC_DEFAULTS.PLACES.target);
-  assert.equal(challenge.minValue, CHALLENGE_METRIC_DEFAULTS.PLACES.minValue);
+  // The figure a visitor relates to is other people getting their turn, not how many places the directory holds. The
+  // goal is a hundred a month: reachable for a town this size once a few clinics work, so a full bar means something.
+  assert.equal(challenge.metric, 'BOOKINGS_MONTH');
+  assert.equal(challenge.target, 100);
+  assert.equal(challenge.target, CHALLENGE_METRIC_DEFAULTS.BOOKINGS_MONTH.target);
+  assert.equal(challenge.minValue, CHALLENGE_METRIC_DEFAULTS.BOOKINGS_MONTH.minValue);
 });
 
 test('every figure the bar may count has a label, a goal and a floor', () => {
