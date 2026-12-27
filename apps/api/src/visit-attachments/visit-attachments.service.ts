@@ -66,10 +66,10 @@ export class VisitAttachmentsService {
         status: true,
         branchId: true,
         patientPhoneSnapshot: true,
-        branch: { select: { organizationId: true } },
+        branchService: { select: { branch: { select: { organizationId: true } } } },
       },
     });
-    if (!booking || booking.branchId !== branchId || booking.branch.organizationId !== organizationId)
+    if (!booking || booking.branchId !== branchId || booking.branchService.branch.organizationId !== organizationId)
       throw new NotFoundException({ code: 'VISIT_ATTACHMENT_BOOKING_NOT_FOUND', message: 'الحجز مش موجود في المكان ده.' });
     return booking;
   }
@@ -87,7 +87,7 @@ export class VisitAttachmentsService {
         preferredStartAt: true,
         manageTokenHash: true,
         manageTokenExpiresAt: true,
-        branch: { select: { organizationId: true, name: true } },
+        branchService: { select: { branch: { select: { organizationId: true, name: true } } } },
       },
     });
     if (!booking || booking.manageTokenExpiresAt <= new Date())
@@ -130,7 +130,7 @@ export class VisitAttachmentsService {
             organizationId: { not: organizationId },
             booking: {
               patientPhoneSnapshot: booking.patientPhoneSnapshot,
-              consents: { some: { purpose: 'SHARE', targetOrganizationId: organizationId, revokedAt: null } },
+              attachmentConsents: { some: { purpose: 'SHARE', targetOrganizationId: organizationId, revokedAt: null } },
             },
           },
           orderBy: { createdAt: 'desc' },
@@ -233,7 +233,7 @@ export class VisitAttachmentsService {
         mimeType: sniffed,
         byteSize: bytes.length,
         sha256: sha256Of(bytes),
-        data: bytes,
+        data: new Uint8Array(bytes),
         uploadedByUserId: userId,
       },
       select: META,
@@ -263,7 +263,7 @@ export class VisitAttachmentsService {
     await this.prisma.visitAttachment.update({
       where: { id: found.id },
       data: {
-        data: Buffer.alloc(0),
+        data: new Uint8Array(0),
         byteSize: 0,
         deletedAt: new Date(),
         deletedByUserId: userId,
@@ -298,7 +298,7 @@ export class VisitAttachmentsService {
             organizationId: { not: organizationId },
             booking: {
               patientPhoneSnapshot: booking.patientPhoneSnapshot,
-              consents: { some: { purpose: 'SHARE', targetOrganizationId: organizationId, revokedAt: null } },
+              attachmentConsents: { some: { purpose: 'SHARE', targetOrganizationId: organizationId, revokedAt: null } },
             },
           },
         ],
@@ -382,7 +382,8 @@ export class VisitAttachmentsService {
     await this.open();
     const booking = await this.managed(reference, token);
     if (!organizationId) throw new BadRequestException('اختار العيادة الأول.');
-    if (organizationId === booking.branch.organizationId) throw new BadRequestException('العيادة اللي رفعت المرفقات شايفاها بالفعل.');
+    if (organizationId === booking.branchService.branch.organizationId)
+      throw new BadRequestException('العيادة اللي رفعت المرفقات شايفاها بالفعل.');
     if (accept) {
       const clinic = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true } });
       if (!clinic) throw new NotFoundException('العيادة مش موجودة.');

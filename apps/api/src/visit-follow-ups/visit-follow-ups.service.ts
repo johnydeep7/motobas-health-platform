@@ -121,10 +121,10 @@ export class VisitFollowUpsService {
         doctorId: true,
         confirmedStartAt: true,
         preferredStartAt: true,
-        branch: { select: { organizationId: true } },
+        branchService: { select: { branch: { select: { organizationId: true } } } },
       },
     });
-    if (!booking || booking.branchId !== branchId || booking.branch.organizationId !== organizationId)
+    if (!booking || booking.branchId !== branchId || booking.branchService.branch.organizationId !== organizationId)
       throw new NotFoundException('الحجز مش موجود في المكان ده.');
     return booking;
   }
@@ -144,7 +144,7 @@ export class VisitFollowUpsService {
         doctorId: true,
         confirmedStartAt: true,
         preferredStartAt: true,
-        branch: { select: { organizationId: true } },
+        branchService: { select: { branch: { select: { organizationId: true } } } },
       },
     });
     if (!booking) throw new NotFoundException('الحجز مش موجود.');
@@ -159,7 +159,7 @@ export class VisitFollowUpsService {
       where: { bookingId },
       create: {
         bookingId,
-        organizationId: booking.branch.organizationId,
+        organizationId: booking.branchService.branch.organizationId,
         branchId: booking.branchId,
         doctorId: booking.doctorId,
         intervalDays: days,
