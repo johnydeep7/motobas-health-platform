@@ -70,7 +70,7 @@ describe('staff page, who is at the desk', () => {
     fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
 
     // The desk's own switchboard, on the branch the account belongs to.
-    expect(await screen.findByRole('button', { name: 'شاشة اليوم' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'مواعيد النهاردة' })).toBeInTheDocument();
     // The branch picker carries the clinic and the role the account holds there.
     expect(screen.getByRole('option', { name: /عيادة النور \(استقبال\)/ })).toBeInTheDocument();
     const sent = api.calls.find((c) => c.url.endsWith('/auth/login'));
@@ -100,7 +100,7 @@ describe('staff page, who is at the desk', () => {
     render(<StaffPage />);
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/staff/me'));
-    expect(screen.queryByRole('button', { name: 'شاشة اليوم' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'مواعيد النهاردة' })).toBeNull();
   });
 });
 

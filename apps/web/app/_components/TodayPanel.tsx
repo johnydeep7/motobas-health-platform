@@ -113,12 +113,20 @@ export default function TodayPanel({
   const load = useCallback(
     async (date: string) => {
       setLoading(true);
-      const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/day?date=${date}`);
-      setLoading(false);
-      if (r.ok) setReport(r.data as unknown as DayReport);
-      else {
+      try {
+        const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/day?date=${date}`);
+        if (r.ok) setReport(r.data as unknown as DayReport);
+        else {
+          setReport(null);
+          setMsg('مقدرناش نحمّل حجوزات اليوم.');
+        }
+      } catch {
+        // A request that never reached the server (offline, a dropped connection) is the same answer as one that came
+        // back refused: the day is unknown, and a day that looks free is worse than a day that says it could not load.
         setReport(null);
         setMsg('مقدرناش نحمّل حجوزات اليوم.');
+      } finally {
+        setLoading(false);
       }
     },
     [branchId, call, organizationId],

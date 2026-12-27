@@ -86,7 +86,7 @@ const dayReport = (items: BookingFixture[]) => ({
 /** Reception lands on the day screen, so a test that needs the full list opens it first. */
 const openList = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'كل الحجوزات' }));
-  await screen.findByRole('heading', { name: 'الحجوزات' });
+  await screen.findByRole('heading', { name: 'كل الحجوزات' });
 };
 
 // The slot picker hides slots that have already started, so the fixture day has to move with the clock; a hardcoded
@@ -99,7 +99,7 @@ describe('staff dashboard, signed in', () => {
     staffApi();
     render(<StaffPage />);
 
-    expect(await screen.findByRole('heading', { name: 'شاشة اليوم' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'مواعيد النهاردة' })).toBeInTheDocument();
     await openList();
     expect(await screen.findByText('محمد علي')).toBeInTheDocument();
     expect(screen.getByText('سعاد فتحي')).toBeInTheDocument();
@@ -260,7 +260,7 @@ describe('staff dashboard, signed in', () => {
     await openList();
     fireEvent.click(screen.getByRole('button', { name: 'التقارير والإحصائيات' }));
     expect(await screen.findByText('تقرير اليوم')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'الحجوزات' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'كل الحجوزات' })).toBeInTheDocument();
   });
 
   it('opens the services, schedule, profile and payment panels for a manager', async () => {
@@ -307,11 +307,11 @@ describe('staff dashboard, signed in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'الخدمات والأسعار' }));
     expect(await screen.findByRole('heading', { level: 2, name: 'الخدمات والأسعار' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'رجوع' }));
+    fireEvent.click(screen.getByRole('button', { name: 'الخدمات والأسعار' }));
     fireEvent.click(screen.getByRole('button', { name: 'مواعيد العمل' }));
     expect(await screen.findByRole('heading', { level: 2, name: 'مواعيد العمل' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'رجوع' }));
+    fireEvent.click(screen.getByRole('button', { name: 'مواعيد العمل' }));
     fireEvent.click(screen.getByRole('button', { name: 'بيانات العيادة' }));
     expect(await screen.findByRole('heading', { level: 2, name: 'بيانات العيادة' })).toBeInTheDocument();
   });
@@ -547,7 +547,7 @@ describe('staff dashboard, signed in', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'الخدمات والأسعار' })).toBeInTheDocument();
     expect(urls(api.calls).some((u) => u.endsWith('/organizations/o1/branches/b1/services'))).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'رجوع' }));
+    fireEvent.click(screen.getByRole('button', { name: 'الخدمات والأسعار' }));
     fireEvent.click(screen.getByRole('button', { name: 'مواعيد العمل' }));
     expect(await screen.findByRole('heading', { level: 2, name: 'مواعيد العمل' })).toBeInTheDocument();
   });
@@ -574,7 +574,7 @@ describe('staff dashboard, signed in', () => {
     render(<StaffPage />);
 
     expect(await screen.findByRole('heading', { level: 2, name: 'صفحة المكان' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'شاشة اليوم' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'مواعيد النهاردة' })).not.toBeInTheDocument();
     // The tab for appointment-based services says so, because a pharmacy's products are not that.
     expect(screen.getByRole('button', { name: 'خدمات بمواعيد' })).toBeInTheDocument();
     expect(urls(api.calls).some((u) => u.endsWith('/organizations/p1/branches/pb1/page'))).toBe(true);

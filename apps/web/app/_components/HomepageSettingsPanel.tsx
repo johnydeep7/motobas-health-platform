@@ -112,9 +112,9 @@ const TILE_LABELS: Record<string, string> = {
  * the goal, the words and the switch.
  */
 const CHALLENGE_METRICS: Array<{ key: string; label: string; unit: string; target: number; minValue: number }> = [
-  { key: 'PLACES', label: 'أماكن الدليل', unit: 'مكان في الدليل', target: 200, minValue: 20 },
-  { key: 'BOOKINGS_MONTH', label: 'حجوزات الشهر المؤكدة', unit: 'حجز مؤكد الشهر ده', target: 50, minValue: 5 },
+  { key: 'BOOKINGS_MONTH', label: 'حجوزات الشهر المؤكدة', unit: 'حجز مؤكد الشهر ده', target: 100, minValue: 5 },
   { key: 'VISITS_MONTH', label: 'زيارات الشهر (صفحات اتفتحت)', unit: 'صفحة اتفتحت الشهر ده', target: 1000, minValue: 20 },
+  { key: 'PLACES', label: 'أماكن الدليل', unit: 'مكان في الدليل', target: 200, minValue: 20 },
 ];
 
 const KIND_LABELS: Record<string, string> = {
@@ -237,7 +237,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
         ...(s.key === 'slots' ? { horizonHours: Number(s.horizonHours ?? 72) } : {}),
         ...(s.key === 'challenge'
           ? {
-              metric: s.metric ?? 'PLACES',
+              metric: s.metric ?? 'BOOKINGS_MONTH',
               target: Number(s.target ?? 0),
               minValue: Number(s.minValue ?? 0),
               ...(s.unitAr && s.unitAr.trim() ? { unitAr: s.unitAr.trim() } : {}),
@@ -591,7 +591,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
                   <label>الرقم اللي الشريط بيعدّه</label>
                   <select
                     aria-label="الرقم اللي تحدي الشهر بيعدّه"
-                    value={section.metric ?? 'PLACES'}
+                    value={section.metric ?? 'BOOKINGS_MONTH'}
                     onChange={(e) => {
                       const picked = CHALLENGE_METRICS.find((m) => m.key === e.target.value);
                       // Switching the figure brings its own goal and floor with it, so the bar never opens on a goal that
@@ -638,7 +638,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
                   <label>الرقم بيمثل إيه</label>
                   <input
                     value={section.unitAr ?? ''}
-                    placeholder={CHALLENGE_METRICS.find((m) => m.key === (section.metric ?? 'PLACES'))?.unit ?? ''}
+                    placeholder={CHALLENGE_METRICS.find((m) => m.key === (section.metric ?? 'BOOKINGS_MONTH'))?.unit ?? ''}
                     onChange={(e) => setSection(i, { unitAr: e.target.value })}
                   />
                   <p className="hint">

@@ -29,9 +29,9 @@ export type StaffWords = { place: string; services: string };
 export function staffPageTitle(view: StaffView, words: StaffWords): string {
   switch (view) {
     case 'today':
-      return 'شاشة اليوم';
+      return 'مواعيد النهاردة';
     case 'list':
-      return 'الحجوزات';
+      return 'كل الحجوزات';
     case 'reports':
       return 'التقارير والإحصائيات';
     case 'patientReports':
@@ -39,7 +39,7 @@ export function staffPageTitle(view: StaffView, words: StaffWords): string {
     case 'reportSettings':
       return 'التقارير اللي تظهر ليا';
     case 'phone':
-      return 'حجز تليفون';
+      return 'حجز بالتليفون';
     case 'services':
       return words.services;
     case 'schedule':
