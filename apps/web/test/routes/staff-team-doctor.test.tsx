@@ -59,14 +59,12 @@ describe('team page, signed in as the owner', () => {
       if (url.endsWith('/organizations/o1/members')) return { body: members };
       return { body: {} };
     });
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
     render(<TeamPage />);
     await screen.findByText(/هالة سمير/);
 
     fireEvent.click(screen.getByRole('button', { name: 'إيقاف الوصول' }));
+    // The question is the page's own dialog now, not the browser's box that no automated run can answer.
+    fireEvent.click(await screen.findByRole('button', { name: 'أوقف الوصول' }));
     await waitFor(() => expect(api.calls.some((c) => c.init?.method === 'PATCH')).toBe(true));
     const patch = api.calls.find((c) => c.init?.method === 'PATCH');
     expect(patch?.url.endsWith('/members/m1')).toBe(true);
@@ -473,13 +471,14 @@ describe('team page - adding a member, and the doors out', () => {
     render(<TeamPage />);
     await screen.findByText(/هالة سمير/);
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
     fireEvent.click(screen.getByRole('button', { name: 'إيقاف الوصول' }));
-    expect(confirmSpy).toHaveBeenCalled();
+    expect(await screen.findByText(/إيقاف وصول هالة سمير؟/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'سيبها' }));
+    await waitFor(() => expect(screen.queryByText(/إيقاف وصول هالة سمير؟/)).toBeNull());
     expect(writes.length).toBe(0);
 
-    confirmSpy.mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'إيقاف الوصول' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أوقف الوصول' }));
 
     await waitFor(() => expect(writes.length).toBe(1));
     expect(writes[0].url).toContain('/organizations/o1/members/m1');

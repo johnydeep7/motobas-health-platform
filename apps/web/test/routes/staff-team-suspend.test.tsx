@@ -33,7 +33,7 @@ function teamApi(status = 200) {
   let suspended = false;
   return mockFetch((url, init) => {
     if (url.includes('/auth/me')) return owner;
-    if (url.endsWith('/members') && init?.method === 'PATCH') {
+    if (url.includes('/members/') && init?.method === 'PATCH') {
       if (status < 300) suspended = true;
       return { status, body: {} };
     }
