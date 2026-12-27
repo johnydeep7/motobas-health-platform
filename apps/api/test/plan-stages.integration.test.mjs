@@ -189,7 +189,7 @@ test('a price change without a reason is refused, and with one it is saved and l
   assert.ok(row, 'the change is in the log');
   assert.equal(row.reason, 'سعر الباقة الأولى بعد المراجعة');
   assert.deepEqual(row.metadata.field, 'monthlyPriceEgp');
-  assert.equal(row.metadata.from, 200);
+  assert.equal(row.metadata.from, 249, 'the price the decided list put on the stage');
   assert.equal(row.metadata.to, 250);
 });
 
