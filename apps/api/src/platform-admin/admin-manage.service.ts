@@ -78,6 +78,25 @@ export class AdminManageService {
     private readonly limits: ClinicLimitsService,
   ) {}
 
+  /**
+   * What is waiting in each section of the panel, in one answer.
+   *
+   * The phone's sections screen opens on these four numbers, and each one is the same count the section's own list
+   * shows: messages nobody has answered, bookings still waiting for a decision, places waiting to be claimed, and
+   * facility edits waiting to be published. A section with no queue is not in this answer at all, so the screen cannot
+   * print a number that means nothing. Four counts, one round trip: on the free instance a request costs more than a
+   * count does.
+   */
+  async sectionCounts() {
+    const [inbox, bookings, claims, review] = await Promise.all([
+      this.prisma.inboundMessage.count({ where: { status: 'NEW' } }),
+      this.prisma.booking.count({ where: { status: 'PENDING' } }),
+      this.prisma.directoryClaim.count({ where: { status: 'PENDING' } }),
+      this.prisma.facilitySubmission.count({ where: { status: 'PENDING' } }),
+    ]);
+    return { inbox, bookings, claims, review };
+  }
+
   private audit(
     tx: Tx,
     adminId: string,
