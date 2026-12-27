@@ -1140,55 +1140,6 @@ footer .footer-note {
   font-size: 2rem;
 }
 
-/* وحدات العيادة: قايمة قصيرة لكل حاجة، وفورم صغير تحتها يضيف سطر جديد. */
-.module-section {
-  margin-top: 18px;
-  padding-top: 12px;
-  border-top: 1px solid var(--c-line, #e5e1d8);
-}
-.module-section h3 {
-  margin: 0 0 6px;
-  font-size: 1.1rem;
-}
-.module-section h4 {
-  margin: 16px 0 6px;
-  font-size: 0.95rem;
-  color: var(--c-muted, #52616b);
-}
-.module-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-.module-list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--c-line, #e5e1d8);
-  border-radius: 10px;
-  background: #fff;
-}
-.module-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-}
-.module-form input,
-.module-form select {
-  min-width: 120px;
-  flex: 1 1 120px;
-  padding: 8px 10px;
-  border: 1px solid var(--c-line, #cbd5d4);
-  border-radius: 8px;
-  font: inherit;
-}
-
 /* كارت التأكيد: رقم الحجز كبير وكود يفتحه، يتعرض على الاستقبال بدل البحث في رسالة. */
 .booking-pass {
   margin: 16px 0;
@@ -1392,12 +1343,6 @@ footer .footer-note {
   margin: 0;
   font-weight: 700;
   color: var(--c-brand-700, #0f766e);
-}
-/* The yearly price is a quieter second line under the monthly one: it is an alternative, not a second headline. */
-.plan-card-yearly {
-  margin: 2px 0 0;
-  font-size: var(--fs-sm, 0.875rem);
-  color: var(--c-ink-600, #475569);
 }
 .plan-card-items {
   list-style: none;
@@ -1756,60 +1701,93 @@ footer .footer-note {
   margin-top: 4px;
 }
 
-/* «تحدي الشهر»: one goal and one number the platform counted, as a bar.
-   It sits right after the numbers band and must not read as a second one, so it is a plain card on the page's own
-   surface with the gold accent reserved for the fill. The bar is a native <progress>: the fill is styled here, not with
-   a width written into the markup, so the same number a visitor sees is the one a screen reader reads. */
-.home-challenge {
-  padding-block: var(--sp-3) var(--sp-4);
-}
-.home-challenge .challenge-card {
-  display: grid;
-  gap: var(--sp-2);
-  justify-items: start;
-  padding: var(--sp-4);
-  background: var(--c-surface);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-card);
-  box-shadow: var(--shadow-sm);
-}
-.home-challenge h2 {
-  margin: 0;
-  font-size: var(--fs-h2);
-  color: var(--c-ink);
-}
-.home-challenge .challenge-figure {
-  margin: 0;
-  color: var(--c-muted);
-  font-size: var(--fs-body);
-}
-.home-challenge .challenge-bar {
-  width: 100%;
-  height: 12px;
-  appearance: none;
-  -webkit-appearance: none;
-  border: 0;
-  border-radius: 999px;
-  background: var(--c-line);
-  overflow: hidden;
-}
-.home-challenge .challenge-bar::-webkit-progress-bar {
-  background: var(--c-line);
-  border-radius: 999px;
-}
-.home-challenge .challenge-bar::-webkit-progress-value {
-  background: var(--c-accent);
-  border-radius: 999px;
-}
-.home-challenge .challenge-bar::-moz-progress-bar {
-  background: var(--c-accent);
-  border-radius: 999px;
-}
-.home-challenge .challenge-done {
-  margin: 0;
+/* «لوحة الاستقبال»: sixteen screens used to be sixteen identical buttons in one row. They are now five named groups, so
+   the desk reads «النهاردة» first and finds the rest by what they are about. On a phone the groups stack, which is the
+   reference layout; from 1024px the same groups sit in a list down the side and the screen they open takes the rest. */
+/* The phone shows the group the desk is working in and one control that opens the rest, so the first booking is on the
+   first screen instead of under sixteen buttons. From 1024px the whole list is down the side and the control is gone. */
+.staff-nav-toggle {
+  justify-self: start;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--c-line-strong);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-2);
+  color: var(--c-brand-900);
+  font: inherit;
+  font-size: var(--fs-small);
   font-weight: 700;
-  color: var(--c-brand-700);
+  cursor: pointer;
 }
-.home-challenge .note {
+.staff-nav-toggle:focus-visible {
+  outline: var(--ring-width) solid var(--ring-color);
+  outline-offset: var(--ring-offset);
+  box-shadow: 0 0 0 3px var(--ring-halo);
+}
+.staff-nav-group {
+  display: none;
+}
+.staff-nav-group.is-active,
+.staff-nav[data-all-tools='true'] .staff-nav-group {
+  display: block;
+}
+.staff-nav {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.staff-nav-group h3 {
+  margin: 0 0 6px;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  color: var(--c-muted);
+}
+.staff-nav-group .chips {
   margin: 0;
+}
+.staff-nav-note {
+  margin: 8px 0 0;
+  font-size: var(--fs-micro);
+  color: var(--c-muted);
+  line-height: 1.6;
+}
+.staff-filter {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+.staff-filter select {
+  max-width: 240px;
+}
+@media (min-width: 1024px) {
+  .staff-nav-toggle {
+    display: none;
+  }
+  .staff-nav-group {
+    display: block;
+  }
+  .staff-body {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .staff-nav {
+    position: sticky;
+    top: 16px;
+    margin-bottom: 0;
+  }
+  .staff-nav-group .chips {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .staff-nav-group .chip,
+  .staff-nav-group .danger-button {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: start;
+  }
+  .staff-filter {
+    justify-content: flex-start;
+  }
 }
