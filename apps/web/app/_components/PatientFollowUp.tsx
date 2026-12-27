@@ -25,11 +25,12 @@ export default function PatientFollowUp({ reference, token }: { reference: strin
 
   const load = useCallback(async () => {
     const r = await api('/public/patient-follow-up', 'PUT', { publicReference: reference, manageToken: token });
-    if (!r.ok) {
+    const next = r.ok ? (r.data as Reminder) : null;
+    if (!next || typeof next.dueOn !== 'string') {
       setHidden(true);
       return;
     }
-    setReminder((r.data as Reminder) ?? null);
+    setReminder(next);
   }, [reference, token]);
 
   useEffect(() => {
