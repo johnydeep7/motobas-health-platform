@@ -327,7 +327,9 @@ export default function ManagePage() {
     );
   return (
     <main className="shell manage-page">
-      <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} nav="none" cta={false} />
+      {/* On a phone the screen of sections is the top of the panel, so it carries no «رجوع»: the way out of the panel
+          is «خروج» in the row below. Inside a section the row is back. */}
+      <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} nav="none" cta={false} back={!(narrow && sectionsOpen)} />
       <section className="results-head page-head">
         {/* Leaving, where he lands rather than where he has to hunt for it: the first row under the header, before the
           sections. The staff pages keep theirs in their own tab row; this one is here because the panel has 29 sections
