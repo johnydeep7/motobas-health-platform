@@ -39,6 +39,16 @@ describe('the staff notification bell', () => {
     expect(call.mock.calls[0][0]).toContain('organizationId=o1');
   });
 
+  it('says it could not read the notifications when the request throws, instead of failing silently', async () => {
+    const call = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    render(<NotificationBell call={call} organizationId="o1" onOpen={() => undefined} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /الإشعارات/ }));
+    expect(await screen.findByText(/مقدرناش نحمّل الإشعارات/)).toBeInTheDocument();
+  });
+
   it('marks one item read and opens the booking it is about', async () => {
     const onOpen = vi.fn();
     const call = vi.fn(async (path: string, method?: string) => {

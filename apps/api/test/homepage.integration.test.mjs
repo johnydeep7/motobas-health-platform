@@ -181,7 +181,21 @@ test('with no settings row the page still renders the approved wording', async (
   assert.equal(body.settings.searchPlaceholderAr, 'أسنان، معمل تحاليل، صيدلية');
   assert.deepEqual(
     body.settings.sections.map((s) => s.key),
-    ['widget', 'blocks', 'featured', 'specialties', 'slots', 'openNow', 'banner', 'offers', 'stats', 'steps', 'partner', 'faq'],
+    [
+      'widget',
+      'blocks',
+      'featured',
+      'specialties',
+      'slots',
+      'openNow',
+      'banner',
+      'offers',
+      'stats',
+      'challenge',
+      'steps',
+      'partner',
+      'faq',
+    ],
   );
 });
 
@@ -297,7 +311,18 @@ test('what he saves is what the page shows, and the order he sends is the order 
   // the page because a save did not mention it.
   const keys = body.settings.sections.map((s) => s.key);
   assert.deepEqual(keys.slice(0, 3), ['offers', 'stats', 'openNow']);
-  assert.deepEqual(keys.slice(3), ['widget', 'blocks', 'featured', 'specialties', 'slots', 'banner', 'steps', 'partner', 'faq']);
+  assert.deepEqual(keys.slice(3), [
+    'widget',
+    'blocks',
+    'featured',
+    'specialties',
+    'slots',
+    'banner',
+    'challenge',
+    'steps',
+    'partner',
+    'faq',
+  ]);
   assert.equal(body.settings.sections[1].enabled, false);
   assert.equal(body.settings.sections[1].minBookings, 7);
   assert.deepEqual(body.settings.sections[2].kinds, ['CLINIC']);
@@ -342,6 +367,7 @@ test('a section missing from the save comes back with its approved default inste
     'openNow',
     'banner',
     'offers',
+    'challenge',
     'steps',
     'partner',
     'faq',
@@ -508,4 +534,83 @@ test('the four words stored by the older panel read back as the same four links'
       ['معامل التحاليل', 'search', `/search?q=${encodeURIComponent('معامل التحاليل')}`],
     ],
   );
+});
+
+test('the month challenge counts a real figure, and draws nothing under the floor or when switched off', async () => {
+  await prisma.homepageSettings.deleteMany({ where: { id: 'home' } });
+
+  // A goal he set, with the floor at zero: the bar carries the directory count, counted at load and not stored.
+  await save({ sections: [{ key: 'challenge', enabled: true, limit: 1, metric: 'PLACES', target: 50, minValue: 0 }] });
+  const shown = (await page()).challenge;
+  assert.ok(shown, 'the bar is drawn when there is a goal and a figure above the floor');
+  assert.equal(shown.metric, 'PLACES');
+  assert.equal(shown.target, 50);
+  // The same count the numbers strip draws: one figure, one source, so the bar and the strip can never disagree.
+  assert.equal(shown.value, (await page()).stats.places);
+  assert.ok(shown.value >= 2, 'the seeded places are counted');
+  assert.equal(shown.remaining, Math.max(0, 50 - shown.value));
+  assert.equal(shown.unitAr, 'مكان في الدليل');
+
+  // The same figure under a floor it does not reach: the section is absent, never a number too small to mean anything.
+  const floored = await save({
+    sections: [{ key: 'challenge', enabled: true, limit: 1, metric: 'PLACES', target: 50, minValue: 100_000 }],
+  });
+  assert.equal(floored.status, 200, JSON.stringify(floored.body));
+  assert.equal((await page()).challenge, null);
+
+  // The month's page views: counted, never typed.
+  const visits = await save({
+    sections: [{ key: 'challenge', enabled: true, limit: 1, metric: 'VISITS_MONTH', target: 100_000, minValue: 0 }],
+  });
+  assert.equal(visits.status, 200, JSON.stringify(visits.body));
+  const visitsBar = (await page()).challenge;
+  assert.ok(visitsBar, 'the visits bar draws when there is a goal');
+  assert.equal(visitsBar.metric, 'VISITS_MONTH');
+  assert.equal(visitsBar.unitAr, 'صفحة اتفتحت الشهر ده');
+  assert.ok(Number.isInteger(visitsBar.value) && visitsBar.value >= 0, 'visits are a real count');
+
+  // Switched off: no read of the bookings or the visits at all, and nothing on the page.
+  const off = await save({ sections: [{ key: 'challenge', enabled: false, limit: 1, metric: 'PLACES', target: 50, minValue: 0 }] });
+  assert.equal(off.status, 200, JSON.stringify(off.body));
+  assert.equal((await page()).challenge, null);
+});
+
+test('the month goal counts real bookings only, never the ones made to test the system', async () => {
+  await prisma.homepageSettings.deleteMany({ where: { id: 'home' } });
+  const saved = await save({
+    sections: [{ key: 'challenge', enabled: true, limit: 1, metric: 'BOOKINGS_MONTH', target: 100, minValue: 0 }],
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+
+  // Every booking this suite seeds is called «اختبار» — the name the test data used before there was a flag. None of
+  // them may reach a visitor, so the bar is below the raw count by at least those six.
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1) - 86_400_000);
+  const rawBefore = await prisma.booking.count({ where: { createdAt: { gte: monthStart } } });
+  const before = (await page()).challenge.value;
+  assert.ok(before <= rawBefore - 6, 'the six seeded test bookings are not counted');
+
+  const offering = await prisma.branchService.findFirst({ where: { medicalService: { nameAr: `كشف ${tag}` } } });
+  assert.ok(offering, 'the seeded service is there to book against');
+  // public_reference is VARCHAR(20): a short suffix, not the patient's name.
+  const booking = (name, isTest, ref) => ({
+    publicReference: `${tag}-${ref}`,
+    patientNameSnapshot: name,
+    patientPhoneSnapshot: '01000000000',
+    branchId: offering.branchId,
+    branchServiceId: offering.id,
+    status: 'CONFIRMED',
+    mode: 'REQUEST',
+    isTest,
+    idempotencyKey: `${tag}-key-${ref}`,
+    manageTokenHash: 'test-hash',
+    manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
+  });
+
+  // A booking that looks like a patient moves the figure by exactly one.
+  await prisma.booking.create({ data: booking('مريم أحمد', false, 'r1') });
+  assert.equal((await page()).challenge.value, before + 1, 'a real booking is counted');
+
+  // And the flag works on its own: an ordinary name marked as a test booking is still not counted.
+  await prisma.booking.create({ data: booking('سارة محمد', true, 't1') });
+  assert.equal((await page()).challenge.value, before + 1, 'a booking flagged as a test is not counted');
 });

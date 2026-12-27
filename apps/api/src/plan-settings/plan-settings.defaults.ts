@@ -17,10 +17,27 @@ export const PLAN_SETTINGS_ID = 'plans';
 export const CLINIC_PLANS = ['FREE', 'TIER_1', 'TIER_2'] as const;
 export type ClinicPlanKey = (typeof CLINIC_PLANS)[number];
 
-/** Four weeks: the trial the pilot pack was written with, and the number the panel shows when he has not set one. */
-export const TRIAL_DAYS_DEFAULT = 28;
+/**
+ * Two weeks: the trial the price list was decided with on 2026-12-27, and the number the panel shows when he has not set
+ * one. A trial long enough to run a real week of bookings twice, short enough that a clinic decides.
+ */
+export const TRIAL_DAYS_DEFAULT = 14;
 export const TRIAL_DAYS_MIN = 1;
 export const TRIAL_DAYS_MAX = 365;
+
+/** The most a one-time setup fee may be, and the most clinics a «أول … مجانًا» rule may count. */
+export const SETUP_FEE_MAX_EGP = 1_000_000;
+export const FREE_PILOT_CLINICS_MAX = 500;
+
+/**
+ * «حدود الباقة المجانية»: what a clinic on the free stage may have - one branch, and the owner plus two staff - and the
+ * most the panel may set either of them to. A clinic above the cap keeps what it has; the cap only refuses a new branch
+ * or a new membership, which is what makes it a limit rather than a regression.
+ */
+export const FREE_BRANCH_CAP_DEFAULT = 1;
+export const FREE_STAFF_CAP_DEFAULT = 3;
+export const FREE_BRANCH_CAP_MAX = 50;
+export const FREE_STAFF_CAP_MAX = 200;
 
 export const PLAN_NAME_MAX = 80;
 export const PLAN_FEATURES_MAX = 600;
@@ -34,6 +51,22 @@ export const PLAN_NAME_AR: Record<ClinicPlanKey, string> = {
   TIER_1: 'المستوى الأول',
   TIER_2: 'المستوى الثاني',
 };
+
+/**
+ * The one-time setup fee in words: «بدون رسوم تأسيس» when it is a decided zero, «غير محدد» when nobody has set it, and the
+ * figure with «مرة واحدة» when it is charged. Nothing here rounds or fills a number in.
+ */
+export function setupFeeText(egp: number | null | undefined): string {
+  if (typeof egp !== 'number') return 'غير محدد';
+  if (egp === 0) return 'بدون رسوم تأسيس';
+  return `${egp} جنيه رسوم تأسيس، مرة واحدة`;
+}
+
+/** «أول ٣ عيادات مجانًا» — the pilot rule in words, or nothing at all when he has not set a count. */
+export function freePilotText(clinics: number | null | undefined): string | null {
+  if (typeof clinics !== 'number' || clinics <= 0) return null;
+  return `أول ${clinics} عيادات على أعلى باقة مجانًا`;
+}
 
 export const PLAN_FEATURES_AR: Record<ClinicPlanKey, string> = {
   FREE: 'مدرج في الدليل وبيستقبل حجز، من غير تقارير ولا بيانات.',

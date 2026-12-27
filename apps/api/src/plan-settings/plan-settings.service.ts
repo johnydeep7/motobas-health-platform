@@ -3,17 +3,25 @@ import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CLINIC_PLANS,
+  FREE_BRANCH_CAP_DEFAULT,
+  FREE_BRANCH_CAP_MAX,
+  FREE_STAFF_CAP_DEFAULT,
+  FREE_STAFF_CAP_MAX,
+  FREE_PILOT_CLINICS_MAX,
   PLAN_FEATURES_AR,
   PLAN_FEATURES_MAX,
   PLAN_NAME_AR,
   PLAN_NAME_MAX,
   PLAN_SETTINGS_ID,
+  SETUP_FEE_MAX_EGP,
   TRIAL_DAYS_DEFAULT,
   TRIAL_DAYS_MAX,
   TRIAL_DAYS_MIN,
   buildPlanLevels,
+  freePilotText,
   planLevelOf,
   reportsUpgradeMessage,
+  setupFeeText,
   type ClinicPlanKey,
   type PlanLevel,
 } from './plan-settings.defaults';
@@ -43,8 +51,24 @@ const text = (value: string | null | undefined): string | null => {
 export class PlanSettingsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** What every screen reads: the trial length in days, whether prices show, and the three levels in climbing order. */
-  async read(): Promise<{ trialDays: number; showPricesOnSite: boolean; levels: PlanLevel[] }> {
+  /**
+   * What every screen reads: the trial length in days, whether prices show, the setup fee, how many of the first clinics
+   * are free, and the three levels in climbing order.
+   *
+   * `setupFeeEgp` and `freePilotClinics` come back exactly as stored — a null is «غير محدد», not a zero the code invented,
+   * so the panel can say nobody has set it and the site prints nothing.
+   */
+  async read(): Promise<{
+    trialDays: number;
+    showPricesOnSite: boolean;
+    setupFeeEgp: number | null;
+    freePilotClinics: number | null;
+    /** The free stage's branch cap, with the shipped default applied. */
+    freeBranchCap: number;
+    /** The free stage's staff cap, with the shipped default applied. */
+    freeStaffCap: number;
+    levels: PlanLevel[];
+  }> {
     const [settings, rows] = await Promise.all([
       this.prisma.planSettings.findUnique({ where: { id: PLAN_SETTINGS_ID } }),
       this.prisma.clinicPlanSettings.findMany(),
@@ -52,6 +76,10 @@ export class PlanSettingsService {
     return {
       trialDays: typeof settings?.trialDays === 'number' ? settings.trialDays : TRIAL_DAYS_DEFAULT,
       showPricesOnSite: settings?.showPricesOnSite ?? false,
+      setupFeeEgp: typeof settings?.setupFeeEgp === 'number' ? settings.setupFeeEgp : null,
+      freePilotClinics: typeof settings?.freePilotClinics === 'number' ? settings.freePilotClinics : null,
+      freeBranchCap: typeof settings?.freeBranchCap === 'number' ? settings.freeBranchCap : FREE_BRANCH_CAP_DEFAULT,
+      freeStaffCap: typeof settings?.freeStaffCap === 'number' ? settings.freeStaffCap : FREE_STAFF_CAP_DEFAULT,
       levels: buildPlanLevels(rows),
     };
   }
@@ -72,6 +100,19 @@ export class PlanSettingsService {
       trialDaysIsDefault: typeof settings?.trialDays !== 'number',
       showPricesOnSite: settings?.showPricesOnSite ?? false,
       showPricesOnSiteDefault: false,
+      /** The one-time fee and the pilot count, exactly as stored: null is «غير محدد» on the panel. */
+      setupFeeEgp: typeof settings?.setupFeeEgp === 'number' ? settings.setupFeeEgp : null,
+      setupFeeText: setupFeeText(settings?.setupFeeEgp),
+      freePilotClinics: typeof settings?.freePilotClinics === 'number' ? settings.freePilotClinics : null,
+      freePilotText: freePilotText(settings?.freePilotClinics),
+      freeBranchCap: typeof settings?.freeBranchCap === 'number' ? settings.freeBranchCap : FREE_BRANCH_CAP_DEFAULT,
+      freeBranchCapDefault: FREE_BRANCH_CAP_DEFAULT,
+      freeBranchCapIsDefault: typeof settings?.freeBranchCap !== 'number',
+      freeBranchCapMax: FREE_BRANCH_CAP_MAX,
+      freeStaffCap: typeof settings?.freeStaffCap === 'number' ? settings.freeStaffCap : FREE_STAFF_CAP_DEFAULT,
+      freeStaffCapDefault: FREE_STAFF_CAP_DEFAULT,
+      freeStaffCapIsDefault: typeof settings?.freeStaffCap !== 'number',
+      freeStaffCapMax: FREE_STAFF_CAP_MAX,
       levels: levels.map((level) => {
         const row = rows.find((candidate) => candidate.plan === level.plan);
         return {
@@ -85,6 +126,10 @@ export class PlanSettingsService {
         trialDaysMax: TRIAL_DAYS_MAX,
         nameMax: PLAN_NAME_MAX,
         featuresMax: PLAN_FEATURES_MAX,
+        setupFeeMaxEgp: SETUP_FEE_MAX_EGP,
+        freePilotClinicsMax: FREE_PILOT_CLINICS_MAX,
+        freeBranchCapMax: FREE_BRANCH_CAP_MAX,
+        freeStaffCapMax: FREE_STAFF_CAP_MAX,
       },
     };
   }
@@ -95,10 +140,17 @@ export class PlanSettingsService {
    * The price itself is not on a level any more; the stage that sells it carries it.
    */
   async readPublic() {
-    const { trialDays, showPricesOnSite, levels } = await this.read();
+    const { trialDays, showPricesOnSite, setupFeeEgp, freePilotClinics, levels } = await this.read();
     return {
       trialDays,
       pricesVisible: showPricesOnSite,
+      // The setup fee and the pilot count are commercial promises like a price, so they follow the same switch: while it
+      // is off the API does not send them at all, because a number a visitor's browser holds is a number that was
+      // published. «بدون رسوم تأسيس» is the decided zero and is sent as such, never as a blank.
+      setupFeeEgp: showPricesOnSite ? setupFeeEgp : null,
+      setupFeeText: showPricesOnSite ? setupFeeText(setupFeeEgp) : null,
+      freePilotClinics: showPricesOnSite ? freePilotClinics : null,
+      freePilotText: showPricesOnSite ? freePilotText(freePilotClinics) : null,
       levels: levels.map((level) => ({
         plan: level.plan,
         nameAr: level.nameAr,
@@ -146,6 +198,58 @@ export class PlanSettingsService {
           to: dto.trialDays ?? TRIAL_DAYS_DEFAULT,
         });
       }
+    }
+
+    // The one-time fee and the pilot count live here, beside the trial length: they are rules about what a clinic pays to
+    // join and who starts free, not the price of a package, so they belong to the platform's own row and not to a stage.
+    if (dto.setupFeeEgp !== undefined && dto.setupFeeEgp !== before.setupFeeEgp) {
+      // A setup fee is money a clinic hands over before it earns anything, so it moves with a written reason like a
+      // package price does, and the log carries the value before and after.
+      if (dto.setupFeeEgp !== null && !reason) {
+        throw new BadRequestException('تغيير رسوم التأسيس لازم معاه سبب مكتوب، بيتسجل في سجل المراجعة.');
+      }
+      platform.setupFeeEgp = dto.setupFeeEgp;
+      platformCreate.setupFeeEgp = dto.setupFeeEgp;
+      changes.push({
+        entityType: 'PlanSettings',
+        entityId: PLAN_SETTINGS_ID,
+        field: 'setupFeeEgp',
+        from: before.setupFeeEgp,
+        to: dto.setupFeeEgp,
+      });
+    }
+
+    if (dto.freePilotClinics !== undefined && dto.freePilotClinics !== before.freePilotClinics) {
+      platform.freePilotClinics = dto.freePilotClinics;
+      platformCreate.freePilotClinics = dto.freePilotClinics;
+      changes.push({
+        entityType: 'PlanSettings',
+        entityId: PLAN_SETTINGS_ID,
+        field: 'freePilotClinics',
+        from: before.freePilotClinics,
+        to: dto.freePilotClinics,
+      });
+    }
+
+    // «حدود الباقة المجانية»: the two caps belong beside the trial length and the pilot count, because they are rules
+    // about what a clinic gets for free, not the price of a package.
+    // One list for both caps, so the two can never drift apart: the same read, the same guard, the same audit row.
+    const capFields = [
+      { field: 'freeBranchCap', fallback: FREE_BRANCH_CAP_DEFAULT },
+      { field: 'freeStaffCap', fallback: FREE_STAFF_CAP_DEFAULT },
+    ] as const;
+    for (const { field, fallback } of capFields) {
+      const next = dto[field];
+      if (next === undefined || next === before[field]) continue;
+      Object.assign(platform, { [field]: next });
+      Object.assign(platformCreate, { [field]: next });
+      changes.push({
+        entityType: 'PlanSettings',
+        entityId: PLAN_SETTINGS_ID,
+        field,
+        from: before[field],
+        to: next ?? fallback,
+      });
     }
 
     const levelWrites: { plan: ClinicPlanKey; nameAr: string | null; featuresAr: string | null }[] = [];

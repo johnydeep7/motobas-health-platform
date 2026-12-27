@@ -11,6 +11,7 @@ import SiteHeader from './_components/SiteHeader';
 import {
   HomeBanner,
   HomeBest,
+  HomeChallenge,
   HomeFaq,
   HomeFeatured,
   HomeOffers,
@@ -75,6 +76,8 @@ export default async function HomePage() {
         return <HomeFeatured featured={page.featured} texts={siteTexts} />;
       case 'stats':
         return <HomeStats stats={stats} trustLine={settings.trustLineAr} texts={siteTexts} />;
+      case 'challenge':
+        return <HomeChallenge challenge={page.challenge} texts={siteTexts} />;
       case 'slots':
         return <HomeSlots slots={slots} texts={siteTexts} />;
       // A limit of zero means every section: the owner's list is the taxonomy, and the grid shows all of it unless he

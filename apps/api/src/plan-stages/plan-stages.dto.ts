@@ -21,7 +21,8 @@ import {
   STAGE_PRICE_MAX_EGP,
   STAGE_REASON_MAX,
 } from './plan-stages.defaults';
-import { TRIAL_DAYS_MAX, TRIAL_DAYS_MIN } from '../plan-settings/plan-settings.defaults';
+import { EgpField } from '../common/price-field.decorators';
+import { FreeStageLimitsDto } from '../common/free-stage-limits.dto';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -40,12 +41,12 @@ export class PlanStageUpdateDto {
   nameAr?: string | null;
 
   /** Null clears the price back to «غير محدد»; a number is whole Egyptian pounds a month. */
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsInt({ message: 'السعر لازم يكون رقم صحيح بالجنيه.' })
-  @Min(0, { message: 'السعر ما ينفعش يكون أقل من صفر.' })
-  @Max(STAGE_PRICE_MAX_EGP, { message: 'السعر أكبر من أي سعر معقول. راجع الرقم.' })
+  @EgpField('السعر', STAGE_PRICE_MAX_EGP)
   monthlyPriceEgp?: number | null;
+
+  /** The same package paid for a year. Null clears it to «غير محدد», and the card then shows the monthly price alone. */
+  @EgpField('السعر السنوي', STAGE_PRICE_MAX_EGP)
+  yearlyPriceEgp?: number | null;
 
   /** Whether the clinic signup page shows this stage. A stage whose content is not real yet stays off. */
   @IsOptional()
@@ -120,15 +121,7 @@ export class PlanStageAssignmentDto {
  * features, the switches, the trial length, and the one switch that decides whether prices may show on the site — with
  * the reason the panel insists on whenever a price moves.
  */
-export class UpdatePlanStagesDto {
-  /** Null puts the trial back on the shipped 28 days. */
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsInt({ message: 'مدة التجربة لازم تكون عدد أيام صحيح.' })
-  @Min(TRIAL_DAYS_MIN, { message: `أقل مدة تجربة ${TRIAL_DAYS_MIN} يوم.` })
-  @Max(TRIAL_DAYS_MAX, { message: `أطول مدة تجربة ${TRIAL_DAYS_MAX} يوم.` })
-  trialDays?: number | null;
-
+export class UpdatePlanStagesDto extends FreeStageLimitsDto {
   /**
    * «إظهار الأسعار على الموقع» — the only switch that decides whether a price may appear on the site. It lives here
    * because this is the tab that writes the prices; the levels tab no longer carries a price or the switch.

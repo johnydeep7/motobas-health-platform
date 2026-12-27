@@ -109,6 +109,7 @@ const money = (amount: number, currency?: string) => formatPrice(amount, currenc
 
 import BookingTimeline from '../_components/BookingTimeline';
 import BookingCodeCard from '../_components/BookingCodeCard';
+import LiveTurn from '../_components/LiveTurn';
 
 export default function ManageBookingPage() {
   const [reference, setReference] = useState('');
@@ -418,6 +419,8 @@ export default function ManageBookingPage() {
                 history: booking.history,
               }}
             />
+            {/* «الطابور الحي»: where this booking stands in the clinic's list right now, when the clinic runs a queue. */}
+            <LiveTurn reference={booking.publicReference} token={token} />
             {booking.code?.required && (
               <BookingCodeCard
                 issued={null}

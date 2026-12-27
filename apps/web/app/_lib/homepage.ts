@@ -20,6 +20,12 @@ export type HomepageSection = {
   horizonHours?: number;
   kinds?: string[];
   tiles?: Array<{ key: string; enabled: boolean; labelAr?: string }>;
+  /** «تحدي الشهر»: which figure the bar counts, the goal, and the floor below which the section stays off. */
+  metric?: string;
+  target?: number;
+  minValue?: number;
+  /** «تحدي الشهر»: what the number counts, in his words. */
+  unitAr?: string;
   faqs?: Array<{ q: string; a: string }>;
   steps?: string[];
   titleAr?: string;
@@ -158,6 +164,26 @@ export type HomepageSettings = {
 /** One figure in the strip, counted and worded by the API: the page draws what it is given. */
 export type StatTile = { key: string; labelAr: string; value: number };
 
+/**
+ * «تحدي الشهر»: a goal and the figure the platform counted against it, both settled by the API.
+ *
+ * The page draws the bar from these numbers and never works out a figure of its own, so the bar can only show something
+ * the platform actually knows. Null means there is nothing true to draw, and the section is absent.
+ */
+export type HomepageChallenge = {
+  metric: string;
+  unitAr: string;
+  value: number;
+  target: number;
+  remaining: number;
+  percent: number;
+  reached: boolean;
+  titleAr: string;
+  sublineAr: string;
+  buttonAr: string | null;
+  href: string | null;
+};
+
 export type HomepageStats = {
   places: number;
   villages: number;
@@ -216,6 +242,8 @@ export type HomepageSlots = { mode: 'OPEN' | 'NONE'; horizonHours: number; today
 export type HomepagePayload = {
   settings: HomepageSettings;
   stats: HomepageStats;
+  /** «تحدي الشهر»: one real figure against the goal he set. Null means nothing true to draw. */
+  challenge: HomepageChallenge | null;
   specialities: Array<{ key: string; nameAr: string; count: number; kind?: string; href: string }>;
   /** «المتميزين»: the places he marked, in his order, with «مميز» on the paid ones. */
   featured: FeaturedCard[];
@@ -258,6 +286,7 @@ export const FALLBACK_HOMEPAGE: HomepagePayload = {
       { key: 'banner', enabled: true, limit: 1 },
       { key: 'offers', enabled: true, limit: 3 },
       { key: 'stats', enabled: true, limit: 4, minBookings: 5, showBookings: false },
+      { key: 'challenge', enabled: true, limit: 1 },
       { key: 'steps', enabled: true, limit: 3 },
       { key: 'partner', enabled: true, limit: 1 },
       { key: 'faq', enabled: true, limit: 6 },
@@ -267,6 +296,7 @@ export const FALLBACK_HOMEPAGE: HomepagePayload = {
       'المواضع المدفوعة تُعلَّم بكلمة «إعلان» أو «مميز». الترتيب بعد المواضع المعلَّمة يعتمد على اكتمال البيانات ونشاط الحجز، لا على الدفع.',
   },
   stats: { places: 0, villages: 0, phones: 0, publishedHours: 0, bookableClinics: 0, bookingsThisMonth: null, minBookings: 5, tiles: [] },
+  challenge: null,
   specialities: [],
   featured: [],
   blocks: { highlights: [], testimonials: [] },
@@ -317,6 +347,8 @@ export async function getHomepage(): Promise<HomepagePayload> {
         rankingNoteAr: str(settings.rankingNoteAr, FALLBACK_HOMEPAGE.settings.rankingNoteAr),
       },
       stats: { ...FALLBACK_HOMEPAGE.stats, ...(data.stats ?? {}) },
+      // A bar drawn from a half-read answer would be a figure the page made up, so it is drawn only whole.
+      challenge: data.challenge && Number.isFinite(data.challenge.value) && Number.isFinite(data.challenge.target) ? data.challenge : null,
       specialities: Array.isArray(data.specialities) ? data.specialities : [],
       featured: Array.isArray(data.featured) ? data.featured : [],
       blocks:

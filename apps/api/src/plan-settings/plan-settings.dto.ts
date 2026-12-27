@@ -1,14 +1,7 @@
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
-import {
-  CLINIC_PLANS,
-  PLAN_FEATURES_MAX,
-  PLAN_NAME_MAX,
-  PLAN_REASON_MAX,
-  TRIAL_DAYS_MAX,
-  TRIAL_DAYS_MIN,
-  type ClinicPlanKey,
-} from './plan-settings.defaults';
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, Length, ValidateNested } from 'class-validator';
+import { CLINIC_PLANS, PLAN_FEATURES_MAX, PLAN_NAME_MAX, PLAN_REASON_MAX, type ClinicPlanKey } from './plan-settings.defaults';
+import { FreeStageLimitsDto } from '../common/free-stage-limits.dto';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -40,15 +33,7 @@ export class PlanLevelUpdateDto {
  * One save from «خطط العيادة». Every field is optional so the panel can send only what changed, and the levels are the
  * three rows the panel shows rather than a free-form list.
  */
-export class UpdatePlanSettingsDto {
-  /** Null puts the trial back on the shipped 28 days. */
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsInt({ message: 'مدة التجربة لازم تكون عدد أيام صحيح.' })
-  @Min(TRIAL_DAYS_MIN, { message: `أقل مدة تجربة ${TRIAL_DAYS_MIN} يوم.` })
-  @Max(TRIAL_DAYS_MAX, { message: `أطول مدة تجربة ${TRIAL_DAYS_MAX} يوم.` })
-  trialDays?: number | null;
-
+export class UpdatePlanSettingsDto extends FreeStageLimitsDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(CLINIC_PLANS.length, { message: 'المستويات تلاتة بس.' })
