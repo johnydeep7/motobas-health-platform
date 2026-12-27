@@ -82,9 +82,14 @@ function stripJpeg(bytes: Buffer): Buffer {
     const length = bytes.readUInt16BE(at + 2);
     if (length < 2 || at + 2 + length > bytes.length) return bytes;
     const segment = bytes.subarray(at, at + 2 + length);
-    // APP0 is the JFIF header, APP2 usually carries the ICC colour profile and APP14 the Adobe transform: all three are
-    // what makes the picture look the same everywhere. Everything else before the picture is metadata.
-    if (marker === 0xe0 || marker === 0xe2 || marker === 0xee) parts.push(segment);
+    // What goes is the metadata, not the picture. APP1 is EXIF/XMP, APP13 is Photoshop/IPTC, the other APPn markers
+    // carry whatever the camera or the phone wrote, and COM is a free-text comment: all of those are dropped.
+    // Everything else is kept, and that has to include the segments that are not APPn at all: DQT (the quantisation
+    // tables), SOF0 (the frame header) and DHT (the Huffman tables) are what makes the bytes a picture. Dropping them
+    // leaves a file that still starts like a JPEG and cannot be opened by anything.
+    const isApp = marker >= 0xe0 && marker <= 0xef;
+    const carriesMetadata = (isApp && marker !== 0xe0 && marker !== 0xe2 && marker !== 0xee) || marker === 0xfe;
+    if (!carriesMetadata) parts.push(segment);
     at += 2 + length;
   }
   return bytes;
