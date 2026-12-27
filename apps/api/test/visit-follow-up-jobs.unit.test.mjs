@@ -37,7 +37,6 @@ test('a failing pass beats red, says why, and never throws into the timer', asyn
 
 test('a second pass does not start while the first is still running', async () => {
   const heartbeat = beats();
-  let running = 0;
   let started = 0;
   let release;
   const gate = new Promise((resolve) => (release = resolve));
@@ -45,9 +44,7 @@ test('a second pass does not start while the first is still running', async () =
     {
       sendDue: async () => {
         started += 1;
-        running += 1;
         await gate;
-        running -= 1;
         return { checked: 0, sent: 0, skipped: 0 };
       },
     },
