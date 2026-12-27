@@ -281,6 +281,23 @@ export const Notice = ({ text }: { text: string }) =>
   ) : null;
 /** Latin digits inside an Arabic line break bidi order, so counts read in Arabic-Indic digits like the rest of the app. */
 export const arNum = (n: number | string) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+/**
+ * A rating average as the reader reads it: a word for a whole or a half rating, digits for anything else.
+ *
+ * «٥» in Arabic-Indic is a circle, so a five star average written as a digit reads as a zero on the screen that is
+ * meant to say the doctor is rated well. «خمسة» cannot be misread. Same rule as the web app's ratingWords.
+ */
+export const ratingWords = (average: number | null): string => {
+  if (average === null || Number.isNaN(average)) return '—';
+  const words = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة'];
+  const value = Math.round(average * 10) / 10;
+  const whole = Math.floor(value);
+  const rest = Math.round((value - whole) * 10) / 10;
+  if (rest === 0 && words[whole]) return words[whole];
+  if (rest === 0.5 && words[whole]) return `${words[whole]} ونصف`;
+  return arNum(value);
+};
+
 /** A price in the same digits as the rest of the app: formatPrice owns the wording, this owns the numerals. */
 export const priceAr = (price: number | string | null | undefined, currency?: string | null) => arNum(formatPrice(price, currency));
 

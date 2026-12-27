@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeDigits, normalizePhone } from '../../app/_lib/digits';
+import { arabicFigure, normalizeDigits, normalizePhone } from '../../app/_lib/digits';
 
 describe('normalizeDigits', () => {
   it('turns Arabic-Indic digits into the ASCII ones the API stores', () => {
@@ -35,5 +35,20 @@ describe('normalizePhone', () => {
 
   it('returns an empty string for an empty input', () => {
     expect(normalizePhone('')).toBe('');
+  });
+});
+
+describe('arabicFigure', () => {
+  it('spells a zero instead of drawing a dot', () => {
+    expect(arabicFigure(0)).toBe('مفيش');
+    expect(arabicFigure('0')).toBe('مفيش');
+    expect(arabicFigure(0, 'صفر')).toBe('صفر');
+  });
+
+  it('keeps every other figure in Arabic-Indic digits', () => {
+    expect(arabicFigure(1)).toBe('١');
+    expect(arabicFigure(5)).toBe('٥');
+    expect(arabicFigure(128)).toBe('١٢٨');
+    expect(arabicFigure(12.5)).toBe('١٢.٥');
   });
 });

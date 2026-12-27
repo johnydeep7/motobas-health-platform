@@ -70,6 +70,16 @@ Every state is drawn in `components.css`: hover, pressed, focus, disabled, and l
 Focus is part of the system on every device, phone included: `outline: 2px solid var(--ring-color)` with `2px` offset plus a `3px` halo at 25%. It is the only place a colour outside the palette may appear, and it is never removed.
 Numbers use `.tnum` (tabular figures) so counts, prices and times do not shift. Arabic-Indic digits everywhere the copy is Arabic.
 
+### A figure that stands alone
+
+Arabic-Indic «٠» is a dot and «٥» is a circle. Inside a sentence that is fine: «خمس حجوزات» reads as five. On its own, in a big tile or a report figure, a dot reads as an empty placeholder and a circle reads as a zero — a five star average came back from a walkthrough as "the average shows 0". So a figure that stands alone follows three rules:
+
+- **Zero is said in words.** «مفيش» where the figure counts something that could have happened (`arabicFigure`), «صفر» where it measures something. A bare «٠» is never a figure.
+- **A rating average is said in words** for a whole or a half (`ratingWords`: «خمسة»، «أربعة ونصف»), and in digits only when it is neither, beside its stars and its scale.
+- **Everything else stays Arabic-Indic.** A count of two digits or more is unambiguous; the site does not switch to Latin digits.
+
+Digits inside a sentence are not a figure: they keep Arabic-Indic and their words around them.
+
 ## Rules for a page
 
 1. Read tokens. Never write a hex, a px font size, a radius or a shadow.

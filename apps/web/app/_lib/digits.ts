@@ -20,6 +20,20 @@ export function arabicDigits(value: string | number): string {
   return String(value).replace(/\d/g, (d) => ASCII_TO_ARABIC_INDIC[Number(d)]);
 }
 
+/**
+ * A figure standing on its own, as the reader sees it: Arabic-Indic digits, except zero.
+ *
+ * «٠» in Arabic-Indic is a dot. On its own in a big tile a dot reads as an empty placeholder or a speck, not as a
+ * number, so a zero figure is said in words instead: «مفيش» where the figure counts something that could have
+ * happened, «صفر» where it measures something. Any other value stays in Arabic-Indic digits, so a figure never comes
+ * out Latin inside an Arabic screen.
+ */
+export function arabicFigure(value: string | number, zero = 'مفيش'): string {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (Number.isFinite(n) && n === 0) return zero;
+  return arabicDigits(value);
+}
+
 const pad2 = (n: string) => n.padStart(2, '0');
 
 /** A Cairo calendar day (yyyy-mm-dd) as dd/mm/yyyy in Arabic-Indic digits. No right-to-left marks, so the slashes stay readable at 14px. */

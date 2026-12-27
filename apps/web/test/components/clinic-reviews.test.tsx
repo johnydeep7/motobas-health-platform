@@ -58,7 +58,11 @@ describe('the clinic’s own reviews panel', () => {
 
     expect(await screen.findByText('تقييمات المرضى')).toBeInTheDocument();
     expect(screen.getByText('٣')).toBeInTheDocument();
+    // 4.3 is neither whole nor half, so it stays a figure beside its stars and its scale.
     expect(screen.getByText('٤.٣')).toBeInTheDocument();
+    // The per-doctor averages are whole, so they are said in words rather than drawn as a circle.
+    expect(screen.getByText(/خمسة من خمس/)).toBeInTheDocument();
+    expect(screen.getByText(/ثلاثة من خمس/)).toBeInTheDocument();
     expect(screen.getByText('سارة أحمد')).toBeInTheDocument();
     expect(screen.getByText(/دكتورة محترمة والانتظار قصير/)).toBeInTheDocument();
     expect(screen.getByText(/رد الدكتور:/)).toBeInTheDocument();
@@ -66,7 +70,7 @@ describe('the clinic’s own reviews panel', () => {
     expect(screen.getByText(/لسه الدكتور ما ردّش/)).toBeInTheDocument();
   });
 
-  it('spells the scale and draws the stars beside the figure, so a five is never read as a zero', async () => {
+  it('says a five star average in words, so the tile cannot be read as zero', async () => {
     const { call } = fakeCall({
       'GET /organizations/o1/reviews': {
         data: {
@@ -79,10 +83,13 @@ describe('the clinic’s own reviews panel', () => {
     });
     const { container } = render(<ClinicReviewsPanel call={call} organizationId="o1" />);
     expect(await screen.findByText('تقييمات المرضى')).toBeInTheDocument();
-    // The figure stays a digit; the scale is a word, because «٥» is a circle in Arabic-Indic and reads as a zero.
+    // «٥» is a circle in Arabic-Indic, and a tile that showed it came back from a walkthrough as "the average shows
+    // zero". The figure is the word now; the stars and the scale stay beside it.
+    expect(screen.getByText('خمسة')).toBeInTheDocument();
+    expect(screen.queryByText('٥')).toBeNull();
     expect(screen.getByText('المتوسط من خمس نجوم')).toBeInTheDocument();
     expect(container.querySelector('.stat-tile .stat-stars')?.textContent).toBe('★★★★★');
-    expect(screen.getByText(/من خمس$/)).toBeInTheDocument();
+    expect(screen.getByText(/خمسة من خمس/)).toBeInTheDocument();
     // The doctor's name carries one «د.» in the review's line, not two.
     expect(screen.getByText(/^د\. مني حسن سعد ·/)).toBeInTheDocument();
     expect(screen.queryByText(/د\. د\./)).toBeNull();

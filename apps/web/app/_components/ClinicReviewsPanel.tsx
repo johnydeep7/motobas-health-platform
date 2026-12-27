@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { arabicDateTime, arabicDigits } from '../_lib/digits';
-import { RATING_SCALE, stars } from '../_lib/ratings';
+import { RATING_SCALE, ratingWords, stars } from '../_lib/ratings';
 import { doctorName } from '../_lib/names';
 
 type Review = {
@@ -64,7 +64,7 @@ export default function ClinicReviewsPanel({ call, organizationId }: { call: Cal
             <span>تقييم</span>
           </li>
           <li className="stat-tile">
-            <strong className="stat-figure">{arabicDigits(data.average ?? 0)}</strong>
+            <strong className="stat-figure">{ratingWords(data.average)}</strong>
             <span className="stat-stars" aria-hidden="true">
               {stars(Math.round(data.average ?? 0))}
             </span>
@@ -80,7 +80,7 @@ export default function ClinicReviewsPanel({ call, organizationId }: { call: Cal
                   <div className="member-top">
                     <strong>{d.fullName}</strong>
                     <span className="member-tag">
-                      {stars(Math.round(d.average ?? 0))} · {arabicDigits(d.average ?? 0)} من {RATING_SCALE}
+                      {stars(Math.round(d.average ?? 0))} · {ratingWords(d.average)} من {RATING_SCALE}
                     </span>
                   </div>
                   <p className="note">{arabicDigits(d.count)} تقييم</p>

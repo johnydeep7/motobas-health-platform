@@ -69,8 +69,15 @@ type Stats = {
 export type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
 
 /** A count that is zero reads as a word: Arabic-Indic zero is a dot, and a dot in a big tile says nothing. */
-function Big({ value }: { value: number }) {
-  return value === 0 ? <span className="report-none">مفيش</span> : <>{arabicDigits(value)}</>;
+function Big({ value, suffix = '' }: { value: number; suffix?: string }) {
+  return value === 0 ? (
+    <span className="report-none">مفيش</span>
+  ) : (
+    <>
+      {arabicDigits(value)}
+      {suffix}
+    </>
+  );
 }
 
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
@@ -448,14 +455,14 @@ export default function ReportsPanel({
             </div>
             {show('rates') && (
               <div className="report-card report-tile">
-                <p className="report-big">{stats.rates.noShowPct === null ? '-' : `${arabicDigits(stats.rates.noShowPct)}٪`}</p>
+                <p className="report-big">{stats.rates.noShowPct === null ? '-' : <Big value={stats.rates.noShowPct} suffix="٪" />}</p>
                 <p>عدم حضور</p>
                 {baseLine('noShow')}
               </div>
             )}
             {show('rates') && (
               <div className="report-card report-tile">
-                <p className="report-big">{stats.rates.cancelPct === null ? '-' : `${arabicDigits(stats.rates.cancelPct)}٪`}</p>
+                <p className="report-big">{stats.rates.cancelPct === null ? '-' : <Big value={stats.rates.cancelPct} suffix="٪" />}</p>
                 <p>إلغاء</p>
                 {baseLine('cancel')}
               </div>
@@ -463,8 +470,14 @@ export default function ReportsPanel({
             {stats.trendPct !== null && (
               <div className="report-card report-tile">
                 <p className="report-big">
-                  {stats.trendPct > 0 ? '+' : ''}
-                  {arabicDigits(stats.trendPct)}٪
+                  {stats.trendPct === 0 ? (
+                    'مفيش تغيير'
+                  ) : (
+                    <>
+                      {stats.trendPct > 0 ? '+' : ''}
+                      {arabicDigits(stats.trendPct)}٪
+                    </>
+                  )}
                 </p>
                 <p>الاتجاه عن الفترة اللي قبلها</p>
               </div>
