@@ -32,6 +32,8 @@ const dental = {
         id: 'sec-1',
         titleAr: 'فحص الفم',
         isActive: true,
+        sectionKey: 's1',
+        isRepeatable: false,
         fields: [
           {
             id: 'fld-1',
