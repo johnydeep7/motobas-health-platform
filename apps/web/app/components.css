@@ -1086,6 +1086,9 @@ footer .footer-note {
   padding: 24px;
 }
 .queue-board {
+  /* A grid item with auto side margins shrinks to its content: the wall screen was drawing a 250px card in the middle
+     of a 1280px screen. An explicit width is what makes the card take the space it is given. */
+  width: 100%;
   max-width: 900px;
   margin: 0 auto;
   background: #fff;
@@ -1178,24 +1181,38 @@ footer .footer-note {
   border: 1px dashed var(--c-line, #cbd5d4);
   border-radius: 14px;
 }
-/* The wall screen: bigger type and no card frame, so it reads from across the room. */
+/* The wall screen: the whole width of the screen it hangs on, bigger type and no card frame, so it reads from
+   across the room. The sizes grow with the screen instead of sitting at one fixed size on a television. */
 .queue-screen {
-  max-width: 1100px;
+  max-width: 1400px;
   border: 0;
   border-radius: 0;
 }
+.queue-screen .queue-now {
+  padding: clamp(18px, 3vw, 40px);
+}
+.queue-screen .queue-now-label {
+  font-size: clamp(1rem, 1.6vw, 1.5rem);
+  letter-spacing: 0.02em;
+}
+/* Line-height above 1: at 7rem with line-height 1 the digits grew out of their box and touched the label above. */
 .queue-screen .queue-now-number {
-  font-size: 7rem;
+  font-size: clamp(4rem, 13vw, 11rem);
+  line-height: 1.06;
+  margin: 10px 0 6px;
 }
 .queue-screen .queue-now-name {
-  font-size: 2.4rem;
+  font-size: clamp(1.6rem, 4vw, 3.2rem);
+}
+.queue-screen .queue-now-time {
+  font-size: clamp(1rem, 1.8vw, 1.6rem);
 }
 .queue-screen .queue-list li {
-  padding: 16px 18px;
-  font-size: 1.5rem;
+  padding: clamp(12px, 1.6vw, 22px) clamp(14px, 2vw, 26px);
+  font-size: clamp(1.1rem, 2vw, 1.9rem);
 }
 .queue-screen .queue-pos {
-  font-size: 2rem;
+  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
 }
 
 /* الطابور الحي عند الاستقبال: صف لكل حجز، والحالة جنبه، وزرار واحد لكل تصرف. */
