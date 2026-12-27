@@ -2366,11 +2366,16 @@ model VisitAttachment {
   deletedAt        DateTime?           @map("deleted_at") @db.Timestamptz(3)
   deletedByUserId  String?             @map("deleted_by_user_id") @db.Uuid
   deleteReason     String?             @map("delete_reason") @db.VarChar(300)
+  /// Set only when the bucket refused to let go of the object, after a removal or a withdrawal: the bytes are still in
+  /// the private bucket with nothing pointing at them. One query on this column lists everything left to clean up.
+  orphanedAt       DateTime?           @map("orphaned_at") @db.Timestamptz(3)
+  orphanedReason   String?             @map("orphaned_reason") @db.VarChar(60)
   booking          Booking             @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([bookingId, deletedAt, createdAt])
   @@index([organizationId, createdAt])
+  @@index([orphanedAt])
   @@map("visit_attachments")
 }
 
