@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { useCancelledRead } from '../_lib/use-cancelled-read';
+import type { PanelCall } from '../_lib/use-panel-read';
 
 /**
  * «المراحل والميزات»: the four packages, the one list of features, and which package opens which feature.
@@ -83,12 +84,7 @@ type Data = {
     freeStaffCapMax?: number;
   };
 };
-type Call = (
-  path: string,
-  method?: string,
-  body?: unknown,
-  signal?: AbortSignal,
-) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = PanelCall;
 
 const errOf = (data: unknown): string => {
   const body = data as { message?: unknown } | null;

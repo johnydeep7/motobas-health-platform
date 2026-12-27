@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
-import { useCancelledRead } from '../_lib/use-cancelled-read';
+import { useCallback, useState } from 'react';
+import { usePanelRead } from '../_lib/use-panel-read';
 import { serverErrorText } from '../_lib/server-error';
 
 /**
@@ -52,7 +52,6 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
   const [trialDays, setTrialDays] = useState('');
   const [rows, setRows] = useState<Draft[]>([]);
   const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -72,30 +71,14 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
     );
   }, []);
 
-  const callRef = useRef(call);
-  callRef.current = call;
-  const load = useCallback(
-    async (signal?: AbortSignal) => {
-      setBusy(true);
-      setErr('');
-      const r = await callRef.current('/manage/plan-settings', 'GET', undefined, signal);
-      if (signal?.aborted) return;
-      setBusy(false);
-      if (!r.ok) {
-        setErr('مقدرتش أجيب إعدادات الخطط. جرّب تحديث الصفحة.');
-        return;
-      }
-      apply(r.data as Settings);
-    },
-    [apply],
+  const { busy } = usePanelRead<Settings>(
+    call,
+    '/manage/plan-settings',
+    apply,
+    'مقدرتش أجيب إعدادات الخطط. جرّب تحديث الصفحة.',
+    setErr,
+    () => setErr(''),
   );
-
-  /**
-   * The screen is read once, when it opens. `call` is a new function on every render of the panel around it, so an
-   * effect that followed it would read again after every save: the confirmation he just got would be wiped, and
-   * anything he had typed but not saved would be replaced by the server's copy.
-   */
-  useCancelledRead(load);
 
   const setRow = (plan: string, patch: Partial<Draft>) =>
     setRows((current) => current.map((row) => (row.plan === plan ? { ...row, ...patch } : row)));
