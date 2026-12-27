@@ -1704,6 +1704,33 @@ footer .footer-note {
 /* «لوحة الاستقبال»: sixteen screens used to be sixteen identical buttons in one row. They are now five named groups, so
    the desk reads «النهاردة» first and finds the rest by what they are about. On a phone the groups stack, which is the
    reference layout; from 1024px the same groups sit in a list down the side and the screen they open takes the rest. */
+/* The phone shows the group the desk is working in and one control that opens the rest, so the first booking is on the
+   first screen instead of under sixteen buttons. From 1024px the whole list is down the side and the control is gone. */
+.staff-nav-toggle {
+  justify-self: start;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--c-line-strong);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-2);
+  color: var(--c-brand-900);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  cursor: pointer;
+}
+.staff-nav-toggle:focus-visible {
+  outline: var(--ring-width) solid var(--ring-color);
+  outline-offset: var(--ring-offset);
+  box-shadow: 0 0 0 3px var(--ring-halo);
+}
+.staff-nav-group {
+  display: none;
+}
+.staff-nav-group.is-active,
+.staff-nav[data-all-tools='true'] .staff-nav-group {
+  display: block;
+}
 .staff-nav {
   display: grid;
   gap: 18px;
@@ -1733,6 +1760,12 @@ footer .footer-note {
   max-width: 240px;
 }
 @media (min-width: 1024px) {
+  .staff-nav-toggle {
+    display: none;
+  }
+  .staff-nav-group {
+    display: block;
+  }
   .staff-body {
     display: grid;
     grid-template-columns: 236px minmax(0, 1fr);

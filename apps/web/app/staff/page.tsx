@@ -231,6 +231,30 @@ export default function StaffPage() {
   >('today');
   // True while the account is running on a password the platform admin set: the panel asks for its own password.
   const [pwPrompt, setPwPrompt] = useState(false);
+  // On a phone the menu shows only the group the desk is working in, and «كل الأدوات» opens the rest. The first screen
+  // then belongs to the first booking, not to sixteen buttons; nothing is removed, it is one tap away.
+  const [allTools, setAllTools] = useState(false);
+  useEffect(() => {
+    // Choosing a screen closes «كل الأدوات»: the next look at the menu is the group the desk is now in.
+    setAllTools(false);
+  }, [view]);
+  const navGroupOf: Record<string, 'day' | 'reports' | 'clinic' | 'voice' | 'account'> = {
+    today: 'day',
+    list: 'day',
+    phone: 'day',
+    reports: 'reports',
+    patientReports: 'reports',
+    reportSettings: 'reports',
+    services: 'clinic',
+    schedule: 'clinic',
+    profile: 'clinic',
+    facility: 'clinic',
+    queue: 'clinic',
+    reviews: 'voice',
+    payments: 'account',
+    password: 'account',
+  };
+  const activeGroup = navGroupOf[view] ?? 'day';
   // The branch lookup below lands the account on its first branch; it must not take the password screen away from
   // someone the admin just handed a password to.
   const pwPromptRef = useRef(false);
@@ -605,8 +629,12 @@ export default function StaffPage() {
               outside, and the account: the same grouping the admin panel uses, so a person who runs one of them is not
               reading sixteen buttons of equal weight. The open screen is the only coloured one. */}
           <div className="staff-body">
-            <nav className="staff-nav" aria-label="أقسام لوحة الاستقبال">
-              <div className="staff-nav-group">
+            <nav className="staff-nav" aria-label="أقسام لوحة الاستقبال" data-all-tools={allTools ? 'true' : 'false'}>
+              {/* On a phone this is the one control above the groups: it shows the other four without leaving the screen. */}
+              <button type="button" className="staff-nav-toggle" aria-expanded={allTools} onClick={() => setAllTools((open) => !open)}>
+                {allTools ? 'أقل الأدوات' : 'كل الأدوات'}
+              </button>
+              <div className="staff-nav-group is-active">
                 <h3>النهاردة</h3>
                 <div className="chips">
                   <button
@@ -648,7 +676,7 @@ export default function StaffPage() {
               </div>
 
               {canManage && (
-                <div className="staff-nav-group">
+                <div className={activeGroup === 'reports' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
                   <h3>التقارير</h3>
                   <div className="chips">
                     <button
@@ -680,7 +708,7 @@ export default function StaffPage() {
               )}
 
               {canManage && (
-                <div className="staff-nav-group">
+                <div className={activeGroup === 'clinic' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
                   <h3>العيادة</h3>
                   <div className="chips">
                     <button
@@ -728,7 +756,7 @@ export default function StaffPage() {
               )}
 
               {canManage && (
-                <div className="staff-nav-group">
+                <div className={activeGroup === 'voice' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
                   <h3>الظهور والسمعة</h3>
                   <div className="chips">
                     <a className="chip" href="/staff/seo">
@@ -746,7 +774,7 @@ export default function StaffPage() {
                 </div>
               )}
 
-              <div className="staff-nav-group">
+              <div className={activeGroup === 'account' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
                 <h3>الفريق والحساب</h3>
                 <div className="chips">
                   {canManage && (
