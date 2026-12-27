@@ -167,8 +167,8 @@ export class WaitlistService {
             entityType: 'PLATFORM_RULES',
             entityId: 'rules',
             actorType: AuditActorType.ADMIN,
-            actorUserId: adminId,
-            metadata: { field: 'waitlistHoldMinutes', from: before.offerMinutes, to: minutes, reason: dto.reason ?? null },
+            // A platform admin is not a User row, so the id goes in the metadata: actorUserId is a foreign key to users.
+            metadata: { platformAdminId: adminId, field: 'waitlistHoldMinutes', from: before.offerMinutes, to: minutes, reason: dto.reason ?? null },
           },
         });
         changes.push({ field: 'waitlistHoldMinutes', from: before.offerMinutes, to: minutes });
@@ -189,8 +189,7 @@ export class WaitlistService {
           entityType: 'WAITLIST_SETTINGS',
           entityId: WAITLIST_SETTINGS_ID,
           actorType: AuditActorType.ADMIN,
-          actorUserId: adminId,
-          metadata: { ...change, reason: dto.reason ?? null } as Prisma.InputJsonValue,
+          metadata: { ...change, platformAdminId: adminId, reason: dto.reason ?? null } as Prisma.InputJsonValue,
         },
       });
     }
