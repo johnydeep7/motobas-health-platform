@@ -1140,6 +1140,84 @@ footer .footer-note {
   font-size: 2rem;
 }
 
+/* الطابور الحي عند الاستقبال: صف لكل حجز، والحالة جنبه، وزرار واحد لكل تصرف. */
+.queue-desk-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.queue-desk-list li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-line, #e5e1d8);
+  border-radius: 12px;
+  background: #fff;
+}
+.queue-desk-list li[data-state='NOW'] {
+  border-color: var(--c-brand, #0f766e);
+  background: var(--c-brand-soft, #e8f2f0);
+}
+.queue-desk-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.queue-desk-list .inline-actions {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+}
+.queue-desk-closed {
+  margin-top: 12px;
+}
+.queue-desk-closed ul {
+  margin: 8px 0 0;
+  padding-inline-start: 18px;
+  color: var(--c-muted, #52616b);
+}
+@media (min-width: 640px) {
+  .queue-desk-list li {
+    grid-template-columns: 44px 1fr auto auto;
+  }
+  .queue-desk-list .inline-actions {
+    grid-column: auto;
+  }
+}
+
+/* «دورك دلوقتي» في صفحة متابعة الحجز: رقم الترتيب كبير، والحالة في سطر واحد. */
+.live-turn {
+  margin: 14px 0;
+  padding: 16px;
+  border: 1px solid var(--c-line, #e5e1d8);
+  border-radius: 14px;
+  background: var(--c-surface, #f7f4ee);
+}
+.live-turn.is-now {
+  border-color: var(--c-brand, #0f766e);
+  background: var(--c-brand-soft, #e8f2f0);
+}
+.live-turn h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.live-turn-number {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--c-brand, #0f766e);
+}
+.live-turn-lead {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--c-brand, #0f766e);
+}
+
 /* كارت التأكيد: رقم الحجز كبير وكود يفتحه، يتعرض على الاستقبال بدل البحث في رسالة. */
 .booking-pass {
   margin: 16px 0;
@@ -1926,4 +2004,69 @@ footer .footer-note {
   .staff-nav-heading button {
     cursor: default;
   }
+}
+
+/* «تحدي الشهر»: one goal and one number the platform counted, as a bar.
+   It sits right after the numbers band and must not read as a second one, so it is a plain card on the page's own
+   surface with the gold accent reserved for the fill. The bar is a native <progress> and takes the whole width of the
+   card: the fill is styled here, not with a width written into the markup, so the same number a visitor sees is the one
+   a screen reader reads. The layout is a flex column rather than a grid because a grid item that starts at the inline
+   edge shrink-wraps, and a 170px bar inside a full-width card reads as a mistake. */
+.home-challenge {
+  padding-block: var(--sp-3) var(--sp-4);
+}
+.home-challenge .challenge-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-sm);
+}
+.home-challenge h2 {
+  margin: 0;
+  font-size: var(--fs-h2);
+  color: var(--c-ink);
+}
+.home-challenge .challenge-figure {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: var(--fs-body);
+}
+.home-challenge .challenge-bar {
+  width: 100%;
+  height: 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-line);
+  overflow: hidden;
+}
+.home-challenge .challenge-bar::-webkit-progress-bar {
+  background: var(--c-line);
+  border-radius: 999px;
+}
+.home-challenge .challenge-bar::-webkit-progress-value {
+  background: var(--c-accent);
+  border-radius: 999px;
+}
+.home-challenge .challenge-bar::-moz-progress-bar {
+  background: var(--c-accent);
+  border-radius: 999px;
+}
+.home-challenge .challenge-done {
+  margin: 0;
+  font-weight: 700;
+  color: var(--c-brand-700);
+}
+.home-challenge .note {
+  margin: 0;
+}
+/* The one action on the card, at the start of the line rather than stretched across it. */
+.home-challenge .challenge-card .btn {
+  align-self: flex-start;
 }

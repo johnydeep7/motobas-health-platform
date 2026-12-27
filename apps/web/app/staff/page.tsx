@@ -30,6 +30,7 @@ import { arabicDateTime } from '../_lib/digits';
 import { doctorName } from '../_lib/names';
 import DateField from '../_components/DateField';
 import QueueCodePanel from '../_components/QueueCodePanel';
+import QueueDeskPanel from '../_components/QueueDeskPanel';
 import ClinicModulesPanel from '../_components/ClinicModulesPanel';
 import { staffPageTitle } from './page-title';
 
@@ -1026,7 +1027,19 @@ export default function StaffPage() {
               {view === 'modules' && canManage && panelBranchId ? (
                 <ClinicModulesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
               ) : null}
-              {view === 'queue' && canManage && queueBranchId ? <QueueCodePanel branchId={queueBranchId} /> : null}
+              {view === 'queue' && canManage && queueBranchId ? (
+                <>
+                  <QueueDeskPanel
+                    call={api3}
+                    organizationId={scope.split('|')[0]}
+                    branchId={queueBranchId}
+                    onChanged={() => {
+                      if (!clinicWide) void load(scope, status);
+                    }}
+                  />
+                  <QueueCodePanel branchId={queueBranchId} />
+                </>
+              ) : null}
               {view === 'patientReports' && canManage ? (
                 <PatientReportsPanel
                   load={api2}

@@ -269,6 +269,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
             <ClinicPlanCard org={o} reload={load} setMsg={setMsg} />
             <BookingAcceptance org={o} reload={load} setMsg={setMsg} />
             <CancelWindow org={o} reload={load} setMsg={setMsg} />
+            <QueueSwitch org={o} reload={load} setMsg={setMsg} />
             <ClinicModules org={o} reload={load} setMsg={setMsg} />
             <div className="result-meta" style={{ flexWrap: 'wrap' }}>
               <button type="button" className="admin-submit" onClick={() => setFileId(o.id)}>
@@ -1070,6 +1071,46 @@ export function BranchServices({
           إضافة خدمة
         </button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * «الطابور الحي» for one clinic: the desk board, the wall screen and the patient's own turn.
+ *
+ * It starts closed for every clinic, because a board that shows a patient their place is a promise the desk has to keep.
+ * The platform switch LIVE_QUEUE sits above this one and closes the queue everywhere at once; this is the clinic's own
+ * choice, and the panel says which of the two is holding it shut.
+ */
+export function QueueSwitch({ org, reload, setMsg }: { org: Org; reload: () => void; setMsg: (m: string) => void }) {
+  const on = org.queueEnabled === true;
+  const [busy, setBusy] = useState(false);
+  async function flip() {
+    setBusy(true);
+    const r = await api(`/manage/organizations/${org.id}/queue`, 'PATCH', { enabled: !on });
+    setBusy(false);
+    if (!r.ok) {
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setMsg(
+      on
+        ? 'اتقفل الطابور الحي للعيادة دي: الشاشة وصفحة المريض هتقول «مقفول» من غير أي أسماء.'
+        : 'اتفتح الطابور الحي: الاستقبال هيشوف كل حجوزات النهاردة وحالتها، والمريض هيشوف ترتيبه. اتأكد إن مفتاح «الطابور الحي» العام مفتوح كمان من «المفاتيح والمساحات».',
+    );
+    reload();
+  }
+  return (
+    <div className="queue-switch" data-queue-switch={org.id}>
+      <strong>الطابور الحي:</strong>
+      <button type="button" disabled={busy} aria-pressed={on} className={on ? 'chip on' : 'chip'} onClick={() => void flip()}>
+        {on ? 'مفتوح للعيادة دي' : 'مقفول'}
+      </button>
+      <span className="hint">
+        {on
+          ? 'الاستقبال بيحرّك الحالة بضغطة، والمريض بيشوف دوره. لو المفتاح العام مقفول، الشاشة هتفضل مقفولة للكل.'
+          : 'مقفول: مفيش شاشة طابور ولا ترتيب للمريض عند العيادة دي.'}
+      </span>
     </div>
   );
 }
