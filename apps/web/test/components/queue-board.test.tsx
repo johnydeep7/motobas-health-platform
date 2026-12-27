@@ -38,11 +38,12 @@ describe('شاشة الانتظار', () => {
     expect(screen.getByText('١ في الانتظار')).toBeTruthy();
   });
 
-  it('marks the visitor own turn and says how many are left before it', async () => {
+  it('never speaks to «you»: the same board hangs on a wall and opens from a printed code', async () => {
     mock(board);
-    render(<QueueBoard branchId="b1" mode="patient" ownPosition={2} />);
-    await waitFor(() => expect(screen.getByText(/دورك في القايمة رقم ٢/)).toBeTruthy());
-    expect(screen.getByText(/فاضل ١ قبلك/)).toBeTruthy();
+    render(<QueueBoard branchId="b1" mode="patient" />);
+    await waitFor(() => expect(screen.getByText('الدور الحالي')).toBeTruthy());
+    expect(screen.queryByText(/دورك/)).toBeNull();
+    expect(screen.queryByText(/قبلك/)).toBeNull();
   });
 
   it('says nobody is waiting instead of drawing an empty list', async () => {

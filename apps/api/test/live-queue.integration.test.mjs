@@ -34,7 +34,7 @@ const dayStart = () => new Date(`${cairoToday()}T00:00:00.000+02:00`);
 const minutesAfterStart = (minutes) => new Date(dayStart().getTime() + minutes * 60_000);
 
 /** A booking at the fixture branch, at a given Cairo hour today, with the token the patient's page would hold. */
-async function booking({ minutes, status, name }) {
+async function booking({ minutes, status, name, isTest = false }) {
   const token = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '');
   const row = await prisma.booking.create({
     data: {
@@ -51,6 +51,7 @@ async function booking({ minutes, status, name }) {
       // Both ends, because the table holds a check that a confirmed time is a pair.
       confirmedStartAt: minutesAfterStart(minutes),
       confirmedEndAt: minutesAfterStart(minutes + 30),
+      isTest,
     },
   });
   return { row, token };
@@ -154,6 +155,30 @@ test('the wall screen shows today in order, short names only, and never a cancel
   assert.equal(body.list[0].label, 'محمد ع.');
   assert.equal(body.list[1].label, 'سارة إ.');
   assert.equal(JSON.stringify(body).includes('01000000000'), false);
+});
+
+test('a test booking never takes a place on the queue, by flag or by name', async () => {
+  // The month counter learned this in #535; the door screen reads the same rule. A seeded row that is checked in would
+  // otherwise stand as «الدور الحالي» in front of a waiting room, and a row called «تجربة» would push every real turn
+  // down by one — a false number on the one screen whose whole argument is that its numbers are real.
+  const flagged = await booking({ minutes: 3, status: 'CHECKED_IN', name: 'مريض حقيقي', isTest: true });
+  const named = await booking({ minutes: 4, status: 'CONFIRMED', name: 'تجربة ت. ١٠:٠٠ ص' });
+
+  const body = await (await fetch(`${API}/bookings/queue/${ctx.branch.id}`)).json();
+  assert.deepEqual(
+    body.list.map((row) => row.label),
+    ['محمد ع.', 'سارة إ.'],
+  );
+  // The one in the room is the real patient, not the seeded row that arrived after them.
+  assert.equal(body.now.label, 'محمد ع.');
+  assert.equal(body.waiting, 1);
+  assert.equal(JSON.stringify(body).includes('تجربة'), false);
+
+  // The desk reads the same list, so the two never disagree about who is in the queue.
+  const desk = await (await call(ctx.session, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/queue`)).json();
+  const ids = desk.list.map((row) => row.id);
+  assert.equal(ids.includes(flagged.row.id), false);
+  assert.equal(ids.includes(named.row.id), false);
 });
 
 test('the patient reads their own place and the people before them, and nobody else’s name', async () => {

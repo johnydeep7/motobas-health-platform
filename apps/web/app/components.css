@@ -1065,14 +1065,6 @@ footer .footer-note {
   margin: 8px 0 0;
   color: var(--c-muted, #52616b);
 }
-.queue-own {
-  margin: 14px 0 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #fff6e5;
-  border: 1px solid #f0d9a8;
-  font-weight: 700;
-}
 .queue-list {
   margin-top: 18px;
 }
@@ -1091,10 +1083,6 @@ footer .footer-note {
   padding: 10px 12px;
   border: 1px solid var(--c-line, #e5e1d8);
   border-radius: 12px;
-}
-.queue-list li.is-own {
-  border-color: var(--c-brand, #0f766e);
-  background: var(--c-brand-soft, #e8f2f0);
 }
 .queue-pos {
   font-weight: 800;
