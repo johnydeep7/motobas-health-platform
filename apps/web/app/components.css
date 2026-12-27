@@ -1701,6 +1701,11 @@ footer .footer-note {
   margin-top: 4px;
 }
 
+/* The desk screen lays out its own width now that it is not inside the page's reading column. */
+.staff-body {
+  padding-inline: 14px;
+}
+
 /* «لوحة الاستقبال»: sixteen screens used to be sixteen identical buttons in one row. They are now five named groups, so
    the desk reads «النهاردة» first and finds the rest by what they are about. On a phone the groups stack, which is the
    reference layout; from 1024px the same groups sit in a list down the side and the screen they open takes the rest. */
@@ -1797,11 +1802,14 @@ footer .footer-note {
      the window is. The page below is what scrolls, not the whole document. */
   /* The top bar and the page title sit above the list, so the list may only be as tall as what is left of the screen:
      168px is that header rounded up, and the small slack keeps «خروج» on screen if the title ever takes a second line. */
+  .staff-page.manage-page {
+    padding-inline: 0;
+  }
   .staff-body {
     --staff-head: 168px;
-    /* The content column is centred in the space between the list and the screen's outer edge, so it uses the page's
-       side margin instead of hugging the list. The list itself does not move. */
-    margin-left: calc((100% - 100vw) / 2);
+    /* A desk screen is not a reading page: the list sits against the right edge of the screen and the content takes
+       what is left. Only this page lays itself out this way; the public pages keep their own width. */
+    padding-inline: 0 24px;
   }
   .staff-nav {
     position: sticky;
@@ -1851,7 +1859,7 @@ footer .footer-note {
   /* A line of text stays readable on a wide screen: the cards stop at 1100 and the space goes to the margins. */
   .staff-main {
     width: 100%;
-    max-width: 788px;
+    max-width: 1100px;
     margin-inline: auto;
   }
   .staff-scope .scope-row {

@@ -578,10 +578,12 @@ export default function StaffPage() {
   }
 
   return (
-    <main className="shell manage-page">
-      <SiteHeader nav="none" cta={false}>
-        {memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}
-      </SiteHeader>
+    <main className="manage-page staff-page">
+      <div className="shell">
+        <SiteHeader nav="none" cta={false}>
+          {memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}
+        </SiteHeader>
+      </div>
       {!memberships ? (
         <LoginForm
           title="دخول الموظفين"
@@ -632,12 +634,14 @@ export default function StaffPage() {
         </section>
       ) : (
         <section className="results-head page-head">
-          <h1>{pageTitle}</h1>
-          {packageNames[scope.split('|')[0]] && (
-            <p className="note" data-package-line>
-              أنت على باقة {packageNames[scope.split('|')[0]]}.
-            </p>
-          )}
+          <div className="shell">
+            <h1>{pageTitle}</h1>
+            {packageNames[scope.split('|')[0]] && (
+              <p className="note" data-package-line>
+                أنت على باقة {packageNames[scope.split('|')[0]]}.
+              </p>
+            )}
+          </div>
           {/* One screen, five jobs. The desk's day, its reports, the clinic's own settings, how it looks to a patient
               outside, and the account: the same grouping the admin panel uses, so a person who runs one of them is not
               reading sixteen buttons of equal weight. The open screen is the only coloured one. */}
