@@ -376,3 +376,26 @@ test('admin changes own password and other sessions die', async () => {
   });
   assert.ok(relog.ok, 'login with new password');
 });
+
+test('the sections screen is told how much is waiting, in four numbers and no rows', async () => {
+  // The phone's screen of sections opens on this answer: one request for four counts rather than four requests,
+  // because on the free instance a request costs more than a count does.
+  assert.equal((await fetch(API + '/platform-admin/manage/section-counts')).status, 401);
+
+  const r = await fetch(API + '/platform-admin/manage/section-counts', { headers: ctx.H });
+  assert.equal(r.status, 200);
+  // A number about right now must not be cached and handed back to the next person.
+  assert.match(r.headers.get('cache-control') ?? '', /no-store/);
+  const body = await r.json();
+
+  // Each number is read here from the same queue the section's own list shows. A test that only checked "four keys
+  // came back" would pass for a count that read the wrong table, and this one writes no rows of its own: a fixture
+  // inserted here would be a row another file's fixtures then have to step around.
+  assert.deepEqual(body, {
+    inbox: await prisma.inboundMessage.count({ where: { status: 'NEW' } }),
+    bookings: await prisma.booking.count({ where: { status: 'PENDING' } }),
+    claims: await prisma.directoryClaim.count({ where: { status: 'PENDING' } }),
+    review: await prisma.facilitySubmission.count({ where: { status: 'PENDING' } }),
+  });
+  for (const [name, count] of Object.entries(body)) assert.ok(Number.isInteger(count) && count >= 0, `${name} is a count`);
+});
