@@ -44,9 +44,10 @@ on:
   # A pull request that touches the app builds the APK before it can merge. That is the check that was missing on
   # 26 December 2026, when a react-native 0.89 bump passed every check a pull request runs, reached main, and broke
   # the Android build (an unresolved BuildConfig.fabricEnabled in the generated MainActivity) - because nothing on a
-  # pull request had ever built the APK. The gate reads this run: see the apps/mobile branch of e2e-gate.yml.
+  # pull request had ever built the APK. The gate reads this run: see the app-suite-on-head step in e2e-gate.yml.
   pull_request:
     paths:
+      - 'quality/e2e/**'
       - 'apps/mobile/**'
       - '.github/workflows/app-e2e.yml'
   schedule:

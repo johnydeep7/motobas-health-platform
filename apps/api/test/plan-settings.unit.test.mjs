@@ -7,13 +7,28 @@ import {
   PLAN_NAME_AR,
   TRIAL_DAYS_DEFAULT,
   buildPlanLevels,
+  freePilotText,
   isClinicPlanKey,
   planLevelOf,
   reportsUpgradeMessage,
+  setupFeeText,
 } from '../dist/plan-settings/plan-settings.defaults.js';
 
-test('the trial ships at four weeks, the number the pilot pack was written with', () => {
-  assert.equal(TRIAL_DAYS_DEFAULT, 28);
+test('the trial ships at two weeks, the length the price list was decided with', () => {
+  assert.equal(TRIAL_DAYS_DEFAULT, 14);
+});
+
+test('the setup fee reads «بدون رسوم تأسيس» at zero, «غير محدد» when nobody set it, and the figure when charged', () => {
+  assert.equal(setupFeeText(0), 'بدون رسوم تأسيس', 'zero is a decided answer, not an empty field');
+  assert.equal(setupFeeText(null), 'غير محدد');
+  assert.equal(setupFeeText(undefined), 'غير محدد');
+  assert.equal(setupFeeText(2500), '2500 جنيه رسوم تأسيس، مرة واحدة');
+});
+
+test('the pilot rule says a count when he set one, and nothing at all when he did not', () => {
+  assert.equal(freePilotText(3), 'أول 3 عيادات على أعلى باقة مجانًا');
+  assert.equal(freePilotText(0), null, 'zero clinics free is not a promise to print');
+  assert.equal(freePilotText(null), null);
 });
 
 test('a database that never saved a level shows the three names the panel already used', () => {

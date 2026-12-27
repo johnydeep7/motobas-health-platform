@@ -49,6 +49,8 @@ export type Org = {
   clinicKind?: 'DENTAL' | 'PHYSIO' | null;
   moduleDental?: boolean;
   modulePhysio?: boolean;
+  /** «الطابور الحي»: the clinic's own switch, off until the owner opens it here. */
+  queueEnabled?: boolean;
   branches: Branch[];
   _count: { memberships: number };
   isFeatured?: boolean;

@@ -2,7 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { AuditActorType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeaturesService } from '../growth/features.service';
-import { PlanSettingsService } from '../plan-settings/plan-settings.service';
+import { PlanStagesService } from '../plan-stages/plan-stages.service';
 import { localDateTimeToUtc } from '../scheduling/scheduling.time';
 import { HOURLY_ROW_LIMIT, buildHourlyReport, clampWindow } from './hourly-report';
 import { buildPatientReport, type PatientReportRow } from './patient-reports';
@@ -38,7 +38,7 @@ export class ReportsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly features: FeaturesService,
-    private readonly plans: PlanSettingsService,
+    private readonly stages: PlanStagesService,
   ) {}
 
   /**
@@ -88,7 +88,7 @@ export class ReportsService {
     if (scope.organizationId) {
       const org = await this.prisma.organization.findUnique({ where: { id: scope.organizationId }, select: { plan: true } });
       if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
-      if (org.plan === 'FREE') throw new ForbiddenException(await this.plans.reportsUpgradeMessage());
+      if (org.plan === 'FREE') throw new ForbiddenException(await this.stages.reportsUpgradeMessage());
     }
     const window = this.patientWindow(query);
     const range = this.range(window.from, window.to);

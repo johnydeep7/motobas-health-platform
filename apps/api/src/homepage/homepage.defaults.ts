@@ -25,6 +25,7 @@ export const SECTION_KEYS = [
   'banner',
   'offers',
   'stats',
+  'challenge',
   'steps',
   'partner',
   'faq',
@@ -40,6 +41,7 @@ export const SECTION_LABELS: Record<SectionKey, string> = {
   banner: 'المساحة الإعلانية',
   offers: 'العروض المميزة',
   stats: 'الأرقام الحقيقية',
+  challenge: 'تحدي الشهر',
   specialties: 'التخصصات',
   steps: 'الحجز في ثلاث خطوات',
   partner: 'للعيادات والمعامل',
@@ -78,6 +80,60 @@ export type StatTile = { key: StatTileKey; enabled: boolean; labelAr?: string };
 /** Every tile is on unless the owner switches it off; a tile whose figure is zero is dropped by the page anyway. */
 export const DEFAULT_TILES: StatTile[] = STAT_TILE_KEYS.map((key) => ({ key, enabled: true }));
 
+/**
+ * «تحدي الشهر»: the one figure the page turns into a goal, and the three it may count.
+ *
+ * Each one is a count the platform already keeps, so the bar never moves because of a number somebody typed:
+ * `BOOKINGS_MONTH` is the confirmed bookings this month, `VISITS_MONTH` is the page views this month from the same
+ * counters the admin panel reads, and `PLACES` is the places published in the directory. A goal he can move without
+ * a deploy is a goal that is not a lie: the target is his, the count is the platform's.
+ */
+export const CHALLENGE_METRICS = ['BOOKINGS_MONTH', 'VISITS_MONTH', 'PLACES'] as const;
+export type ChallengeMetric = (typeof CHALLENGE_METRICS)[number];
+
+/** What the number under the bar counts, in the words the visitor reads. The panel can replace each one. */
+export const CHALLENGE_METRIC_LABELS: Record<ChallengeMetric, string> = {
+  BOOKINGS_MONTH: 'حجز مؤكد الشهر ده',
+  VISITS_MONTH: 'صفحة اتفتحت الشهر ده',
+  PLACES: 'مكان في الدليل',
+};
+
+/**
+ * The goal and the floor each figure starts with, before he edits them.
+ *
+ * The bookings goal is a hundred a month: a town the size of Mutubas can plausibly reach it once a few clinics are
+ * taking bookings, so a full bar means something. He moves it from the panel whenever it stops being the right number.
+ *
+ * The floor is not decoration: a bar that says «٣ من ٥٠» on the first morning of the month is worse than no bar, so a
+ * figure below it keeps the whole section off the page rather than drawing a number too small to mean anything.
+ */
+export const CHALLENGE_METRIC_DEFAULTS: Record<ChallengeMetric, { target: number; minValue: number }> = {
+  BOOKINGS_MONTH: { target: 100, minValue: 5 },
+  VISITS_MONTH: { target: 1000, minValue: 20 },
+  PLACES: { target: 200, minValue: 20 },
+};
+
+export type ChallengeProgress = { percent: number; remaining: number; reached: boolean };
+
+/**
+ * How full the bar is, from the figure the platform counted and the goal he set.
+ *
+ * Null means the bar must not be drawn at all: no goal (a target of zero or less) or a figure under the floor. A figure
+ * past the goal is drawn full and carries «تم الهدف» rather than reporting a percentage nobody can use.
+ */
+export function challengeProgress(value: number, target: number, minValue: number): ChallengeProgress | null {
+  if (!Number.isFinite(value) || !Number.isFinite(target)) return null;
+  const counted = Math.max(0, Math.floor(value));
+  const goal = Math.floor(target);
+  if (goal <= 0) return null;
+  if (counted < Math.max(0, Math.floor(minValue) || 0)) return null;
+  return {
+    percent: Math.round((Math.min(counted, goal) / goal) * 100),
+    remaining: Math.max(0, goal - counted),
+    reached: counted >= goal,
+  };
+}
+
 export type HomepageSection = {
   key: SectionKey;
   enabled: boolean;
@@ -101,6 +157,14 @@ export type HomepageSection = {
   horizonHours?: number;
   /** «الأرقام الحقيقية»: which tiles show, and the words on each one. */
   tiles?: StatTile[];
+  /** «تحدي الشهر»: which figure the bar counts. */
+  metric?: ChallengeMetric;
+  /** «تحدي الشهر»: the goal the bar fills towards. */
+  target?: number;
+  /** «تحدي الشهر»: the figure below which the whole section stays off the page. */
+  minValue?: number;
+  /** «تحدي الشهر»: what the number counts, in his words. */
+  unitAr?: string;
   /** «الأسئلة الشائعة»: the questions and their answers, written in the panel. */
   faqs?: Array<{ q: string; a: string }>;
   /** «الحجز في ثلاث خطوات»: the three lines, in order. */
@@ -277,6 +341,24 @@ export const DEFAULT_SECTIONS: HomepageSection[] = [
   // The booking figure starts hidden: on 18 December 2026 the count was test bookings made by review agents, and a
   // public page must not advertise activity that is not real. The four directory figures are unaffected by this switch.
   { key: 'stats', enabled: true, limit: 4, minBookings: 5, showBookings: false, tiles: DEFAULT_TILES.map((tile) => ({ ...tile })) },
+  // «تحدي الشهر»: a goal counted from what the platform already knows, never from a number typed into a field. It opens
+  // on the month's confirmed bookings, because that is the figure a visitor relates to — other people getting their turn
+  // — and not how many places the directory holds, which is our goal and not theirs. Under the floor the whole section
+  // stays off the page, so a month with nothing real behind it shows nothing rather than a small number dressed up. The
+  // words carry the figures as {value}, {target}, {remaining} and {unit}, so he writes the sentence and the page fills
+  // in the count.
+  {
+    key: 'challenge',
+    enabled: true,
+    limit: 1,
+    metric: 'BOOKINGS_MONTH',
+    target: CHALLENGE_METRIC_DEFAULTS.BOOKINGS_MONTH.target,
+    minValue: CHALLENGE_METRIC_DEFAULTS.BOOKINGS_MONTH.minValue,
+    titleAr: 'تحدي الشهر',
+    sublineAr: 'وصلنا {value} من {target} {unit}، وفاضل {remaining}. كل حجز معناه حد وقف دوره في البيت بدل ما يستنى.',
+    buttonAr: 'احجز دورك',
+    href: '/search',
+  },
   {
     key: 'steps',
     enabled: true,

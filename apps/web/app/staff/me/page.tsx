@@ -191,8 +191,9 @@ export default function DoctorMePage() {
     const [p, t] = await Promise.all([api('/me/doctor/bookings?filter=past'), api('/me/doctor/diagnosis-tags')]);
     const mine = await api('/plan-stages/mine');
     if (mine.ok) {
-      const first = ((mine.data as { stages?: Array<{ stageNameAr: string }> }).stages ?? [])[0];
-      setPackageName(first?.stageNameAr ?? '');
+      const first = ((mine.data as { stages?: Array<{ stageNameAr: string; priceText?: string | null }> }).stages ?? [])[0];
+      // The name and the price are one line, read once: the price is null while the owner keeps prices off the site.
+      setPackageName(first ? [first.stageNameAr, first.priceText].filter(Boolean).join(' · ') : '');
     }
     // The owner's tag list, read once: an empty list simply means he has not written one yet.
     if (t.ok) setTags(Array.isArray(t.data) ? (t.data as Array<{ id: string; nameAr: string }>) : []);

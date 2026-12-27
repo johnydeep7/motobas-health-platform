@@ -269,6 +269,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
             <ClinicPlanCard org={o} reload={load} setMsg={setMsg} />
             <BookingAcceptance org={o} reload={load} setMsg={setMsg} />
             <CancelWindow org={o} reload={load} setMsg={setMsg} />
+            <QueueSwitch org={o} reload={load} setMsg={setMsg} />
             <ClinicModules org={o} reload={load} setMsg={setMsg} />
             <div className="result-meta" style={{ flexWrap: 'wrap' }}>
               <button type="button" className="admin-submit" onClick={() => setFileId(o.id)}>
@@ -529,7 +530,7 @@ const CLINIC_PLAN_FEATURES_AR: Record<string, string> = {
   TIER_1: 'تقارير العيادة وبياناتها، وسجل الزيارات.',
   TIER_2: 'كل اللي في المستوى الأول، وكمان اللي بييجي بعد ما المكان يكبر.',
 };
-type PlanLevelView = { plan: string; nameAr: string; featuresAr: string };
+type PlanLevelView = { plan: string; nameAr: string; featuresAr: string; priceText?: string | null };
 const defaultLevels = (): PlanLevelView[] =>
   CLINIC_PLANS.map((plan) => ({
     plan,
@@ -553,13 +554,23 @@ export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () =
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [levels, setLevels] = useState<PlanLevelView[]>(defaultLevels);
+  // The price of each level's package, read from the stage that sells it: the level carries the words, the stage carries
+  // the number, and this screen shows them together so no package is named here without what it costs.
+  const [stagePrices, setStagePrices] = useState<Record<string, string>>({});
   useEffect(() => setPlan(current), [current]);
   useEffect(() => {
     void (async () => {
-      const r = await api('/manage/plan-settings');
-      if (!r.ok) return;
-      const rows = (r.data as { levels?: PlanLevelView[] }).levels;
-      if (Array.isArray(rows) && rows.length) setLevels(rows);
+      const [r, stageRows] = await Promise.all([api('/manage/plan-settings'), api('/manage/plan-stages')]);
+      if (r.ok) {
+        const rows = (r.data as { levels?: PlanLevelView[] }).levels;
+        if (Array.isArray(rows) && rows.length) setLevels(rows);
+      }
+      if (stageRows.ok) {
+        const rows = (stageRows.data as { stages?: { plan: string | null; priceText?: string }[] }).stages ?? [];
+        setStagePrices(
+          Object.fromEntries(rows.filter((row) => row.plan && row.priceText).map((row) => [row.plan as string, row.priceText as string])),
+        );
+      }
     })();
   }, []);
   const levelOf = (key: string) => levels.find((level) => level.plan === key) ?? defaultLevels().find((level) => level.plan === key)!;
@@ -592,6 +603,7 @@ export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () =
           {levels.map((level) => (
             <option key={level.plan} value={level.plan}>
               {level.nameAr} — {level.featuresAr}
+              {stagePrices[level.plan] ? ` — ${stagePrices[level.plan]}` : ''}
             </option>
           ))}
         </select>
@@ -1059,6 +1071,46 @@ export function BranchServices({
           إضافة خدمة
         </button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * «الطابور الحي» for one clinic: the desk board, the wall screen and the patient's own turn.
+ *
+ * It starts closed for every clinic, because a board that shows a patient their place is a promise the desk has to keep.
+ * The platform switch LIVE_QUEUE sits above this one and closes the queue everywhere at once; this is the clinic's own
+ * choice, and the panel says which of the two is holding it shut.
+ */
+export function QueueSwitch({ org, reload, setMsg }: { org: Org; reload: () => void; setMsg: (m: string) => void }) {
+  const on = org.queueEnabled === true;
+  const [busy, setBusy] = useState(false);
+  async function flip() {
+    setBusy(true);
+    const r = await api(`/manage/organizations/${org.id}/queue`, 'PATCH', { enabled: !on });
+    setBusy(false);
+    if (!r.ok) {
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setMsg(
+      on
+        ? 'اتقفل الطابور الحي للعيادة دي: الشاشة وصفحة المريض هتقول «مقفول» من غير أي أسماء.'
+        : 'اتفتح الطابور الحي: الاستقبال هيشوف كل حجوزات النهاردة وحالتها، والمريض هيشوف ترتيبه. اتأكد إن مفتاح «الطابور الحي» العام مفتوح كمان من «المفاتيح والمساحات».',
+    );
+    reload();
+  }
+  return (
+    <div className="queue-switch" data-queue-switch={org.id}>
+      <strong>الطابور الحي:</strong>
+      <button type="button" disabled={busy} aria-pressed={on} className={on ? 'chip on' : 'chip'} onClick={() => void flip()}>
+        {on ? 'مفتوح للعيادة دي' : 'مقفول'}
+      </button>
+      <span className="hint">
+        {on
+          ? 'الاستقبال بيحرّك الحالة بضغطة، والمريض بيشوف دوره. لو المفتاح العام مقفول، الشاشة هتفضل مقفولة للكل.'
+          : 'مقفول: مفيش شاشة طابور ولا ترتيب للمريض عند العيادة دي.'}
+      </span>
     </div>
   );
 }

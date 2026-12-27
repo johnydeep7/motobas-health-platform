@@ -140,6 +140,17 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
     expect(await screen.findByText('مقدرناش نحمّل حجوزات اليوم.')).toBeInTheDocument();
   });
 
+  it('says the day could not be read when the request itself never reached the server', async () => {
+    // Offline is not a 503: fetch throws, and a panel that only handles refusals leaves the desk with an unhandled
+    // rejection and a screen that looks like a free day.
+    const call = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    render(panel({ call }));
+
+    expect(await screen.findByText('مقدرناش نحمّل حجوزات اليوم.')).toBeInTheDocument();
+  });
+
   it('asks for the day the desk tapped, not the day it opened on', async () => {
     const { call, asks } = stub();
     render(panel({ call }));

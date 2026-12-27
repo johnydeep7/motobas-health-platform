@@ -115,8 +115,8 @@ test('the price switch is the only thing that decides whether a price is publish
   assert.equal(on.status, 200);
   const shown = await publicRead();
   assert.equal(shown.showPrices, true);
-  assert.equal(shown.stages.find((stage) => stage.key === 'SUBSCRIBER').priceText, '200 جنيه في الشهر');
-  assert.equal(shown.stages.find((stage) => stage.key === 'START').priceText, 'مجاني لمدة 4 أسابيع');
+  assert.equal(shown.stages.find((stage) => stage.key === 'SUBSCRIBER').priceText, '249 جنيه في الشهر');
+  assert.equal(shown.stages.find((stage) => stage.key === 'START').priceText, 'مجاني لمدة 2 أسابيع');
   const admin = await (await adminCall('GET', '/platform-admin/manage/plan-stages')).json();
   assert.equal(admin.showPricesOnSite, true, 'the panel reads the same switch');
   const rows = await auditRows('PlanSettings');
@@ -133,7 +133,7 @@ test('only an administrator can read the panel copy or save a change', async () 
   assert.equal((await call(live, J, 'PATCH', '/platform-admin/manage/plan-stages', { trialDays: 10 })).status, 401);
   const byOwner = await call(live, ctx.ownerH, 'PATCH', '/platform-admin/manage/plan-stages', { trialDays: 10 });
   assert.ok([401, 403].includes(byOwner.status), 'a clinic owner is not an administrator: ' + byOwner.status);
-  assert.equal((await publicRead()).trialDays, 28, 'a refused write changed nothing');
+  assert.equal((await publicRead()).trialDays, 14, 'a refused write changed nothing');
 });
 
 test('the panel copy carries every switch the code has, with its state and its stage', async () => {
@@ -169,7 +169,7 @@ test('a price change without a reason is refused, and with one it is saved and l
     stages: [{ key: 'SUBSCRIBER', monthlyPriceEgp: 250 }],
   });
   assert.equal(refused.status, 400);
-  assert.equal((await stageOf()).monthlyPriceEgp, 200, 'the refused price was not saved');
+  assert.equal((await stageOf()).monthlyPriceEgp, 249, 'the refused price was not saved');
 
   const saved = await adminCall('PATCH', '/platform-admin/manage/plan-stages', {
     stages: [{ key: 'SUBSCRIBER', monthlyPriceEgp: 250 }],
@@ -189,7 +189,7 @@ test('a price change without a reason is refused, and with one it is saved and l
   assert.ok(row, 'the change is in the log');
   assert.equal(row.reason, 'سعر الباقة الأولى بعد المراجعة');
   assert.deepEqual(row.metadata.field, 'monthlyPriceEgp');
-  assert.equal(row.metadata.from, 200);
+  assert.equal(row.metadata.from, 249, 'the price the decided list put on the stage');
   assert.equal(row.metadata.to, 250);
 });
 
@@ -320,4 +320,54 @@ test('a new feature in the code appears in the list without a migration', async 
   const row = body.features.find((feature) => feature.key === 'DOCTOR_VIDEOS');
   assert.ok(row, 'the key is back in the list');
   assert.ok(row.nameAr && row.lineAr, 'with its own words');
+});
+
+test('the yearly price, the setup fee and the pilot count are fields he writes, and they follow the price switch', async () => {
+  // A yearly price is its own number, never the monthly one times twelve: it is saved on the stage, audited, and printed
+  // on its own line. The setup fee and the pilot count live on the platform row and travel with the same switch.
+  const saved = await adminCall('PATCH', '/platform-admin/manage/plan-stages', {
+    stages: [{ key: 'SUBSCRIBER', yearlyPriceEgp: 2790 }],
+    setupFeeEgp: 500,
+    freePilotClinics: 4,
+    reason: 'قايمة الأسعار النهائية',
+  });
+  assert.equal(saved.status, 200);
+  const admin = await saved.json();
+  const subscriber = admin.stages.find((stage) => stage.key === 'SUBSCRIBER');
+  assert.equal(subscriber.yearlyPriceEgp, 2790);
+  assert.equal(subscriber.yearlyPriceText, '2790 جنيه في السنة');
+  assert.equal(admin.setupFeeEgp, 500);
+  assert.equal(admin.setupFeeText, '500 جنيه رسوم تأسيس، مرة واحدة');
+  assert.equal(admin.freePilotClinics, 4);
+
+  // While the switch is off, none of the three is in a visitor's answer at all — not hidden in the page, absent.
+  const off = await publicRead();
+  assert.equal(off.showPrices, false);
+  assert.equal(off.setupFeeEgp, null);
+  assert.equal(off.setupFeeText, null);
+  assert.equal(off.freePilotClinics, null);
+  assert.ok(off.stages.every((stage) => stage.yearlyPriceText === null && stage.yearlyPriceEgp === null));
+
+  await adminCall('PATCH', '/platform-admin/manage/plan-stages', { showPricesOnSite: true });
+  const on = await publicRead();
+  assert.equal(on.setupFeeEgp, 500);
+  assert.equal(on.freePilotText, 'أول 4 عيادات على أعلى باقة مجانًا');
+  assert.equal(on.stages.find((stage) => stage.key === 'SUBSCRIBER').yearlyPriceText, '2790 جنيه في السنة');
+  await adminCall('PATCH', '/platform-admin/manage/plan-stages', { showPricesOnSite: false });
+
+  // A number that reaches a clinic as money needs a written reason, and the log keeps the value before and after.
+  const refused = await adminCall('PATCH', '/platform-admin/manage/plan-stages', { setupFeeEgp: 2500 });
+  assert.equal(refused.status, 400, 'a setup fee without a reason is refused');
+  const yearlyRow = (await auditRows('PlanStage')).find((row) => row.metadata.field === 'yearlyPriceEgp');
+  assert.deepEqual([yearlyRow.metadata.from, yearlyRow.metadata.to], [2490, 2790]);
+  const feeRow = (await auditRows('PlanSettings')).find((row) => row.metadata.field === 'setupFeeEgp');
+  assert.deepEqual([feeRow.metadata.from, feeRow.metadata.to], [0, 500]);
+
+  // Back to the decided list, so the rest of the file reads what it expects.
+  await adminCall('PATCH', '/platform-admin/manage/plan-stages', {
+    stages: [{ key: 'SUBSCRIBER', yearlyPriceEgp: 2490 }],
+    setupFeeEgp: 0,
+    freePilotClinics: 3,
+    reason: 'رجوع لقايمة الأسعار النهائية',
+  });
 });

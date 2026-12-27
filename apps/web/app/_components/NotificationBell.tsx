@@ -58,14 +58,20 @@ export default function NotificationBell({
 
   const load = useCallback(async () => {
     const query = `?limit=20${organizationId ? `&organizationId=${encodeURIComponent(organizationId)}` : ''}`;
-    const r = await call(`/staff/notifications${query}`);
-    if (!r.ok) {
+    try {
+      const r = await call(`/staff/notifications${query}`);
+      if (!r.ok) {
+        setFailed(true);
+        return;
+      }
+      setFailed(false);
+      setItems(Array.isArray(r.data.items) ? (r.data.items as StaffNotification[]) : []);
+      setUnread(Number(r.data.unreadCount ?? 0));
+    } catch {
+      // The poll runs on a timer with nobody awaiting it, so a request that never reached the server would surface as
+      // an unhandled rejection. It is the same answer as a refused one: the bell could not read, and it says so.
       setFailed(true);
-      return;
     }
-    setFailed(false);
-    setItems(Array.isArray(r.data.items) ? (r.data.items as StaffNotification[]) : []);
-    setUnread(Number(r.data.unreadCount ?? 0));
   }, [call, organizationId]);
 
   // A quiet poll keeps the count honest while the panel is open; a hidden tab does not poll.

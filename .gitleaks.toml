@@ -10,6 +10,10 @@
 # and the generic-api-key rule reads the word "key" next to a dotted identifier as a key/value pair. The values
 # are Arabic page copy the owner edits from the panel; nothing in that file can be a credential.
 #
+# The third entry is the root test tree, which holds the web route tests: `test/routes/admin-tabs-orgs.test.tsx`
+# writes `temporaryPassword: 'Temp-123456789'` in a fabricated API response, and gitleaks reads that pair as a
+# credential on every branch, because the scan walks history. It is a made-up string in a fixture.
+#
 # The allowance is deliberately narrow: the test trees and that one data file, and the scan is left with every
 # other rule. A real key of any kind, anywhere else in the repository, still fails it.
 [extend]
@@ -20,5 +24,6 @@ description = "Made-up passwords in test fixtures and the site-texts key list, n
 paths = [
   '''apps/api/test/.*''',
   '''apps/web/test/.*''',
+  '''test/.*''',
   '''packages/contracts/src/texts\.ts''',
 ]

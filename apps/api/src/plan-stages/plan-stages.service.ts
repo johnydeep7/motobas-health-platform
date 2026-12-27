@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { invalidatePublicCache } from '../common/public-cache';
 import { FEATURE_COPY, FeaturesService } from '../growth/features.service';
 import { PlanSettingsService } from '../plan-settings/plan-settings.service';
+import { FREE_PILOT_CLINICS_MAX, SETUP_FEE_MAX_EGP, freePilotText, setupFeeText } from '../plan-settings/plan-settings.defaults';
 import {
   CARD_ITEMS_MAX,
   FEATURE_LINE_AR,
@@ -21,6 +22,7 @@ import {
   isStageKey,
   stageForPlan,
   stagePriceText,
+  stageYearlyPriceText,
   stageRevenue,
   type PlanStage,
   type StageKey,
@@ -67,6 +69,8 @@ export class PlanStagesService {
       features: buildFeatures(features),
       trialDays: plans.trialDays,
       showPricesOnSite: plans.showPricesOnSite,
+      setupFeeEgp: plans.setupFeeEgp,
+      freePilotClinics: plans.freePilotClinics,
     };
   }
 
@@ -75,13 +79,18 @@ export class PlanStagesService {
    * and the features that are actually in it — four of them on a card, no more.
    */
   async readPublic() {
-    const { stages, features, trialDays, showPricesOnSite } = await this.read();
+    const { stages, features, trialDays, showPricesOnSite, setupFeeEgp, freePilotClinics } = await this.read();
     // One switch decides whether a price may be shown at all: «إظهار الأسعار على الموقع», the same switch the panel draws
     // in this tab. While it is off the price is not only hidden on the card — it is not sent at all, because a number a
-    // visitor's browser holds is a number that was published.
+    // visitor's browser holds is a number that was published. The setup fee and the pilot count are promises about money
+    // too, so they follow the same switch and travel with the same answer.
     return {
       trialDays,
       showPrices: showPricesOnSite,
+      setupFeeEgp: showPricesOnSite ? setupFeeEgp : null,
+      setupFeeText: showPricesOnSite ? setupFeeText(setupFeeEgp) : null,
+      freePilotClinics: showPricesOnSite ? freePilotClinics : null,
+      freePilotText: showPricesOnSite ? freePilotText(freePilotClinics) : null,
       stages: stages
         .filter((stage) => stage.isVisible)
         .map((stage) => {
@@ -91,7 +100,9 @@ export class PlanStagesService {
             nameAr: stage.nameAr,
             position: stage.position,
             priceText: showPricesOnSite ? stagePriceText(stage, trialDays) : null,
+            yearlyPriceText: showPricesOnSite ? stageYearlyPriceText(stage) : null,
             monthlyPriceEgp: showPricesOnSite ? stage.monthlyPriceEgp : null,
+            yearlyPriceEgp: showPricesOnSite ? stage.yearlyPriceEgp : null,
             isTrial: stage.isTrial,
             items: own.slice(0, CARD_ITEMS_MAX).map((feature) => ({ key: feature.key, nameAr: feature.nameAr })),
             itemCount: own.length,
@@ -109,7 +120,7 @@ export class PlanStagesService {
    */
   async readForAdmin() {
     await this.ensure();
-    const { stages, features, trialDays, showPricesOnSite } = await this.read();
+    const { stages, features, trialDays, showPricesOnSite, setupFeeEgp, freePilotClinics } = await this.read();
     const switches = await this.features.map();
     // Every place, with the stage it actually sits on: the stage it was put on, or the one its level maps to. This is
     // the list the panel moves a clinic between packages from, so it is read once here instead of per stage — and it is
@@ -133,6 +144,15 @@ export class PlanStagesService {
       showPricesOnSite,
       showPricesOnSiteDefault: false,
       /**
+       * The one-time setup fee and the pilot count, written from this tab beside the prices: a clinic that joins pays the
+       * same fee whichever package it takes, and the first clinics are free on the top one. Both are exactly as stored —
+       * null is «غير محدد» on the panel, and zero is a decided answer, not an empty field.
+       */
+      setupFeeEgp,
+      setupFeeText: setupFeeText(setupFeeEgp),
+      freePilotClinics,
+      freePilotText: freePilotText(freePilotClinics),
+      /**
        * «الإيراد المتوقع»: the clinics on each stage times that stage's price. A stage holding clinics with no price is
        * named rather than counted as zero, and a clinic sitting on no stage at all is counted apart instead of vanishing
        * from the total.
@@ -144,6 +164,7 @@ export class PlanStagesService {
         return {
           ...stage,
           priceText: stagePriceText(stage, trialDays),
+          yearlyPriceText: stageYearlyPriceText(stage),
           featureCount: own.length,
           enabledCount: own.filter((feature) => switches[feature.key as keyof typeof switches] === true).length,
         };
@@ -168,6 +189,8 @@ export class PlanStagesService {
         featureLineMax: FEATURE_LINE_MAX,
         reasonMax: STAGE_REASON_MAX,
         cardItemsMax: CARD_ITEMS_MAX,
+        setupFeeMaxEgp: SETUP_FEE_MAX_EGP,
+        freePilotClinicsMax: FREE_PILOT_CLINICS_MAX,
       },
     };
   }
@@ -177,16 +200,17 @@ export class PlanStagesService {
    * place carries, so an account that existed before stages did still reads a real name instead of nothing.
    */
   async forUser(userId: string) {
-    const [stages, memberships] = await Promise.all([
+    const [stages, memberships, plans] = await Promise.all([
       this.prisma.planStage.findMany(),
       this.prisma.organizationMembership.findMany({
         where: { userId, status: 'ACTIVE' },
         select: { organizationId: true, organization: { select: { name: true, plan: true, planStageKey: true } } },
       }),
+      this.plans.read(),
     ]);
     const list = buildStages(stages);
     const seen = new Set<string>();
-    const out: Array<{ organizationId: string; organizationName: string; stageNameAr: string }> = [];
+    const out: Array<{ organizationId: string; organizationName: string; stageNameAr: string; priceText: string | null }> = [];
     for (const membership of memberships) {
       if (seen.has(membership.organizationId)) continue;
       seen.add(membership.organizationId);
@@ -196,9 +220,25 @@ export class PlanStagesService {
         organizationId: membership.organizationId,
         organizationName: membership.organization.name,
         stageNameAr: stage.nameAr,
+        // The price on the clinic's own card is the same number the signup page shows, read from the same stage and
+        // governed by the same switch: a clinic never reads a figure on its account that the site would not stand behind.
+        priceText: plans.showPricesOnSite ? stagePriceText(stage, plans.trialDays) : null,
       });
     }
     return { stages: out };
+  }
+
+  /**
+   * The sentence a clinic on the free level reads when it opens its reports: the level's own words from the panel, and —
+   * while prices are published — the price of the package that opens them, read from the same stage the signup page sells.
+   * The number in the refusal is therefore the number on the card, never a second figure written for this message.
+   */
+  async reportsUpgradeMessage(): Promise<string> {
+    const base = await this.plans.reportsUpgradeMessage();
+    const { stages, trialDays, showPricesOnSite } = await this.read();
+    const stage = stageForPlan(stages, 'TIER_1');
+    if (!showPricesOnSite || !stage) return base;
+    return `${base} الباقة: ${stagePriceText(stage, trialDays)}.`;
   }
 
   /**
@@ -236,6 +276,7 @@ export class PlanStagesService {
             nameAr: stage.nameAr,
             position: stage.position,
             monthlyPriceEgp: stage.monthlyPriceEgp,
+            yearlyPriceEgp: stage.yearlyPriceEgp,
             plan: stage.plan,
             isTrial: stage.isTrial,
             isVisible: stage.isVisible,
@@ -287,6 +328,28 @@ export class PlanStagesService {
       });
     }
 
+    // The one-time fee and the pilot count are part of the same price list, so they are written from this tab too: the
+    // owner should not have to remember which screen holds which number. They live on the platform's own row, beside the
+    // trial length, because a clinic pays the same fee whichever package it takes.
+    if (dto.setupFeeEgp !== undefined && dto.setupFeeEgp !== before.setupFeeEgp) {
+      changes.push({
+        entityType: 'PlanSettings',
+        entityId: 'plans',
+        field: 'setupFeeEgp',
+        from: before.setupFeeEgp,
+        to: dto.setupFeeEgp,
+      });
+    }
+    if (dto.freePilotClinics !== undefined && dto.freePilotClinics !== before.freePilotClinics) {
+      changes.push({
+        entityType: 'PlanSettings',
+        entityId: 'plans',
+        field: 'freePilotClinics',
+        from: before.freePilotClinics,
+        to: dto.freePilotClinics,
+      });
+    }
+
     for (const incoming of dto.stages ?? []) {
       if (!isStageKey(incoming.key)) throw new BadRequestException('فيه مرحلة مش معروفة.');
       const current = before.stages.find((stage) => stage.key === incoming.key);
@@ -308,6 +371,16 @@ export class PlanStagesService {
           to: incoming.monthlyPriceEgp,
         });
         data.monthlyPriceEgp = incoming.monthlyPriceEgp;
+      }
+      if (incoming.yearlyPriceEgp !== undefined && incoming.yearlyPriceEgp !== current.yearlyPriceEgp) {
+        changes.push({
+          entityType: 'PlanStage',
+          entityId: incoming.key,
+          field: 'yearlyPriceEgp',
+          from: current.yearlyPriceEgp,
+          to: incoming.yearlyPriceEgp,
+        });
+        data.yearlyPriceEgp = incoming.yearlyPriceEgp;
       }
       if (incoming.isVisible !== undefined && incoming.isVisible !== current.isVisible) {
         changes.push({
@@ -381,8 +454,13 @@ export class PlanStagesService {
       if (Object.keys(data).length) featureWrites.push({ key: incoming.key, data });
     }
 
-    const priceMoved = changes.some((change) => change.field === 'monthlyPriceEgp');
-    if (priceMoved && !reason) throw new BadRequestException('تغيير سعر مرحلة لازم معاه سبب مكتوب، بيتسجل في سجل المراجعة.');
+    // Every number that reaches a clinic as money needs a written reason: the monthly price, the yearly price, and the
+    // one-time fee. The audit row carries the value before and after either way; the reason is what makes it readable
+    // six months later.
+    const priceMoved = changes.some(
+      (change) => change.field === 'monthlyPriceEgp' || change.field === 'yearlyPriceEgp' || change.field === 'setupFeeEgp',
+    );
+    if (priceMoved && !reason) throw new BadRequestException('تغيير سعر أو رسوم لازم معاه سبب مكتوب، بيتسجل في سجل المراجعة.');
 
     // Moving a clinic between packages: the stage it is put on, and the level that stage carries so its reports keep
     // opening exactly as before. A stage with no level (it opens nothing new) leaves the clinic's level alone.
@@ -406,13 +484,20 @@ export class PlanStagesService {
       !switchWrites.length &&
       !assignmentWrites.length &&
       dto.trialDays === undefined &&
-      dto.showPricesOnSite === undefined
+      dto.showPricesOnSite === undefined &&
+      dto.setupFeeEgp === undefined &&
+      dto.freePilotClinics === undefined
     ) {
       return { ...(await this.readForAdmin()), changed: 0 };
     }
 
     await this.prisma.$transaction(async (tx) => {
-      if (dto.trialDays !== undefined || dto.showPricesOnSite !== undefined) {
+      if (
+        dto.trialDays !== undefined ||
+        dto.showPricesOnSite !== undefined ||
+        dto.setupFeeEgp !== undefined ||
+        dto.freePilotClinics !== undefined
+      ) {
         const update: Prisma.PlanSettingsUpdateInput = { updatedBy: adminId };
         const create: Prisma.PlanSettingsCreateInput = { id: 'plans', updatedBy: adminId };
         if (dto.trialDays !== undefined) {
@@ -422,6 +507,14 @@ export class PlanStagesService {
         if (dto.showPricesOnSite !== undefined) {
           update.showPricesOnSite = dto.showPricesOnSite;
           create.showPricesOnSite = dto.showPricesOnSite;
+        }
+        if (dto.setupFeeEgp !== undefined) {
+          update.setupFeeEgp = dto.setupFeeEgp;
+          create.setupFeeEgp = dto.setupFeeEgp;
+        }
+        if (dto.freePilotClinics !== undefined) {
+          update.freePilotClinics = dto.freePilotClinics;
+          create.freePilotClinics = dto.freePilotClinics;
         }
         await tx.planSettings.upsert({ where: { id: 'plans' }, create, update });
       }

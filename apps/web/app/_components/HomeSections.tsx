@@ -362,6 +362,44 @@ export function HomePartner({ section, texts }: { section: HomepageSection; text
   );
 }
 
+/**
+ * «تحدي الشهر»: one figure the platform counted, against the goal the owner set, drawn as a bar.
+ *
+ * The bar is a native <progress>, so a screen reader reads the same number a visitor sees and the fill needs no style
+ * attribute. Everything on it comes from the payload: the count is the platform's, the goal and the words are his, and
+ * when there is nothing true to draw the API sends null and the section does not exist.
+ */
+export function HomeChallenge({ challenge, texts }: { challenge: HomepagePayload['challenge']; texts?: SiteTexts }) {
+  const t = textReader(texts ?? {});
+  if (!challenge) return null;
+  const n = (value: number) => value.toLocaleString('ar-EG');
+  const vars = {
+    value: n(challenge.value),
+    target: n(challenge.target),
+    remaining: n(challenge.remaining),
+    percent: n(challenge.percent),
+    unit: challenge.unitAr,
+  };
+  return (
+    <section className="landing home-challenge" id="challenge" aria-labelledby="home-challenge-title">
+      <div className="challenge-card">
+        <h2 id="home-challenge-title">{challenge.titleAr}</h2>
+        <p className="challenge-figure">{fill(t('home.challenge.progress'), vars)}</p>
+        <progress className="challenge-bar" value={Math.min(challenge.value, challenge.target)} max={challenge.target}>
+          {vars.percent}%
+        </progress>
+        {challenge.reached && <p className="challenge-done">{t('home.challenge.done')}</p>}
+        {challenge.sublineAr && <p className="note">{fill(challenge.sublineAr, vars)}</p>}
+        {challenge.buttonAr && challenge.href && (
+          <a className="btn btn-accent" href={challenge.href}>
+            {challenge.buttonAr}
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function HomeFaq({ faqs, limit }: { faqs: HomepagePayload['faqs']; limit: number }) {
   const items = faqs.slice(0, Math.max(1, limit));
   if (!items.length) return null;

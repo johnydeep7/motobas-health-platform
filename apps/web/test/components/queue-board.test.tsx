@@ -5,6 +5,9 @@ import QueueBoard from '../../app/_components/QueueBoard';
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
 const board = {
+  // The clinic runs a queue: the read carries the two switches' answer with the list, and a clinic that has not opened
+  // them answers `enabled: false` and no rows at all.
+  enabled: true,
   branch: { id: 'b1', name: 'الفرع الرئيسي', organizationName: 'عيادة أمان' },
   now: { position: 1, label: 'محمد ع.', startsAt: '2026-12-21T08:00:00.000Z' },
   waiting: 1,
@@ -35,11 +38,12 @@ describe('شاشة الانتظار', () => {
     expect(screen.getByText('١ في الانتظار')).toBeTruthy();
   });
 
-  it('marks the visitor own turn and says how many are left before it', async () => {
+  it('never speaks to «you»: the same board hangs on a wall and opens from a printed code', async () => {
     mock(board);
-    render(<QueueBoard branchId="b1" mode="patient" ownPosition={2} />);
-    await waitFor(() => expect(screen.getByText(/دورك في القايمة رقم ٢/)).toBeTruthy());
-    expect(screen.getByText(/فاضل ١ قبلك/)).toBeTruthy();
+    render(<QueueBoard branchId="b1" mode="patient" />);
+    await waitFor(() => expect(screen.getByText('الدور الحالي')).toBeTruthy());
+    expect(screen.queryByText(/دورك/)).toBeNull();
+    expect(screen.queryByText(/قبلك/)).toBeNull();
   });
 
   it('says nobody is waiting instead of drawing an empty list', async () => {
@@ -52,5 +56,12 @@ describe('شاشة الانتظار', () => {
     mock({}, false);
     render(<QueueBoard branchId="b1" mode="patient" />);
     await waitFor(() => expect(screen.getByText(/مقدرناش نجيب القايمة/)).toBeTruthy());
+  });
+
+  it('says the clinic does not run a queue instead of an empty list that looks quiet', async () => {
+    mock({ enabled: false, branch: board.branch, now: null, waiting: 0, list: [], updatedAt: '' });
+    render(<QueueBoard branchId="b1" mode="screen" />);
+    await waitFor(() => expect(screen.getByText(/العيادة دي مش شغالة بالطابور الحي/)).toBeTruthy());
+    expect(screen.queryByText('محمد ع.')).toBeNull();
   });
 });
