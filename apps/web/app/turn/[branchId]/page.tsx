@@ -6,7 +6,7 @@ import TurnPanel from '../../_components/TurnPanel';
 import { getSiteContact } from '../../_lib/site-contact';
 
 export const metadata: Metadata = {
-  title: 'دورك في العيادة',
+  title: 'الدور في العيادة',
   description: 'امسح الكود على باب العيادة وشوف دورك في القايمة دلوقتي.',
   // A live queue for one clinic at one moment is not a page for a search engine.
   robots: { index: false, follow: false },
@@ -20,7 +20,7 @@ export default async function TurnPage({ params }: { params: Promise<{ branchId:
       <SiteHeader />
       <PageHead
         kicker="على الباب"
-        title="دورك في العيادة"
+        title="الدور في العيادة"
         sub="القايمة اللي قدامك هي نفس القايمة اللي على شاشة الاستقبال، وبتتحدث لوحدها."
       />
       <section className="results-list">
