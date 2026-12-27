@@ -15,7 +15,7 @@ import {
   stripImageMetadata,
   type AttachmentKindValue,
 } from './attachments.defaults';
-import { attachmentKey, attachmentStorage } from './attachment-storage';
+import { attachmentKey, attachmentStorage, removeObject, type AttachmentStorage } from './attachment-storage';
 import type { UploadVisitAttachmentDto } from './visit-attachments.dto';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -50,17 +50,31 @@ const FILEABLE_STATUSES = ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'];
 export class VisitAttachmentsService {
   private readonly logger = new Logger(VisitAttachmentsService.name);
 
+  /** Set only by a test that needs to watch a delete fail; every other run reads the provider from the environment. */
+  private storageOverride: AttachmentStorage | null = null;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly features: FeaturesService,
   ) {}
+
+  /** The provider every read and write goes through. */
+  private storage(): AttachmentStorage | null {
+    return this.storageOverride ?? attachmentStorage();
+  }
+
+  /** Test seam: hand the service a storage of its own, so the orphan path can be exercised without a bucket. */
+  withStorage(storage: AttachmentStorage | null): this {
+    this.storageOverride = storage;
+    return this;
+  }
 
   /** Every clinic route starts here: the platform switch, then the clinic's own. */
   private async openForClinic(organizationId: string) {
     if (!(await this.features.isOn('VISIT_ATTACHMENTS')))
       throw new NotFoundException({ code: 'VISIT_ATTACHMENTS_OFF', message: 'مرفقات الزيارة مقفولة.' });
     // Without a bucket there is nowhere to put a file, and the database is not an alternative: it holds the record.
-    if (!attachmentStorage()) throw new NotFoundException({ code: 'VISIT_ATTACHMENTS_STORAGE_MISSING', message: 'مرفقات الزيارة مقفولة.' });
+    if (!this.storage()) throw new NotFoundException({ code: 'VISIT_ATTACHMENTS_STORAGE_MISSING', message: 'مرفقات الزيارة مقفولة.' });
     const organization = await this.prisma.organization.findUnique({
       where: { id: organizationId },
       select: { attachmentsEnabled: true },
@@ -147,7 +161,7 @@ export class VisitAttachmentsService {
 
   /** The one place a file's bytes are fetched, and the only place that knows the bucket exists. */
   private async bytesOf(row: { fileName: string; titleAr: string | null; mimeType: string; storageKey: string }) {
-    const bytes = await attachmentStorage()?.get(row.storageKey);
+    const bytes = await this.storage()?.get(row.storageKey);
     if (!bytes) throw new NotFoundException('المرفق مش موجود.');
     return {
       fileName: downloadName(row.titleAr, row.fileName, row.mimeType),
@@ -229,7 +243,7 @@ export class VisitAttachmentsService {
       });
     }
 
-    const storage = attachmentStorage()!;
+    const storage = this.storage()!;
     const id = randomUUID();
     const key = attachmentKey(organizationId, bookingId, id);
     // The object goes first: a row that points at nothing would show a file nobody can open, while an object with no row
@@ -295,11 +309,7 @@ export class VisitAttachmentsService {
         deleteReason: reason?.slice(0, 300) ?? null,
       },
     });
-    await attachmentStorage()
-      ?.remove(found.storageKey)
-      .catch((error: Error) => {
-        this.logger.warn(`visit attachment object left behind after a removal: ${found.storageKey}: ${error.message}`);
-      });
+    await this.dropObject(found.id, found.storageKey, 'VISIT_ATTACHMENT_DELETED');
     await this.prisma.auditLog.create({
       data: {
         actorType: AuditActorType.USER,
@@ -384,6 +394,39 @@ export class VisitAttachmentsService {
   }
 
   /**
+   * Removes one object from the bucket, and records it on the file's own row when the bucket will not let it go.
+   *
+   * Two tries, then the row gets `orphanedAt` and `orphanedReason` and the audit log gets an
+   * `VISIT_ATTACHMENT_OBJECT_ORPHANED` row naming the key. A patient withdrawing consent must never see an error
+   * because a bucket refused a delete (their withdrawal stands either way), so this never throws: it reports, and the
+   * orphan is one query away from being cleaned up.
+   */
+  private async dropObject(attachmentId: string, storageKey: string, reason: string) {
+    const gone = await removeObject(this.storage(), storageKey);
+    if (gone) return;
+    this.logger.warn(`visit attachment object left behind: ${storageKey} (${reason})`);
+    try {
+      await this.prisma.visitAttachment.update({
+        where: { id: attachmentId },
+        data: { orphanedAt: new Date(), orphanedReason: reason },
+      });
+      await this.prisma.auditLog.create({
+        data: {
+          actorType: AuditActorType.SYSTEM,
+          action: 'VISIT_ATTACHMENT_OBJECT_ORPHANED',
+          entityType: 'VisitAttachment',
+          entityId: attachmentId,
+          reason,
+          metadata: { storageKey },
+        },
+      });
+    } catch (error) {
+      // Even the record can fail; the warning above is the last line of defence and the request still succeeds.
+      this.logger.warn(`visit attachment orphan could not be recorded: ${storageKey}: ${(error as Error).message}`);
+    }
+  }
+
+  /**
    * The patient takes the agreement back. The consent row keeps its date and gains a revocation date, and every file
    * of the visit loses its bytes at the same moment: a withdrawal that left the files behind would not be a withdrawal.
    */
@@ -395,7 +438,7 @@ export class VisitAttachmentsService {
     const now = new Date();
     const live = await this.prisma.visitAttachment.findMany({
       where: { bookingId: booking.id, deletedAt: null },
-      select: { storageKey: true },
+      select: { id: true, storageKey: true },
     });
     const removed = await this.prisma.$transaction(async (tx) => {
       await tx.visitAttachmentConsent.update({ where: { id: consent.id }, data: { revokedAt: now } });
@@ -416,11 +459,7 @@ export class VisitAttachmentsService {
     });
     // The files themselves go too: a withdrawal that left the objects in the bucket would not be a withdrawal.
     for (const row of live) {
-      await attachmentStorage()
-        ?.remove(row.storageKey)
-        .catch((error: Error) =>
-          this.logger.warn(`visit attachment object left behind after a withdrawal: ${row.storageKey}: ${error.message}`),
-        );
+      await this.dropObject(row.id, row.storageKey, 'VISIT_ATTACHMENT_CONSENT_WITHDRAWN');
     }
     return { ok: true, already: false, removed };
   }

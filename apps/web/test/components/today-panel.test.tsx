@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import TodayPanel from '../../app/_components/TodayPanel';
 
@@ -80,26 +80,21 @@ describe('the reception day screen', () => {
   });
 
   it('records a no-show only after the desk confirms it', async () => {
-    const confirm = vi.fn(() => true);
-    vi.stubGlobal('confirm', confirm);
     const { call, calls } = makeCall([booking()], (path, method) =>
       method === 'POST' && path.endsWith('/no-show') ? { ok: true, status: 201, data: {} } : undefined,
     );
     render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
+    expect(await screen.findByText('تسجيل إن محمد علي ماحضرش؟')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'أيوة، ماحضرش' }));
 
-    expect(confirm).toHaveBeenCalledWith('تسجيل إن محمد علي ماحضرش؟');
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/bk1/no-show'))).toBe(true));
   });
 
   it('says why a no-show was refused instead of leaving the tap silent', async () => {
     // The server refuses a no-show more than an hour before the appointment. The desk used to read «مينفعش تسجل الغياب
     // للحجز ده» with no reason, which reads like a permission problem rather than «too early».
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
     const { call } = makeCall([booking()], (path, method) =>
       method === 'POST' && path.endsWith('/no-show')
         ? { ok: false, status: 409, data: { message: 'Visit has not started yet' } }
@@ -108,6 +103,7 @@ describe('the reception day screen', () => {
     render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، ماحضرش' }));
 
     expect(await screen.findByText('مينفعش تسجل الغياب قبل ميعاد الحجز بأكتر من ساعة.')).toBeInTheDocument();
   });

@@ -10,6 +10,7 @@ import { track } from '../_lib/track';
 import { serverErrorText } from '../_lib/server-error';
 import AddToCalendar from '../_components/AddToCalendar';
 import PatientReminders from '../_components/PatientReminders';
+import PatientFollowUp from '../_components/PatientFollowUp';
 import PatientVisitAttachments from '../_components/PatientVisitAttachments';
 import { addressMapLink, phoneDisplay } from '../_lib/clinic';
 import { formatPrice, PRICE_UNVERIFIED_AR } from '../_lib/facility';
@@ -634,6 +635,7 @@ export default function ManageBookingPage() {
                 </ol>
               </div>
             )}
+            {reference && token ? <PatientFollowUp reference={reference} token={token} /> : null}
             {reference && token ? <PatientVisitAttachments reference={reference} token={token} /> : null}
             <p className="security-note">هذه الصفحة لا تعرض اسم المريض أو رقم هاتفه. لا تحفظ رمز الإدارة على جهاز مشترك.</p>
             <p className="note">

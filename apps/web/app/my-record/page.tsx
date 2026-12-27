@@ -9,6 +9,7 @@ import { phoneDisplay } from '../_lib/clinic';
 import { serverErrorText } from '../_lib/server-error';
 import SiteHeader from '../_components/SiteHeader';
 import EntryScreen from './EntryScreen';
+import { useConfirm } from '../_lib/use-confirm';
 
 /**
  * «ملفك عند ميعاد»: the patient's own file.
@@ -89,6 +90,7 @@ const money = (visit: Visit) =>
 
 export default function MyRecordPage() {
   const [checking, setChecking] = useState(true);
+  const { confirm, dialog } = useConfirm();
   const [enabled, setEnabled] = useState(false);
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
   const [me, setMe] = useState<Me | null>(null);
@@ -223,7 +225,6 @@ export default function MyRecordPage() {
   }
 
   async function signOutDevice(device: Device) {
-    if (!window.confirm(`نخرج ${device.labelAr}؟ الجهاز ده هيطلب تأكيد تاني في المرة الجاية.`)) return;
     setBusy(true);
     const r = await api(`/patient/devices/${device.id}`, 'DELETE');
     setBusy(false);
@@ -245,7 +246,6 @@ export default function MyRecordPage() {
   }
 
   async function deleteAccount() {
-    if (!window.confirm('تمسح ملفك؟ هتخرج ومش هتقدر تدخل تاني، وزياراتك بتفضل في العيادات زي ما هي.')) return;
     const r = await api('/patient/account', 'DELETE');
     if (r.ok) {
       setMe(null);
@@ -446,7 +446,21 @@ export default function MyRecordPage() {
                 {device.current ? ' — الجهاز ده' : ''} · {VIA_AR[device.verifiedVia] ?? device.verifiedVia} · آخر استخدام{' '}
                 {arabicDateTime(device.lastSeenAt)}{' '}
                 {!device.current && (
-                  <button type="button" className="chip" disabled={busy} onClick={() => void signOutDevice(device)}>
+                  <button
+                    type="button"
+                    className="chip"
+                    disabled={busy}
+                    onClick={() =>
+                      confirm({
+                        title: `نخرج ${device.labelAr}؟`,
+                        description: 'الجهاز ده هيطلب تأكيد تاني في المرة الجاية.',
+                        confirmLabel: 'أيوة، اخرج',
+                        cancelLabel: 'سيبها',
+                        danger: true,
+                        onConfirm: () => signOutDevice(device),
+                      })
+                    }
+                  >
                     اخرج الجهاز ده
                   </button>
                 )}
@@ -461,10 +475,24 @@ export default function MyRecordPage() {
         <button type="button" className="chip" onClick={() => void signOut()}>
           خروج
         </button>
-        <button type="button" className="chip" onClick={() => void deleteAccount()}>
+        <button
+          type="button"
+          className="chip"
+          onClick={() =>
+            confirm({
+              title: 'تمسح ملفك؟',
+              description: 'هتخرج ومش هتقدر تدخل تاني، وزياراتك بتفضل في العيادات زي ما هي.',
+              confirmLabel: 'أيوة، امسح',
+              cancelLabel: 'سيبها',
+              danger: true,
+              onConfirm: deleteAccount,
+            })
+          }
+        >
           امسح ملفي
         </button>
       </div>
+      {dialog}
     </main>
   );
 }

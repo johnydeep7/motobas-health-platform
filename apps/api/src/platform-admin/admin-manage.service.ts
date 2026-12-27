@@ -134,6 +134,7 @@ export class AdminManageService {
         moduleDental: true,
         modulePhysio: true,
         queueEnabled: true,
+        followUpsEnabled: true,
         attachmentsEnabled: true,
         paymentDestination: true,
         paymentAccount: { select: { id: true } },
@@ -312,6 +313,32 @@ export class AdminManageService {
         { queueEnabled: enabled, from: org.queueEnabled, name: org.name },
       );
       return { queueEnabled: enabled };
+    });
+  }
+
+  /**
+   * «تذكير المتابعة» for one clinic: whether this clinic may put a follow-up reminder on a visit it finished. Closed
+   * until the owner opens it here — the trial clinics first — and the platform switch VISIT_FOLLOW_UP still sits above
+   * it: closing that one stops every clinic's reminders at once.
+   */
+  async setFollowUps(adminId: string, organizationId: string, enabled: boolean, reason?: string | null) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true, name: true, followUpsEnabled: true },
+    });
+    if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    return this.prisma.$transaction(async (tx) => {
+      await tx.organization.update({ where: { id: organizationId }, data: { followUpsEnabled: enabled } });
+      await this.audit(
+        tx,
+        adminId,
+        enabled ? 'ORGANIZATION_FOLLOW_UPS_ON' : 'ORGANIZATION_FOLLOW_UPS_OFF',
+        'Organization',
+        organizationId,
+        reason ?? undefined,
+        { followUpsEnabled: enabled, from: org.followUpsEnabled, name: org.name },
+      );
+      return { followUpsEnabled: enabled };
     });
   }
 
@@ -639,6 +666,7 @@ export class AdminManageService {
         moduleDental: true,
         modulePhysio: true,
         queueEnabled: true,
+        followUpsEnabled: true,
         attachmentsEnabled: true,
         isFeatured: true,
         branches: {
@@ -825,6 +853,7 @@ export class AdminManageService {
         moduleDental: org.moduleDental,
         modulePhysio: org.modulePhysio,
         queueEnabled: org.queueEnabled,
+        followUpsEnabled: org.followUpsEnabled,
         attachmentsEnabled: org.attachmentsEnabled,
         isFeatured: org.isFeatured,
       },

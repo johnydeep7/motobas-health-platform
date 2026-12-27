@@ -36,6 +36,7 @@ import ClinicModulesPanel from '../_components/ClinicModulesPanel';
 import ClinicPhoneNav from '../_components/ClinicPhoneNav';
 import { staffPageTitle } from './page-title';
 import { checkSession } from '../_lib/session-check';
+import { useConfirm } from '../_lib/use-confirm';
 
 type Membership = {
   organizationId: string;
@@ -178,10 +179,25 @@ function PasswordPanel({
   );
 }
 
+/**
+ * The longest the desk waits on the API before the screen stops waiting for it.
+ *
+ * A cold API or a dropped connection used to leave «لحظة، بنشوف لو إنت داخل بالفعل...» on the login screen for ever: the
+ * session was created on the server, the reply never arrived, and the form looked dead until the page was reloaded. Six
+ * seconds is longer than a normal answer and shorter than a person's patience: whatever has not answered by then is
+ * treated as «no answer», so the form opens and the next attempt can be made.
+ */
+const API_WAIT_MS = 6000;
+const withinWait = <T,>(work: Promise<T>): Promise<T> =>
+  Promise.race([work, new Promise<T>((_, reject) => setTimeout(() => reject(new Error('api-timeout')), API_WAIT_MS))]);
+
 export default function StaffPage() {
   const [checking, setChecking] = useState(true);
+  const { confirm, dialog } = useConfirm();
   // The platform decides whether the desk may write «تاريخ الميلاد» و«النوع»; the server refuses it either way.
   const [factsOpen, setFactsOpen] = useState(false);
+  // «تذكير المتابعة»: the platform switch. The clinic's own switch is the server's answer when the panel asks.
+  const [followUpsOpen, setFollowUpsOpen] = useState(false);
   // «مرفقات الزيارة»: the platform switch. The clinic's own switch is the server's answer when the panel asks.
   const [attachmentsOpen, setAttachmentsOpen] = useState(false);
 
@@ -189,9 +205,10 @@ export default function StaffPage() {
     let alive = true;
     void fetch(`${apiBase}/public/features`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean; VISIT_ATTACHMENTS?: boolean } } | null) => {
+      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean; VISIT_FOLLOW_UP?: boolean; VISIT_ATTACHMENTS?: boolean } } | null) => {
         if (alive) {
           setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
+          setFollowUpsOpen(d?.switches?.VISIT_FOLLOW_UP === true);
           setAttachmentsOpen(d?.switches?.VISIT_ATTACHMENTS === true);
         }
       })
@@ -408,6 +425,7 @@ export default function StaffPage() {
   // answer still signs them in — the deadline ends the waiting, not the session.
   useEffect(() => {
     let alive = true;
+
     const stop = checkSession(api('/auth/me'), {
       onAnswer: (r) => {
         if (!alive || !r.ok) return;
@@ -418,6 +436,7 @@ export default function StaffPage() {
         if (alive) setChecking(false);
       },
     });
+
     return () => {
       alive = false;
       stop();
@@ -428,7 +447,7 @@ export default function StaffPage() {
     setMsg('');
     let r: Awaited<ReturnType<typeof api>>;
     try {
-      r = await api('/auth/login', 'POST', { identifier, password });
+      r = await withinWait(api('/auth/login', 'POST', { identifier, password }));
     } catch {
       return { ok: false, status: 0, networkError: true };
     }
@@ -445,8 +464,6 @@ export default function StaffPage() {
   async function act(b: Booking, action: 'cancel' | 'reissue-token' | 'complete' | 'no-show') {
     const [org, branch] = scope.split('|');
     setMsg('');
-    if (action === 'cancel' && !window.confirm(`إلغاء الحجز ${b.publicReference}؟`)) return;
-    if (action === 'no-show' && !window.confirm(`تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`)) return;
     const r = await api(`/bookings/organizations/${org}/branches/${branch}/${b.id}/${action}`, 'POST');
     if (!r.ok) {
       // The same two rules the day screen reports: closing a visit more than an hour early, or closing one that is no
@@ -638,25 +655,30 @@ export default function StaffPage() {
         </section>
       ) : (
         <section className="results-head page-head">
-          <h1>{pageTitle}</h1>
-          {packageNames[scope.split('|')[0]] && (
-            <p className="note" data-package-line>
-              أنت على باقة {packageNames[scope.split('|')[0]]}.
-            </p>
-          )}
-          <div className="scope-row">
-            <select
-              value={scope}
-              onChange={(e) => pickScope(e.target.value)}
-              title={memberships.map((m) => `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})`).join(' / ')}
-            >
-              {memberships.map((m) => (
-                <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>
-                  {scopeLabel(m, narrow)}
-                </option>
-              ))}
-            </select>
-            {narrow && currentScope && <p className="scope-branch">{currentScope.branchName || 'كل الفروع'}</p>}
+          {/* The title, the plan line and the branch picker are the first row of the same column the cards sit in, so
+              they share one wrapper and one width: on a desk screen that column is centred against the list, and a
+              title left at the page's own width would start somewhere else than the cards under it. */}
+          <div className="staff-head">
+            <h1>{pageTitle}</h1>
+            {packageNames[scope.split('|')[0]] && (
+              <p className="note" data-package-line>
+                أنت على باقة {packageNames[scope.split('|')[0]]}.
+              </p>
+            )}
+            <div className="scope-row">
+              <select
+                value={scope}
+                onChange={(e) => pickScope(e.target.value)}
+                title={memberships.map((m) => `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})`).join(' / ')}
+              >
+                {memberships.map((m) => (
+                  <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>
+                    {scopeLabel(m, narrow)}
+                  </option>
+                ))}
+              </select>
+              {narrow && currentScope && <p className="scope-branch">{currentScope.branchName || 'كل الفروع'}</p>}
+            </div>
           </div>
           {/* One screen, five jobs. The desk's day, its reports, the clinic's own settings, how it looks to a patient
               outside, and the account: the same grouping the admin panel uses, so a person who runs one of them is not
@@ -935,6 +957,7 @@ export default function StaffPage() {
                   branchId={panelBranchId}
                   canConfirm={canBook}
                   factsOpen={factsOpen}
+                  followUpsOpen={followUpsOpen}
                   attachmentsOpen={attachmentsOpen}
                   clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''}
                   onChanged={() => void load(scope, status)}
@@ -1117,15 +1140,51 @@ export default function StaffPage() {
                             </button>
                             {b.status === 'CONFIRMED' && (
                               <>
-                                <button type="button" onClick={() => void act(b, 'complete')}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    confirm({
+                                      title: `تأكيد إن زيارة ${b.patientNameSnapshot} خلصت؟`,
+                                      description: 'الزيارة هتتقفل وتنزل في تقارير العيادة، ومش هترجع مفتوحة تاني.',
+                                      confirmLabel: 'أيوة، خلصت',
+                                      cancelLabel: 'سيبها',
+                                      onConfirm: () => act(b, 'complete'),
+                                    })
+                                  }
+                                >
                                   خلصت
                                 </button>
-                                <button type="button" onClick={() => void act(b, 'no-show')}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    confirm({
+                                      title: `تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`,
+                                      description: 'الحجز هيتسجل غياب، ودوره هيمشي للي بعده.',
+                                      confirmLabel: 'أيوة، ماحضرش',
+                                      cancelLabel: 'سيبها',
+                                      danger: true,
+                                      onConfirm: () => act(b, 'no-show'),
+                                    })
+                                  }
+                                >
                                   مجاش
                                 </button>
                               </>
                             )}
-                            <button type="button" className="btn btn-ghost btn-sm btn-logout" onClick={() => void act(b, 'cancel')}>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm btn-logout"
+                              onClick={() =>
+                                confirm({
+                                  title: `إلغاء الحجز ${b.publicReference}؟`,
+                                  description: 'الميعاد هيفضى، والمريض محتاج يعرف إن حجزه اتلغى.',
+                                  confirmLabel: 'أيوة، الغيه',
+                                  cancelLabel: 'سيبها',
+                                  danger: true,
+                                  onConfirm: () => act(b, 'cancel'),
+                                })
+                              }
+                            >
                               إلغاء
                             </button>
                           </div>
@@ -1175,6 +1234,7 @@ export default function StaffPage() {
           </div>
         </section>
       )}
+      {dialog}
     </main>
   );
 }

@@ -1908,6 +1908,49 @@ footer .footer-note {
     gap: 28px;
     align-items: start;
   }
+  /* The desk screen lays itself out: the list keeps to the page's start edge and the content takes what is left, so
+     the content is centred in that space instead of being pinned against the list with the page's whole slack stranded
+     on the far side of it. Only this page drops the reading column; the public pages keep their own width. */
+  .staff-page.shell {
+    max-width: none;
+    padding-inline: 0;
+  }
+  /* «رجوع» is the first thing on the page and the bar above it is sticky: 20px keeps the whole button clear of the bar
+     when the page opens instead of leaving it a finger's width under it. */
+  .staff-page .back-row {
+    padding-inline: 24px;
+    padding-block-start: 20px;
+  }
+  /* 260 is the 236 list plus the 24 it keeps from the screen edge. The whole page head is measured against that
+     region, so the title, the plan line and the branch picker get the same width and the same centring as the cards
+     under them at every width — and the list itself steps back out to the screen edge with the negative margin. */
+  .staff-page .page-head {
+    padding-inline-start: 260px;
+  }
+  .staff-page .staff-head > * {
+    width: min(1100px, calc(100% - 48px));
+    margin-inline: auto;
+  }
+  .staff-page .staff-body {
+    grid-template-columns: 260px minmax(0, 1fr);
+    column-gap: 0;
+    margin-inline-start: -260px;
+  }
+  /* The list is taller than a laptop screen (sixteen screens in five groups), so it scrolls inside itself. Sticky on its
+     own pins the top of a 1198px list to a 900px window and leaves «خروج» — the last thing in it — below the window
+     with nothing to scroll: the owner of the clinic cannot sign out. */
+  .staff-page .staff-nav {
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding-inline-start: 24px;
+  }
+  /* A line of text stays readable on a wide screen: the column stops at 1100 and what is left over is split evenly
+     between its two sides, which is what makes the gap to the list and the gap to the screen edge the same number. */
+  .staff-page .staff-main {
+    width: min(1100px, calc(100% - 48px));
+    margin-inline: auto;
+  }
   .staff-nav {
     position: sticky;
     top: 16px;
@@ -2061,4 +2104,121 @@ footer .footer-note {
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: #fff;
+}
+
+/* ---------------------------------------------------------------------------
+   The confirmation dialog (ConfirmDialog.tsx).
+
+   Radix brings the behaviour: focus goes into the box and stays there, Escape cancels, and the choice is announced as
+   a dialog with a title and a description. These rules bring the look. They were missing when the dialog went in —
+   its five class names were drawn in no stylesheet — so the box rendered as bare text at the bottom of the page under
+   an invisible overlay. A wide screen centres it; a phone gets the sheet from the bottom, the shape «المزيد» already
+   uses there, because a person on a phone knows that shape.
+
+   Every colour, radius, shadow and step below is a token from tokens.css.
+   --------------------------------------------------------------------------- */
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: #073b388c;
+  animation: confirm-fade 0.16s var(--ease);
+}
+.confirm-box {
+  position: fixed;
+  z-index: 71;
+  inset-inline: 0;
+  top: 50%;
+  margin-inline: auto;
+  box-sizing: border-box;
+  width: min(440px, calc(100% - var(--sp-6)));
+  transform: translateY(-50%);
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-float);
+  animation: confirm-in 0.18s var(--ease);
+}
+.confirm-title {
+  margin: 0;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink);
+}
+.confirm-desc {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--c-muted);
+}
+/* The two answers side by side, cancel first in the reading direction: on a phone they share the width, on a wide
+   screen they keep their own size and sit at the start of the row. */
+.confirm-actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.confirm-actions .btn {
+  flex: 1 1 0;
+}
+@media (min-width: 560px) {
+  .confirm-actions {
+    justify-content: flex-start;
+  }
+  .confirm-actions .btn {
+    flex: 0 0 auto;
+    min-width: 128px;
+  }
+}
+
+/* On a phone the box is the sheet from the bottom, with the same grab handle, radius and safe-area padding as
+   «المزيد», so the two read as the same kind of surface. */
+@media (max-width: 559px) {
+  .confirm-box {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    transform: none;
+    border-radius: 22px 22px 0 0;
+    padding: var(--sp-3) var(--sp-5) calc(var(--sp-5) + env(safe-area-inset-bottom, 0px));
+    animation: confirm-sheet-in 0.22s var(--ease);
+  }
+  .confirm-box::before {
+    content: '';
+    width: 44px;
+    height: 4px;
+    border-radius: var(--r-pill);
+    background: var(--c-line-strong);
+    margin: 0 auto var(--sp-1);
+  }
+}
+
+@keyframes confirm-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.98);
+  }
+}
+@keyframes confirm-sheet-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirm-overlay,
+  .confirm-box {
+    animation: none;
+  }
 }

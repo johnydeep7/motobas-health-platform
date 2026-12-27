@@ -27,6 +27,26 @@ export interface AttachmentStorage {
   remove(key: string): Promise<void>;
 }
 
+/**
+ * Deletes one object, trying twice.
+ *
+ * A delete that fails once is usually a blip on the way to the bucket, and a second try is cheap. A delete that fails
+ * twice is a real leak: the caller records it on the file's own row (`orphanedAt`) and in the audit log, so the object
+ * can be found and removed later instead of living on in a private bucket with nothing pointing at it.
+ */
+export async function removeObject(storage: AttachmentStorage | null, key: string): Promise<boolean> {
+  if (!storage) return true;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await storage.remove(key);
+      return true;
+    } catch {
+      // The second attempt is the last one; the caller decides what to record.
+    }
+  }
+  return false;
+}
+
 /** The key an object is stored under: the clinic, the visit and the file's own id. Never a patient's name or phone. */
 export function attachmentKey(organizationId: string, bookingId: string, attachmentId: string): string {
   return `visit-attachments/${organizationId}/${bookingId}/${attachmentId}`;
