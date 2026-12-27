@@ -116,7 +116,9 @@ export default function MobileSheet({
     if (row && typeof row.focus === 'function') row.focus();
   };
 
-  const headTitle = detail ? detail.title : title;
+  // The row carries its second view one level down: the sheet reads the view, not the row.
+  const detailView = detail?.detail ?? null;
+  const headTitle = detailView ? detailView.title : title;
 
   return (
     <div className="m-sheet-layer">
@@ -142,8 +144,8 @@ export default function MobileSheet({
             </button>
           </span>
         </div>
-        {detail ? (
-          <div className="m-sheet-detail">{typeof detail.body === 'function' ? detail.body(onClose) : detail.body}</div>
+        {detailView ? (
+          <div className="m-sheet-detail">{typeof detailView.body === 'function' ? detailView.body(onClose) : detailView.body}</div>
         ) : (
           groups.map((group) => (
             <div className="m-sheet-group" key={group.title}>
