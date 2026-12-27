@@ -19,6 +19,7 @@ import { normalizePhone } from './phone';
 import { OtpService, otpRequired } from '../messaging/otp.service';
 import { OutboxDispatcher } from '../messaging/outbox.dispatcher';
 import { assertTransition } from './booking.state';
+import { ON_BOARD, buildQueue } from './queue-state';
 import { PaymentsService } from '../payments/payments.service';
 import { getRateStore } from '../common/rate-limit';
 import { sqlTable } from '../common/db-schema';
@@ -26,6 +27,7 @@ import { SERVICE_HOUR_WINDOW_MS, serviceHourKey } from './booking-abuse.guard';
 import { BOOKING_CONSENT_SHA256, BOOKING_CONSENT_TEXT, BOOKING_CONSENT_VERSION, bookingNotice } from './booking-consent';
 import { AdminBookingPushService } from '../admin-alerts/admin-booking-push.service';
 import { cairoDayStart } from '../directory/open-now';
+import { cairoDayKey } from '../directory/directory.constants';
 import { liveHoldSeatsSql } from '../common/slot-holds';
 import { FeaturesService } from '../growth/features.service';
 import { PlatformRulesService } from '../platform-rules/platform-rules.service';
@@ -878,7 +880,7 @@ export class BookingService {
     });
     const payment = await this.payments.summaryFor(booking.id);
     const history = await this.publicHistory(booking.id);
-    const queue = await this.queueAhead(booking);
+    const queue = (await this.queueOpenFor(booking.branchId)) ? await this.queueAhead(booking) : null;
     const doctor = booking.doctorId
       ? await this.prisma.doctorProfile.findUnique({ where: { id: booking.doctorId }, select: { fullName: true } })
       : null;
@@ -1995,47 +1997,204 @@ export class BookingService {
    * phone reads the same list after scanning the code at the door — and it carries nothing but that short label, the
    * time, and the position, so a name on a shared screen is never the whole name.
    */
-  async publicQueue(branchId: string) {
+  /**
+   * «الطابور الحي» is a switch, not a page: the platform switch LIVE_QUEUE above the clinic's own, both off until the
+   * owner opens them. A clinic that never asked for it answers «مقفول» and not one patient's name, which is also what
+   * keeps the wall screen from appearing at a clinic that does not run it.
+   */
+  private async queueOpenFor(branchId: string): Promise<boolean> {
+    if (!(await this.features.isOn('LIVE_QUEUE'))) return false;
     const branch = await this.prisma.branch.findUnique({
       where: { id: branchId },
-      select: { id: true, name: true, isActive: true, organization: { select: { name: true, type: true, verificationStatus: true } } },
+      select: { isActive: true, organization: { select: { queueEnabled: true } } },
     });
-    if (!branch || !branch.isActive) throw new NotFoundException({ code: 'BOOKING_BRANCH_NOT_FOUND', message: 'Branch not found' });
-    const now = new Date();
+    return branch?.isActive === true && branch.organization.queueEnabled === true;
+  }
+
+  /** Today's rows on one branch, in the order the clinic will see people. Cairo's day, like every other day view. */
+  private async queueRows(branchId: string, now = new Date()) {
     const dayStart = cairoDayStart(now);
-    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
-    const rows = await this.prisma.booking.findMany({
+    const dayEnd = new Date(dayStart.getTime() + DAY_MS);
+    return this.prisma.booking.findMany({
       where: {
         branchId,
-        status: { in: [BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN] },
+        status: { in: [...ON_BOARD] },
         confirmedStartAt: { gte: dayStart, lt: dayEnd },
       },
-      select: { id: true, publicReference: true, patientNameSnapshot: true, status: true, confirmedStartAt: true },
+      select: {
+        id: true,
+        publicReference: true,
+        patientNameSnapshot: true,
+        status: true,
+        confirmedStartAt: true,
+        branchService: { select: { medicalService: { select: { nameAr: true } } } },
+        doctor: { select: { fullName: true } },
+      },
       orderBy: [{ confirmedStartAt: 'asc' }, { createdAt: 'asc' }],
       take: 200,
     });
-    // The person being seen now is the last one the clinic checked in; with nobody checked in, the earliest time that
-    // has already come is the one the clinic is on. Anything else would be a guess about a room we cannot see.
-    const checkedIn = rows.filter((row) => row.status === BookingStatus.CHECKED_IN);
-    const current = checkedIn.length
-      ? checkedIn[checkedIn.length - 1]
-      : (rows.filter((row) => row.confirmedStartAt && row.confirmedStartAt.getTime() <= now.getTime()).pop() ?? null);
-    const list = rows.map((row, index) => ({
-      position: index + 1,
-      label: reviewLabel(row.patientNameSnapshot),
-      startsAt: row.confirmedStartAt,
-      state:
-        current && row.id === current.id
-          ? ('NOW' as const)
-          : row.status === BookingStatus.CHECKED_IN
-            ? ('DONE' as const)
-            : ('WAITING' as const),
-    }));
-    const onScreen = list.find((row) => row.state === 'NOW') ?? null;
+  }
+
+  /**
+   * The clinic's waiting screen: today's list at one branch, in the order the clinic will see people, with the patient
+   * reduced to a first name and a letter. It is a public read because the screen hangs on a wall and the patient's own
+   * phone reads the same list after scanning the code at the door — and it carries nothing but that short label, the
+   * time, and the position, so a name on a shared screen is never the whole name.
+   */
+  async publicQueue(branchId: string) {
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: {
+        id: true,
+        name: true,
+        isActive: true,
+        organization: { select: { name: true, type: true, verificationStatus: true, queueEnabled: true } },
+      },
+    });
+    if (!branch || !branch.isActive) throw new NotFoundException({ code: 'BOOKING_BRANCH_NOT_FOUND', message: 'Branch not found' });
+    const now = new Date();
+    const head = { id: branch.id, name: branch.name, organizationName: branch.organization.name };
+    if (!(await this.features.isOn('LIVE_QUEUE')) || branch.organization.queueEnabled !== true) {
+      return { enabled: false as const, branch: head, now: null, waiting: 0, list: [], updatedAt: now.toISOString() };
+    }
+    const rows = await this.queueRows(branchId, now);
+    const view = buildQueue(
+      rows.map((row) => ({ id: row.id, status: row.status, startsAt: row.confirmedStartAt })),
+      now,
+    );
+    // The wall shows the people still to be seen and the one in the room. A finished visit and a no-show stay on the
+    // desk's board, but a screen in the waiting room has no business naming them.
+    const list = view.rows
+      .filter((row) => row.entry.status === BookingStatus.CONFIRMED || row.entry.status === BookingStatus.CHECKED_IN)
+      .map((row) => {
+        const source = rows.find((candidate) => candidate.id === row.entry.id)!;
+        return {
+          position: row.position,
+          label: reviewLabel(source.patientNameSnapshot),
+          startsAt: source.confirmedStartAt,
+          state: row.state,
+        };
+      });
+    const onScreen = view.rows.find((row) => row.state === 'NOW');
+    const currentRow = onScreen ? rows.find((candidate) => candidate.id === onScreen.entry.id) : undefined;
     return {
-      branch: { id: branch.id, name: branch.name, organizationName: branch.organization.name },
-      now: current && onScreen ? { position: onScreen.position, label: onScreen.label, startsAt: current.confirmedStartAt } : null,
+      enabled: true as const,
+      branch: head,
+      now:
+        currentRow && onScreen?.position
+          ? { position: onScreen.position, label: reviewLabel(currentRow.patientNameSnapshot), startsAt: currentRow.confirmedStartAt }
+          : null,
       waiting: list.filter((row) => row.state === 'WAITING').length,
+      list,
+      updatedAt: now.toISOString(),
+    };
+  }
+
+  /**
+   * «دورك»: where one booking stands in the queue right now, for the patient's own tracking page.
+   *
+   * Read with the same management token that shows the booking, and answered only while the clinic runs the queue. It
+   * carries the patient's own place and the number of people before them, never another patient's name or time.
+   */
+  async patientQueue(reference: string, token: string) {
+    const booking = await this.findPublicManaged(reference, token);
+    const row = await this.prisma.booking.findUnique({
+      where: { id: booking.id },
+      select: {
+        id: true,
+        branchId: true,
+        status: true,
+        confirmedStartAt: true,
+        // A booking reaches its branch through the service it is on: there is no direct branch relation to walk.
+        branchService: { select: { branch: { select: { name: true, organization: { select: { name: true, queueEnabled: true } } } } } },
+      },
+    });
+    if (!row) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND', message: 'Booking not found' });
+    const now = new Date();
+    if (!(await this.queueOpenFor(row.branchId))) return { enabled: false as const, updatedAt: now.toISOString() };
+    const clinic = { name: row.branchService.branch.organization.name, branch: row.branchService.branch.name };
+    const today = !!row.confirmedStartAt && cairoDayKey(row.confirmedStartAt) === cairoDayKey(now);
+    if (!today || !ON_BOARD.includes(row.status)) {
+      // Not today's visit: the queue answers about today only, and says so instead of inventing a place.
+      return {
+        enabled: true as const,
+        onBoard: false,
+        clinic,
+        status: row.status,
+        state: null,
+        position: null,
+        ahead: null,
+        waiting: 0,
+        updatedAt: now.toISOString(),
+      };
+    }
+    const rows = await this.queueRows(row.branchId, now);
+    const view = buildQueue(
+      rows.map((candidate) => ({ id: candidate.id, status: candidate.status, startsAt: candidate.confirmedStartAt })),
+      now,
+    );
+    // The place only exists while the patient is still in the queue; the state is the row's own, so a visit the clinic
+    // closed reads «تم» and a patient who did not come reads «لم يحضر» instead of the card simply disappearing.
+    const place = view.placeOf(row.id);
+    const state = view.rows.find((candidate) => candidate.entry.id === row.id)?.state ?? null;
+    return {
+      enabled: true as const,
+      onBoard: true,
+      clinic,
+      status: row.status,
+      state,
+      position: place?.position ?? null,
+      ahead: place?.ahead ?? null,
+      waiting: view.waiting,
+      updatedAt: now.toISOString(),
+    };
+  }
+
+  /**
+   * The desk's own board: the whole day at one branch, with every status, full names for the people working there, and
+   * the place each patient holds. Same read as the wall and the phone, so the three cannot disagree.
+   */
+  async deskQueue(organizationId: string, branchId: string) {
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { id: true, name: true, isActive: true, organizationId: true, organization: { select: { name: true, queueEnabled: true } } },
+    });
+    if (!branch || branch.organizationId !== organizationId || !branch.isActive)
+      throw new NotFoundException({ code: 'BOOKING_BRANCH_NOT_FOUND', message: 'Branch not found' });
+    const now = new Date();
+    const head = { id: branch.id, name: branch.name, organizationName: branch.organization.name };
+    if (!(await this.features.isOn('LIVE_QUEUE')) || branch.organization.queueEnabled !== true) {
+      return {
+        enabled: false as const,
+        branch: head,
+        counts: { waiting: 0, inProgress: 0, done: 0, noShow: 0 },
+        list: [],
+        updatedAt: now.toISOString(),
+      };
+    }
+    const rows = await this.queueRows(branchId, now);
+    const view = buildQueue(
+      rows.map((row) => ({ id: row.id, status: row.status, startsAt: row.confirmedStartAt })),
+      now,
+    );
+    const list = view.rows.map((row) => {
+      const source = rows.find((candidate) => candidate.id === row.entry.id)!;
+      return {
+        id: source.id,
+        publicReference: source.publicReference,
+        name: source.patientNameSnapshot,
+        service: source.branchService.medicalService.nameAr,
+        doctor: source.doctor?.fullName ?? null,
+        startsAt: source.confirmedStartAt,
+        status: source.status,
+        position: row.position,
+        state: row.state,
+      };
+    });
+    return {
+      enabled: true as const,
+      branch: head,
+      counts: { waiting: view.waiting, inProgress: view.inProgress, done: view.done, noShow: view.noShow },
       list,
       updatedAt: now.toISOString(),
     };

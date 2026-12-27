@@ -6,6 +6,7 @@ import {
   ForbiddenException,
   Get,
   Header,
+  HttpCode,
   Headers,
   Param,
   ParseUUIDPipe,
@@ -56,6 +57,12 @@ class ReviewBookingDto {
   @IsOptional() @IsString() @MaxLength(600) comment?: string;
 }
 
+/** «دورك»: the tracking page asks where its own booking stands right now. Same two things a lookup takes. */
+class QueueTurnDto {
+  @IsString() @MaxLength(20) publicReference!: string;
+  @IsString() @MaxLength(100) manageToken!: string;
+}
+
 /** Reception hands a booking to another doctor of the same branch. An empty value leaves it with no doctor. */
 class ReassignDoctorDto {
   @IsOptional() @IsUUID() doctorId?: string | null;
@@ -97,6 +104,18 @@ export class BookingController {
   @Header('Cache-Control', 'no-store')
   publicQueue(@Param('branchId', new ParseUUIDPipe()) branchId: string) {
     return this.bookings.publicQueue(branchId);
+  }
+
+  /**
+   * «دورك دلوقتي»: the patient's own place in the clinic's live queue, read from their tracking page every few seconds
+   * while they wait. Public like the tracking page itself, and answered only with the token that page already holds.
+   */
+  @Post('manage/queue')
+  // A read that happens to be a POST because it carries the token: 200, not «created».
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  queueTurn(@Body() body: QueueTurnDto) {
+    return this.bookings.patientQueue(body.publicReference, body.manageToken);
   }
 
   @Post()
@@ -394,6 +413,21 @@ export class BookingController {
     @Param('bookingId', new ParseUUIDPipe()) bookingId: string,
   ) {
     return this.bookings.consentForStaff(organizationId, branchId, bookingId);
+  }
+
+  /**
+   * The desk's live board: today at this branch with every status, refreshed by the screen itself. Same guards as the
+   * day view it sits beside, because it shows the same patients.
+   */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/branches/:branchId/queue')
+  deskQueue(
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+  ) {
+    return this.bookings.deskQueue(organizationId, branchId);
   }
 
   /** A clinic branch: one day, counts and full details. A doctor-only member sees only their own patients. */

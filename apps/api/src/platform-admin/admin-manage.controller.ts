@@ -25,6 +25,7 @@ import {
   CancelCutoffDto,
   ClinicKindDto,
   ClinicModuleDto,
+  QueueSwitchDto,
   BranchSeedDto,
   BranchServiceCreateDto,
   BranchServiceUpdateDto,
@@ -324,6 +325,19 @@ export class AdminManageController {
     @Body() body: ClinicModuleDto,
   ) {
     return this.manage.setClinicModule(req.platformAdmin!.id, organizationId, body.module, body.enabled, body.reason);
+  }
+
+  /**
+   * «الطابور الحي» for one clinic. The platform switch stays the emergency stop; this is the clinic's own choice, and it
+   * starts closed for everyone.
+   */
+  @Patch('organizations/:organizationId/queue')
+  setQueue(
+    @Req() req: PlatformAdminRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Body() body: QueueSwitchDto,
+  ) {
+    return this.manage.setQueue(req.platformAdmin!.id, organizationId, body.enabled, body.reason);
   }
 
   // ---------- Branch services (offerings) ----------

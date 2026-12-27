@@ -49,7 +49,7 @@ export function staffPageTitle(view: StaffView, words: StaffWords): string {
     case 'facility':
       return 'صفحة المكان';
     case 'queue':
-      return 'كود الباب والشاشة';
+      return 'الطابور الحي';
     case 'modules':
       return 'وحدات العيادة';
     case 'reviews':
