@@ -168,7 +168,13 @@ export class WaitlistService {
             entityId: 'rules',
             actorType: AuditActorType.ADMIN,
             // A platform admin is not a User row, so the id goes in the metadata: actorUserId is a foreign key to users.
-            metadata: { platformAdminId: adminId, field: 'waitlistHoldMinutes', from: before.offerMinutes, to: minutes, reason: dto.reason ?? null },
+            metadata: {
+              platformAdminId: adminId,
+              field: 'waitlistHoldMinutes',
+              from: before.offerMinutes,
+              to: minutes,
+              reason: dto.reason ?? null,
+            },
           },
         });
         changes.push({ field: 'waitlistHoldMinutes', from: before.offerMinutes, to: minutes });
