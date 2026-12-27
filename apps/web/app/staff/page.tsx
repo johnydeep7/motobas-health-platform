@@ -178,6 +178,18 @@ function PasswordPanel({
   );
 }
 
+/**
+ * The longest the desk waits on the API before the screen stops waiting for it.
+ *
+ * A cold API or a dropped connection used to leave «لحظة، بنشوف لو إنت داخل بالفعل...» on the login screen for ever: the
+ * session was created on the server, the reply never arrived, and the form looked dead until the page was reloaded. Six
+ * seconds is longer than a normal answer and shorter than a person's patience: whatever has not answered by then is
+ * treated as «no answer», so the form opens and the next attempt can be made.
+ */
+const API_WAIT_MS = 6000;
+const withinWait = <T,>(work: Promise<T>): Promise<T> =>
+  Promise.race([work, new Promise<T>((_, reject) => setTimeout(() => reject(new Error('api-timeout')), API_WAIT_MS))]);
+
 export default function StaffPage() {
   const [checking, setChecking] = useState(true);
   const { confirm, dialog } = useConfirm();
@@ -409,6 +421,7 @@ export default function StaffPage() {
   // answer still signs them in — the deadline ends the waiting, not the session.
   useEffect(() => {
     let alive = true;
+
     const stop = checkSession(api('/auth/me'), {
       onAnswer: (r) => {
         if (!alive || !r.ok) return;
@@ -419,6 +432,7 @@ export default function StaffPage() {
         if (alive) setChecking(false);
       },
     });
+
     return () => {
       alive = false;
       stop();
@@ -429,7 +443,7 @@ export default function StaffPage() {
     setMsg('');
     let r: Awaited<ReturnType<typeof api>>;
     try {
-      r = await api('/auth/login', 'POST', { identifier, password });
+      r = await withinWait(api('/auth/login', 'POST', { identifier, password }));
     } catch {
       return { ok: false, status: 0, networkError: true };
     }
