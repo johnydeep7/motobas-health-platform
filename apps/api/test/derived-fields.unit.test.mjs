@@ -7,6 +7,9 @@ import {
   gestationalAge,
   gestationalAgeAr,
   derivedValue,
+  DERIVED_RULES,
+  DERIVED_RULE_AR,
+  isDerivedRule,
   PREGNANCY_DAYS,
 } from '../../../packages/contracts/dist/derived-fields.js';
 
@@ -40,4 +43,23 @@ test('a derived field shows nothing until the field it reads has an answer', () 
   assert.equal(derivedValue('EDD_FROM_LMP', '', '2026-06-20'), null);
   assert.equal(derivedValue('EDD_FROM_LMP', undefined, '2026-06-20'), null);
   assert.equal(derivedValue('SOMETHING_ELSE', '2026-01-01', '2026-06-20'), null);
+});
+
+test('every rule names itself in the panel, and only a rule the code knows is a rule', () => {
+  assert.deepEqual([...DERIVED_RULES], ['EDD_FROM_LMP', 'GESTATIONAL_AGE_FROM_LMP']);
+  for (const rule of DERIVED_RULES) {
+    assert.ok(DERIVED_RULE_AR[rule].labelAr.length > 0, 'the panel has a name for it');
+    assert.ok(DERIVED_RULE_AR[rule].needsAr.length > 0, 'and says which answer it reads');
+    assert.equal(isDerivedRule(rule), true);
+  }
+  assert.equal(isDerivedRule('SOMETHING_ELSE'), false);
+  assert.equal(isDerivedRule(undefined), false);
+});
+
+test('a key shaped like a day but not a real date reads as nothing, and the first days are days', () => {
+  assert.equal(eddFromLmp('2026-13-45'), null, 'the shape is right, the date is not');
+  assert.equal(gestationalAge('2026-01-01', '2026-13-45'), null);
+  assert.equal(gestationalAge('01/01/2026', '2026-06-20'), null);
+  assert.equal(gestationalAgeAr({ weeks: 0, days: 1 }), '1 يوم');
+  assert.equal(gestationalAgeAr({ weeks: 0, days: 2 }), '2 يومين');
 });

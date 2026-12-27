@@ -150,3 +150,83 @@ describe('the printed pregnancy card', () => {
     vi.unstubAllGlobals();
   });
 });
+
+/** A sheet with nothing but the fields a clinic writes by hand, so each shape prints the way it should. */
+const plain: VisitSection[] = [
+  {
+    id: 'p1',
+    titleAr: 'الفحص',
+    sectionKey: 'p1',
+    isRepeatable: false,
+    fields: [
+      { id: 'p-1', fieldKey: 'p-1', labelAr: 'الوزن', type: 'NUMBER', unitAr: 'كجم', options: [], helpAr: null, isRequired: false },
+      { id: 'p-2', fieldKey: 'p-2', labelAr: 'حامل', type: 'BOOLEAN', unitAr: null, options: [], helpAr: null, isRequired: false },
+      {
+        id: 'p-3',
+        fieldKey: 'p-3',
+        labelAr: 'الأسنان',
+        type: 'TOOTH_MAP',
+        unitAr: null,
+        options: ['سليم', 'تسوس'],
+        helpAr: null,
+        isRequired: false,
+      },
+    ],
+  },
+];
+
+function renderSheet(sheet: VisitSection[], bag: Record<string, unknown>, visitDate: string | null = '2026-06-20T10:00:00.000Z') {
+  const onClose = vi.fn();
+  const view = render(
+    <VisitFormPrint
+      title="كارت الزيارة"
+      doctorName="د. منى حسن"
+      clinicName="عيادة د. منى حسن"
+      specialtyName="باطنة"
+      patientLabel="سارة م."
+      visitDate={visitDate}
+      sections={sheet}
+      answers={bag}
+      onClose={onClose}
+    />,
+  );
+  return { ...view, onClose };
+}
+
+describe('the sheet the browser prints', () => {
+  it('prints a dash for a field nobody answered, never a blank cell', () => {
+    renderSheet(plain, {});
+    expect(screen.getByText('الوزن').parentElement?.textContent).toContain('—');
+    expect(screen.getByText('حامل').parentElement?.textContent).toContain('—');
+  });
+
+  it('prints a yes/no, a number with its unit and a tooth map as the clinic reads them', () => {
+    renderSheet(plain, { 'p-1': 62, 'p-2': true, 'p-3': { 11: 'تسوس', 12: 'سليم' } });
+    expect(screen.getByText('الوزن').parentElement?.textContent).toContain('62 كجم');
+    expect(screen.getByText('حامل').parentElement?.textContent).toContain('نعم');
+    expect(screen.getByText('الأسنان').parentElement?.textContent).toContain('11: تسوس');
+    expect(screen.getByText('الأسنان').parentElement?.textContent).toContain('12: سليم');
+  });
+
+  it('prints «لا» for a no, and nothing but a dash for an empty tooth map', () => {
+    renderSheet(plain, { 'p-2': false, 'p-3': {} });
+    expect(screen.getByText('حامل').parentElement?.textContent).toContain('لا');
+    expect(screen.getByText('الأسنان').parentElement?.textContent).toContain('—');
+  });
+
+  it('prints a dash for a visit with no date, instead of an empty header', () => {
+    renderSheet(plain, {}, null);
+    expect(screen.getByText('الزيارة:').parentElement?.textContent).toContain('—');
+  });
+
+  it('leaves the summary strip off a sheet that has nothing worked out on it', () => {
+    const { container } = renderSheet(plain, {});
+    expect(container.querySelector('.print-summary')).toBeNull();
+  });
+
+  it('closes when the doctor is done with it', () => {
+    const { onClose } = renderSheet(plain, {});
+    fireEvent.click(screen.getByRole('button', { name: 'إغلاق' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
