@@ -73,6 +73,13 @@ describe('staff page, who is at the desk', () => {
     expect(await screen.findByRole('button', { name: 'مواعيد النهاردة' })).toBeInTheDocument();
     // The branch picker carries the clinic and the role the account holds there.
     expect(screen.getByRole('option', { name: /عيادة النور \(استقبال\)/ })).toBeInTheDocument();
+    // The title and the branch picker are one block. On a desk screen that block is the first row of the column the
+    // cards sit in, so it has to move with them: a title left at the page's own width starts somewhere else than the
+    // cards under it, and that is what made the desk look pinned to the list instead of centred on the screen.
+    const title = screen.getByRole('heading', { name: 'مواعيد النهاردة' });
+    const head = title.closest('.staff-head');
+    expect(head).not.toBeNull();
+    expect(head?.contains(screen.getByRole('combobox'))).toBe(true);
     const sent = api.calls.find((c) => c.url.endsWith('/auth/login'));
     expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ identifier: 'desk@clinic.test' });
   });
