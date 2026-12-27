@@ -230,7 +230,10 @@ export class PatientPushService {
           select: {
             startsAt: true,
             branchService: {
-              select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true, organization: { select: { name: true } } } } },
+              select: {
+                medicalService: { select: { nameAr: true } },
+                branch: { select: { name: true, organization: { select: { name: true } } } },
+              },
             },
           },
         },

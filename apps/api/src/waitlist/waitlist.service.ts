@@ -1,11 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  Logger,
-  NotFoundException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { AuditActorType, BookingMode, BookingStatus, Prisma } from '../generated/prisma/client';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -109,7 +102,17 @@ export class WaitlistService {
    * One save from the panel. The window is written into «قواعد المنصة», where the number lives, and the rest into this
    * feature's own row; every field that actually moved goes to the audit log with its before and after.
    */
-  async updateSettings(adminId: string, dto: { enabled?: boolean; notifyCount?: number | null; pushTitleAr?: string | null; pushBodyAr?: string | null; offerMinutes?: number | null; reason?: string }) {
+  async updateSettings(
+    adminId: string,
+    dto: {
+      enabled?: boolean;
+      notifyCount?: number | null;
+      pushTitleAr?: string | null;
+      pushBodyAr?: string | null;
+      offerMinutes?: number | null;
+      reason?: string;
+    },
+  ) {
     const before = await this.readForAdmin();
     const data: Prisma.WaitlistSettingsUpdateInput = {};
     const changes: Array<{ field: string; from: unknown; to: unknown }> = [];
@@ -121,7 +124,10 @@ export class WaitlistService {
     if (dto.notifyCount !== undefined) {
       const count = dto.notifyCount === null ? WAITLIST_DEFAULTS.notifyCount : dto.notifyCount;
       if (count < NOTIFY_COUNT_MIN || count > NOTIFY_COUNT_MAX)
-        throw new BadRequestException({ code: 'WAITLIST_NOTIFY_COUNT', message: `عدد اللي يوصلهم الإشعار لازم يكون بين ${NOTIFY_COUNT_MIN} و${NOTIFY_COUNT_MAX}.` });
+        throw new BadRequestException({
+          code: 'WAITLIST_NOTIFY_COUNT',
+          message: `عدد اللي يوصلهم الإشعار لازم يكون بين ${NOTIFY_COUNT_MIN} و${NOTIFY_COUNT_MAX}.`,
+        });
       if (count !== before.notifyCount) {
         data.notifyCount = dto.notifyCount;
         changes.push({ field: 'notifyCount', from: before.notifyCount, to: count });
@@ -208,7 +214,10 @@ export class WaitlistService {
   }) {
     const settings = await this.settings();
     if (!settings.enabled)
-      throw new ConflictException({ code: 'WAITLIST_CLOSED', message: 'قايمة الانتظار مقفولة حاليًا. جرّب تحجز في يوم تاني أو اتصل بالعيادة.' });
+      throw new ConflictException({
+        code: 'WAITLIST_CLOSED',
+        message: 'قايمة الانتظار مقفولة حاليًا. جرّب تحجز في يوم تاني أو اتصل بالعيادة.',
+      });
     assertBookingConsent(input.consentAccepted, input.consentVersion);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dayKey ?? ''))
       throw new BadRequestException({ code: 'BOOKING_DAY_KEY_INVALID', message: 'dayKey must be YYYY-MM-DD' });
@@ -301,9 +310,7 @@ export class WaitlistService {
       branch: entry.branchService.branch.name,
       service: entry.branchService.medicalService.nameAr,
       position: ahead === null ? null : ahead + 1,
-      offer: offer
-        ? { id: offer.id, expiresAt: offer.expiresAt, startsAt: offer.slot.startsAt, endsAt: offer.slot.endsAt, token }
-        : null,
+      offer: offer ? { id: offer.id, expiresAt: offer.expiresAt, startsAt: offer.slot.startsAt, endsAt: offer.slot.endsAt, token } : null,
     };
   }
 
@@ -471,16 +478,27 @@ export class WaitlistService {
           data: { status: 'CLAIMED', claimedAt: now, bookingId: booking.id },
         });
         // Everyone else who was told about this time goes back in line for the next one that frees up.
-        const others = await tx.waitlistOffer.findMany({ where: { slotId: offer.slotId, status: 'SENT', id: { not: offer.id } }, select: { id: true, entryId: true } });
+        const others = await tx.waitlistOffer.findMany({
+          where: { slotId: offer.slotId, status: 'SENT', id: { not: offer.id } },
+          select: { id: true, entryId: true },
+        });
         if (others.length) {
-          await tx.waitlistOffer.updateMany({ where: { id: { in: others.map((o) => o.id) } }, data: { status: 'SUPERSEDED', respondedAt: now } });
+          await tx.waitlistOffer.updateMany({
+            where: { id: { in: others.map((o) => o.id) } },
+            data: { status: 'SUPERSEDED', respondedAt: now },
+          });
           await tx.slotWaitlistEntry.updateMany({
             where: { id: { in: others.map((o) => o.entryId) }, status: 'OFFERED' },
             data: { status: 'WAITING', offeredAt: null },
           });
         }
         await tx.bookingEvent.create({
-          data: { bookingId: booking.id, eventType: 'BOOKING_CREATED', newStatus: BookingStatus.PENDING, metadata: { source: 'WAITLIST', waitlistOfferId: offer.id } },
+          data: {
+            bookingId: booking.id,
+            eventType: 'BOOKING_CREATED',
+            newStatus: BookingStatus.PENDING,
+            metadata: { source: 'WAITLIST', waitlistOfferId: offer.id },
+          },
         });
         await tx.bookingConsent.create({
           data: {
@@ -698,7 +716,11 @@ export class WaitlistService {
             branch: { select: { name: true, organization: { select: { name: true } } } },
           },
         },
-        offers: { orderBy: { createdAt: 'desc' }, take: 1, select: { id: true, status: true, expiresAt: true, slot: { select: { startsAt: true } } } },
+        offers: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { id: true, status: true, expiresAt: true, slot: { select: { startsAt: true } } },
+        },
       },
     });
     return {
@@ -714,7 +736,9 @@ export class WaitlistService {
         serviceName: row.branchService.medicalService.nameAr,
         branchName: row.branchService.branch.name,
         clinicName: row.branchService.branch.organization.name,
-        lastOffer: row.offers[0] ? { status: row.offers[0].status, expiresAt: row.offers[0].expiresAt, startsAt: row.offers[0].slot.startsAt } : null,
+        lastOffer: row.offers[0]
+          ? { status: row.offers[0].status, expiresAt: row.offers[0].expiresAt, startsAt: row.offers[0].slot.startsAt }
+          : null,
       })),
     };
   }

@@ -2,11 +2,7 @@
 // Pure functions: no database, no server, no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  WAITLIST_DEFAULTS,
-  effectiveWaitlistSettings,
-  fillOfferText,
-} from '../dist/waitlist/waitlist.settings.js';
+import { WAITLIST_DEFAULTS, effectiveWaitlistSettings, fillOfferText } from '../dist/waitlist/waitlist.settings.js';
 
 test('a database that never saved a row runs with the shipped values', () => {
   assert.deepEqual(effectiveWaitlistSettings(null), WAITLIST_DEFAULTS);
@@ -20,8 +16,14 @@ test('a saved row wins, and a nonsense number reads as the shipped one', () => {
   assert.equal(saved.pushTitleAr, 'عنوان');
   assert.equal(saved.pushBodyAr, WAITLIST_DEFAULTS.pushBodyAr, 'an empty body is not a notification with no words');
 
-  assert.equal(effectiveWaitlistSettings({ enabled: null, notifyCount: 99, pushTitleAr: null, pushBodyAr: null }).notifyCount, WAITLIST_DEFAULTS.notifyCount);
-  assert.equal(effectiveWaitlistSettings({ enabled: null, notifyCount: 0, pushTitleAr: null, pushBodyAr: null }).notifyCount, WAITLIST_DEFAULTS.notifyCount);
+  assert.equal(
+    effectiveWaitlistSettings({ enabled: null, notifyCount: 99, pushTitleAr: null, pushBodyAr: null }).notifyCount,
+    WAITLIST_DEFAULTS.notifyCount,
+  );
+  assert.equal(
+    effectiveWaitlistSettings({ enabled: null, notifyCount: 0, pushTitleAr: null, pushBodyAr: null }).notifyCount,
+    WAITLIST_DEFAULTS.notifyCount,
+  );
 });
 
 test('the four facts the panel promises are filled in, and anything else is left exactly as typed', () => {

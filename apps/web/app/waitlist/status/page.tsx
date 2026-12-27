@@ -8,7 +8,7 @@ import { savedWaitlistLink } from '../../_lib/waitlist';
 import type { WaitlistStatusView } from '../../_lib/waitlist';
 
 const api = apiClient();
-const when = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', dateStyle: 'medium', timeStyle: 'short' });
+const when = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' });
 
 /**
  * «دوري في القايمة»: where the patient stands, from the link they kept. It is also the way back for a patient whose
@@ -21,28 +21,25 @@ export default function WaitlistStatusPage() {
   const [view, setView] = useState<WaitlistStatusView | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'bad-link'>('loading');
 
-  const load = useCallback(
-    async (id: string, secret: string) => {
-      if (!id || !secret) {
-        const saved = savedWaitlistLink();
-        if (!saved) {
-          setState('bad-link');
-          return;
-        }
-        setEntryId(saved.entryId);
-        setToken(saved.token);
-        return;
-      }
-      const res = await api('/bookings/waitlist/status', 'POST', { entryId: id, token: secret });
-      if (!res.ok) {
+  const load = useCallback(async (id: string, secret: string) => {
+    if (!id || !secret) {
+      const saved = savedWaitlistLink();
+      if (!saved) {
         setState('bad-link');
         return;
       }
-      setView(res.data as WaitlistStatusView);
-      setState('ready');
-    },
-    [],
-  );
+      setEntryId(saved.entryId);
+      setToken(saved.token);
+      return;
+    }
+    const res = await api('/bookings/waitlist/status', 'POST', { entryId: id, token: secret });
+    if (!res.ok) {
+      setState('bad-link');
+      return;
+    }
+    setView(res.data as WaitlistStatusView);
+    setState('ready');
+  }, []);
 
   useEffect(() => {
     void load(entryId, token);

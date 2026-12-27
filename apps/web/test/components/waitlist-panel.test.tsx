@@ -28,7 +28,10 @@ beforeEach(() => {
   calls.length = 0;
   listReply = { ok: true, data: { items: [row] } };
   claimReply = { ok: true, data: { publicReference: 'MTB-ABC123' } };
-  vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('{}')),
+  );
 });
 
 const call = async (path: string, method = 'GET') => {

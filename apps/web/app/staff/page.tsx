@@ -774,7 +774,12 @@ export default function StaffPage() {
             />
           ) : null}
           {view === 'today' && panelBranchId && !clinicWide ? (
-            <WaitlistPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} onChanged={() => void load(scope, status)} />
+            <WaitlistPanel
+              call={api3}
+              organizationId={scope.split('|')[0]}
+              branchId={panelBranchId}
+              onChanged={() => void load(scope, status)}
+            />
           ) : null}
           {view === 'services' && canManage && panelBranchId ? (
             <ServicesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />

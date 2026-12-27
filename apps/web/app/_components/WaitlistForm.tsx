@@ -91,9 +91,7 @@ export default function WaitlistForm({
     if (!response.ok) {
       const code = (response.data as { code?: string }).code;
       setError(
-        code === 'WAITLIST_CLOSED'
-          ? 'قايمة الانتظار مقفولة حاليًا. جرّب يوم تاني أو اتصل بالعيادة.'
-          : 'مقدرناش نسجلك في القايمة. جرّب تاني.',
+        code === 'WAITLIST_CLOSED' ? 'قايمة الانتظار مقفولة حاليًا. جرّب يوم تاني أو اتصل بالعيادة.' : 'مقدرناش نسجلك في القايمة. جرّب تاني.',
       );
       return;
     }
@@ -115,15 +113,12 @@ export default function WaitlistForm({
       <div className="waitlist-form" data-waitlist-done>
         <p className="manage-message" role="status">
           إنت رقم {result.position} في قايمة الانتظار ليوم {dayLabel}
-          {doctorName ? ` مع ${doctorName}` : ''}. أول ميعاد يفضى في اليوم ده هيتعرض عليك، وتقدر تاخده من اللينك بتاعك قبل ما
-          يروح للي بعدك.
+          {doctorName ? ` مع ${doctorName}` : ''}. أول ميعاد يفضى في اليوم ده هيتعرض عليك، وتقدر تاخده من اللينك بتاعك قبل ما يروح للي بعدك.
         </p>
         {result.link ? (
           <p className="hint">
             احفظ اللينك ده عشان ترجع تشوف دورك في أي وقت:{' '}
-            <a href={`/waitlist/status?e=${result.link.entryId}&t=${encodeURIComponent(result.link.token)}`}>
-              صفحة دوري في القايمة
-            </a>
+            <a href={`/waitlist/status?e=${result.link.entryId}&t=${encodeURIComponent(result.link.token)}`}>صفحة دوري في القايمة</a>
           </p>
         ) : null}
         {result.link && push !== 'checking' && push !== 'unsupported' && push !== 'unavailable' ? (

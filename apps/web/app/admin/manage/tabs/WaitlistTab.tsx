@@ -16,7 +16,14 @@ type Settings = {
   pushBodyAr: string;
   offerMinutes: number;
   defaults: { enabled: boolean; notifyCount: number; pushTitleAr: string; pushBodyAr: string; offerMinutes: number };
-  limits: { notifyCountMin: number; notifyCountMax: number; titleMax: number; bodyMax: number; offerMinutesMin: number; offerMinutesMax: number };
+  limits: {
+    notifyCountMin: number;
+    notifyCountMax: number;
+    titleMax: number;
+    bodyMax: number;
+    offerMinutesMin: number;
+    offerMinutesMax: number;
+  };
   updatedAt: string | null;
 };
 
@@ -43,7 +50,11 @@ const statusAr: Record<string, string> = {
 };
 const offerAr: Record<string, string> = { SENT: 'مستني رد', ACCEPTED: 'اتقبل', DECLINED: 'رفض', EXPIRED: 'انتهى', SUPERSEDED: 'خده غيره' };
 
-export function WaitlistTab({ call }: { call: (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; data: Record<string, unknown> }> }) {
+export function WaitlistTab({
+  call,
+}: {
+  call: (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; data: Record<string, unknown> }>;
+}) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [status, setStatus] = useState('');
@@ -86,8 +97,8 @@ export function WaitlistTab({ call }: { call: (path: string, method?: string, bo
     <section className="admin-panel" aria-labelledby="wl-admin-h" data-admin-waitlist>
       <h2 id="wl-admin-h">قايمة الانتظار</h2>
       <p className="hint">
-        المريض يقول «عايز أقرب ميعاد»، وأول ما حد يلغي يوصل إشعار على متصفح أول واحد في الدور. الإشعار مجاني تمامًا: نفس قناة
-        إشعارات المتصفح اللي التذكيرات بتستخدمها، من غير واتساب ومن غير أي رسوم.
+        المريض يقول «عايز أقرب ميعاد»، وأول ما حد يلغي يوصل إشعار على متصفح أول واحد في الدور. الإشعار مجاني تمامًا: نفس قناة إشعارات المتصفح
+        اللي التذكيرات بتستخدمها، من غير واتساب ومن غير أي رسوم.
       </p>
 
       <label className="consent-agree" htmlFor="wl-enabled">
@@ -110,8 +121,8 @@ export function WaitlistTab({ call }: { call: (path: string, method?: string, bo
         onChange={(e) => setDraft((d) => ({ ...d, offerMinutes: Number(e.target.value) }))}
       />
       <p className="hint">
-        من {settings.limits.offerMinutesMin} لـ{settings.limits.offerMinutesMax} دقيقة. بعدها الميعاد بيروح للي بعده في القايمة، ولو
-        مفيش حد بيرجع للحجز العادي. الرقم ده هو نفسه «مدة تثبيت الموعد» في «قواعد المنصة».
+        من {settings.limits.offerMinutesMin} لـ{settings.limits.offerMinutesMax} دقيقة. بعدها الميعاد بيروح للي بعده في القايمة، ولو مفيش حد
+        بيرجع للحجز العادي. الرقم ده هو نفسه «مدة تثبيت الموعد» في «قواعد المنصة».
       </p>
 
       <label htmlFor="wl-count">عدد اللي يوصلهم الإشعار مع بعض</label>
@@ -142,8 +153,7 @@ export function WaitlistTab({ call }: { call: (path: string, method?: string, bo
         onChange={(e) => setDraft((d) => ({ ...d, pushBodyAr: e.target.value }))}
       />
       <p className="hint">
-        تقدر تستخدم {'{clinic}'} و{'{service}'} و{'{when}'} و{'{minutes}'}، والبرنامج بيحط مكانهم اسم العيادة والخدمة والميعاد
-        والمدة.
+        تقدر تستخدم {'{clinic}'} و{'{service}'} و{'{when}'} و{'{minutes}'}، والبرنامج بيحط مكانهم اسم العيادة والخدمة والميعاد والمدة.
       </p>
 
       {message ? (

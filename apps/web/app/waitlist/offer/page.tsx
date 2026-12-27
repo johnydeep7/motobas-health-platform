@@ -6,7 +6,7 @@ import SiteHeader from '../../_components/SiteHeader';
 import { apiClient } from '../../_lib/api-client';
 
 const api = apiClient();
-const when = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', dateStyle: 'medium', timeStyle: 'short' });
+const when = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' });
 
 type Offer = {
   id: string;

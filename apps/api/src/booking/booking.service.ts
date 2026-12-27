@@ -155,7 +155,7 @@ export class BookingService {
     private readonly features: FeaturesService,
     private readonly codes: BookingCodesService,
     private readonly rules: PlatformRulesService,
-      private readonly patientPush?: PatientPushService,
+    private readonly patientPush?: PatientPushService,
   ) {}
 
   async create(

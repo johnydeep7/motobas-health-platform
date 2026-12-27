@@ -39,7 +39,9 @@ export async function createOffersForFreedSlot(
   const now = input.now ?? new Date();
   const dayKey = cairoDayKey(input.startsAt);
   // «أي دكتور» matches any doctor; a patient who named one hears only about a time with that doctor.
-  const doctorScope: Prisma.SlotWaitlistEntryWhereInput[] = input.doctorId ? [{ doctorId: null }, { doctorId: input.doctorId }] : [{ doctorId: null }];
+  const doctorScope: Prisma.SlotWaitlistEntryWhereInput[] = input.doctorId
+    ? [{ doctorId: null }, { doctorId: input.doctorId }]
+    : [{ doctorId: null }];
   const candidates = await tx.slotWaitlistEntry.findMany({
     where: { branchServiceId: input.branchServiceId, dayKey, status: 'WAITING', OR: doctorScope },
     orderBy: { createdAt: 'asc' },
