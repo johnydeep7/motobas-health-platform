@@ -256,8 +256,16 @@ export class DoctorDashboardService {
         mode: true,
         confirmedStartAt: true,
         preferredStartAt: true,
-        branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
+        branchId: true,
+        branchService: {
+          select: {
+            medicalService: { select: { nameAr: true } },
+            branch: { select: { name: true, organizationId: true } },
+          },
+        },
         visitNote: { select: { bodyAr: true, updatedAt: true, diagnosisTag: { select: { id: true, nameAr: true } } } },
+        /// «تذكير المتابعة»: what the doctor promised this visit, read back on the same row he writes the note on.
+        followUp: { select: { intervalDays: true, dueOn: true, sentAt: true, cancelledAt: true, noteAr: true } },
       },
     });
     return {
@@ -273,9 +281,20 @@ export class DoctorDashboardService {
         checkedIn: r.status === 'CHECKED_IN',
         service: r.branchService.medicalService.nameAr,
         branch: r.branchService.branch.name,
+        branchId: r.branchId,
+        organizationId: r.branchService.branch.organizationId,
         note: r.visitNote?.bodyAr ?? null,
         noteUpdatedAt: r.visitNote?.updatedAt ?? null,
         diagnosisTag: r.visitNote?.diagnosisTag ? { id: r.visitNote.diagnosisTag.id, nameAr: r.visitNote.diagnosisTag.nameAr } : null,
+        followUp: r.followUp
+          ? {
+              intervalDays: r.followUp.intervalDays,
+              dueOn: r.followUp.dueOn.toISOString().slice(0, 10),
+              sentAt: r.followUp.sentAt,
+              cancelledAt: r.followUp.cancelledAt,
+              noteAr: r.followUp.noteAr,
+            }
+          : null,
       })),
       dayEnd: dayEnd.toISOString(),
     };

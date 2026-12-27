@@ -105,6 +105,45 @@ export class PatientPushService {
   }
 
   /**
+   * «تذكير المتابعة»: a reminder whose words the panel owns, on the same channel and the same subscriptions as the
+   * evening and hour reminders. Nothing here is new infrastructure: one payload, sent to the browsers that asked to be
+   * reminded about this booking, and a dead endpoint forgotten the same way.
+   */
+  async sendCustom(
+    bookingId: string,
+    payload: { title: string; body: string; tag: string; url: string },
+    ttlSeconds = 3 * 24 * 3_600,
+  ): Promise<number> {
+    if (!this.enabled) return 0;
+    const rows = await this.prisma.patientPushSubscription.findMany({
+      where: { bookingId },
+      select: { id: true, endpoint: true, p256dh: true, auth: true },
+    });
+    if (!rows.length) return 0;
+    this.prepare();
+    let sent = 0;
+    for (const row of rows) {
+      try {
+        await webPush.sendNotification(
+          { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
+          JSON.stringify(payload),
+          { TTL: ttlSeconds, urgency: 'normal' },
+        );
+        await this.prisma.patientPushSubscription.update({ where: { id: row.id }, data: { lastSeenAt: new Date() } });
+        sent += 1;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) {
+          await this.prisma.patientPushSubscription.delete({ where: { id: row.id } }).catch(() => undefined);
+        } else {
+          this.logger.warn(`custom reminder for booking ${bookingId} failed: ${(e as Error).message}`);
+        }
+      }
+    }
+    return sent;
+  }
+
+  /**
    * Sends one kind of reminder for one booking to every browser that asked for it.
    * Returns how many pushes went out. A booking that is not confirmed, or one with no browser subscribed, is a clean
    * skip: nothing is written and nothing is retried.

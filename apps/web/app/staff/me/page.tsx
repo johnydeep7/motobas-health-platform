@@ -12,6 +12,7 @@ import { doctorName } from '../../_lib/names';
 import { formatPrice } from '../../_lib/facility';
 import SiteHeader from '../../_components/SiteHeader';
 import DoctorVideosPanel from '../../_components/DoctorVideosPanel';
+import VisitAttachmentsPanel from '../../_components/VisitAttachmentsPanel';
 
 type Slot = { id: string; startsAt: string; endsAt: string; capacity: number; bookedCount: number };
 type Schedule = { id: string; weekday: number; startTime: string; endTime: string; effectiveFrom: string; effectiveTo: string | null };
@@ -67,6 +68,10 @@ type PastVisit = {
   noteUpdatedAt: string | null;
   /** «وسم التشخيص» on the note, when the doctor picked one from the owner's list. */
   diagnosisTag?: { id: string; nameAr: string } | null;
+  /** «تذكير المتابعة»: what he promised this visit, or null when he set none. */
+  followUp?: { intervalDays: number; dueOn: string; sentAt: string | null; cancelledAt: string | null; noteAr: string | null } | null;
+  branchId?: string;
+  organizationId?: string;
 };
 type Review = {
   id: string;
@@ -154,6 +159,11 @@ export default function DoctorMePage() {
   const [tags, setTags] = useState<Array<{ id: string; nameAr: string }>>([]);
   // «أنت على باقة …»: one line, read once with the rest of the page, from the stages the panel owns.
   const [packageName, setPackageName] = useState('');
+  /** «تذكير المتابعة»: the visit whose follow-up is being set, and the number of days he typed. */
+  const [followUpFor, setFollowUpFor] = useState('');
+  const [followUpDays, setFollowUpDays] = useState('14');
+  /** «مرفقات الزيارة»: the visit whose files are open. */
+  const [attachFor, setAttachFor] = useState('');
 
   const load = useCallback(async () => {
     const [r, s] = await Promise.all([api('/me/doctor'), api('/me/doctor/summary')]);
@@ -340,6 +350,22 @@ export default function DoctorMePage() {
     setNoteText('');
     setNoteTag('');
     setMsg('اتحفظت الملاحظة، وهتظهر للمريض في سجل زياراته.');
+    await load();
+  }
+
+  /** «تذكير المتابعة»: the number of days, or clearing it with an empty value. */
+  async function saveFollowUp(bookingId: string, days: number | null) {
+    setBusy(true);
+    setMsg('');
+    const r = await api(`/me/doctor/bookings/${bookingId}/follow-up`, 'PUT', { intervalDays: days });
+    setBusy(false);
+    if (!r.ok) {
+      const body = r.data as { messageAr?: string; message?: string };
+      setMsg(body.messageAr ?? 'مقدرناش نحفظ المتابعة.');
+      return;
+    }
+    setFollowUpFor('');
+    setMsg(days === null ? 'اتشال تذكير المتابعة.' : `هيتبعت تذكير متابعة بعد ${arabicDigits(days)} يوم.`);
     await load();
   }
 
@@ -624,6 +650,65 @@ export default function DoctorMePage() {
                               >
                                 {v.note ? 'عدّل الملاحظة' : 'اكتب ملاحظة'}
                               </button>
+                            )}
+                            <div className="inline-actions" style={{ marginTop: 6 }}>
+                              {v.followUp && !v.followUp.cancelledAt ? (
+                                <span className="note">
+                                  متابعة بعد {arabicDigits(v.followUp.intervalDays)} يوم · {v.followUp.dueOn}
+                                  {v.followUp.sentAt ? ' · اتبعت' : ''}
+                                </span>
+                              ) : (
+                                <span className="note">مفيش تذكير متابعة على الزيارة دي.</span>
+                              )}
+                              {followUpFor === v.id ? (
+                                <>
+                                  <input
+                                    className="field-inline"
+                                    aria-label="بعد كام يوم"
+                                    type="number"
+                                    min={1}
+                                    max={365}
+                                    value={followUpDays}
+                                    onChange={(e) => setFollowUpDays(e.target.value)}
+                                  />
+                                  <button type="button" className="btn btn-brand btn-sm" disabled={busy} onClick={() => void saveFollowUp(v.id, Number(followUpDays))}>
+                                    حفظ المتابعة
+                                  </button>
+                                  <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void saveFollowUp(v.id, null)}>
+                                    شيلها
+                                  </button>
+                                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFollowUpFor('')}>
+                                    إلغاء
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm"
+                                  onClick={() => {
+                                    setFollowUpFor(v.id);
+                                    setFollowUpDays(String(v.followUp?.intervalDays ?? 14));
+                                  }}
+                                >
+                                  {v.followUp && !v.followUp.cancelledAt ? 'عدّل المتابعة' : 'متابعة بعد كام يوم'}
+                                </button>
+                              )}
+                              {v.organizationId && v.branchId && (
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm"
+                                  onClick={() => setAttachFor(attachFor === v.id ? '' : v.id)}
+                                >
+                                  {attachFor === v.id ? 'إغلاق المرفقات' : 'المرفقات'}
+                                </button>
+                              )}
+                            </div>
+                            {attachFor === v.id && v.organizationId && v.branchId && (
+                              <VisitAttachmentsPanel
+                                call={api}
+                                base={`/organizations/${v.organizationId}/branches/${v.branchId}/${v.id}/attachments`}
+                                onClose={() => setAttachFor('')}
+                              />
                             )}
                           </div>
                         ))}

@@ -24,6 +24,9 @@ const PHOTO_UPLOAD_PATHS: readonly RegExp[] = [
   // An ad space carries a wide banner plus a phone-sized copy of it, so it needs the larger parser as well.
   /^\/api\/v1\/platform-admin\/manage\/ads$/,
   /^\/api\/v1\/platform-admin\/manage\/ads\/[^/]+$/,
+  // «مرفقات الزيارة»: a prescription or a scan arrives as base64 JSON, so the upload route needs the larger parser.
+  // The download and the delete carry no file and keep the small one.
+  /^\/api\/v1\/organizations\/[^/]+\/branches\/[^/]+\/[^/]+\/attachments$/,
 ];
 
 export const isPhotoUploadPath = (path: string): boolean => {

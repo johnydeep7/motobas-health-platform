@@ -513,6 +513,8 @@ model Organization {
   directoryClaims    DirectoryClaim[]
   staffNotifications StaffNotification[]
   submissions        FacilitySubmission[]
+  visitAttachments        VisitAttachment[]
+  visitAttachmentConsents VisitAttachmentConsent[] @relation("VisitAttachmentConsentTarget")
 
   @@index([type, verificationStatus])
   @@map("organizations")
@@ -950,6 +952,9 @@ model Booking {
   /// «كود واتساب»: the code the patient sends to the clinic's WhatsApp before the visit is trusted. Present only on a
   /// booking made while the owner's switch was open.
   code                 BookingCode?
+  /// «مرفقات الزيارة» and «تذكير المتابعة» on this visit, both behind their own switch.
+  attachments          VisitAttachment[]
+  followUp             VisitFollowUp?
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
   @@index([branchId, status, confirmedStartAt])
@@ -2075,4 +2080,143 @@ model SeoPageSettings {
   updatedBy String?  @map("updated_by") @db.Uuid
 
   @@map("seo_page_settings")
+}
+
+/// «مرفقات الزيارة»: the prescription, the lab result or the scan a clinic files against one visit.
+///
+/// The bytes live in the database, like a facility photo, because the platform runs on free hosting with no file
+/// store. They are never reachable by URL: every read goes through a route that checks who is asking. The row carries
+/// the clinic that uploaded it, and only that clinic reads it back; another clinic reads it only after the patient
+/// themselves granted it (VisitAttachmentConsent with purpose SHARE), and the patient reads their own through the
+/// booking's own reference and management code.
+///
+/// The whole feature sits behind the VISIT_ATTACHMENTS switch, off by default: with it closed the API refuses every
+/// upload and every read, and nothing about a patient's file leaves the building.
+model VisitAttachment {
+  id             String               @id @default(uuid()) @db.Uuid
+  bookingId      String               @map("booking_id") @db.Uuid
+  /// The clinic that owns the file. A second clinic never sees the row unless the patient shared it.
+  organizationId String               @map("organization_id") @db.Uuid
+  branchId       String               @map("branch_id") @db.Uuid
+  kind           VisitAttachmentKind  @default(OTHER)
+  /// What the clinic calls it, when the file name is not enough («روشتة»، «تحاليل صورة دم»).
+  titleAr        String?              @map("title_ar") @db.VarChar(120)
+  /// The name the clinic's own device gave the file, kept so a download lands with a name it recognises.
+  fileName       String               @map("file_name") @db.VarChar(180)
+  /// Always the type the bytes actually are, never the type the browser claimed.
+  mimeType       String               @map("mime_type") @db.VarChar(60)
+  byteSize       Int                  @map("byte_size")
+  /// The hash of the stored bytes, so the same file filed twice is visible and a file can be checked later.
+  sha256         String               @db.VarChar(64)
+  /// The bytes after the metadata strip: EXIF, GPS, comments and creation dates never reach the database.
+  data           Bytes                @db.ByteA
+  uploadedByUserId String?            @map("uploaded_by_user_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at")
+  /// A removed file keeps its row (who, when, why) and loses its bytes, so the audit trail survives the file.
+  deletedAt      DateTime?            @map("deleted_at") @db.Timestamptz(3)
+  deletedByUserId String?             @map("deleted_by_user_id") @db.Uuid
+  deleteReason   String?              @map("delete_reason") @db.VarChar(300)
+  booking        Booking              @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, deletedAt, createdAt])
+  @@index([organizationId, createdAt])
+  @@map("visit_attachments")
+}
+
+enum VisitAttachmentKind {
+  PRESCRIPTION
+  LAB
+  RADIOLOGY
+  OTHER
+}
+
+enum VisitAttachmentConsentPurpose {
+  /// The patient agreed that the clinic keeps the files of this visit.
+  STORE
+  /// The patient agreed that one named clinic may read the files of this visit.
+  SHARE
+}
+
+enum VisitAttachmentConsentChannel {
+  /// Recorded by the desk or the doctor, who heard the patient agree. The person who recorded it is named.
+  STAFF_ATTESTED
+  /// Recorded by the patient themselves on their own booking page.
+  PATIENT_PAGE
+}
+
+/// One agreement about one visit's files, kept the way a booking's agreement is kept: which version of the Arabic text
+/// was on screen, the exact text of that version, and the instant of the agreement. Revoking writes a date instead of
+/// deleting the row, so the history says what was allowed and when it stopped.
+model VisitAttachmentConsent {
+  id                   String                         @id @default(uuid()) @db.Uuid
+  bookingId            String                         @map("booking_id") @db.Uuid
+  purpose              VisitAttachmentConsentPurpose
+  version              String                         @db.VarChar(40)
+  textAr               String                         @map("text_ar")
+  textSha256           String                         @map("text_sha256") @db.VarChar(64)
+  channel              VisitAttachmentConsentChannel
+  /// The staff member who recorded the patient's spoken agreement. Null when the patient agreed on their own page.
+  attestedByUserId     String?                        @map("attested_by_user_id") @db.Uuid
+  /// For SHARE only: the clinic the patient allowed. Null on STORE.
+  targetOrganizationId String?                        @map("target_organization_id") @db.Uuid
+  acceptedAt           DateTime                       @default(now()) @map("accepted_at") @db.Timestamptz(3)
+  revokedAt            DateTime?                      @map("revoked_at") @db.Timestamptz(3)
+  booking              Booking                        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  targetOrganization   Organization?                  @relation("VisitAttachmentConsentTarget", fields: [targetOrganizationId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, purpose, revokedAt])
+  @@index([targetOrganizationId, revokedAt])
+  @@map("visit_attachment_consents")
+}
+
+/// «تذكير المتابعة»: the doctor says this visit needs a follow-up after a number of days, and the patient gets one free
+/// browser reminder on the day. One row per visit, editable after the visit is closed and cancellable at any time.
+///
+/// Nothing here sends anything: the reminder job reads the rows that come due and hands them to the same Web Push
+/// channel the evening and hour reminders already use, so a follow-up costs nothing and needs no SMS account.
+model VisitFollowUp {
+  id             String    @id @default(uuid()) @db.Uuid
+  bookingId      String    @unique @map("booking_id") @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  doctorId       String?   @map("doctor_id") @db.Uuid
+  /// How many days after the visit the patient should come back. The doctor picks it; the panel sets the default.
+  intervalDays   Int       @map("interval_days")
+  /// The Cairo day the reminder goes out, stored so a later change to the interval never rewrites an agreed date by
+  /// accident, and so the list in the panel can be read without arithmetic.
+  dueOn          DateTime  @map("due_on") @db.Date
+  noteAr         String?   @map("note_ar") @db.VarChar(300)
+  createdByUserId String?  @map("created_by_user_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  /// The instant this reminder was pushed, once. A rescheduled reminder clears it and pushes again on its new day.
+  sentAt         DateTime? @map("sent_at") @db.Timestamptz(3)
+  /// The patient or the clinic cancelled the reminder. The row stays as the record of what was scheduled.
+  cancelledAt    DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  cancelledByUserId String? @map("cancelled_by_user_id") @db.Uuid
+  cancelReason   String?   @map("cancel_reason") @db.VarChar(300)
+  booking        Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([dueOn, sentAt, cancelledAt])
+  @@index([organizationId, dueOn])
+  @@map("visit_follow_ups")
+}
+
+/// The numbers and the words behind «تذكير المتابعة», written in the panel. One row, like the other settings tables;
+/// a missing row reads as the values the code ships with, so a fresh database behaves like the live site.
+model FollowUpSettings {
+  id                 String   @id @default("follow-up") @db.VarChar(20)
+  /// The interval the doctor's screen offers first, in days. The doctor may change it on the visit.
+  defaultIntervalDays Int?    @map("default_interval_days")
+  /// The shortest and longest interval the screen offers and the server accepts.
+  minIntervalDays    Int?     @map("min_interval_days")
+  maxIntervalDays    Int?     @map("max_interval_days")
+  /// The reminder as the patient reads it, with {clinic} and {service} replaced on the server.
+  titleAr            String?  @map("title_ar") @db.VarChar(120)
+  bodyAr             String?  @map("body_ar") @db.VarChar(400)
+  updatedAt          DateTime @updatedAt @map("updated_at")
+  updatedBy          String?  @map("updated_by") @db.Uuid
+
+  @@map("follow_up_settings")
 }

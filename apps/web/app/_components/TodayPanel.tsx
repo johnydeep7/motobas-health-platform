@@ -1,5 +1,7 @@
 'use client';
 
+import VisitAttachmentsPanel from './VisitAttachmentsPanel';
+
 import { useCallback, useEffect, useState } from 'react';
 import { arabicDigits } from '../_lib/digits';
 import { serverErrorText } from '../_lib/server-error';
@@ -100,6 +102,8 @@ export default function TodayPanel({
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [busyId, setBusyId] = useState('');
+  /** «مرفقات الزيارة»: the visit whose files are open under the list, and nothing else. */
+  const [attachFor, setAttachFor] = useState('');
   const [picker, setPicker] = useState<{ booking: DayBooking; date: string; slots: Slot[]; loading: boolean } | null>(null);
   // out or written down: the server keeps only its hash.
   // The six digits reception shows for the booking in front of it, and the QR the patient can scan instead of typing.
@@ -394,6 +398,11 @@ export default function TodayPanel({
           لم يحضر
         </button>
       )}
+      {['CHECKED_IN', 'COMPLETED'].includes(b.status) && (
+        <button type="button" onClick={() => setAttachFor(attachFor === b.id ? '' : b.id)}>
+          {attachFor === b.id ? 'إغلاق المرفقات' : 'المرفقات'}
+        </button>
+      )}
       <a className="chip" href={phoneTel(b.patientPhoneSnapshot)}>
         اتصل
       </a>
@@ -575,6 +584,13 @@ export default function TodayPanel({
                       {b.patientPhoneSnapshot} · {b.publicReference}
                     </p>
                     {actions(b, false)}
+                    {attachFor === b.id && (
+                      <VisitAttachmentsPanel
+                        call={call}
+                        base={`/organizations/${organizationId}/branches/${branchId}/${b.id}/attachments`}
+                        onClose={() => setAttachFor('')}
+                      />
+                    )}
                   </article>
                 );
               })}
