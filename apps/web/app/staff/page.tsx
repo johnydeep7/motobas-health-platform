@@ -228,6 +228,7 @@ export default function StaffPage() {
     | 'profile'
     | 'facility'
     | 'queue'
+    | 'modules'
     | 'password'
   >('today');
   // True while the account is running on a password the platform admin set: the panel asks for its own password.

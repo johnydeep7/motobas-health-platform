@@ -35,11 +35,12 @@ const routes = (over: Record<string, unknown> = {}): Call => {
     'GET /organizations/org-1/modules/physio/plans': [],
     ...over,
   };
-  return vi.fn<Call>(async (path, method = 'GET', body) => {
+  const call: Call = async (path, method = 'GET', body) => {
     const key = `${method} ${path}`;
     if (key in table) return { ok: true, status: 200, data: table[key] as Record<string, unknown> };
-    return { ok: true, status: 201, data: { ...(body as object) } };
-  });
+    return { ok: true, status: 201, data: { ...(body as Record<string, unknown>) } };
+  };
+  return vi.fn(call) as unknown as Call;
 };
 
 const renderPanel = (call: Call) => render(<ClinicModulesPanel call={call} organizationId="org-1" branchId="b-1" />);
@@ -142,11 +143,11 @@ describe('the clinic’s modules', () => {
   });
 
   it('tells the clinic when a save did not go through', async () => {
-    const call = vi.fn<Call>(async (path, method) =>
+    const call = vi.fn(async (path: string, method?: string) =>
       method === 'POST'
         ? { ok: false, status: 400, data: {} }
-        : { ok: true, status: 200, data: path.endsWith('modules') ? dentalOpen : [] },
-    );
+        : { ok: true, status: 200, data: (path.endsWith('modules') ? dentalOpen : []) as Record<string, unknown> },
+    ) as unknown as Call;
     renderPanel(call);
 
     fireEvent.change(await screen.findByLabelText('اسم المستهلك'), { target: { value: 'بنج' } });
