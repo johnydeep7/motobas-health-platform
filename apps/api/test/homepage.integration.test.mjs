@@ -181,7 +181,21 @@ test('with no settings row the page still renders the approved wording', async (
   assert.equal(body.settings.searchPlaceholderAr, 'أسنان، معمل تحاليل، صيدلية');
   assert.deepEqual(
     body.settings.sections.map((s) => s.key),
-    ['widget', 'blocks', 'featured', 'specialties', 'slots', 'openNow', 'banner', 'offers', 'stats', 'steps', 'partner', 'faq'],
+    [
+      'widget',
+      'blocks',
+      'featured',
+      'specialties',
+      'slots',
+      'openNow',
+      'banner',
+      'offers',
+      'stats',
+      'challenge',
+      'steps',
+      'partner',
+      'faq',
+    ],
   );
 });
 
@@ -297,7 +311,18 @@ test('what he saves is what the page shows, and the order he sends is the order 
   // the page because a save did not mention it.
   const keys = body.settings.sections.map((s) => s.key);
   assert.deepEqual(keys.slice(0, 3), ['offers', 'stats', 'openNow']);
-  assert.deepEqual(keys.slice(3), ['widget', 'blocks', 'featured', 'specialties', 'slots', 'banner', 'steps', 'partner', 'faq']);
+  assert.deepEqual(keys.slice(3), [
+    'widget',
+    'blocks',
+    'featured',
+    'specialties',
+    'slots',
+    'banner',
+    'challenge',
+    'steps',
+    'partner',
+    'faq',
+  ]);
   assert.equal(body.settings.sections[1].enabled, false);
   assert.equal(body.settings.sections[1].minBookings, 7);
   assert.deepEqual(body.settings.sections[2].kinds, ['CLINIC']);
@@ -342,6 +367,7 @@ test('a section missing from the save comes back with its approved default inste
     'openNow',
     'banner',
     'offers',
+    'challenge',
     'steps',
     'partner',
     'faq',
@@ -508,4 +534,28 @@ test('the four words stored by the older panel read back as the same four links'
       ['معامل التحاليل', 'search', `/search?q=${encodeURIComponent('معامل التحاليل')}`],
     ],
   );
+});
+
+test('the month challenge counts a real figure, and draws nothing under the floor or when switched off', async () => {
+  await prisma.homepageSettings.deleteMany({ where: { id: 'home' } });
+
+  // A goal he set, with the floor at zero: the bar carries the directory count, counted at load and not stored.
+  await save({ sections: [{ key: 'challenge', enabled: true, limit: 1, metric: 'PLACES', target: 50, minValue: 0 }] });
+  const shown = (await page()).challenge;
+  assert.ok(shown, 'the bar is drawn when there is a goal and a figure above the floor');
+  assert.equal(shown.metric, 'PLACES');
+  assert.equal(shown.target, 50);
+  // The same count the numbers strip draws: one figure, one source, so the bar and the strip can never disagree.
+  assert.equal(shown.value, (await page()).stats.places);
+  assert.ok(shown.value >= 2, 'the seeded places are counted');
+  assert.equal(shown.remaining, Math.max(0, 50 - shown.value));
+  assert.equal(shown.unitAr, 'مكان في الدليل');
+
+  // The same figure under a floor it does not reach: the section is absent, never a number too small to mean anything.
+  await save({ sections: [{ key: 'challenge', enabled: true, limit: 1, metric: 'PLACES', target: 50, minValue: 100_000 }] });
+  assert.equal((await page()).challenge, null);
+
+  // Switched off: no read of the bookings or the visits at all, and nothing on the page.
+  await save({ sections: [{ key: 'challenge', enabled: false, limit: 1, metric: 'PLACES', target: 50, minValue: 0 }] });
+  assert.equal((await page()).challenge, null);
 });
