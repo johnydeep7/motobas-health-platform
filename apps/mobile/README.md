@@ -28,3 +28,5 @@ eas build --platform ios --profile production
 
 ## غير موجود بعد
 إشعارات الدفع، refresh tokens، شاشات الطبيب والإدارة.
+
+<!-- gate proof: this line exists only to prove the mobile hold fires -->
