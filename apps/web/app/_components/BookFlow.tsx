@@ -127,6 +127,8 @@ function BookForm({ texts }: { texts: SiteTexts }) {
   // The link decides how the page starts; the service itself decides what it can accept. A shared or stale link that
   // says DIRECT for a service that only takes requests would otherwise fail at the last step.
   const [mode, setMode] = useState<'DIRECT' | 'REQUEST'>(queryMode);
+  // The patient just joined the waiting list: the form below is for another day, so it starts folded.
+  const [joined, setJoined] = useState(false);
   const [days, setDays] = useState<string[]>([]);
   const [date, setDate] = useState('');
   const [slotsLoading, setSlotsLoading] = useState(mode === 'DIRECT');
@@ -600,80 +602,10 @@ function BookForm({ texts }: { texts: SiteTexts }) {
         </p>
       </div>
     );
-  return (
-    <form className="manage-form" onSubmit={submit}>
-      {context}
-      <p className="manage-message flush">{mode === 'DIRECT' ? t('book.mode.direct') : t('book.mode.request')}</p>
-      <span className="field-label" id="days-l">
-        {t('book.pickDay')}
-      </span>
-      <div className="chips" role="radiogroup" aria-labelledby="days-l">
-        {days.map((d) => (
-          <button
-            type="button"
-            role="radio"
-            aria-checked={d === date}
-            className={`chip${d === date ? ' on' : ''}`}
-            key={d}
-            onClick={() => setDate(d)}
-          >
-            {dayLabel(d)}
-          </button>
-        ))}
-      </div>
-      {mode === 'REQUEST' && requestAt && (
-        <p className="hint" role="status">
-          {t('book.requestedTime')} <strong>{timeFmt.format(new Date(requestAt))}</strong> · {t('book.requestedNote')}
-        </p>
-      )}
-      {mode === 'DIRECT' && (
-        <>
-          <span className="field-label" id="slots-l">
-            {t('book.slots.title')}
-          </span>
-          {slotsLoading ? (
-            <p className="loading-note">{t('book.slots.loading')}</p>
-          ) : slots.length ? (
-            <div className="chips" role="radiogroup" aria-labelledby="slots-l">
-              {slots.map((s) => (
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={slotId === s.id}
-                  className={`chip${slotId === s.id ? ' on' : ''}`}
-                  key={s.id}
-                  onClick={() => setSlotId(s.id)}
-                >
-                  {timeFmt.format(new Date(s.startsAt))}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div>
-              <p className="manage-message">
-                {t('book.slots.empty')}
-                {detail?.branch.phone ? (
-                  <>
-                    , {t('book.slots.emptyOr')}{' '}
-                    <a href={`tel:${detail.branch.phone}`} dir="ltr">
-                      {detail.branch.phone}
-                    </a>
-                  </>
-                ) : null}
-                .
-              </p>
-              {detail && date ? (
-                <WaitlistForm branchServiceId={serviceId} dayKey={date} dayLabel={dayLabel(date)} consentVersion={consent?.version} />
-              ) : null}
-            </div>
-          )}
-          {chosenSlot && (
-            <p className="hint" role="status">
-              {t('book.slot.chosen')} <strong>{timeFmt.format(new Date(chosenSlot.startsAt))}</strong> · {dayLabel(date)}
-            </p>
-          )}
-        </>
-      )}
+  // Everything under the day's list: how to pay, who it is for, and the button that confirms it. It is one
+  // node so the page can fold it away once the patient has joined the waiting list instead.
+  const bookingFields = (
+    <>
       <span className="field-label" id="pay-l">
         {t('book.payment.method')}
         {priceText ? fill(t('book.payment.priceNote'), { price: priceText }) : ''}
@@ -877,6 +809,98 @@ function BookForm({ texts }: { texts: SiteTexts }) {
             {t('book.openTelegram')}
           </a>
         </p>
+      )}
+    </>
+  );
+
+  return (
+    <form className="manage-form" onSubmit={submit}>
+      {context}
+      <p className="manage-message flush">{mode === 'DIRECT' ? t('book.mode.direct') : t('book.mode.request')}</p>
+      <span className="field-label" id="days-l">
+        {t('book.pickDay')}
+      </span>
+      <div className="chips" role="radiogroup" aria-labelledby="days-l">
+        {days.map((d) => (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={d === date}
+            className={`chip${d === date ? ' on' : ''}`}
+            key={d}
+            onClick={() => setDate(d)}
+          >
+            {dayLabel(d)}
+          </button>
+        ))}
+      </div>
+      {mode === 'REQUEST' && requestAt && (
+        <p className="hint" role="status">
+          {t('book.requestedTime')} <strong>{timeFmt.format(new Date(requestAt))}</strong> · {t('book.requestedNote')}
+        </p>
+      )}
+      {mode === 'DIRECT' && (
+        <>
+          <span className="field-label" id="slots-l">
+            {t('book.slots.title')}
+          </span>
+          {slotsLoading ? (
+            <p className="loading-note">{t('book.slots.loading')}</p>
+          ) : slots.length ? (
+            <div className="chips" role="radiogroup" aria-labelledby="slots-l">
+              {slots.map((s) => (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={slotId === s.id}
+                  className={`chip${slotId === s.id ? ' on' : ''}`}
+                  key={s.id}
+                  onClick={() => setSlotId(s.id)}
+                >
+                  {timeFmt.format(new Date(s.startsAt))}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div>
+              <p className="manage-message">
+                {t('book.slots.empty')}
+                {detail?.branch.phone ? (
+                  <>
+                    , {t('book.slots.emptyOr')}{' '}
+                    <a href={`tel:${detail.branch.phone}`} dir="ltr">
+                      {detail.branch.phone}
+                    </a>
+                  </>
+                ) : null}
+                .
+              </p>
+              {detail && date ? (
+                <WaitlistForm
+                  branchServiceId={serviceId}
+                  dayKey={date}
+                  dayLabel={dayLabel(date)}
+                  consentVersion={consent?.version}
+                  onJoined={() => setJoined(true)}
+                />
+              ) : null}
+            </div>
+          )}
+          {chosenSlot && (
+            <p className="hint" role="status">
+              {t('book.slot.chosen')} <strong>{timeFmt.format(new Date(chosenSlot.startsAt))}</strong> · {dayLabel(date)}
+            </p>
+          )}
+        </>
+      )}
+      {joined ? (
+        <details className="book-more" data-book-more>
+          <summary>عايز تحجز يوم تاني؟</summary>
+          <p className="hint">إنت مسجل في قايمة الانتظار. الفورم ده لسه شغال عادي لو عايز تحجز يوم تاني.</p>
+          {bookingFields}
+        </details>
+      ) : (
+        bookingFields
       )}
     </form>
   );

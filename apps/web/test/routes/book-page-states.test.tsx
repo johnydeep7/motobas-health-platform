@@ -79,6 +79,33 @@ describe('book page, a day with nothing left in it', () => {
     expect(screen.getByText('اختر ميعادًا.')).toBeInTheDocument();
   });
 
+  it('folds the booking form under «عايز تحجز يوم تاني؟» once the patient has a place in the line', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    bookingApi((url) => {
+      if (url.includes('/slots')) return { body: { items: [] } };
+      if (url.endsWith('/bookings/waitlist')) return { body: { id: 'entry-1', position: 1, token: 'tok' } };
+      return undefined;
+    });
+    render(<BookPage />);
+
+    // The page opens with the booking form in plain sight: that is what a patient who wants a time came for.
+    expect(await screen.findByRole('button', { name: 'تأكيد الحجز' })).toBeInTheDocument();
+    expect(document.querySelector('details[data-book-more]')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('اسمك'), { target: { value: 'منى حسن' } });
+    fireEvent.change(screen.getByLabelText('رقم موبايلك'), { target: { value: '01004419520' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /موافق على شروط الحجز/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'سجّلني في قايمة الانتظار' }));
+
+    // A place in the line is not a booking: the form is still there, but folded under a heading that says so.
+    const more = await screen.findByText('عايز تحجز يوم تاني؟');
+    const details = more.closest('details');
+    expect(details).not.toBeNull();
+    expect((details as HTMLDetailsElement).open).toBe(false);
+    expect(within(details as HTMLElement).getByRole('button', { name: 'تأكيد الحجز' })).toBeInTheDocument();
+  });
+
   it('asks the API for the day the patient picked, not the day it opened on', async () => {
     resetNav();
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
