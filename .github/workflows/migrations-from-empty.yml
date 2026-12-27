@@ -1,0 +1,105 @@
+# A database built from nothing, out of the migrations alone, in both encodings a fresh cluster can come up in.
+#
+# Five workflows already run `prisma migrate deploy` against an empty postgres:16 (through .github/actions/api-setup),
+# and that is why this defect stayed invisible: a UTF-8 database is the only one they build, and on UTF-8 the release
+# that broke fitted. VARCHAR(400) counts characters on a UTF-8 database and bytes on one created with a C locale
+# (SQL_ASCII), where an Arabic paragraph is about twice as long, so 20261222120000_feature_switch_copy fitted on UTF-8
+# and stopped a C-locale database at "value too long for type character varying(400)" — until
+# 20261222115000_feature_switch_description_text widened the column ahead of it.
+#
+# A database built from nothing is the second way back when the daily dump is gone, and whoever builds it chooses the
+# cluster, not us. This job builds both encodings and holds them to the same rule: every migration in prisma/migrations
+# runs, in order, and is recorded as applied. The next release that overflows a column fails here, on its pull request.
+#
+# It judges the schema only by building it. prisma/schema.prisma and the chain still differ in a few places (index
+# names, column defaults), so a strict `migrate diff` would be red today for reasons that are not this job's business.
+name: Migrations from empty
+
+on:
+  pull_request:
+    paths:
+      - 'prisma/**'
+      - '.github/workflows/migrations-from-empty.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'prisma/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrations-from-empty-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Empty database, UTF-8 and C locale
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: motobas
+          POSTGRES_PASSWORD: motobas_local_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install the workspaces
+        run: npm ci
+
+      - name: Create the two empty databases
+        env:
+          PGPASSWORD: motobas_local_only
+        run: |
+          set -euo pipefail
+          psql -h 127.0.0.1 -U motobas -d postgres -v ON_ERROR_STOP=1 \
+            -c "create database mig_utf8 with encoding 'UTF8' lc_collate 'C' lc_ctype 'C' template template0" \
+            -c "create database mig_ascii with encoding 'SQL_ASCII' lc_collate 'C' lc_ctype 'C' template template0"
+
+      - name: Apply every migration to both
+        run: |
+          set -euo pipefail
+          for db in mig_utf8 mig_ascii; do
+            echo "::group::$db"
+            DATABASE_URL="postgresql://motobas:motobas_local_only@127.0.0.1:5432/${db}?schema=public" npm run db:deploy
+            echo "::endgroup::"
+          done
+
+      - name: Every migration in the directory is recorded as applied
+        env:
+          PGPASSWORD: motobas_local_only
+        run: |
+          set -euo pipefail
+          expected=$(find prisma/migrations -mindepth 1 -maxdepth 1 -type d | wc -l)
+          for db in mig_utf8 mig_ascii; do
+            applied=$(psql -h 127.0.0.1 -U motobas -d "$db" -tAc \
+              "select count(*) from _prisma_migrations where finished_at is not null and rolled_back_at is null")
+            unfinished=$(psql -h 127.0.0.1 -U motobas -d "$db" -tAc \
+              "select count(*) from _prisma_migrations where finished_at is null and rolled_back_at is null")
+            echo "${db}: ${applied} applied, ${unfinished} unfinished, ${expected} in prisma/migrations"
+            if [ "$applied" != "$expected" ]; then
+              echo "::error::${db} holds ${applied} applied migrations but prisma/migrations has ${expected}"
+              exit 1
+            fi
+            if [ "$unfinished" != "0" ]; then
+              echo "::error::${db} left ${unfinished} migration(s) unfinished"
+              exit 1
+            fi
+          done
