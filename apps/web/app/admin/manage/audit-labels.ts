@@ -64,7 +64,7 @@ const ENTITY_AR: Record<string, string> = {
   VisitReview: 'تقييم زيارة',
   WaitlistEntry: 'قايمة انتظار',
   WaitlistOffer: 'عرض من قايمة الانتظار',
-  Slot: 'ميعاد',
+  SLOT: 'ميعاد',
   AuditLog: 'سطر في السجل',
 };
 

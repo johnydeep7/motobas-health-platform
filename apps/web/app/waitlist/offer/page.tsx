@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import SiteHeader from '../../_components/SiteHeader';
 import { apiClient } from '../../_lib/api-client';
@@ -30,6 +30,15 @@ type Offer = {
  * is refused by the API the same way once it passes — the page never promises a minute the server will not honour.
  */
 export default function WaitlistOfferPage() {
+  // `useSearchParams` reads the address, so Next needs the page inside a boundary before it can prerender it.
+  return (
+    <Suspense fallback={<p className="manage-message">بنجهّز الميعاد…</p>}>
+      <OfferScreen />
+    </Suspense>
+  );
+}
+
+function OfferScreen() {
   const params = useSearchParams();
   const offerId = params.get('o') ?? '';
   const token = params.get('t') ?? '';

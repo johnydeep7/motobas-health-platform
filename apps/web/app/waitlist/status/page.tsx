@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import SiteHeader from '../../_components/SiteHeader';
 import { apiClient } from '../../_lib/api-client';
@@ -15,6 +15,14 @@ const when = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateSt
  * browser never allowed notifications: the offer is on this page for the same window, and they can take it here.
  */
 export default function WaitlistStatusPage() {
+  return (
+    <Suspense fallback={<p className="manage-message">بنجهّز دورك…</p>}>
+      <StatusScreen />
+    </Suspense>
+  );
+}
+
+function StatusScreen() {
   const params = useSearchParams();
   const [entryId, setEntryId] = useState(params.get('e') ?? '');
   const [token, setToken] = useState(params.get('t') ?? '');
