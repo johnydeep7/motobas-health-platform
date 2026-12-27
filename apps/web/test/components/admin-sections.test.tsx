@@ -27,13 +27,13 @@ describe('the admin sections screen', () => {
     render(<AdminSections counts={COUNTS} onSelect={vi.fn()} />);
 
     expect(screen.getByRole('heading', { name: 'كل الأقسام' })).toBeInTheDocument();
-    expect(screen.getByText('38 قسم')).toBeInTheDocument();
+    expect(screen.getByText('39 قسم')).toBeInTheDocument();
     for (const group of ['تحكم الموقع', 'الصفحة الرئيسية', 'المنشآت والخدمات', 'الأماكن', 'الحجوزات والناس والمدفوعات']) {
       expect(screen.getByRole('heading', { name: group })).toBeInTheDocument();
     }
-    // Every one of the thirty-seven is a link on this screen: one tap to the section, never two.
+    // Every one of the thirty-nine is a link on this screen: one tap to the section, never two.
     const rows = screen.getAllByRole('link').filter((a) => a.className.includes('admin-row'));
-    expect(rows).toHaveLength(38);
+    expect(rows).toHaveLength(39);
   });
 
   it('opens the section it was asked for', () => {
