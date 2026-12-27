@@ -79,7 +79,7 @@ function stubbornStorage(failures = 2) {
 test('a delete that works first time leaves no orphan behind', async () => {
   const bucket = stubbornStorage(0);
   const prisma = fakePrisma();
-  const service = new VisitAttachmentsService(prisma, features(), bucket.storage);
+  const service = new VisitAttachmentsService(prisma, features()).withStorage(bucket.storage());
   assert.deepEqual(await service.remove('u1', 'org1', 'br1', 'bk1', 'a1'), { removed: true });
   assert.equal(bucket.tries.length, 1);
   assert.equal(
@@ -91,7 +91,7 @@ test('a delete that works first time leaves no orphan behind', async () => {
 test('a delete that fails once is retried at once, and nothing is recorded', async () => {
   const bucket = stubbornStorage(1);
   const prisma = fakePrisma();
-  const service = new VisitAttachmentsService(prisma, features(), bucket.storage);
+  const service = new VisitAttachmentsService(prisma, features()).withStorage(bucket.storage());
   await service.remove('u1', 'org1', 'br1', 'bk1', 'a1');
   assert.equal(bucket.tries.length, 2);
   assert.equal(
@@ -103,7 +103,7 @@ test('a delete that fails once is retried at once, and nothing is recorded', asy
 test('a delete that fails twice marks the row and writes the orphan in the audit', async () => {
   const bucket = stubbornStorage(2);
   const prisma = fakePrisma();
-  const service = new VisitAttachmentsService(prisma, features(), bucket.storage);
+  const service = new VisitAttachmentsService(prisma, features()).withStorage(bucket.storage());
   assert.deepEqual(await service.remove('u1', 'org1', 'br1', 'bk1', 'a1'), { removed: true });
   assert.equal(bucket.tries.length, 2, 'exactly two tries, not a loop that hammers the bucket');
   const marked = prisma.writes.attachment.find((w) => w.data.orphanedAt);
@@ -117,7 +117,7 @@ test('a delete that fails twice marks the row and writes the orphan in the audit
 test('a withdrawal still stands when the bucket refuses every delete', async () => {
   const bucket = stubbornStorage(99);
   const prisma = fakePrisma();
-  const service = new VisitAttachmentsService(prisma, features(), bucket.storage);
+  const service = new VisitAttachmentsService(prisma, features()).withStorage(bucket.storage());
   const answer = await service.withdrawConsent('REF1', 't');
   assert.deepEqual(answer, { ok: true, already: false, removed: 2 }, 'the patient is told their withdrawal went through');
   const orphans = prisma.writes.attachment.filter((w) => w.data.orphanedAt);

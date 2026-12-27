@@ -50,12 +50,24 @@ const FILEABLE_STATUSES = ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'];
 export class VisitAttachmentsService {
   private readonly logger = new Logger(VisitAttachmentsService.name);
 
+  /** Set only by a test that needs to watch a delete fail; every other run reads the provider from the environment. */
+  private storageOverride: AttachmentStorage | null = null;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly features: FeaturesService,
-    /** The provider every read and write goes through. Handed in so a test can watch a delete fail. */
-    private readonly storage: () => AttachmentStorage | null = attachmentStorage,
   ) {}
+
+  /** The provider every read and write goes through. */
+  private storage(): AttachmentStorage | null {
+    return this.storageOverride ?? attachmentStorage();
+  }
+
+  /** Test seam: hand the service a storage of its own, so the orphan path can be exercised without a bucket. */
+  withStorage(storage: AttachmentStorage | null): this {
+    this.storageOverride = storage;
+    return this;
+  }
 
   /** Every clinic route starts here: the platform switch, then the clinic's own. */
   private async openForClinic(organizationId: string) {
