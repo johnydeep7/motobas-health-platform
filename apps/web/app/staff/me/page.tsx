@@ -450,7 +450,7 @@ export default function DoctorMePage() {
                 <>
                   <section className="card panel-card">
                     <h2>النهاردة</h2>
-                    <ul className="stat-strip">
+                    <ul className="stat-strip stat-strip-compact">
                       <li className="stat-tile">
                         <strong className="stat-figure">{figure(summary.today.bookings)}</strong>
                         <span>حجز</span>
@@ -502,7 +502,7 @@ export default function DoctorMePage() {
 
                   <section className="card panel-card">
                     <h2>أرقامك</h2>
-                    <ul className="stat-strip">
+                    <ul className="stat-strip stat-strip-compact">
                       <li className="stat-tile">
                         <strong className="stat-figure">{figure(n!.today.completed)}</strong>
                         <span>كشف النهاردة</span>

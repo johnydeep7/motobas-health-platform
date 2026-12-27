@@ -327,6 +327,12 @@ html{font-size:var(--fs-body)}
 .home-hero .note{margin:var(--sp-2) 0 0;font-size:var(--fs-micro);color:var(--c-muted)}
 .home-hero .chips{margin-top:10px;justify-content:center}
 .stat-strip{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-2);list-style:none;margin:0;padding:0}
+/* The doctor's numbers are short counts, three fit a row on a phone. Two to a row leaves the odd one alone on its own
+   line, and a lone tile reads as something missing rather than as a count: three across, and five land as 3 + 2. */
+@media(max-width:759px){.stat-strip.stat-strip-compact{grid-template-columns:repeat(3,1fr)}}
+/* From a desk screen up the same strips get one column per number: a fixed four leaves the fifth count alone on a
+   line of its own, which is the same stray tile the phone had. */
+@media(min-width:760px){.stat-strip.stat-strip-compact{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}}
 .stat-tile{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-field);padding:10px}
 .stat-tile strong{display:block;font-size:var(--fs-h3);color:var(--c-brand-700);line-height:1.25}
 .stat-tile span{display:block;font-size:var(--fs-micro);color:var(--c-muted);line-height:1.45}
@@ -767,7 +773,7 @@ html{font-size:var(--fs-body)}
 .hb-value{width:32px;text-align:end;font-variant-numeric:tabular-nums}
 .ov-block{margin:var(--sp-3) 0}
 .ov-table{width:100%;max-width:560px}
-.ov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
 .ov-big{font-size:var(--fs-h3);font-weight:var(--fw-bold);margin:0;color:var(--c-brand-900)}
 .ov-flush{padding:var(--sp-3);margin:0}
 /* The facility page: the same head, the same one lead action and the same section rhythm as the place page. */
