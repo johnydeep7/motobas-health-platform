@@ -48,6 +48,11 @@ type Data = {
   setupFeeText?: string;
   freePilotClinics?: number | null;
   freePilotText?: string | null;
+  /** «حدود الباقة المجانية»: what a clinic on the free stage may have, and the shipped default behind each. */
+  freeBranchCap?: number;
+  freeBranchCapDefault?: number;
+  freeStaffCap?: number;
+  freeStaffCapDefault?: number;
   /** «الإيراد المتوقع»: the clinics on each stage times that stage's price. */
   revenue?: {
     perStage: {
@@ -73,6 +78,8 @@ type Data = {
     reasonMax?: number;
     setupFeeMaxEgp?: number;
     freePilotClinicsMax?: number;
+    freeBranchCapMax?: number;
+    freeStaffCapMax?: number;
   };
 };
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
@@ -100,6 +107,8 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
   const [trial, setTrial] = useState('');
   const [setupFee, setSetupFee] = useState('');
   const [pilotClinics, setPilotClinics] = useState('');
+  const [branchCap, setBranchCap] = useState('');
+  const [staffCap, setStaffCap] = useState('');
   const [showPrices, setShowPrices] = useState(false);
   const [reason, setReason] = useState('');
   const [msg, setMsg] = useState('');
@@ -117,6 +126,8 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
     setShowPrices(Boolean(next.showPricesOnSite));
     setSetupFee(typeof next.setupFeeEgp === 'number' ? String(next.setupFeeEgp) : '');
     setPilotClinics(typeof next.freePilotClinics === 'number' ? String(next.freePilotClinics) : '');
+    setBranchCap(typeof next.freeBranchCap === 'number' ? String(next.freeBranchCap) : '');
+    setStaffCap(typeof next.freeStaffCap === 'number' ? String(next.freeStaffCap) : '');
     setDrafts(
       Object.fromEntries(
         next.stages.map((stage) => [
@@ -238,6 +249,20 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
     await save({ freePilotClinics: value, ...(reason.trim() ? { reason: reason.trim() } : {}) }, 'اتحفظ عدد العيادات المجانية.');
   }
 
+  /**
+   * «حدود الباقة المجانية»: one save each, like the pilot count, so a number he is still typing does not travel with the
+   * other. Empty means the shipped default, which the note under the field spells out.
+   */
+  async function saveBranchCap() {
+    const value = branchCap.trim() === '' ? null : Number(branchCap);
+    await save({ freeBranchCap: value, ...(reason.trim() ? { reason: reason.trim() } : {}) }, 'اتحفظ حد الفروع.');
+  }
+
+  async function saveStaffCap() {
+    const value = staffCap.trim() === '' ? null : Number(staffCap);
+    await save({ freeStaffCap: value, ...(reason.trim() ? { reason: reason.trim() } : {}) }, 'اتحفظ حد حسابات الفريق.');
+  }
+
   /** The one price switch. It lives here because this tab owns the prices: off, no price reaches the site at all. */
   async function savePricesSwitch(next: boolean) {
     await save(
@@ -301,6 +326,46 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
         </button>
         <p className="note">
           {data.freePilotText ?? 'غير محدد'} — ده وعد بيتقال على صفحة التسجيل لما الأسعار تكون ظاهرة، فخليه رقم أنت قادر توفيه.
+        </p>
+      </div>
+
+      <div className="form-group" data-plan-branch-cap>
+        <label>
+          الباقة المجانية: عدد الفروع — سيبه فاضي = {data.freeBranchCapDefault ?? 1}
+          <input
+            inputMode="numeric"
+            dir="ltr"
+            value={branchCap}
+            placeholder={String(data.freeBranchCapDefault ?? 1)}
+            onChange={(e) => setBranchCap(e.target.value)}
+          />
+        </label>
+        <button type="button" onClick={saveBranchCap} disabled={busy}>
+          حفظ حد الفروع
+        </button>
+        <p className="note">
+          عيادة على «بداية ميعاد» تفتح {data.freeBranchCap ?? data.freeBranchCapDefault ?? 1} فرع. اللي فوق الحد مش بيتقفل ومش بيتشال منه
+          حاجة — بس مش يقدر يفتح فرع جديد لحد ما ينزل تحت الحد أو يرفع الباقة.
+        </p>
+      </div>
+
+      <div className="form-group" data-plan-staff-cap>
+        <label>
+          الباقة المجانية: عدد حسابات الفريق (صاحب العيادة واحد منهم) — سيبه فاضي = {data.freeStaffCapDefault ?? 3}
+          <input
+            inputMode="numeric"
+            dir="ltr"
+            value={staffCap}
+            placeholder={String(data.freeStaffCapDefault ?? 3)}
+            onChange={(e) => setStaffCap(e.target.value)}
+          />
+        </label>
+        <button type="button" onClick={saveStaffCap} disabled={busy}>
+          حفظ حد حسابات الفريق
+        </button>
+        <p className="note">
+          نفس القاعدة: الحسابات اللي موجودة بتفضل، والحد بيمنع حساب جديد بس. لو عيادة عندها أكتر من الحد، هتفضل شغالة زي ما هي وبتقدر توقف
+          حساب وتضيف مكانه.
         </p>
       </div>
 
