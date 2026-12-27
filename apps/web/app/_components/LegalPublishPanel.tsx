@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-import { useCancelledRead } from '../_lib/use-cancelled-read';
+import { useState } from 'react';
+import { usePanelRead } from '../_lib/use-panel-read';
 
 /**
  * «صفحات القانون»: whether the site shows the privacy page, the terms and the account-deletion page.
@@ -32,31 +32,21 @@ const ORDER: Doc[] = ['privacy', 'terms', 'deletion'];
 export default function LegalPublishPanel({ call }: { call: Call }) {
   const [pages, setPages] = useState<PageRow[]>([]);
   const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = useCallback(
-    async (signal?: AbortSignal) => {
-      setBusy(true);
-      setErr('');
-      const r = await call('/manage/legal-settings', 'GET', undefined, signal);
-      if (signal?.aborted) return;
-      setBusy(false);
-      if (!r.ok) {
-        setErr('مقدرتش أجيب صفحات القانون. جرّب تحديث الصفحة.');
-        return;
-      }
-      const data = r.data as { pages?: PageRow[] };
+  const { busy } = usePanelRead<{ pages?: PageRow[] }>(
+    call,
+    '/manage/legal-settings',
+    (data) => {
       const rows = Array.isArray(data.pages) ? data.pages : [];
       setPages(ORDER.map((doc) => rows.find((row) => row.doc === doc) ?? { doc, published: true, isDefault: true }));
     },
-    [call],
+    'مقدرتش أجيب صفحات القانون. جرّب تحديث الصفحة.',
+    setErr,
+    () => setErr(''),
   );
-
-  // The panel is dropped as the desk moves between sections: its read goes with it.
-  useCancelledRead(load);
 
   const isOn = (doc: Doc) => pages.find((row) => row.doc === doc)?.published ?? true;
 

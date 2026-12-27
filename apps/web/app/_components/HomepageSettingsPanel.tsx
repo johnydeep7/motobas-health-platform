@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { useCancelledRead } from '../_lib/use-cancelled-read';
+import { usePanelRead } from '../_lib/use-panel-read';
 import { CHIP_SECTIONS, MAX_CHIPS, type QuickChipKind } from '../_lib/homepage';
 import { AdForm, AdRowView, PLACEMENT_SWITCH, type AdRow } from './GrowthPanel';
 
@@ -151,29 +152,18 @@ const EMPTY: Settings = {
 
 export default function HomepageSettingsPanel({ call }: { call: Call }) {
   const [form, setForm] = useState<Settings>(EMPTY);
-  const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = useCallback(
-    async (signal?: AbortSignal) => {
-      setBusy(true);
-      setErr('');
-      const r = await call('/manage/homepage', 'GET', undefined, signal);
-      if (signal?.aborted) return;
-      setBusy(false);
-      if (!r.ok) {
-        setErr('مقدرتش أجيب إعدادات الرئيسية. جرّب تحديث الصفحة.');
-        return;
-      }
-      setForm({ ...EMPTY, ...(r.data as Settings) });
-    },
-    [call],
+  const { busy } = usePanelRead<Settings>(
+    call,
+    '/manage/homepage',
+    (data) => setForm({ ...EMPTY, ...data }),
+    'مقدرتش أجيب إعدادات الرئيسية. جرّب تحديث الصفحة.',
+    setErr,
+    () => setErr(''),
   );
-
-  // The panel is dropped as the desk moves between sections: its read goes with it.
-  useCancelledRead(load);
 
   const set = (patch: Partial<Settings>) => setForm((current) => ({ ...current, ...patch }));
   const setSection = (index: number, patch: Partial<Section>) =>
