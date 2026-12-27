@@ -421,9 +421,14 @@ export default function StaffPage() {
     } catch {
       return { ok: false, status: 0, networkError: true };
     }
+    const data = r.data as { csrfToken?: string; user?: { memberships: Membership[] }; totpChallenge?: string } | null;
     if (!r.ok) return { ok: false, status: r.status };
-    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
-    enter((r.data as { user: { memberships: Membership[] } }).user);
+    // The password was accepted and the account wants a code. This door has no code step (the staff API has no second
+    // factor at all), so the challenge is handed back instead of being dropped: the form says so out loud rather than
+    // swallowing the answer and looking like a button that did nothing.
+    if (data?.totpChallenge) return { ok: false, status: r.status, totpChallenge: data.totpChallenge };
+    setCsrfToken(data?.csrfToken ?? '');
+    enter(data!.user!);
     return { ok: true, status: r.status };
   }
   async function act(b: Booking, action: 'cancel' | 'reissue-token' | 'complete' | 'no-show') {

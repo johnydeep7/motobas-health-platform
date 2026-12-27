@@ -241,8 +241,11 @@ export default function DoctorMePage() {
     } catch {
       return { ok: false, status: 0, networkError: true };
     }
+    const data = r.data as { csrfToken?: string; totpChallenge?: string } | null;
     if (!r.ok) return { ok: false, status: r.status };
-    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
+    // Same as the desk's door: a challenge is answered out loud, never dropped on the floor.
+    if (data?.totpChallenge) return { ok: false, status: r.status, totpChallenge: data.totpChallenge };
+    setCsrfToken(data?.csrfToken ?? '');
     setSignedIn(true);
     await load();
     return { ok: true, status: r.status };

@@ -99,6 +99,25 @@ describe('the staff door when the session check never answers', () => {
   });
 });
 
+describe('a session that is no longer valid', () => {
+  it('asks for the password straight away instead of waiting on a door that will not open', async () => {
+    // The case a person really meets: they were signed in, then their access was cut (removed from the team, session
+    // revoked, cookie expired). The API says 401 at once; the screen must go back to the door at once, not sit on
+    // «لحظة…» while the session question is already answered.
+    resetNav();
+    mockFetch((url) => {
+      if (url.endsWith('/public/features')) return { body: { switches: {} } };
+      if (url.endsWith('/auth/me')) return { status: 401, body: { code: 'AUTH_AUTHENTICATION_REQUIRED' } };
+      return { body: {} };
+    });
+    render(<StaffPage />);
+
+    expect(await screen.findByRole('heading', { name: 'دخول الموظفين' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(CHECKING)).toBeNull());
+    expect(screen.getByLabelText('كلمة المرور')).toBeInTheDocument();
+  });
+});
+
 describe('the staff door, three roles from a cleared browser', () => {
   for (const [role, landsOn] of [
     ['OWNER', 'panel'],
