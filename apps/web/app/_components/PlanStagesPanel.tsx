@@ -21,6 +21,8 @@ type Stage = {
   yearlyPriceEgp: number | null;
   isTrial: boolean;
   isVisible: boolean;
+  /** The clinic level this stage carries. A stage with none opens nothing new — the legacy «دعم ميعاد» is one. */
+  plan?: string | null;
   priceText: string;
   yearlyPriceText: string | null;
   featureCount: number;
@@ -358,8 +360,21 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
               {stage.position}. {stage.nameAr}{' '}
               <span className="note">
                 ({stage.featureCount} ميزة، {stage.enabledCount} مفتوحة، {clinicsOf(stage.key).length} عيادة)
-              </span>
+              </span>{' '}
+              {/* A stage that carries no level opens nothing a clinic pays for, and its price was never decided. It stays
+                  in the list so nobody loses it, and it is labelled here so nobody reuses it as a live package. */}
+              {!stage.isTrial && !stage.plan && (
+                <span className="badge badge-off" data-stage-legacy={stage.key}>
+                  مرحلة قديمة — مش مربوطة بمستوى
+                </span>
+              )}
             </h3>
+            {!stage.isTrial && !stage.plan && (
+              <p className="note">
+                المرحلة دي مش مربوطة بمستوى عيادة، ومش بتفتح أي ميزة على حسابها، ومخفية عن الموقع. سايبينها زي ما هي عشان مفيش رقم
+                اتحسم فيها؛ لو عايز تستخدمها كباقة حقيقية، اربطها بمستوى الأول.
+              </p>
+            )}
             {draft && (
               <div className="form-group">
                 <label>

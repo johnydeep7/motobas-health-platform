@@ -110,7 +110,7 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
   const [file, setFile] = useState<FacilityFileData | null>(null);
   const [err, setErr] = useState('');
   const [planNames, setPlanNames] = useState<Record<string, string>>({});
-  const [stages, setStages] = useState<{ key: string; nameAr: string; plan: string | null }[]>([]);
+  const [stages, setStages] = useState<{ key: string; nameAr: string; plan: string | null; priceText?: string }[]>([]);
   const load = useCallback(async () => {
     const r = await api(`/manage/organizations/${orgId}/file`);
     if (!r.ok) {
@@ -134,7 +134,8 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
         setPlanNames(Object.fromEntries(rows.filter((l) => l.nameAr).map((l) => [l.plan, l.nameAr as string])));
       }
       if (stageRows.ok) {
-        const rows = (stageRows.data as { stages?: { key: string; nameAr: string; plan: string | null }[] }).stages ?? [];
+        const rows = (stageRows.data as { stages?: { key: string; nameAr: string; plan: string | null; priceText?: string }[] })
+          .stages ?? [];
         setStages(rows);
       }
     })();
@@ -159,7 +160,12 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
   const o = file.organization;
   /** The package a level code stands for, in the words the clinic reads on its own screen. */
   const planWord = (code: string) => stages.find((s) => s.plan === code)?.nameAr ?? planNames[code] ?? code;
-  const currentStage = stages.find((s) => s.key === o.planStageKey)?.nameAr ?? planWord(o.plan);
+  // The package and its price come from the same stage row, so the file cannot name a package without the number the
+  // signup page sells it at. A stage with no price in words simply stops at its name.
+  const currentStageRow = stages.find((s) => s.key === o.planStageKey) ?? stages.find((s) => s.plan === o.plan);
+  const currentStage = currentStageRow
+    ? [currentStageRow.nameAr, currentStageRow.priceText].filter(Boolean).join(' · ')
+    : planWord(o.plan);
   const sourceLine =
     file.source.kind === 'CLAIM'
       ? `استلمت صفحتها بطلب استلام${file.source.claim?.place ? ` («${file.source.claim.place}»)` : ''}`
