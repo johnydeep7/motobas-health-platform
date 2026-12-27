@@ -9,7 +9,7 @@
     "build": "next build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage && node scripts/lcov-repo-paths.mjs",
+    "test:coverage": "vitest run --coverage; code=$?; node scripts/lcov-repo-paths.mjs; if [ $code -ne 0 ]; then echo '::error::تقرير التغطية مش مكتمل: التستات فشلت — الأرقام دي مش تغطية الكود'; exit $code; fi",
     "test:watch": "vitest",
     "pretest": "npm run build --workspace @motobas/contracts",
     "pretest:coverage": "npm run build --workspace @motobas/contracts"
