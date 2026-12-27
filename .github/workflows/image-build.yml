@@ -1,6 +1,6 @@
-# Builds the merged service into a container image and deploys it to Render, so shipping costs no Render
-# pipeline minutes. GitHub Actions minutes are free on this public repository; Render's 500 monthly build
-# minutes are not, and they ran out on 15 December 2026.
+# Builds the merged service into a container image and, only when the workflow is dispatched by hand, deploys it
+# to Render, so shipping costs no Render pipeline minutes. GitHub Actions minutes are free on this public
+# repository; Render's 500 monthly build minutes are not, and they ran out on 15 December 2026.
 #
 # Each build is tagged twice: the commit sha, and the moving tag :main. A deploy names the immutable sha, so a
 # rollback re-pulls exactly the code it rolled back to. render.yaml names :main, so a Blueprint sync deploys the
@@ -61,7 +61,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Manual only: a push to main builds and tags the image, but never deploys. Shipping is a decision, taken by
+      # dispatching this workflow (Actions -> Image build -> Run workflow -> the branch or sha to ship).
       - name: Deploy this commit's image to Render
+        if: github.event_name == 'workflow_dispatch'
         env:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
