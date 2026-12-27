@@ -15,10 +15,10 @@ const sections: VisitSection[] = [
     sectionKey: 's1',
     isRepeatable: false,
     fields: [
-      { id: 'f1', fieldKey: 'f1', labelAr: 'آخر دورة (LMP)', type: 'DATE', unitAr: null, options: [], helpAr: null, isRequired: false },
+      { id: 'f1-1', fieldKey: 'f1-1', labelAr: 'آخر دورة (LMP)', type: 'DATE', unitAr: null, options: [], helpAr: null, isRequired: false },
       {
-        id: 'f2',
-        fieldKey: 'f2',
+        id: 'f1-2',
+        fieldKey: 'f1-2',
         labelAr: 'أسابيع الحمل',
         type: 'DERIVED',
         unitAr: null,
@@ -26,11 +26,11 @@ const sections: VisitSection[] = [
         helpAr: null,
         isRequired: false,
         ruleKey: 'GESTATIONAL_AGE_FROM_LMP',
-        sourceFieldKey: 'f1',
+        sourceFieldKey: 'f1-1',
       },
       {
-        id: 'f3',
-        fieldKey: 'f3',
+        id: 'f1-3',
+        fieldKey: 'f1-3',
         labelAr: 'موعد الولادة المتوقع',
         type: 'DERIVED',
         unitAr: null,
@@ -38,7 +38,7 @@ const sections: VisitSection[] = [
         helpAr: null,
         isRequired: false,
         ruleKey: 'EDD_FROM_LMP',
-        sourceFieldKey: 'f1',
+        sourceFieldKey: 'f1-1',
       },
     ],
   },
@@ -48,10 +48,19 @@ const sections: VisitSection[] = [
     sectionKey: 'us',
     isRepeatable: false,
     fields: [
-      { id: 'u1', fieldKey: 'f1', labelAr: 'قطر الرأس (BPD)', type: 'NUMBER', unitAr: 'مم', options: [], helpAr: null, isRequired: false },
       {
-        id: 'u2',
-        fieldKey: 'f2',
+        id: 'us-1',
+        fieldKey: 'us-1',
+        labelAr: 'قطر الرأس (BPD)',
+        type: 'NUMBER',
+        unitAr: 'مم',
+        options: [],
+        helpAr: null,
+        isRequired: false,
+      },
+      {
+        id: 'us-2',
+        fieldKey: 'us-2',
         labelAr: 'الوزن التقديري للجنين (EFW)',
         type: 'NUMBER',
         unitAr: 'جرام',
@@ -67,26 +76,24 @@ const sections: VisitSection[] = [
     sectionKey: 'visits',
     isRepeatable: true,
     fields: [
-      { id: 'v1', fieldKey: 'f1', labelAr: 'تاريخ الزيارة', type: 'DATE', unitAr: null, options: [], helpAr: null, isRequired: false },
-      { id: 'v2', fieldKey: 'f2', labelAr: 'أسبوع الحمل', type: 'NUMBER', unitAr: 'أسبوع', options: [], helpAr: null, isRequired: false },
-      { id: 'v3', fieldKey: 'f3', labelAr: 'ملاحظة الزيارة', type: 'TEXT', unitAr: null, options: [], helpAr: null, isRequired: false },
+      { id: 'v-1', fieldKey: 'v-1', labelAr: 'تاريخ الزيارة', type: 'DATE', unitAr: null, options: [], helpAr: null, isRequired: false },
+      { id: 'v-2', fieldKey: 'v-2', labelAr: 'أسبوع الحمل', type: 'NUMBER', unitAr: 'أسبوع', options: [], helpAr: null, isRequired: false },
+      { id: 'v-3', fieldKey: 'v-3', labelAr: 'ملاحظة الزيارة', type: 'TEXT', unitAr: null, options: [], helpAr: null, isRequired: false },
     ],
   },
 ];
 
+// Field keys are unique across the whole form (`f{section}-{field}`), exactly as the panel writes them: two sections
+// that both start at «f1» would read and overwrite each other's answers.
 const answers = {
-  f1: '2026-01-01',
-  us: undefined,
-  // The ultrasound section answers live under its fields' own keys on a non-repeating section.
-  // (The panel writes them flat; the sheet reads them the same way.)
-  ...{},
+  'f1-1': '2026-01-01',
   visits: [
-    { f1: '2026-02-01', f2: 8, f3: 'متابعة أولى' },
-    { f1: '2026-03-01', f2: 12, f3: 'تحاليل' },
+    { 'v-1': '2026-02-01', 'v-2': 8, 'v-3': 'متابعة أولى' },
+    { 'v-1': '2026-03-01', 'v-2': 12, 'v-3': 'تحاليل' },
   ],
 };
 
-const ultrasoundAnswers = { f1: '2026-01-01', ...{ u1: 62, u2: 1450 } };
+const ultrasoundAnswers = { 'f1-1': '2026-01-01', 'us-1': 62, 'us-2': 1450 };
 
 function renderCard(overrides: Partial<Record<string, unknown>> = {}) {
   return render(

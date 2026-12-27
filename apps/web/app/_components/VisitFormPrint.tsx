@@ -132,12 +132,14 @@ export default function VisitFormPrint({
             <section className="print-block" key={section.id}>
               <h2>{section.titleAr}</h2>
               <ul className="print-list">
-                {section.fields.map((field) => (
-                  <li key={field.id}>
-                    <span>{field.labelAr}</span>
-                    <strong>{valueOf(field, answers, today)}</strong>
-                  </li>
-                ))}
+                {section.fields
+                  .filter((field) => field.type !== 'DERIVED')
+                  .map((field) => (
+                    <li key={field.id}>
+                      <span>{field.labelAr}</span>
+                      <strong>{valueOf(field, answers, today)}</strong>
+                    </li>
+                  ))}
               </ul>
             </section>
           ))}
