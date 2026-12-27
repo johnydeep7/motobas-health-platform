@@ -40,6 +40,8 @@ type DayItem = {
   id: string;
   publicReference: string;
   patientName: string;
+  /** The doctor calls his own patient back, so the day list carries the whole number, not only the last four digits. */
+  patientPhone?: string;
   phoneTail: string;
   time: string | null;
   status: string;
