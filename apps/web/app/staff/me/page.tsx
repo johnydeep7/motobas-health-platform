@@ -40,6 +40,8 @@ type DayItem = {
   id: string;
   publicReference: string;
   patientName: string;
+  /** The doctor calls his own patient back, so the day list carries the whole number, not only the last four digits. */
+  patientPhone?: string;
   phoneTail: string;
   time: string | null;
   status: string;
@@ -50,12 +52,13 @@ type DayItem = {
   branchId: string;
   organizationId: string;
 };
-type Patient = { name: string; phoneTail: string; visits: number; lastVisit: string | null };
+type Patient = { name: string; phone?: string; phoneTail: string; visits: number; lastVisit: string | null };
 /** One of his own past visits, with the short note he writes on it. */
 type PastVisit = {
   id: string;
   publicReference: string;
   patientName: string;
+  patientPhone?: string;
   phoneTail: string;
   status: string;
   mode: string;
@@ -453,8 +456,10 @@ export default function DoctorMePage() {
                               <span className="member-tag">{BOOKING_STATUS_AR[item.status] ?? item.status}</span>
                             </div>
                             <p className="note">
-                              {item.service} · {item.branch} · رقم الحجز {item.publicReference} · آخر ٣ أرقام من التليفون{' '}
-                              {arabicDigits(item.phoneTail)}
+                              {item.service} · {item.branch} · رقم الحجز {item.publicReference} · تليفون المريض{' '}
+                              <a href={`tel:${item.patientPhone ?? item.phoneTail}`} dir="ltr">
+                                {arabicDigits(item.patientPhone ?? item.phoneTail)}
+                              </a>
                             </p>
                             {['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(item.status) && (
                               <div className="inline-actions booking-actions">
@@ -526,8 +531,10 @@ export default function DoctorMePage() {
                               {p.visits >= 2 && <span className="member-tag">رجع لك {arabicDigits(p.visits)} مرات</span>}
                             </div>
                             <p className="note">
-                              {p.visits >= 2 ? `آخر زيارة: ${p.lastVisit ? arabicDateTime(p.lastVisit) : '—'}` : 'أول زيارة'} · آخر ٣ أرقام{' '}
-                              {arabicDigits(p.phoneTail)}
+                              {p.visits >= 2 ? `آخر زيارة: ${p.lastVisit ? arabicDateTime(p.lastVisit) : '—'}` : 'أول زيارة'} ·{' '}
+                              <a href={`tel:${p.phone ?? p.phoneTail}`} dir="ltr">
+                                {arabicDigits(p.phone ?? p.phoneTail)}
+                              </a>
                             </p>
                           </div>
                         ))}
