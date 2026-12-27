@@ -558,6 +558,18 @@ test('the month challenge counts a real figure, and draws nothing under the floo
   assert.equal(floored.status, 200, JSON.stringify(floored.body));
   assert.equal((await page()).challenge, null);
 
+  // The other two figures the bar may count, each from its own table: the month's confirmed bookings, and the month's
+  // page views. Both are counted, never typed, so what is checked here is that the bar reads the right one.
+  for (const metric of ['BOOKINGS_MONTH', 'VISITS_MONTH']) {
+    const saved = await save({ sections: [{ key: 'challenge', enabled: true, limit: 1, metric, target: 100_000, minValue: 0 }] });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    const bar = (await page()).challenge;
+    assert.ok(bar, `${metric} draws a bar when there is a goal`);
+    assert.equal(bar.metric, metric);
+    assert.equal(bar.unitAr, metric === 'BOOKINGS_MONTH' ? 'حجز مؤكد الشهر ده' : 'صفحة اتفتحت الشهر ده');
+    assert.ok(Number.isInteger(bar.value) && bar.value >= 0, `${metric} is a real count`);
+  }
+
   // Switched off: no read of the bookings or the visits at all, and nothing on the page.
   const off = await save({ sections: [{ key: 'challenge', enabled: false, limit: 1, metric: 'PLACES', target: 50, minValue: 0 }] });
   assert.equal(off.status, 200, JSON.stringify(off.body));
