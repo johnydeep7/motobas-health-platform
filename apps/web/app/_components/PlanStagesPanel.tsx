@@ -18,9 +18,13 @@ type Stage = {
   nameAr: string;
   position: number;
   monthlyPriceEgp: number | null;
+  yearlyPriceEgp: number | null;
   isTrial: boolean;
   isVisible: boolean;
+  /** The clinic level this stage carries. A stage with none opens nothing new — the legacy «دعم ميعاد» is one. */
+  plan?: string | null;
   priceText: string;
+  yearlyPriceText: string | null;
   featureCount: number;
   enabledCount: number;
 };
@@ -39,17 +43,37 @@ type Data = {
   trialDays: number;
   /** The one switch that decides whether a price may appear on the site. */
   showPricesOnSite?: boolean;
+  /** The one-time fee and the pilot count, written from this tab beside the prices. Null is «غير محدد». */
+  setupFeeEgp?: number | null;
+  setupFeeText?: string;
+  freePilotClinics?: number | null;
+  freePilotText?: string | null;
   /** «الإيراد المتوقع»: the clinics on each stage times that stage's price. */
   revenue?: {
-    perStage: { key: string; nameAr: string; clinics: number; monthlyPriceEgp: number | null; isVisible: boolean }[];
+    perStage: {
+      key: string;
+      nameAr: string;
+      clinics: number;
+      monthlyPriceEgp: number | null;
+      yearlyPriceEgp: number | null;
+      isVisible: boolean;
+    }[];
     expectedMonthlyEgp: number;
+    expectedMonthlyFromYearlyEgp?: number;
+    expectedYearlyEgp?: number;
     missingPrice: string[];
     unassignedClinics: number;
   };
   stages: Stage[];
   features: Feature[];
   clinics?: Clinic[];
-  limits?: { stageNameMax?: number; stagePriceMaxEgp?: number; reasonMax?: number };
+  limits?: {
+    stageNameMax?: number;
+    stagePriceMaxEgp?: number;
+    reasonMax?: number;
+    setupFeeMaxEgp?: number;
+    freePilotClinicsMax?: number;
+  };
 };
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
@@ -61,12 +85,21 @@ const errOf = (data: unknown): string => {
 };
 
 /** One stage's editable words, kept in the panel's own state so a save sends only what he typed. */
-type Draft = { nameAr: string; price: string; isVisible: boolean; isTrial: boolean; position: string };
+type Draft = {
+  nameAr: string;
+  price: string;
+  yearlyPrice: string;
+  isVisible: boolean;
+  isTrial: boolean;
+  position: string;
+};
 
 export default function PlanStagesPanel({ call }: { call: Call }) {
   const [data, setData] = useState<Data | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [trial, setTrial] = useState('');
+  const [setupFee, setSetupFee] = useState('');
+  const [pilotClinics, setPilotClinics] = useState('');
   const [showPrices, setShowPrices] = useState(false);
   const [reason, setReason] = useState('');
   const [msg, setMsg] = useState('');
@@ -82,6 +115,8 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
     setData(next);
     setTrial(String(next.trialDays));
     setShowPrices(Boolean(next.showPricesOnSite));
+    setSetupFee(typeof next.setupFeeEgp === 'number' ? String(next.setupFeeEgp) : '');
+    setPilotClinics(typeof next.freePilotClinics === 'number' ? String(next.freePilotClinics) : '');
     setDrafts(
       Object.fromEntries(
         next.stages.map((stage) => [
@@ -89,6 +124,7 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
           {
             nameAr: stage.nameAr,
             price: typeof stage.monthlyPriceEgp === 'number' ? String(stage.monthlyPriceEgp) : '',
+            yearlyPrice: typeof stage.yearlyPriceEgp === 'number' ? String(stage.yearlyPriceEgp) : '',
             isVisible: stage.isVisible,
             isTrial: stage.isTrial,
             position: String(stage.position),
@@ -120,12 +156,14 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
     const draft = drafts[stage.key];
     if (!draft) return;
     const price = draft.price.trim();
+    const yearly = draft.yearlyPrice.trim();
     const body = {
       stages: [
         {
           key: stage.key,
           nameAr: draft.nameAr,
           monthlyPriceEgp: price === '' ? null : Number(price),
+          yearlyPriceEgp: yearly === '' ? null : Number(yearly),
           isVisible: draft.isVisible,
           isTrial: draft.isTrial,
           position: draft.position.trim() === '' ? undefined : Number(draft.position),
@@ -186,6 +224,20 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
     await save({ trialDays: days, ...(reason.trim() ? { reason: reason.trim() } : {}) }, 'اتحفظت مدة التجربة.');
   }
 
+  /**
+   * The one-time fee and the pilot count: one save each, so a number he is still typing does not travel with the other.
+   * An empty field clears the value back to «غير محدد», which is what an empty box means everywhere on this panel.
+   */
+  async function saveSetupFee() {
+    const value = setupFee.trim() === '' ? null : Number(setupFee);
+    await save({ setupFeeEgp: value, ...(reason.trim() ? { reason: reason.trim() } : {}) }, 'اتحفظت رسوم التأسيس.');
+  }
+
+  async function savePilotClinics() {
+    const value = pilotClinics.trim() === '' ? null : Number(pilotClinics);
+    await save({ freePilotClinics: value, ...(reason.trim() ? { reason: reason.trim() } : {}) }, 'اتحفظ عدد العيادات المجانية.');
+  }
+
   /** The one price switch. It lives here because this tab owns the prices: off, no price reaches the site at all. */
   async function savePricesSwitch(next: boolean) {
     await save(
@@ -219,6 +271,39 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
         </button>
       </div>
 
+      <div className="form-group" data-plan-setup-fee>
+        <label>
+          رسوم التأسيس، مرة واحدة عند الاشتراك (جنيه) — سيبه فاضي = «غير محدد»، واكتب ٠ = «بدون رسوم تأسيس»
+          <input inputMode="numeric" dir="ltr" value={setupFee} placeholder="غير محدد" onChange={(e) => setSetupFee(e.target.value)} />
+        </label>
+        <button type="button" onClick={saveSetupFee} disabled={busy}>
+          حفظ رسوم التأسيس
+        </button>
+        <p className="note">
+          الزيارة على الموقع: {typeof data.setupFeeEgp === 'number' ? data.setupFeeText : 'غير محدد'} — والرقم ده مش بيظهر على الموقع غير
+          لما مفتاح «إظهار الأسعار على الموقع» يكون مفتوح.
+        </p>
+      </div>
+
+      <div className="form-group" data-plan-pilot>
+        <label>
+          أول كام عيادة على أعلى باقة مجانًا (عدد) — سيبه فاضي = مفيش وعد بعدد
+          <input
+            inputMode="numeric"
+            dir="ltr"
+            value={pilotClinics}
+            placeholder="غير محدد"
+            onChange={(e) => setPilotClinics(e.target.value)}
+          />
+        </label>
+        <button type="button" onClick={savePilotClinics} disabled={busy}>
+          حفظ عدد العيادات المجانية
+        </button>
+        <p className="note">
+          {data.freePilotText ?? 'غير محدد'} — ده وعد بيتقال على صفحة التسجيل لما الأسعار تكون ظاهرة، فخليه رقم أنت قادر توفيه.
+        </p>
+      </div>
+
       {/* The reason is its own group with a label inside it, like every other field: a label that is itself the bordered
           group lays its text and its input on one line, and the text runs out of the box. */}
       <div className="form-group">
@@ -240,8 +325,8 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
           إظهار الأسعار على الموقع
         </label>
         <p className="note">
-          مقفول افتراضيًا لأن الأسعار لسه مش نهائية: وهو مقفول، مفيش سعر بيوصل صفحة تسجيل العيادة ولا الـ API — مش مخفي بس، بيتبعت فاضي. أول
-          ما تشغله، سعر كل مرحلة يظهر.
+          مقفول افتراضيًا: وهو مقفول، مفيش سعر بيوصل صفحة تسجيل العيادة ولا الـ API — لا شهري ولا سنوي ولا رسوم تأسيس. مش مخفي بس، بيتبعت
+          فاضي. أول ما تشغله، سعر كل مرحلة والرسوم يظهروا زي ما هما مكتوبين هنا.
         </p>
       </div>
 
@@ -255,6 +340,8 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
               .join(' و')} عليها عيادات وسعرها غير محدد.`}
           {data.revenue.unassignedClinics > 0 &&
             ` — عيادات على مستوى مش مربوط بمرحلة (مش داخلة في الحساب): ${data.revenue.unassignedClinics}.`}
+          {typeof data.revenue.expectedYearlyEgp === 'number' &&
+            ` — ولو نفس العيادات دفعت سنوي: ${data.revenue.expectedYearlyEgp} جنيه في السنة (${data.revenue.expectedMonthlyFromYearlyEgp ?? 0} في الشهر).`}
         </p>
       )}
 
@@ -267,8 +354,21 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
               {stage.position}. {stage.nameAr}{' '}
               <span className="note">
                 ({stage.featureCount} ميزة، {stage.enabledCount} مفتوحة، {clinicsOf(stage.key).length} عيادة)
-              </span>
+              </span>{' '}
+              {/* A stage that carries no level opens nothing a clinic pays for, and its price was never decided. It stays
+                  in the list so nobody loses it, and it is labelled here so nobody reuses it as a live package. */}
+              {!stage.isTrial && !stage.plan && (
+                <span className="badge badge-off" data-stage-legacy={stage.key}>
+                  مرحلة قديمة — مش مربوطة بمستوى
+                </span>
+              )}
             </h3>
+            {!stage.isTrial && !stage.plan && (
+              <p className="note">
+                المرحلة دي مش مربوطة بمستوى عيادة، ومش بتفتح أي ميزة على حسابها، ومخفية عن الموقع. سايبينها زي ما هي عشان مفيش رقم اتحسم
+                فيها؛ لو عايز تستخدمها كباقة حقيقية، اربطها بمستوى الأول.
+              </p>
+            )}
             {draft && (
               <div className="form-group">
                 <label>
@@ -296,6 +396,15 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
                     onChange={(e) => setDrafts((c) => ({ ...c, [stage.key]: { ...draft, price: e.target.value } }))}
                   />
                 </label>
+                <label>
+                  السعر السنوي بالجنيه (سيبه فاضي = «غير محدد»، والكارت يقول الشهري بس)
+                  <input
+                    inputMode="numeric"
+                    dir="ltr"
+                    value={draft.yearlyPrice}
+                    onChange={(e) => setDrafts((c) => ({ ...c, [stage.key]: { ...draft, yearlyPrice: e.target.value } }))}
+                  />
+                </label>
                 <label className="check">
                   <input
                     type="checkbox"
@@ -314,6 +423,7 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
                 </label>
                 <p className="note">
                   السعر زي ما هيظهر على الكارت: {draft.price.trim() === '' ? 'غير محدد' : `${draft.price} جنيه في الشهر`}
+                  {draft.yearlyPrice.trim() === '' ? ' — ومفيش سعر سنوي' : ` — أو ${draft.yearlyPrice} جنيه في السنة`}
                 </p>
                 <button type="button" onClick={() => saveStage(stage)} disabled={busy}>
                   حفظ المرحلة

@@ -269,6 +269,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
             <ClinicPlanCard org={o} reload={load} setMsg={setMsg} />
             <BookingAcceptance org={o} reload={load} setMsg={setMsg} />
             <CancelWindow org={o} reload={load} setMsg={setMsg} />
+            <ClinicModules org={o} reload={load} setMsg={setMsg} />
             <div className="result-meta" style={{ flexWrap: 'wrap' }}>
               <button type="button" className="admin-submit" onClick={() => setFileId(o.id)}>
                 ملف المنشأة
@@ -528,7 +529,7 @@ const CLINIC_PLAN_FEATURES_AR: Record<string, string> = {
   TIER_1: 'تقارير العيادة وبياناتها، وسجل الزيارات.',
   TIER_2: 'كل اللي في المستوى الأول، وكمان اللي بييجي بعد ما المكان يكبر.',
 };
-type PlanLevelView = { plan: string; nameAr: string; featuresAr: string };
+type PlanLevelView = { plan: string; nameAr: string; featuresAr: string; priceText?: string | null };
 const defaultLevels = (): PlanLevelView[] =>
   CLINIC_PLANS.map((plan) => ({
     plan,
@@ -552,13 +553,23 @@ export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () =
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [levels, setLevels] = useState<PlanLevelView[]>(defaultLevels);
+  // The price of each level's package, read from the stage that sells it: the level carries the words, the stage carries
+  // the number, and this screen shows them together so no package is named here without what it costs.
+  const [stagePrices, setStagePrices] = useState<Record<string, string>>({});
   useEffect(() => setPlan(current), [current]);
   useEffect(() => {
     void (async () => {
-      const r = await api('/manage/plan-settings');
-      if (!r.ok) return;
-      const rows = (r.data as { levels?: PlanLevelView[] }).levels;
-      if (Array.isArray(rows) && rows.length) setLevels(rows);
+      const [r, stageRows] = await Promise.all([api('/manage/plan-settings'), api('/manage/plan-stages')]);
+      if (r.ok) {
+        const rows = (r.data as { levels?: PlanLevelView[] }).levels;
+        if (Array.isArray(rows) && rows.length) setLevels(rows);
+      }
+      if (stageRows.ok) {
+        const rows = (stageRows.data as { stages?: { plan: string | null; priceText?: string }[] }).stages ?? [];
+        setStagePrices(
+          Object.fromEntries(rows.filter((row) => row.plan && row.priceText).map((row) => [row.plan as string, row.priceText as string])),
+        );
+      }
     })();
   }, []);
   const levelOf = (key: string) => levels.find((level) => level.plan === key) ?? defaultLevels().find((level) => level.plan === key)!;
@@ -591,6 +602,7 @@ export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () =
           {levels.map((level) => (
             <option key={level.plan} value={level.plan}>
               {level.nameAr} — {level.featuresAr}
+              {stagePrices[level.plan] ? ` — ${stagePrices[level.plan]}` : ''}
             </option>
           ))}
         </select>
@@ -677,6 +689,107 @@ export function BookingAcceptance({ org, reload, setMsg }: { org: Org; reload: (
  * own cancel from «شاشة اليوم» is never subject to this window, and the server refuses a late patient cancel whether
  * or not the screen offered the button.
  */
+/**
+ * «وحدات العيادة»: what this clinic does, and which of the two modules it gets.
+ *
+ * The kind comes first, because a module whose kind does not match can never be open. Each module then has its own
+ * switch, and the platform switch of the same name (`MODULE_DENTAL`, `MODULE_PHYSIO` in «المفاتيح والمساحات») sits above
+ * both: closing that one closes the module at every clinic without touching a single clinic's choice.
+ */
+export function ClinicModules({ org, reload, setMsg }: { org: Org; reload: () => void; setMsg: (m: string) => void }) {
+  const [busy, setBusy] = useState('');
+  const kind = org.clinicKind ?? null;
+
+  async function setKind(next: 'DENTAL' | 'PHYSIO' | null) {
+    setBusy('kind');
+    const r = await api(`/manage/organizations/${org.id}/clinic-kind`, 'PATCH', { kind: next });
+    setBusy('');
+    if (!r.ok) {
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setMsg(
+      next === null
+        ? 'اتشال نوع العيادة، والوحدتين اتقفلوا معاه.'
+        : `نوع العيادة بقى «${next === 'DENTAL' ? 'أسنان' : 'علاج طبيعي'}». افتح الوحدة اللي تحتها لو عايزها تشتغل.`,
+    );
+    reload();
+  }
+
+  async function setModule(module: 'DENTAL' | 'PHYSIO', enabled: boolean) {
+    setBusy(module);
+    const r = await api(`/manage/organizations/${org.id}/modules`, 'PATCH', { module, enabled });
+    setBusy('');
+    if (!r.ok) {
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setMsg(
+      enabled
+        ? `اتفتحت وحدة ${module === 'DENTAL' ? 'الأسنان' : 'العلاج الطبيعي'} للعيادة دي. اتأكد إن مفتاحها العام مفتوح كمان في «المفاتيح والمساحات».`
+        : 'اتقفلت الوحدة: شاشتها وبياناتها مخفية عند العيادة.',
+    );
+    reload();
+  }
+
+  const moduleButton = (module: 'DENTAL' | 'PHYSIO', label: string, on: boolean) => (
+    <button
+      type="button"
+      disabled={busy === module || kind !== module}
+      aria-pressed={on}
+      className={on ? 'chip on' : 'chip'}
+      title={kind !== module ? 'حدد نوع العيادة الأول' : undefined}
+      onClick={() => void setModule(module, !on)}
+    >
+      {label}: {on ? 'مفتوحة' : 'مقفولة'}
+    </button>
+  );
+
+  return (
+    <div className="clinic-modules" data-clinic-modules={org.id}>
+      <strong>وحدات العيادة:</strong>
+      <span className="inline-actions">
+        <button
+          type="button"
+          disabled={busy === 'kind'}
+          aria-pressed={kind === null}
+          className={kind === null ? 'chip on' : 'chip'}
+          onClick={() => void setKind(null)}
+        >
+          من غير نوع
+        </button>
+        <button
+          type="button"
+          disabled={busy === 'kind'}
+          aria-pressed={kind === 'DENTAL'}
+          className={kind === 'DENTAL' ? 'chip on' : 'chip'}
+          onClick={() => void setKind('DENTAL')}
+        >
+          عيادة أسنان
+        </button>
+        <button
+          type="button"
+          disabled={busy === 'kind'}
+          aria-pressed={kind === 'PHYSIO'}
+          className={kind === 'PHYSIO' ? 'chip on' : 'chip'}
+          onClick={() => void setKind('PHYSIO')}
+        >
+          عيادة علاج طبيعي
+        </button>
+      </span>
+      <span className="inline-actions">
+        {moduleButton('DENTAL', 'وحدة الأسنان', org.moduleDental === true)}
+        {moduleButton('PHYSIO', 'وحدة العلاج الطبيعي', org.modulePhysio === true)}
+      </span>
+      <span className="hint">
+        {kind === null
+          ? 'حدد نوع العيادة الأول، وبعده افتح وحدتها. النوع لوحده مش بيفتح حاجة.'
+          : 'الوحدة بتظهر في شاشة العيادة كبطاقة لوحدها، والمفتاح العام ليها في «المفاتيح والمساحات» لازم يكون مفتوح كمان.'}
+      </span>
+    </div>
+  );
+}
+
 export function CancelWindow({ org, reload, setMsg }: { org: Org; reload: () => void; setMsg: (m: string) => void }) {
   const current = org.cancelCutoffHours ?? null;
   const [hours, setHours] = useState(current === null ? '' : String(current));

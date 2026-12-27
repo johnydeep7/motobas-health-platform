@@ -197,6 +197,9 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                         )}
                         <DeleteBtn
                           name={b.publicReference}
+                          // The row shows both, so either one is a fair answer to «اكتب للتأكيد». Typing the patient's
+                          // name used to fail with «الاسم غير مطابق» however carefully it was copied from the row.
+                          accepts={[b.patientNameSnapshot]}
                           onDelete={async (reason) => {
                             const r = await api(`/manage/bookings/${b.id}`, 'DELETE', { reason, confirmName: b.publicReference });
                             if (!r.ok) return errOf(r.data as Json);

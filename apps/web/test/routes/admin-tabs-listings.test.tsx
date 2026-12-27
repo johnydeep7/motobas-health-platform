@@ -287,7 +287,8 @@ describe('«الأماكن» - tying a place to a facility, and the decisions on
     fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'عيادة' } });
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
 
-    expect(await screen.findByText('الاسم غير مطابق.')).toBeInTheDocument();
+    // The refusal names what it accepts instead of only saying the name is wrong.
+    expect(await screen.findByText(/اكتب بالظبط واحد من دول/)).toBeInTheDocument();
     expect(writes.length).toBe(0);
 
     fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'عيادة النور' } });

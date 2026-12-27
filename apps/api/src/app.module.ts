@@ -33,7 +33,7 @@ import { GrowthModule } from './growth/growth.module';
 import { SubmissionsModule } from './submissions/submissions.module';
 import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.module';
 import { VisitFollowUpsModule } from './visit-follow-ups/visit-follow-ups.module';
-
+import { ClinicModulesModule } from './clinic-modules/clinic-modules.module';
 @Module({
   imports: [
     JobHeartbeatModule,
@@ -70,6 +70,7 @@ import { VisitFollowUpsModule } from './visit-follow-ups/visit-follow-ups.module
     SubmissionsModule,
     VisitAttachmentsModule,
     VisitFollowUpsModule,
+    ClinicModulesModule,
   ],
 })
 export class AppModule {}
