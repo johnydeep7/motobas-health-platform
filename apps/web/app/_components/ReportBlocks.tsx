@@ -36,9 +36,7 @@ export function ReportStat({
     <div className="rep-stat">
       <span className="rep-stat__label">{label}</span>
       <span className="rep-stat__value tnum">{value}</span>
-      {delta ? (
-        <span className={`rep-delta is-${delta.direction}${delta.good === false ? ' is-bad' : ''}`}>{delta.text}</span>
-      ) : null}
+      {delta ? <span className={`rep-delta is-${delta.direction}${delta.good === false ? ' is-bad' : ''}`}>{delta.text}</span> : null}
       {hint ? <span className="rep-stat__hint">{hint}</span> : null}
     </div>
   );

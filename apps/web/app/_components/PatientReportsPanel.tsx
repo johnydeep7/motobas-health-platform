@@ -243,11 +243,7 @@ export default function PatientReportsPanel({
       ) : (
         <>
           <ReportStats>
-            <ReportStat
-              label="الزيارات"
-              value={figure(report.totals.visits)}
-              hint={`${arabicDigits(report.totals.patients)} مريض`}
-            />
+            <ReportStat label="الزيارات" value={figure(report.totals.visits)} hint={`${arabicDigits(report.totals.patients)} مريض`} />
             <ReportStat label="المرضى" value={figure(report.totals.patients)} hint="باسم ورقم مختلفين" />
             <ReportStat
               label="ذكور / إناث"
