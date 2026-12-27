@@ -340,10 +340,7 @@ export class BookingCodesService {
       where: {
         status: { in: [BookingCodeStatus.PENDING, BookingCodeStatus.EXPIRED] },
         createdAt: { gt: new Date(Date.now() - 24 * 3600_000) },
-        // A booking that is already confirmed is not waiting for anything: the patient was told «تم تأكيد الحجز», so
-        // showing the clinic «كود مستني» about the same booking is two screens disagreeing. The booking's own status is
-        // the one source: a code exists to confirm a request, and stops being awaited the moment it is confirmed.
-        booking: { status: 'PENDING' },
+        booking: { status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] } },
       },
       orderBy: { expiresAt: 'asc' },
       take: limit,
