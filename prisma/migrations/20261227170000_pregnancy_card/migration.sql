@@ -11,7 +11,7 @@
 -- Nothing here touches another specialty, and nothing changes on a doctor's screen until the owner opens the switch.
 
 ALTER TABLE "specialty_form_sections" ADD COLUMN "section_key" VARCHAR(40) NOT NULL DEFAULT '';
-UPDATE "specialty_form_sections" SET "section_key" = 's' || substr(md5("id"::text), 1, 8) WHERE "section_key" = '';
+UPDATE "specialty_form_sections" SET "section_key" = 's' || substr(md5("id"::text), 1, 8) WHERE length("section_key") = 0;
 ALTER TABLE "specialty_form_sections" ALTER COLUMN "section_key" SET DEFAULT ('s' || substr(md5(random()::text), 1, 8));
 CREATE UNIQUE INDEX "specialty_form_sections_form_id_section_key_key" ON "specialty_form_sections"("form_id", "section_key");
 ALTER TABLE "specialty_form_sections" ADD COLUMN "is_repeatable" BOOLEAN NOT NULL DEFAULT false;
