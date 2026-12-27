@@ -122,7 +122,7 @@ export default function WaitlistPanel({
                   <a
                     href={whatsappTo(
                       row.patientPhone,
-                      `مرحبًا ${row.patientName}، في ميعاد فتح في ${row.clinicName} يوم ${row.dayKey}. لو تحبه كلمنا.`,
+                      `مرحبًا ${row.patientName}، في ميعاد فتح في ${row.branchName} يوم ${row.dayKey}. لو تحبه كلمنا.`,
                     )}
                     target="_blank"
                     rel="noreferrer"
