@@ -26,15 +26,7 @@ const REFRESH_MS = 20_000;
  * scanning the code at the door. It is the same list the clinic sees, reduced to a first name and a letter, so a
  * screen on a wall never shows a full name.
  */
-export default function QueueBoard({
-  branchId,
-  mode,
-  ownPosition,
-}: {
-  branchId: string;
-  mode: 'screen' | 'patient';
-  ownPosition?: number | null;
-}) {
+export default function QueueBoard({ branchId, mode }: { branchId: string; mode: 'screen' | 'patient' }) {
   const [data, setData] = useState<QueueData | null>(null);
   const [error, setError] = useState('');
 
@@ -110,16 +102,10 @@ export default function QueueBoard({
         )}
       </section>
 
-      {typeof ownPosition === 'number' && (
-        <p className="queue-own" data-queue-own>
-          دورك في القايمة رقم {arabicDigits(ownPosition)}
-          {now ? `، وفاضل ${arabicDigits(Math.max(0, ownPosition - now.position))} قبلك` : ''}.
-        </p>
-      )}
-
       <section className="queue-list">
         <div className="section-heading">
-          <h3>{mode === 'screen' ? 'المستنيين' : 'اللي مستنيين بعدك'}</h3>
+          {/* No «بعدك»: the same board hangs on a wall and opens from a printed code, so it never speaks to a person. */}
+          <h3>المستنيين</h3>
           <span>{arabicDigits(data.waiting)} في الانتظار</span>
         </div>
         {waiting.length === 0 ? (
@@ -129,7 +115,7 @@ export default function QueueBoard({
         ) : (
           <ol>
             {waiting.map((row) => (
-              <li key={row.position} data-queue-row={row.position} className={row.position === ownPosition ? 'is-own' : undefined}>
+              <li key={row.position} data-queue-row={row.position}>
                 {/* A row on the waiting list always has a place; the null case only exists for the finished rows the
                     wall never draws, and an empty span is the honest answer if one ever reached here. */}
                 <span className="queue-pos">{row.position === null ? '' : arabicDigits(row.position)}</span>
