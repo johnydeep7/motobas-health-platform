@@ -114,10 +114,30 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
               </tr>
             </thead>
             <tbody>
+              {/* Seven cells, not one wide one: the loading table has to have the shape of the loaded one, so the
+                  header, the column widths and the row height stay put when the rows arrive. */}
               {[0, 1, 2, 3].map((i) => (
                 <tr key={i} className="skeleton-row">
-                  <td colSpan={7}>
+                  <td>
+                    <span className="skeleton-line is-mid" />
+                  </td>
+                  <td>
+                    <span className="skeleton-line is-short" />
+                  </td>
+                  <td>
+                    <span className="skeleton-line is-mid" />
+                  </td>
+                  <td>
                     <span className="skeleton-line" />
+                  </td>
+                  <td>
+                    <span className="skeleton-line is-short" />
+                  </td>
+                  <td className="num">
+                    <span className="skeleton-line is-short" />
+                  </td>
+                  <td>
+                    <span className="skeleton-line is-mid" />
                   </td>
                 </tr>
               ))}

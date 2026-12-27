@@ -964,9 +964,12 @@ html{font-size:var(--fs-body)}
 .bookings-table .row-actions button{min-height:34px;font-size:var(--fs-micro);padding:4px 10px;border-radius:var(--r-badge);margin-top:0}
 .bookings-table .row-actions > div{display:contents}
 .bookings-table .skeleton-row td{padding:14px 10px}
-.skeleton-line{display:block;height:12px;border-radius:var(--r-badge);background:linear-gradient(90deg,var(--c-line) 25%,var(--c-surface-2) 37%,var(--c-line) 63%);background-size:400% 100%;animation:skeleton-sweep 1.4s ease infinite}
-@keyframes skeleton-sweep{0%{background-position:100% 0}100%{background-position:0 0}}
-@media(prefers-reduced-motion:reduce){.skeleton-line{animation:none}}
+/* A skeleton holds the shape of the row that is coming, so nothing jumps when the data lands. It is a flat tint,
+   not a sweep: a moving gradient across a table of rows is the busiest thing on a screen whose only job is waiting,
+   and it costs a paint on every frame of every line. */
+.skeleton-line{display:block;height:12px;border-radius:var(--r-badge);background:var(--c-line)}
+.skeleton-line.is-short{width:52%}
+.skeleton-line.is-mid{width:74%}
 .date-range-box{min-width:180px}
 
 /* The owner's online switch beside a place in the admin panel. On is green and says «ظاهر أونلاين», off is grey and
