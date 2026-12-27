@@ -723,6 +723,7 @@ model DoctorProfile {
   availabilitySlots         AvailabilitySlot[]
   bookings                  Booking[]
   reviews                   VisitReview[]
+  waitlistEntries           SlotWaitlistEntry[]
 
   @@index([fullName])
   @@map("doctor_profiles")
@@ -784,6 +785,11 @@ model Specialty {
   createdAt DateTime          @default(now()) @map("created_at")
   updatedAt DateTime          @updatedAt @map("updated_at")
   doctors   DoctorSpecialty[]
+  /// «نموذج التخصص»: the visit screen this specialty gets, when the owner writes one for it.
+  form      SpecialtyForm?
+  /// What doctors wrote on visits under this specialty. Kept on the entry itself, not only through the form, so a form
+  /// the owner deletes and writes again does not orphan the answers already given.
+  visitFormEntries VisitFormEntry[]
 
   @@unique([nameAr])
   @@index([sortOrder, nameAr])
@@ -888,20 +894,21 @@ model ScheduleException {
 }
 
 model AvailabilitySlot {
-  id              String         @id @default(uuid()) @db.Uuid
-  branchServiceId String         @map("branch_service_id") @db.Uuid
-  doctorId        String?        @map("doctor_id") @db.Uuid
-  slotKey         String         @unique @map("slot_key") @db.VarChar(180)
-  startsAt        DateTime       @map("starts_at") @db.Timestamptz(3)
-  endsAt          DateTime       @map("ends_at") @db.Timestamptz(3)
-  capacity        Int            @default(1)
-  bookedCount     Int            @default(0) @map("booked_count")
-  status          SlotStatus     @default(OPEN)
-  generatedAt     DateTime       @default(now()) @map("generated_at")
-  branchService   BranchService  @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
-  doctor          DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  id              String          @id @default(uuid()) @db.Uuid
+  branchServiceId String          @map("branch_service_id") @db.Uuid
+  doctorId        String?         @map("doctor_id") @db.Uuid
+  slotKey         String          @unique @map("slot_key") @db.VarChar(180)
+  startsAt        DateTime        @map("starts_at") @db.Timestamptz(3)
+  endsAt          DateTime        @map("ends_at") @db.Timestamptz(3)
+  capacity        Int             @default(1)
+  bookedCount     Int             @default(0) @map("booked_count")
+  status          SlotStatus      @default(OPEN)
+  generatedAt     DateTime        @default(now()) @map("generated_at")
+  branchService   BranchService   @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
+  doctor          DoctorProfile?  @relation(fields: [doctorId], references: [id], onDelete: SetNull)
   bookings        Booking[]
   holds           SlotHold[]
+  waitlistOffers  WaitlistOffer[]
 
   @@unique([id, branchServiceId])
   @@index([branchServiceId, startsAt, status])
@@ -997,6 +1004,8 @@ model Booking {
   visitAttachments     VisitAttachment[]
   attachmentConsents   VisitAttachmentConsent[]
   holds                SlotHold[]
+  /// «نموذج الزيارة»: what the doctor's specialty asked for on this visit, and what he answered.
+  formEntry            VisitFormEntry?
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
   @@index([branchId, status, confirmedStartAt])
@@ -1007,30 +1016,115 @@ model Booking {
 }
 
 enum WaitlistStatus {
+  /// In line: nobody has been offered a time yet.
   WAITING
+  /// A time was just offered to this patient and is being kept for them for the offer window.
+  OFFERED
+  /// They took it: the freed time became their booking.
   CLAIMED
+  /// Their window passed without an answer, so the time went to the next person in line.
+  EXPIRED
+  /// The patient took themselves off the list, or said no to the time offered.
   CANCELLED
+}
+
+/// «العرض»: one freed time offered to one person in line, with its own short window and its own secret link.
+enum WaitlistOfferStatus {
+  /// Sent: waiting for the patient's answer until `expiresAt`.
+  SENT
+  /// The patient took the time, and it became their booking.
+  ACCEPTED
+  /// The patient said they cannot take it, so it moves on to the next person immediately.
+  DECLINED
+  /// The window ran out with no answer.
+  EXPIRED
+  /// Someone else took the same time first.
+  SUPERSEDED
 }
 
 /// «قايمة الانتظار»: a patient who wants a day that is full leaves a name and a phone, and takes the first slot that
 /// frees up on that day. No account: the clinic has the phone it needs to call, and the booking it gets is a normal
 /// pending request the clinic confirms like any other.
 model SlotWaitlistEntry {
-  id              String         @id @default(uuid()) @db.Uuid
-  branchServiceId String         @map("branch_service_id") @db.Uuid
+  id                String                    @id @default(uuid()) @db.Uuid
+  branchServiceId   String                    @map("branch_service_id") @db.Uuid
   /// The Cairo day the patient is waiting for, as YYYY-MM-DD, so a slot freed on another day does not go to them.
-  dayKey          String         @map("day_key") @db.VarChar(10)
-  patientName     String         @map("patient_name") @db.VarChar(120)
-  patientPhone    String         @map("patient_phone") @db.VarChar(20)
-  status          WaitlistStatus @default(WAITING)
-  createdAt       DateTime       @default(now()) @map("created_at")
-  claimedAt       DateTime?      @map("claimed_at")
+  dayKey            String                    @map("day_key") @db.VarChar(10)
+  patientName       String                    @map("patient_name") @db.VarChar(120)
+  patientPhone      String                    @map("patient_phone") @db.VarChar(20)
+  status            WaitlistStatus            @default(WAITING)
+  /// The doctor the patient asked for. Null means «أي دكتور» of that service, and a freed time goes to them only when
+  /// it is with the doctor they named.
+  doctorId          String?                   @map("doctor_id") @db.Uuid
+  /// The secret their own page is opened with, stored as a hash the way a booking's management token is. The patient
+  /// keeps it from the join screen, and it is the only thing that lets them see or answer their own offer.
+  tokenHash         String?                   @map("token_hash") @db.VarChar(255)
+  tokenExpiresAt    DateTime?                 @map("token_expires_at") @db.Timestamptz(3)
+  /// When a time was last offered to this patient: the staff list says «اتعرض عليه» from it.
+  offeredAt         DateTime?                 @map("offered_at") @db.Timestamptz(3)
+  createdAt         DateTime                  @default(now()) @map("created_at")
+  claimedAt         DateTime?                 @map("claimed_at")
   /// The booking the freed slot became, once it was handed over.
-  bookingId       String?        @map("booking_id") @db.Uuid
-  branchService   BranchService  @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
+  bookingId         String?                   @map("booking_id") @db.Uuid
+  branchService     BranchService             @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
+  doctor            DoctorProfile?            @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  offers            WaitlistOffer[]
+  pushSubscriptions PatientPushSubscription[]
 
   @@index([branchServiceId, dayKey, status, createdAt])
+  @@index([doctorId])
   @@map("slot_waitlist_entries")
+}
+
+/// «العرض»: one freed time, offered to one person in line for a short window.
+///
+/// A freed slot is not handed to a stranger and not handed silently to the front of the line: the first few people
+/// waiting for that day are each told, at the same moment, that the time opened, and each of them gets a link only they
+/// hold. The first to answer gets the booking; the others go back to waiting for the next time that frees up. The time
+/// itself is kept by one `SlotHold` for the whole window, so nobody outside the list can take it while the offers stand.
+///
+/// A row is the record of one offer and never of a time: `expiresAt` is what ends it, and the sweep only tidies the row
+/// afterwards, so a stopped sweeper cannot keep a slot away from patients.
+model WaitlistOffer {
+  id          String              @id @default(uuid()) @db.Uuid
+  entryId     String              @map("entry_id") @db.Uuid
+  slotId      String              @map("slot_id") @db.Uuid
+  /// The booking this offer became, once the patient took the time.
+  bookingId   String?             @map("booking_id") @db.Uuid
+  /// The secret in the patient's link, stored as a hash: the link is the proof, and there is no account.
+  tokenHash   String              @map("token_hash") @db.VarChar(255)
+  status      WaitlistOfferStatus @default(SENT)
+  expiresAt   DateTime            @map("expires_at") @db.Timestamptz(3)
+  /// When the browser push for this offer went out. Null when the patient had no browser subscribed: the clinic still
+  /// sees the offer and can call them.
+  notifiedAt  DateTime?           @map("notified_at") @db.Timestamptz(3)
+  respondedAt DateTime?           @map("responded_at") @db.Timestamptz(3)
+  createdAt   DateTime            @default(now()) @map("created_at")
+  entry       SlotWaitlistEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  slot        AvailabilitySlot    @relation(fields: [slotId], references: [id], onDelete: Cascade)
+
+  @@index([slotId, status])
+  @@index([entryId])
+  @@index([status, expiresAt])
+  @@map("waitlist_offers")
+}
+
+/// «إعدادات قايمة الانتظار»: the switch, how many people hear about a freed time at once, and the words of the browser
+/// notification. One row with a fixed id; a null column reads as the value the code shipped with, and the offer window
+/// itself is not here: it is «مدة تثبيت الموعد» in «قواعد المنصة», so one number has one home.
+model WaitlistSettings {
+  id          String   @id @default("waitlist") @db.VarChar(20)
+  /// The switch he turns the whole thing off with. Null reads as on: he asked for this feature on 2026-12-27.
+  enabled     Boolean?
+  /// How many people in line are told about one freed time at the same moment. The first to answer takes it.
+  notifyCount Int?     @map("notify_count")
+  /// The notification's title and body, with {clinic} {service} {when} {minutes} filled in by the server.
+  pushTitleAr String?  @map("push_title_ar") @db.VarChar(120)
+  pushBodyAr  String?  @map("push_body_ar") @db.VarChar(300)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedBy   String?  @map("updated_by") @db.Uuid
+
+  @@map("waitlist_settings")
 }
 
 /// «سجل الزيارات»: one short note a doctor writes about one visit that actually happened, in his own words, and the
@@ -1139,21 +1233,28 @@ model BookingConsent {
 /// browser's own push service, so the platform needs no SMS or WhatsApp account to reach a patient.
 /// A row belongs to the booking, not to a patient account (a booking needs no account), and it dies with the booking.
 model PatientPushSubscription {
-  id                 String    @id @default(uuid()) @db.Uuid
-  bookingId          String    @map("booking_id") @db.Uuid
-  endpoint           String    @unique @db.VarChar(500)
-  p256dh             String    @db.VarChar(200)
-  auth               String    @db.VarChar(100)
-  createdAt          DateTime  @default(now()) @map("created_at")
-  lastSeenAt         DateTime  @default(now()) @map("last_seen_at")
+  id                 String             @id @default(uuid()) @db.Uuid
+  /// The booking this browser asked to be reminded about. Null on a browser that subscribed from the waiting list,
+  /// where there is no booking yet: the row then carries `waitlistEntryId` instead, and the database refuses a row
+  /// with both or neither.
+  bookingId          String?            @map("booking_id") @db.Uuid
+  /// The waiting-list entry this browser asked to hear about. The same browser can hold both, as two rows.
+  waitlistEntryId    String?            @map("waitlist_entry_id") @db.Uuid
+  endpoint           String             @unique @db.VarChar(500)
+  p256dh             String             @db.VarChar(200)
+  auth               String             @db.VarChar(100)
+  createdAt          DateTime           @default(now()) @map("created_at")
+  lastSeenAt         DateTime           @default(now()) @map("last_seen_at")
   /// The appointment instant this device was last reminded for: a reschedule reminds again, a repeat never does.
-  eveningRemindedFor DateTime? @map("evening_reminded_for") @db.Timestamptz(3)
-  hourRemindedFor    DateTime? @map("hour_reminded_for") @db.Timestamptz(3)
+  eveningRemindedFor DateTime?          @map("evening_reminded_for") @db.Timestamptz(3)
+  hourRemindedFor    DateTime?          @map("hour_reminded_for") @db.Timestamptz(3)
   /// «فاضل ٣ على دورك»: the appointment instant this device was told it is nearly its turn for. Once per visit.
-  queueRemindedFor   DateTime? @map("queue_reminded_for") @db.Timestamptz(3)
-  booking            Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  queueRemindedFor   DateTime?          @map("queue_reminded_for") @db.Timestamptz(3)
+  booking            Booking?           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  waitlistEntry      SlotWaitlistEntry? @relation(fields: [waitlistEntryId], references: [id], onDelete: Cascade)
 
   @@index([bookingId])
+  @@index([waitlistEntryId])
   @@map("patient_push_subscriptions")
 }
 
@@ -2411,4 +2512,86 @@ model VisitAttachmentConsent {
 
   @@index([bookingId, revokedAt])
   @@map("visit_attachment_consents")
+}
+
+/// «نموذج التخصص»: the fields a doctor's visit screen shows for one specialty, written by the owner in the panel and
+/// never in code. Two switches decide whether it reaches a screen: the platform switch (`SPECIALTY_VISIT_FORMS`) and
+/// this row's own `isEnabled`; both must hold. A specialty with no row has no form, which is what a fresh database has.
+model SpecialtyForm {
+  id          String   @id @default(uuid()) @db.Uuid
+  specialtyId String   @unique @map("specialty_id") @db.Uuid
+  /// The owner's own switch for this specialty. Off until he turns it on, even when the platform switch is on.
+  isEnabled   Boolean  @default(false) @map("is_enabled")
+  /// Where the specialty sits in the panel's list, low first.
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  specialty   Specialty             @relation(fields: [specialtyId], references: [id], onDelete: Cascade)
+  sections    SpecialtyFormSection[]
+  entries     VisitFormEntry[]
+
+  @@index([isEnabled, sortOrder])
+  @@map("specialty_forms")
+}
+
+/// One block of the visit screen — «القياسات», «التطعيمات», «الخطة». Hiding a section keeps its fields and every answer
+/// already written under them; it only stops drawing it on a new visit.
+model SpecialtyFormSection {
+  id        String   @id @default(uuid()) @db.Uuid
+  formId    String   @map("form_id") @db.Uuid
+  titleAr   String   @map("title_ar") @db.VarChar(120)
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  form      SpecialtyForm        @relation(fields: [formId], references: [id], onDelete: Cascade)
+  fields    SpecialtyFormField[]
+
+  @@index([formId, sortOrder])
+  @@map("specialty_form_sections")
+}
+
+/// One question on the visit screen. Its shape is one of six the code knows; its label, unit, choices and place are the
+/// owner's. `fieldKey` is the name an answer is stored under and never changes, so renaming a label keeps the answers
+/// already written under the old wording.
+model SpecialtyFormField {
+  id         String   @id @default(uuid()) @db.Uuid
+  sectionId  String   @map("section_id") @db.Uuid
+  fieldKey   String   @map("field_key") @db.VarChar(40)
+  labelAr    String   @map("label_ar") @db.VarChar(120)
+  /// NUMBER, TEXT, SELECT, BOOLEAN, DATE or TOOTH_MAP. Checked in the service, never by the database.
+  fieldType  String   @map("field_type") @db.VarChar(20)
+  unitAr     String?  @map("unit_ar") @db.VarChar(30)
+  /// The choices of a SELECT, and the states of a TOOTH_MAP. Empty on every other shape.
+  options    String[] @default([])
+  helpAr     String?  @map("help_ar") @db.VarChar(300)
+  isRequired Boolean  @default(false) @map("is_required")
+  sortOrder  Int      @default(0) @map("sort_order")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  section    SpecialtyFormSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([sectionId, fieldKey])
+  @@index([sectionId, sortOrder])
+  @@map("specialty_form_fields")
+}
+
+/// What the doctor answered on one visit. One row per booking, keyed by the field's own key, so a field the owner later
+/// deletes or hides never takes a written answer with it. The row is health data about one patient: it is read back on
+/// that visit only, and every save is written to the audit log.
+model VisitFormEntry {
+  id          String   @id @default(uuid()) @db.Uuid
+  bookingId   String   @unique @map("booking_id") @db.Uuid
+  specialtyId String?  @map("specialty_id") @db.Uuid
+  formId      String?  @map("form_id") @db.Uuid
+  answers     Json     @map("answers_json")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  booking     Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  specialty   Specialty?      @relation(fields: [specialtyId], references: [id], onDelete: SetNull)
+  form        SpecialtyForm?  @relation(fields: [formId], references: [id], onDelete: SetNull)
+
+  @@index([specialtyId])
+  @@map("visit_form_entries")
 }

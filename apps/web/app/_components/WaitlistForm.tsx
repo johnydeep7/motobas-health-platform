@@ -1,32 +1,62 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apiClient } from '../_lib/api-client';
 import { normalizeDigits } from '../_lib/digits';
+import { disableWaitlistPush, enableWaitlistPush, rememberWaitlistLink, waitlistPushStatus } from '../_lib/waitlist';
+import type { WaitlistLink } from '../_lib/waitlist';
+import type { ReminderStatus } from '../_lib/patient-push';
 
 const api = apiClient();
 
 /**
  * «قايمة الانتظار»: a day is full, so the patient leaves a name and a phone and takes the first slot that frees up on
- * that day. No account: the clinic calls the number, and the freed slot becomes a normal request the clinic confirms.
+ * that day. No account: the freed time is offered to them for a short window, they answer from their own link, and the
+ * clinic confirms the booking it becomes.
+ *
+ * The browser notification is the point of the whole thing — «أول ما حد يلغي يوصلك إشعار» — and it is free: the same
+ * push channel the appointment reminders use. It is offered here, after the place in line is confirmed, so the patient
+ * sees what they are agreeing to before the browser asks them.
  */
 export default function WaitlistForm({
   branchServiceId,
   dayKey,
   dayLabel,
   consentVersion,
+  doctorId,
+  doctorName,
 }: {
   branchServiceId: string;
   dayKey: string;
   dayLabel: string;
   consentVersion?: string;
+  /** The doctor the page is booking with, when the patient picked one: the line is for him, not for any doctor. */
+  doctorId?: string | null;
+  doctorName?: string | null;
 }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ position: number } | null>(null);
+  const [result, setResult] = useState<{ position: number; link: WaitlistLink | null } | null>(null);
   const [error, setError] = useState('');
+  const [push, setPush] = useState<ReminderStatus | 'checking'>('checking');
+  const [pushBusy, setPushBusy] = useState(false);
+
+  useEffect(() => {
+    if (!result?.link) return;
+    let live = true;
+    void waitlistPushStatus(result.link)
+      .then((status) => {
+        if (live) setPush(status);
+      })
+      .catch(() => {
+        if (live) setPush('error');
+      });
+    return () => {
+      live = false;
+    };
+  }, [result]);
 
   const submit = async () => {
     setError('');
@@ -53,29 +83,73 @@ export default function WaitlistForm({
       dayKey,
       patientName: name.trim(),
       patientPhone: normalizeDigits(phone).trim(),
+      ...(doctorId ? { doctorId } : {}),
       consentAccepted: true,
       consentVersion,
     });
     setBusy(false);
     if (!response.ok) {
-      setError('مقدرناش نسجلك في القايمة. جرّب تاني.');
+      const code = (response.data as { code?: string }).code;
+      setError(
+        code === 'WAITLIST_CLOSED' ? 'قايمة الانتظار مقفولة حاليًا. جرّب يوم تاني أو اتصل بالعيادة.' : 'مقدرناش نسجلك في القايمة. جرّب تاني.',
+      );
       return;
     }
-    setResult(response.data as { position: number });
+    const data = response.data as { position: number; id?: string; token?: string };
+    const link = data.id && data.token ? { entryId: data.id, token: data.token } : null;
+    if (link) rememberWaitlistLink(link);
+    setResult({ position: data.position, link });
+  };
+
+  const turnPush = async (on: boolean) => {
+    if (!result?.link) return;
+    setPushBusy(true);
+    setPush(await (on ? enableWaitlistPush(result.link) : disableWaitlistPush(result.link)));
+    setPushBusy(false);
   };
 
   if (result)
     return (
-      <p className="manage-message" role="status" data-waitlist-done>
-        إنت رقم {result.position} في قايمة الانتظار ليوم {dayLabel}. أول ميعاد يفضى في اليوم ده هيجيلك طلب حجز باسمك، والعيادة هتتصل بيك على
-        الرقم اللي كتبته.
-      </p>
+      <div className="waitlist-form" data-waitlist-done>
+        <p className="manage-message" role="status">
+          إنت رقم {result.position} في قايمة الانتظار ليوم {dayLabel}
+          {doctorName ? ` مع ${doctorName}` : ''}. أول ميعاد يفضى في اليوم ده هيتعرض عليك، وتقدر تاخده من اللينك بتاعك قبل ما يروح للي بعدك.
+        </p>
+        {result.link ? (
+          <p className="hint">
+            احفظ اللينك ده عشان ترجع تشوف دورك في أي وقت:{' '}
+            <a href={`/waitlist/status?e=${result.link.entryId}&t=${encodeURIComponent(result.link.token)}`}>صفحة دوري في القايمة</a>
+          </p>
+        ) : null}
+        {result.link && push !== 'checking' && push !== 'unsupported' && push !== 'unavailable' ? (
+          push === 'on' ? (
+            <p className="security-note" role="status">
+              الإشعار مفعّل على الجهاز ده: أول ما ميعاد يفضى، هيوصلك إشعار على المتصفح بلينك الميعاد. مجاني، ومن غير واتساب.
+              <span className="chips" style={{ marginTop: 8 }}>
+                <button type="button" className="chip" disabled={pushBusy} onClick={() => void turnPush(false)}>
+                  أوقف الإشعار
+                </button>
+              </span>
+            </p>
+          ) : push === 'denied' ? (
+            <p className="security-note" role="status">
+              المتصفح رافض إشعارات الموقع. تقدر تسمح بها من إعدادات المتصفح وترجع هنا، أو تفتح صفحة دورك من اللينك فوق.
+            </p>
+          ) : (
+            <span className="chips">
+              <button type="button" className="chip" disabled={pushBusy} onClick={() => void turnPush(true)}>
+                {pushBusy ? 'بنجهّز الإشعار…' : 'فعّل إشعار المتصفح لما ميعاد يفضى'}
+              </button>
+            </span>
+          )
+        ) : null}
+      </div>
     );
 
   return (
     <section className="waitlist-form" aria-labelledby="wl-h" data-waitlist-form>
       <h3 id="wl-h">قايمة الانتظار</h3>
-      <p className="hint">اليوم ده كامل. سيب اسمك ورقمك، وأول ميعاد يفضى فيه هيجيلك طلب حجز بيه — من غير حساب.</p>
+      <p className="hint">اليوم ده كامل. سيب اسمك ورقمك، وأول ميعاد يفضى فيه هيوصلك إشعار عليه — من غير حساب.</p>
       <label htmlFor="wl-name">اسمك</label>
       <input id="wl-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} />
       <label htmlFor="wl-phone">رقم موبايلك</label>

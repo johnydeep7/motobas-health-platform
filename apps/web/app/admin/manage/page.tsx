@@ -40,6 +40,7 @@ import { ServicesTab } from './tabs/ServicesTab';
 import { DoctorsTab } from './tabs/DoctorsTab';
 import { SpecialtiesTab } from './tabs/SpecialtiesTab';
 import { DiagnosisTagsTab } from './tabs/DiagnosisTagsTab';
+import { SpecialtyFormsTab } from './tabs/SpecialtyFormsTab';
 import { HomeBlocksTab } from './tabs/HomeBlocksTab';
 import { FeaturedTab } from './tabs/FeaturedTab';
 import { ListingsTab } from './tabs/ListingsTab';
@@ -54,6 +55,7 @@ import { AuditTab } from './tabs/AuditTab';
 import { ReviewsTab } from './tabs/ReviewsTab';
 import { AccountTab } from './tabs/AccountTab';
 import { SeoTab } from './tabs/SeoTab';
+import { WaitlistTab } from './tabs/WaitlistTab';
 import { FollowUpsTab } from './tabs/FollowUpsTab';
 
 /**
@@ -67,6 +69,7 @@ import { FollowUpsTab } from './tabs/FollowUpsTab';
 const SECTION_READS: Record<string, string[]> = {
   plans: ['/manage/plan-settings'],
   rules: ['/manage/rules'],
+  waitlist: ['/manage/waitlist/settings', '/manage/waitlist'],
   stages: ['/manage/plan-stages'],
   legal: ['/manage/legal-settings'],
   orgs: ['/manage/organizations', '/manage/places', '/manage/medical-services', '/manage/doctors'],
@@ -74,6 +77,7 @@ const SECTION_READS: Record<string, string[]> = {
   services: ['/manage/medical-services'],
   doctors: ['/manage/doctors', '/manage/organizations', '/manage/specialties'],
   specialties: ['/manage/specialties'],
+  forms: ['/manage/specialty-forms'],
   blocks: ['/manage/home-blocks'],
   featured: ['/manage/directory-listings'],
   listings: ['/manage/directory-listings', '/manage/organizations'],
@@ -423,6 +427,7 @@ export default function ManagePage() {
               {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
               {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
               {tab === 'diagnosis' && <DiagnosisTagsTab setMsg={setMsg} />}
+              {tab === 'forms' && <SpecialtyFormsTab setMsg={setMsg} />}
               {tab === 'blocks' && <HomeBlocksTab setMsg={setMsg} />}
               {tab === 'featured' && <FeaturedTab setMsg={setMsg} />}
               {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
@@ -447,6 +452,14 @@ export default function ManagePage() {
               {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
               {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
               {tab === 'rules' && <PlatformRulesPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'waitlist' && (
+                <WaitlistTab
+                  call={async (path, method, body) => {
+                    const r = await api(path, method, body);
+                    return { ok: r.ok, data: r.data as Record<string, unknown> };
+                  }}
+                />
+              )}
               {tab === 'texts' && <SiteTextsPanel call={(path, method, body) => api(path, method, body)} />}
               {tab === 'legal' && <LegalPublishPanel call={(path, method, body) => api(path, method, body)} />}
               {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}

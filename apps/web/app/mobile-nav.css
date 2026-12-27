@@ -126,6 +126,12 @@
   box-shadow: var(--shadow-float);
   padding: 6px var(--sp-5) calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));
   animation: m-sheet-in 0.22s var(--ease);
+  transition: max-height 0.2s var(--ease), border-radius 0.2s var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-sheet {
+    transition: none;
+  }
 }
 @keyframes m-sheet-in {
   from {
@@ -162,6 +168,55 @@
   line-height: var(--lh-h2);
   font-weight: var(--fw-bold);
   color: var(--c-ink);
+  flex: 1;
+}
+/* «ملء الشاشة» and the close control sit together at the end of the head, and the title keeps the start of the row. */
+.m-sheet-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+}
+.m-sheet-size {
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-brand-700);
+  font: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  cursor: pointer;
+}
+.m-sheet-size:focus-visible {
+  outline: var(--ring-width) solid var(--ring-color);
+  outline-offset: var(--ring-offset);
+  box-shadow: 0 0 0 3px var(--ring-halo);
+}
+/* The full-screen state is the same sheet with no gap and no corners: the head stays at the top of the screen, so the
+   title does not move between the two states. Nothing is measured and nothing animates in from a different place. */
+.m-sheet.is-full {
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+.m-sheet-detail {
+  padding-bottom: var(--sp-3);
+}
+/* The second view's own actions: the safe choice first, the one that ends the session last. */
+.m-sheet-confirm p {
+  margin: var(--sp-3) 0 var(--sp-4);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body-17);
+  color: var(--c-muted);
+}
+.m-sheet-confirm-actions {
+  display: flex;
+  gap: var(--sp-3);
+}
+.m-sheet-confirm-actions .btn {
+  flex: 1;
 }
 .m-sheet-close {
   display: grid;
@@ -533,5 +588,27 @@
   }
   .staff-page .page-head h1 {
     margin-block: 0 var(--sp-2);
+  }
+}
+
+/* ---------- The booking form's confirm button ---------- */
+
+/* On a phone the confirm button stays at the bottom of the screen while the form is being filled, and it is the last
+   thing in the form's own flow, so it is never lost below the fold and never covers the consent box it belongs to.
+   The bar is the surface colour rather than transparent: the fields scroll under it, and a see-through bar over a
+   form of inputs is unreadable. */
+@media (max-width: 559px) {
+  .book-submit-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin: var(--sp-4) calc(-1 * var(--sp-4)) 0;
+    padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--c-surface);
+    border-top: 1px solid var(--c-line);
+    box-shadow: 0 -6px 16px rgb(0 0 0 / 6%);
+  }
+  .book-submit-bar button {
+    width: 100%;
   }
 }

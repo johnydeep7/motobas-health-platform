@@ -18,6 +18,7 @@ export const SECTION_GROUPS = [
       ['reports', 'تقارير المؤسسة'],
       ['plans', 'خطط العيادة والتجربة'],
       ['rules', 'قواعد المنصة'],
+      ['waitlist', 'قايمة الانتظار'],
       ['texts', 'النصوص'],
       ['legal', 'صفحات القانون'],
       ['stages', 'المراحل والميزات'],
@@ -40,6 +41,7 @@ export const SECTION_GROUPS = [
       ['doctors', 'الأطباء'],
       ['specialties', 'التخصصات'],
       ['diagnosis', 'وسوم التشخيص'],
+      ['forms', 'نماذج التخصصات'],
     ],
   },
   {

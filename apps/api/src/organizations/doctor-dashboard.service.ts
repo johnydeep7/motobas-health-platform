@@ -265,8 +265,12 @@ export class DoctorDashboardService {
         preferredStartAt: true,
         branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
         visitNote: { select: { bodyAr: true, updatedAt: true, diagnosisTag: { select: { id: true, nameAr: true } } } },
+        // «نموذج التخصص»: what he answered on this visit, handed back with the visit so the screen opens filled. The
+        // values are his own patient's, on his own booking; with the master switch off they are not sent at all.
+        formEntry: { select: { answers: true } },
       },
     });
+    const formOpen = await this.features.isOn('SPECIALTY_VISIT_FORMS');
     return {
       count: rows.length,
       bookings: rows.map((r) => ({
@@ -285,6 +289,7 @@ export class DoctorDashboardService {
         note: r.visitNote?.bodyAr ?? null,
         noteUpdatedAt: r.visitNote?.updatedAt ?? null,
         diagnosisTag: r.visitNote?.diagnosisTag ? { id: r.visitNote.diagnosisTag.id, nameAr: r.visitNote.diagnosisTag.nameAr } : null,
+        formAnswers: formOpen ? ((r.formEntry?.answers as Record<string, unknown> | undefined) ?? null) : null,
       })),
       dayEnd: dayEnd.toISOString(),
     };

@@ -30,6 +30,7 @@ import { arabicDateTime } from '../_lib/digits';
 import { doctorName } from '../_lib/names';
 import DateField from '../_components/DateField';
 import QueueCodePanel from '../_components/QueueCodePanel';
+import WaitlistPanel from '../_components/WaitlistPanel';
 import QueueDeskPanel from '../_components/QueueDeskPanel';
 import ClinicModulesPanel from '../_components/ClinicModulesPanel';
 import ClinicPhoneNav from '../_components/ClinicPhoneNav';
@@ -225,6 +226,9 @@ export default function StaffPage() {
   const [unlinked, setUnlinked] = useState(false);
   const [scope, setScope] = useState('');
   const [bookings, setBookings] = useState<Booking[]>([]);
+  // The list has no data on its first render, which used to draw «مفيش حجوزات لسه» for a moment before the bookings
+  // landed. This flag lets the list show the shape of what is coming instead of an answer that is not true yet.
+  const [bookingsLoading, setBookingsLoading] = useState(false);
   // The doctors who work in the branch on screen: the list reception hands a visit to.
   const [doctors, setDoctors] = useState<BranchDoctor[]>([]);
   const [status, setStatus] = useState('');
@@ -303,9 +307,11 @@ export default function StaffPage() {
       if (!pwPromptRef.current) setView('reports');
       return;
     }
+    setBookingsLoading(true);
     const r = await api(`/bookings/organizations/${org}/branches/${branch}${st ? `?status=${st}` : ''}`);
     if (r.ok) setBookings((r.data as { bookings: Booking[] }).bookings);
     else setMsg('مقدرناش نحمّل الحجوزات.');
+    setBookingsLoading(false);
     const d = await api(`/organizations/${org}/branches/${branch}/doctors`);
     if (d.ok) setDoctors(d.data as BranchDoctor[]);
   }, []);
@@ -318,7 +324,12 @@ export default function StaffPage() {
         setPwPrompt(true);
         setView('password');
       }
-      const ms = user.memberships.filter((m) => m.branchId || ['OWNER', 'MANAGER'].includes(m.role));
+      // Every membership the API gave back is a place this person works: one bound to a branch, or one bound to
+      // the clinic as a whole. A clinic-wide membership is «all the branches», not a broken account — the branch
+      // lookup below turns it into the clinic's branches and lands on the first of them, exactly as it already did
+      // for an owner or a manager. Dropping it here is what told a receptionist who works across the clinic that
+      // their account was not linked to any place.
+      const ms = user.memberships;
       // A doctor's own page is the doctor's screen: his day, his patients and his numbers, not the desk's booking list.
       if (ms.length > 0 && ms.every((m) => m.role === 'DOCTOR')) {
         try {
@@ -355,7 +366,14 @@ export default function StaffPage() {
           }
         }
         setBranches(list);
-        if (!extra.length) return;
+        if (!extra.length) {
+          // Nothing to open: the clinic has no branch at all. An owner or a manager still reaches the desk through the
+          // clinic itself, which is what the payment and report panels hang off. A receptionist whose only membership
+          // is the whole clinic has no branch to land on, and that is the case that really is an unlinked account.
+          const reachesClinic = ms.some((m) => m.branchId || ['OWNER', 'MANAGER'].includes(m.role));
+          if (!reachesClinic) setUnlinked(true);
+          return;
+        }
         setMemberships([...ms, ...extra]);
         setPanelBranch((cur) => cur || extra[0].branchId || '');
         if (start.endsWith('|ALL')) {
@@ -962,6 +980,14 @@ export default function StaffPage() {
                   onChanged={() => void load(scope, status)}
                 />
               ) : null}
+              {view === 'today' && panelBranchId && !clinicWide ? (
+                <WaitlistPanel
+                  call={api3}
+                  organizationId={scope.split('|')[0]}
+                  branchId={panelBranchId}
+                  onChanged={() => void load(scope, status)}
+                />
+              ) : null}
               {view === 'services' && canManage && panelBranchId ? (
                 <ServicesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
               ) : null}
@@ -1056,7 +1082,17 @@ export default function StaffPage() {
               ) : null}
               {view === 'list' && (
                 <div className="results-list bookings-list">
-                  {bookings.length ? (
+                  {bookingsLoading && bookings.length === 0 ? (
+                    <div aria-busy="true" role="status" aria-label="جاري تحميل الحجوزات" data-skeleton="staff-bookings">
+                      {[0, 1, 2].map((i) => (
+                        <article className="card booking-card" key={i}>
+                          <span className="skeleton-line is-mid" />
+                          <span className="skeleton-line is-short" style={{ marginTop: 10 }} />
+                          <span className="skeleton-line" style={{ marginTop: 6 }} />
+                        </article>
+                      ))}
+                    </div>
+                  ) : bookings.length ? (
                     bookings.map((b) => (
                       <article
                         className={`card booking-card${focusBooking === b.id ? ' result-card-focus' : ''}`}

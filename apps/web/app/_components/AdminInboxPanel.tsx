@@ -72,6 +72,9 @@ export default function AdminInboxPanel({ call }: { call: Call }) {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [noteFor, setNoteFor] = useState<string | null>(null);
+  // A message that was just deleted stays for the length of one fade, so the row leaves instead of the list blinking
+  // away under the hand that deleted it.
+  const [leaving, setLeaving] = useState<string[]>([]);
   const [note, setNote] = useState('');
 
   const load = useCallback(async () => {
@@ -177,7 +180,7 @@ export default function AdminInboxPanel({ call }: { call: Call }) {
 
       <div className="facility-admin-list">
         {rows.map((row) => (
-          <article className="facility-admin-row" key={row.id}>
+          <article className={`facility-admin-row${leaving.includes(row.id) ? ' is-leaving' : ''}`} key={row.id}>
             <div className="facility-row-main">
               <strong>{row.name}</strong>
               <span className="facility-badge">{row.kind === 'PARTNER' ? 'شريك' : 'تواصل'}</span>
@@ -260,6 +263,9 @@ export default function AdminInboxPanel({ call }: { call: Call }) {
                   const r = await call(`/manage/inbox/${row.id}`, 'DELETE', { confirmReference: row.reference, reason });
                   if (!r.ok) return 'الرسالة ما اتحذفتش. جرّب تاني.';
                   setMsg(`الرسالة ${row.reference} اتحذفت نهائي.`);
+                  setLeaving((prev) => [...prev, row.id]);
+                  // The row fades first, then the list is read again without it.
+                  await new Promise((done) => window.setTimeout(done, 180));
                   await load();
                   return '';
                 }}

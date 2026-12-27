@@ -68,7 +68,12 @@ const ENTITY_AR: Record<string, string> = {
   // «مرفقات الزيارة»: the file a clinic filed and the agreement behind it.
   VisitAttachment: 'مرفق زيارة',
   VisitAttachmentConsent: 'موافقة على مرفقات زيارة',
+  // «نماذج التخصصات»: the form the owner writes for a specialty, and one visit's answers to it.
+  SpecialtyForm: 'نموذج تخصص',
+  VisitFormEntry: 'إجابة زيارة',
   WaitlistEntry: 'قايمة انتظار',
+  WaitlistOffer: 'عرض من قايمة الانتظار',
+  SLOT: 'ميعاد',
   AuditLog: 'سطر في السجل',
 };
 

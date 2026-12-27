@@ -327,6 +327,12 @@ html{font-size:var(--fs-body)}
 .home-hero .note{margin:var(--sp-2) 0 0;font-size:var(--fs-micro);color:var(--c-muted)}
 .home-hero .chips{margin-top:10px;justify-content:center}
 .stat-strip{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-2);list-style:none;margin:0;padding:0}
+/* The doctor's numbers are short counts, three fit a row on a phone. Two to a row leaves the odd one alone on its own
+   line, and a lone tile reads as something missing rather than as a count: three across, and five land as 3 + 2. */
+@media(max-width:759px){.stat-strip.stat-strip-compact{grid-template-columns:repeat(3,1fr)}}
+/* From a desk screen up the same strips get one column per number: a fixed four leaves the fifth count alone on a
+   line of its own, which is the same stray tile the phone had. */
+@media(min-width:760px){.stat-strip.stat-strip-compact{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}}
 .stat-tile{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-field);padding:10px}
 .stat-tile strong{display:block;font-size:var(--fs-h3);color:var(--c-brand-700);line-height:1.25}
 .stat-tile span{display:block;font-size:var(--fs-micro);color:var(--c-muted);line-height:1.45}
@@ -567,7 +573,7 @@ html{font-size:var(--fs-body)}
 .staff-segmented{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;min-width:0}
 
 /* «شاشة اليوم»: the patient's name and the badge beside it, never over the time underneath. */
-.today-head{display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap;margin:0 0 var(--sp-1)}
+.today-head{display:flex;align-items:baseline;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap;margin:0 0 var(--sp-1)}
 .today-head h2{margin:0;min-width:0}
 /* The time sits beside the name, never on it. On a phone the row is too narrow for both, and the name was sliding under
    the pill, so below 560px the time takes its own line under the name instead of sharing one. */
@@ -767,7 +773,7 @@ html{font-size:var(--fs-body)}
 .hb-value{width:32px;text-align:end;font-variant-numeric:tabular-nums}
 .ov-block{margin:var(--sp-3) 0}
 .ov-table{width:100%;max-width:560px}
-.ov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
 .ov-big{font-size:var(--fs-h3);font-weight:var(--fw-bold);margin:0;color:var(--c-brand-900)}
 .ov-flush{padding:var(--sp-3);margin:0}
 /* The facility page: the same head, the same one lead action and the same section rhythm as the place page. */
@@ -964,9 +970,12 @@ html{font-size:var(--fs-body)}
 .bookings-table .row-actions button{min-height:34px;font-size:var(--fs-micro);padding:4px 10px;border-radius:var(--r-badge);margin-top:0}
 .bookings-table .row-actions > div{display:contents}
 .bookings-table .skeleton-row td{padding:14px 10px}
-.skeleton-line{display:block;height:12px;border-radius:var(--r-badge);background:linear-gradient(90deg,var(--c-line) 25%,var(--c-surface-2) 37%,var(--c-line) 63%);background-size:400% 100%;animation:skeleton-sweep 1.4s ease infinite}
-@keyframes skeleton-sweep{0%{background-position:100% 0}100%{background-position:0 0}}
-@media(prefers-reduced-motion:reduce){.skeleton-line{animation:none}}
+/* A skeleton holds the shape of the row that is coming, so nothing jumps when the data lands. It is a flat tint,
+   not a sweep: a moving gradient across a table of rows is the busiest thing on a screen whose only job is waiting,
+   and it costs a paint on every frame of every line. */
+.skeleton-line{display:block;height:12px;border-radius:var(--r-badge);background:var(--c-line)}
+.skeleton-line.is-short{width:52%}
+.skeleton-line.is-mid{width:74%}
 .date-range-box{min-width:180px}
 
 /* The owner's online switch beside a place in the admin panel. On is green and says «ظاهر أونلاين», off is grey and
@@ -1048,3 +1057,12 @@ html{font-size:var(--fs-body)}
    on the band with the word inside it, and a chip that starts a booking is a 48px target like every other action. */
 .facility-page .clinic-hero .open-now{background:color-mix(in srgb,var(--c-on-grad) 14%,transparent);color:var(--c-on-grad);border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-3)}
 .facility-page .chip{min-height:var(--tap-min)}
+
+/* A row on its way out: it fades where it is, then the list is read again without it. The fade is short enough to read
+   as the row leaving rather than the list reloading, and it is off when the person asked for less motion. */
+.result-card.is-leaving{opacity:0;transform:scale(.985);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.result-card.is-leaving{transition:none}}
+.facility-admin-row.is-leaving{opacity:0;transform:scale(.985);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.facility-admin-row.is-leaving{transition:none}}
+.ad-admin-row.is-leaving{opacity:0;transform:scale(.985);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.ad-admin-row.is-leaving{transition:none}}
