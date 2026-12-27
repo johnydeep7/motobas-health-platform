@@ -42,13 +42,22 @@ export async function createOffersForFreedSlot(
   const doctorScope: Prisma.SlotWaitlistEntryWhereInput[] = input.doctorId
     ? [{ doctorId: null }, { doctorId: input.doctorId }]
     : [{ doctorId: null }];
+  const want = Math.max(input.notifyCount, 1);
   const candidates = await tx.slotWaitlistEntry.findMany({
     where: { branchServiceId: input.branchServiceId, dayKey, status: 'WAITING', OR: doctorScope },
     orderBy: { createdAt: 'asc' },
-    take: Math.max(input.notifyCount, 1),
-    select: { id: true },
+    // A little past the number wanted, because the same patient can stand in this line twice (two links, two days of
+    // trying) and the second entry must not cost the line a place.
+    take: want * 5,
+    select: { id: true, patientPhone: true },
   });
-  if (!candidates.length) return null;
+  // One patient, one offer for one time: the same phone standing in the line twice hears about a freed time once, on the
+  // earlier of its two entries. Anything else would put two links for one seat in the same pocket.
+  const phones = new Set<string>();
+  const line = candidates
+    .filter((candidate) => (phones.has(candidate.patientPhone) ? false : (phones.add(candidate.patientPhone), true)))
+    .slice(0, want);
+  if (!line.length) return null;
 
   const heldUntil = new Date(now.getTime() + input.holdMinutes * 60_000);
   const hold = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
@@ -59,7 +68,7 @@ export async function createOffersForFreedSlot(
   if (hold.length !== 1) return null;
 
   const offers: CreatedOffer[] = [];
-  for (const candidate of candidates) {
+  for (const candidate of line) {
     const moved = await tx.slotWaitlistEntry.updateMany({
       where: { id: candidate.id, status: 'WAITING' },
       data: { status: 'OFFERED', offeredAt: now },
