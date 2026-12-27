@@ -637,25 +637,30 @@ export default function StaffPage() {
         </section>
       ) : (
         <section className="results-head page-head">
-          <h1>{pageTitle}</h1>
-          {packageNames[scope.split('|')[0]] && (
-            <p className="note" data-package-line>
-              أنت على باقة {packageNames[scope.split('|')[0]]}.
-            </p>
-          )}
-          <div className="scope-row">
-            <select
-              value={scope}
-              onChange={(e) => pickScope(e.target.value)}
-              title={memberships.map((m) => `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})`).join(' / ')}
-            >
-              {memberships.map((m) => (
-                <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>
-                  {scopeLabel(m, narrow)}
-                </option>
-              ))}
-            </select>
-            {narrow && currentScope && <p className="scope-branch">{currentScope.branchName || 'كل الفروع'}</p>}
+          {/* The title, the plan line and the branch picker are the first row of the same column the cards sit in, so
+              they share one wrapper and one width: on a desk screen that column is centred against the list, and a
+              title left at the page's own width would start somewhere else than the cards under it. */}
+          <div className="staff-head">
+            <h1>{pageTitle}</h1>
+            {packageNames[scope.split('|')[0]] && (
+              <p className="note" data-package-line>
+                أنت على باقة {packageNames[scope.split('|')[0]]}.
+              </p>
+            )}
+            <div className="scope-row">
+              <select
+                value={scope}
+                onChange={(e) => pickScope(e.target.value)}
+                title={memberships.map((m) => `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})`).join(' / ')}
+              >
+                {memberships.map((m) => (
+                  <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>
+                    {scopeLabel(m, narrow)}
+                  </option>
+                ))}
+              </select>
+              {narrow && currentScope && <p className="scope-branch">{currentScope.branchName || 'كل الفروع'}</p>}
+            </div>
           </div>
           {/* One screen, five jobs. The desk's day, its reports, the clinic's own settings, how it looks to a patient
               outside, and the account: the same grouping the admin panel uses, so a person who runs one of them is not
