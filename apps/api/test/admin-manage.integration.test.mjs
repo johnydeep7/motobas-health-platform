@@ -376,3 +376,31 @@ test('admin changes own password and other sessions die', async () => {
   });
   assert.ok(relog.ok, 'login with new password');
 });
+
+test('the sections screen is told how much is waiting, in four numbers and no rows', async () => {
+  // The phone's screen of sections opens on this answer, so it is one request for four counts rather than four
+  // requests: on the free instance a request costs more than a count does.
+  assert.equal((await fetch(API + '/platform-admin/manage/section-counts')).status, 401);
+
+  const first = await fetch(API + '/platform-admin/manage/section-counts', { headers: ctx.H });
+  assert.equal(first.status, 200);
+  // A number about right now must not be cached and handed back to the next person.
+  assert.match(first.headers.get('cache-control') ?? '', /no-store/);
+  const before = await first.json();
+  assert.deepEqual(Object.keys(before).sort(), ['bookings', 'claims', 'inbox', 'review']);
+
+  // One more place waiting to be claimed: the count that section shows has to move by exactly one.
+  const listing = await prisma.directoryListing.create({
+    data: { key: `sc-${tag}`, kind: 'CLINIC', nameAr: `SC ${tag}`, specialtyAr: 'أسنان', villageNameAr: `V-${tag}`, sources: [] },
+  });
+  const org = await prisma.organization.create({ data: { name: `SC Org ${tag}`, type: 'CLINIC' } });
+  await prisma.directoryClaim.create({
+    data: { listingId: listing.id, organizationId: org.id, contactName: `C ${tag}`, status: 'PENDING' },
+  });
+
+  const after = await (await fetch(API + '/platform-admin/manage/section-counts', { headers: ctx.H })).json();
+  assert.equal(after.claims, before.claims + 1);
+  assert.ok(after.inbox >= before.inbox, 'a count never goes down when a row is added');
+  assert.ok(after.bookings >= before.bookings, 'a count never goes down when a row is added');
+  assert.ok(after.review >= before.review, 'a count never goes down when a row is added');
+});
