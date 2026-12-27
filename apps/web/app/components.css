@@ -1799,6 +1799,9 @@ footer .footer-note {
      168px is that header rounded up, and the small slack keeps «خروج» on screen if the title ever takes a second line. */
   .staff-body {
     --staff-head: 168px;
+    /* The content column is centred in the space between the list and the screen's outer edge, so it uses the page's
+       side margin instead of hugging the list. The list itself does not move. */
+    margin-left: calc((100% - 100vw) / 2);
   }
   .staff-nav {
     position: sticky;
@@ -1848,7 +1851,7 @@ footer .footer-note {
   /* A line of text stays readable on a wide screen: the cards stop at 1100 and the space goes to the margins. */
   .staff-main {
     width: 100%;
-    max-width: 1100px;
+    max-width: 788px;
     margin-inline: auto;
   }
   .staff-scope .scope-row {
