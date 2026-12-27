@@ -160,6 +160,9 @@ describe('«الأسعار» على تاب المراحل', () => {
     await waitFor(() => expect(calls.some((entry) => entry.method === 'PATCH')).toBe(true));
     expect(lastPatch(calls).freePilotClinics).toBe(5);
 
+    // The save re-reads the screen, so wait for that read to land before clearing the field: a change made while the
+    // read is still in flight would be overwritten by it, and the second save would send the old number.
+    await waitFor(() => expect(pilot).toHaveValue('3'));
     fireEvent.change(pilot, { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ عدد العيادات المجانية' }));
     await waitFor(() => expect(calls.filter((entry) => entry.method === 'PATCH').length).toBe(2));
