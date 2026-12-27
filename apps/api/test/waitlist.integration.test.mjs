@@ -389,7 +389,8 @@ test('the platform admin reads every list and changes the switch', async () => {
   );
 
   const before = await (await fetch(`${API}/platform-admin/manage/waitlist/settings`, { headers: H })).json();
-  assert.ok(before.settings && typeof before.settings.notifyCount === 'number', 'the panel reads the numbers the code obeys');
+  assert.ok(typeof before.notifyCount === 'number', 'the panel reads the numbers the code obeys');
+  assert.ok(before.defaults && before.limits, 'and the shipped numbers and the limits a save is checked against');
 
   const saved = await fetch(`${API}/platform-admin/manage/waitlist/settings`, {
     method: 'PATCH',
@@ -397,7 +398,7 @@ test('the platform admin reads every list and changes the switch', async () => {
     body: JSON.stringify({ notifyCount: 2 }),
   });
   assert.ok(saved.ok, 'the switch was saved: ' + saved.status);
-  assert.equal((await saved.json()).settings.notifyCount, 2);
+  assert.equal((await saved.json()).notifyCount, 2);
 
   // And the number is the one the next round obeys, not just the one the panel echoes back.
   const stored = await prisma.waitlistSettings.findUnique({ where: { id: 'waitlist' } });
