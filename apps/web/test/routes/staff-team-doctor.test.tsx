@@ -72,7 +72,6 @@ describe('team page, signed in as the owner', () => {
     expect(patch?.url.endsWith('/members/m1')).toBe(true);
     expect(JSON.parse(String(patch?.init?.body))).toEqual({ status: 'REVOKED' });
   });
-
 });
 
 describe('doctor page, signed in', () => {
