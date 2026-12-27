@@ -30,6 +30,10 @@ import type { LoginResult } from '../../_components/LoginForm';
 import { ADMIN_RECOVERY } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 import { api, onSessionLost, openPanel, prefetchReads } from './shared';
+import AdminSections from './AdminSections';
+import NavIcon from '../../_components/NavIcon';
+import { GROUPS, TAB_KEYS } from './groups';
+import type { AdminTab, SectionCounts } from './groups';
 import { PagesTab } from './tabs/PagesTab';
 import { OrgsTab } from './tabs/OrgsTab';
 import { ServicesTab } from './tabs/ServicesTab';
@@ -52,49 +56,6 @@ import { AccountTab } from './tabs/AccountTab';
 import { SeoTab } from './tabs/SeoTab';
 import { WaitlistTab } from './tabs/WaitlistTab';
 import { FollowUpsTab } from './tabs/FollowUpsTab';
-
-/** Every section of the panel, as its own address: /admin/manage#places opens the places section. */
-const TAB_KEYS = [
-  'site',
-  'sitehome',
-  'visibility',
-  'seo',
-  'reports',
-  'plans',
-  'rules',
-  'waitlist',
-  'texts',
-  'legal',
-  'stages',
-  'orgs',
-  'pages',
-  'services',
-  'doctors',
-  'specialties',
-  'diagnosis',
-  'listings',
-  'claims',
-  'places',
-  'bookings',
-  'bookingcodes',
-  'followups',
-  'reviews',
-  'users',
-  'payments',
-  'analytics',
-  'audit',
-  'announcements',
-  'inbox',
-  'contact',
-  'home',
-  'blocks',
-  'featured',
-  'account',
-  'security',
-  'growth',
-  'review',
-  'patients',
-] as const;
 
 /**
  * The reads each section opens with, as its own component asks for them.
@@ -134,57 +95,43 @@ export default function ManagePage() {
   const [checking, setChecking] = useState(true);
   // Why the panel is back on the login screen, when it was a session that ended rather than a fresh visit.
   const [sessionNote, setSessionNote] = useState('');
-  const [tab, setTab] = useState<
-    | 'site'
-    | 'sitehome'
-    | 'visibility'
-    | 'seo'
-    | 'reports'
-    | 'plans'
-    | 'rules'
-    | 'waitlist'
-    | 'texts'
-    | 'legal'
-    | 'stages'
-    | 'orgs'
-    | 'pages'
-    | 'services'
-    | 'doctors'
-    | 'specialties'
-    | 'diagnosis'
-    | 'listings'
-    | 'claims'
-    | 'places'
-    | 'bookings'
-    | 'bookingcodes'
-    | 'followups'
-    | 'reviews'
-    | 'users'
-    | 'patients'
-    | 'payments'
-    | 'analytics'
-    | 'audit'
-    | 'announcements'
-    | 'inbox'
-    | 'contact'
-    | 'home'
-    | 'blocks'
-    | 'featured'
-    | 'account'
-    | 'security'
-    | 'growth'
-    | 'review'
-  >('orgs');
+  const [tab, setTab] = useState<AdminTab>('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
+  // What is waiting in each section, as the API counts it. Null until it answers: the sections screen draws no numbers
+  // it does not have, so a slow answer is a screen without a queue block, not a block of zeros.
+  const [counts, setCounts] = useState<SectionCounts | null>(null);
+  // A phone opens on the sections screen, a wide screen on the tab strip it always had. A section named in the address
+  // (#places) opens on itself at either width, which is what a link into the panel means.
+  const [narrow, setNarrow] = useState(false);
+  const [sectionsOpen, setSectionsOpen] = useState(() => typeof window !== 'undefined' && !window.location.hash.replace(/^#/, ''));
   // The panel's own element. Choosing a section brings what it opened into view: on a phone the row of sections is
   // taller than the screen, and a press that changes a panel nobody can see reads as a press that did nothing.
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const selectTab = (k: typeof tab) => {
+  const selectTab = (k: AdminTab) => {
     setTab(k);
     setMsg('');
+    // Choosing a section is leaving the screen of sections: the next look at the panel is the section he is in.
+    setSectionsOpen(false);
   };
+  const backToSections = () => {
+    setSectionsOpen(true);
+    setMsg('');
+    if (typeof window !== 'undefined' && window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  };
+  // The one width the phone layout owns, the same ceiling the stylesheet uses: below it the panel is a screen of
+  // sections, above it the strip of tabs. 1023px, not 700px, because a tablet in portrait has no room for 37 tabs either.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
   // Leaving the panel. The session ends on the server first - the API revokes the token and clears both cookies - so
   // the browser has nothing left to present on a refresh. The replace() then throws this page out of history: the back
   // button lands on whatever came before the panel, never on the signed-in screen.
@@ -251,9 +198,13 @@ export default function ManagePage() {
       const key = window.location.hash.replace(/^#/, '');
       if (key === 'password') {
         setTab('account');
+        setSectionsOpen(false);
         return;
       }
-      if (TAB_KEYS.includes(key as typeof tab)) setTab(key as typeof tab);
+      if ((TAB_KEYS as readonly string[]).includes(key)) {
+        setTab(key as AdminTab);
+        setSectionsOpen(false);
+      }
     };
     fromHash();
     window.addEventListener('hashchange', fromHash);
@@ -263,7 +214,8 @@ export default function ManagePage() {
   // /partner and have to be answered. Both are asked beside the session check rather than after it, and then every
   // minute the panel stays open: no email, no push service, nothing to buy. Neither is ever why the panel waits.
   const loadAlerts = useCallback(async () => {
-    const [s, i] = await Promise.all([api('/security/status'), api('/manage/inbox/unread')]);
+    const [s, i, c] = await Promise.all([api('/security/status'), api('/manage/inbox/unread'), api('/manage/section-counts')]);
+    if (c.ok) setCounts(c.data as SectionCounts);
     if (s.ok) {
       const tripped = (s.data as { tripped?: Array<{ title: string }> }).tripped ?? [];
       setSecAlert(tripped.length ? { count: tripped.length, first: tripped[0].title } : null);
@@ -375,80 +327,11 @@ export default function ManagePage() {
         />
       </main>
     );
-  const GROUPS: { title: string; tabs: [typeof tab, string][] }[] = [
-    {
-      title: 'تحكم الموقع',
-      tabs: [
-        ['site', 'الشكل والهوية'],
-        ['sitehome', 'النصوص والأقسام'],
-        ['visibility', 'الظهور'],
-        ['seo', 'ظهورك على جوجل'],
-        ['reports', 'تقارير المؤسسة'],
-        ['plans', 'خطط العيادة والتجربة'],
-        ['rules', 'قواعد المنصة'],
-        ['waitlist', 'قايمة الانتظار'],
-        ['texts', 'النصوص'],
-        ['legal', 'صفحات القانون'],
-        ['stages', 'المراحل والميزات'],
-      ],
-    },
-    {
-      title: 'الصفحة الرئيسية',
-      tabs: [
-        ['home', 'الرئيسية'],
-        ['blocks', 'الأفضل وآراء العملاء'],
-        ['featured', 'المتميزين'],
-      ],
-    },
-    {
-      title: 'المنشآت والخدمات',
-      tabs: [
-        ['orgs', 'المنشآت والفروع'],
-        ['pages', 'صفحات المنشآت'],
-        ['services', 'الخدمات'],
-        ['doctors', 'الأطباء'],
-        ['specialties', 'التخصصات'],
-        ['diagnosis', 'وسوم التشخيص'],
-      ],
-    },
-    {
-      title: 'الأماكن',
-      tabs: [
-        ['listings', 'الأماكن'],
-        ['claims', 'طلبات استلام الصفحات'],
-        ['review', 'طلبات تعديل المنشآت'],
-        ['places', 'القرى والمراكز'],
-      ],
-    },
-    {
-      title: 'الحجوزات والناس والمدفوعات',
-      tabs: [
-        ['bookings', 'الحجوزات'],
-        ['bookingcodes', 'كود واتساب للحجز'],
-        ['followups', 'متابعة المرضى'],
-        ['reviews', 'تقييمات المرضى'],
-        ['inbox', 'الرسائل والطلبات'],
-        ['users', 'المستخدمين'],
-        ['patients', 'حسابات المرضى'],
-        ['payments', 'المدفوعات'],
-      ],
-    },
-    {
-      title: 'التقارير والإعلانات والأمان وحسابي',
-      tabs: [
-        ['analytics', 'الزيارات'],
-        ['audit', 'سجل الإدارة'],
-        ['growth', 'المفاتيح والمساحات'],
-        ['announcements', 'الإعلانات'],
-        ['contact', 'التواصل والناف بار'],
-        ['security', 'الأمان والتنبيهات'],
-        ['account', 'حسابي وكلمة المرور'],
-      ],
-    },
-  ];
   return (
     <main className="shell manage-page">
-      <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} nav="none" cta={false} />
+      {/* On a phone the screen of sections is the top of the panel, so it carries no «رجوع»: the way out of the panel
+          is «خروج» in the row below. Inside a section the row is back. */}
+      <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} nav="none" cta={false} back={!(narrow && sectionsOpen)} />
       <section className="results-head page-head">
         {/* Leaving, where he lands rather than where he has to hunt for it: the first row under the header, before the
           sections. The staff pages keep theirs in their own tab row; this one is here because the panel has 29 sections
@@ -468,107 +351,130 @@ export default function ManagePage() {
             خروج
           </button>
         </p>
-        <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">
-          {GROUPS.map((g) => (
-            <div className="admin-tab-group" key={g.title}>
-              <h3>{g.title}</h3>
-              <div className="admin-tab-row">
-                {g.tabs.map(([k, l]) => (
-                  <a
-                    key={k}
-                    href={`#${k}`}
-                    className={`admin-tab${tab === k ? ' active' : ''}`}
-                    aria-current={tab === k ? 'page' : undefined}
-                    data-admin-tab={k}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      window.history.replaceState(null, '', `#${k}`);
-                      selectTab(k);
-                    }}
-                  >
-                    {l}
-                  </a>
-                ))}
-              </div>
-            </div>
-          ))}
-        </nav>
-        {secAlert && (
-          <p role="alert" className="manage-message admin-msg" style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}>
-            فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
-            <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('security')}>
-              افتح
-            </button>
-          </p>
-        )}
-        {inboxAlert && (
-          <p role="status" className="manage-message admin-msg" style={{ borderColor: '#0f6b4f', background: '#eef7f5', fontWeight: 700 }}>
-            وصلتك {inboxAlert.count} رسالة جديدة{inboxAlert.who ? `، آخرها من ${inboxAlert.who}` : ''}.
-            <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('inbox')}>
-              افتح الرسائل
-            </button>
-          </p>
-        )}
-        {msg && (
-          <p className="manage-message admin-msg" role="status">
-            {msg}
-          </p>
-        )}
-        <div ref={panelRef} id="admin-panel" tabIndex={-1}>
-          {tab === 'orgs' && <OrgsTab setMsg={setMsg} />}
-          {tab === 'pages' && <PagesTab setMsg={setMsg} />}
-          {tab === 'services' && <ServicesTab setMsg={setMsg} />}
-          {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
-          {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
-          {tab === 'diagnosis' && <DiagnosisTagsTab setMsg={setMsg} />}
-          {tab === 'blocks' && <HomeBlocksTab setMsg={setMsg} />}
-          {tab === 'featured' && <FeaturedTab setMsg={setMsg} />}
-          {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
-          {tab === 'claims' && <ClaimsTab setMsg={setMsg} />}
-          {tab === 'places' && <PlacesTab setMsg={setMsg} />}
-          {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
-          {tab === 'bookingcodes' && <BookingCodesPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'followups' && <FollowUpsTab setMsg={setMsg} />}
-          {tab === 'users' && <UsersTab setMsg={setMsg} />}
-          {tab === 'patients' && <PatientsTab setMsg={setMsg} />}
-          {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
-          {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
-          {tab === 'reviews' && <ReviewsTab setMsg={setMsg} />}
-          {tab === 'audit' && <AuditTab />}
-          {tab === 'announcements' && <AnnouncementsPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'growth' && <GrowthPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'review' && <ReviewQueuePanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'site' && <SiteAppearancePanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'visibility' && <SiteVisibilityPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'seo' && <SeoTab setMsg={setMsg} />}
-          {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'rules' && <PlatformRulesPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'waitlist' && (
-            <WaitlistTab
-              call={async (path, method, body) => {
-                const r = await api(path, method, body);
-                return { ok: r.ok, data: r.data as Record<string, unknown> };
-              }}
-            />
-          )}
-          {tab === 'texts' && <SiteTextsPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'legal' && <LegalPublishPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}
-          {/* The same panel the home tab draws: the words, the chips and the order of the sections. It lives here too so
+        {/* A phone gets the screen of sections, and nothing else: no tab strip under it, no panel behind it. */}
+        {narrow && sectionsOpen ? (
+          <AdminSections counts={counts} onSelect={selectTab} />
+        ) : (
+          <>
+            {/* Inside a section, the way back to the sections. It sits above the section and says where it goes; «خروج»
+                in the header is the account, and the two never look alike. */}
+            {narrow && (
+              <button type="button" className="admin-back" onClick={backToSections} data-admin-back>
+                <NavIcon name="back" size={18} />
+                كل الأقسام
+              </button>
+            )}
+            <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">
+              {GROUPS.map((g) => (
+                <div className="admin-tab-group" key={g.title}>
+                  <h3>{g.title}</h3>
+                  <div className="admin-tab-row">
+                    {g.tabs.map(([k, l]) => (
+                      <a
+                        key={k}
+                        href={`#${k}`}
+                        className={`admin-tab${tab === k ? ' active' : ''}`}
+                        aria-current={tab === k ? 'page' : undefined}
+                        data-admin-tab={k}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          window.history.replaceState(null, '', `#${k}`);
+                          selectTab(k);
+                        }}
+                      >
+                        {l}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </nav>
+            {secAlert && (
+              <p
+                role="alert"
+                className="manage-message admin-msg"
+                style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}
+              >
+                فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
+                <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('security')}>
+                  افتح
+                </button>
+              </p>
+            )}
+            {inboxAlert && (
+              <p
+                role="status"
+                className="manage-message admin-msg"
+                style={{ borderColor: '#0f6b4f', background: '#eef7f5', fontWeight: 700 }}
+              >
+                وصلتك {inboxAlert.count} رسالة جديدة{inboxAlert.who ? `، آخرها من ${inboxAlert.who}` : ''}.
+                <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('inbox')}>
+                  افتح الرسائل
+                </button>
+              </p>
+            )}
+            {msg && (
+              <p className="manage-message admin-msg" role="status">
+                {msg}
+              </p>
+            )}
+            <div ref={panelRef} id="admin-panel" tabIndex={-1}>
+              {tab === 'orgs' && <OrgsTab setMsg={setMsg} />}
+              {tab === 'pages' && <PagesTab setMsg={setMsg} />}
+              {tab === 'services' && <ServicesTab setMsg={setMsg} />}
+              {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
+              {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
+              {tab === 'diagnosis' && <DiagnosisTagsTab setMsg={setMsg} />}
+              {tab === 'blocks' && <HomeBlocksTab setMsg={setMsg} />}
+              {tab === 'featured' && <FeaturedTab setMsg={setMsg} />}
+              {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
+              {tab === 'claims' && <ClaimsTab setMsg={setMsg} />}
+              {tab === 'places' && <PlacesTab setMsg={setMsg} />}
+              {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
+              {tab === 'followups' && <FollowUpsTab setMsg={setMsg} />}
+              {tab === 'bookingcodes' && <BookingCodesPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'users' && <UsersTab setMsg={setMsg} />}
+              {tab === 'patients' && <PatientsTab setMsg={setMsg} />}
+              {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
+              {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
+              {tab === 'reviews' && <ReviewsTab setMsg={setMsg} />}
+              {tab === 'audit' && <AuditTab />}
+              {tab === 'announcements' && <AnnouncementsPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'growth' && <GrowthPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'review' && <ReviewQueuePanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'site' && <SiteAppearancePanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'visibility' && <SiteVisibilityPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'seo' && <SeoTab setMsg={setMsg} />}
+              {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'rules' && <PlatformRulesPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'waitlist' && (
+                <WaitlistTab
+                  call={async (path, method, body) => {
+                    const r = await api(path, method, body);
+                    return { ok: r.ok, data: r.data as Record<string, unknown> };
+                  }}
+                />
+              )}
+              {tab === 'texts' && <SiteTextsPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'legal' && <LegalPublishPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}
+              {/* The same panel the home tab draws: the words, the chips and the order of the sections. It lives here too so
           «تحكم الموقع» is the one place he has to remember, and both screens write the same settings row. */}
-          {tab === 'sitehome' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'contact' && (
-            <>
-              <SiteNavSettingsPanel call={(path, method, body) => api(path, method, body)} />
-              <SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} />
-            </>
-          )}
-          {tab === 'home' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'account' && <AccountTab setMsg={setMsg} />}
-        </div>
+              {tab === 'sitehome' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'contact' && (
+                <>
+                  <SiteNavSettingsPanel call={(path, method, body) => api(path, method, body)} />
+                  <SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} />
+                </>
+              )}
+              {tab === 'home' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'account' && <AccountTab setMsg={setMsg} />}
+            </div>
+          </>
+        )}
       </section>
     </main>
   );

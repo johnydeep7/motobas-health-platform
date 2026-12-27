@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { arabicDigits } from '../_lib/digits';
 import { cairoDayKey } from '../_lib/cairo';
 import { downloadCsv } from '../_lib/csv';
+import { downloadXlsx, XLSX_FAILED_AR, xlsxDay, type XlsxCell } from '../_lib/xlsx';
 
 type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
 
@@ -44,6 +45,8 @@ const dayLabel = (key: string) => key.slice(5).split('-').reverse().join('/');
 const GENDER_AR: Record<'MALE' | 'FEMALE', string> = { MALE: 'ذكر', FEMALE: 'أنثى' };
 
 const PATIENT_CSV_HEAD = ['رقم الحجز', 'المريض', 'آخر ٣ أرقام', 'التاريخ', 'السن', 'النوع', 'الخدمة', 'الطبيب', 'الفرع', 'وسم التشخيص'];
+/** How wide Excel draws each of those columns, in the same order. */
+const PATIENT_XLSX_WIDTHS = [12, 22, 10, 12, 8, 8, 18, 16, 16, 18];
 
 /** The visit rows as the file wants them: the same «غير محدد» the page shows, never a blank that reads as a zero. */
 function patientCsvRows(report: Report) {
@@ -58,6 +61,25 @@ function patientCsvRows(report: Report) {
     row.doctorName ?? '',
     row.branchName,
     row.diagnosisTag ?? '',
+  ]);
+}
+
+/**
+ * The same visits for the workbook: the same columns and the same words, but a date typed as a date and an age typed as
+ * a number, so the doctor can sort by the day and total the ages instead of reading them as text.
+ */
+function patientXlsxRows(report: Report): XlsxCell[][] {
+  return report.rows.map((row) => [
+    { text: row.publicReference },
+    { text: row.patientName },
+    { text: row.phoneTail },
+    xlsxDay(row.at.slice(0, 10)),
+    row.age === null ? { text: 'غير محدد' } : { number: row.age },
+    { text: row.gender ? GENDER_AR[row.gender] : 'غير محدد' },
+    { text: row.serviceName },
+    { text: row.doctorName ?? '' },
+    { text: row.branchName },
+    { text: row.diagnosisTag ?? '' },
   ]);
 }
 
@@ -147,6 +169,7 @@ export default function PatientReportsPanel({
   const [tags, setTags] = useState<Array<{ id: string; nameAr: string }>>([]);
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState('');
+  const [exportError, setExportError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const fetchReport = useCallback(async () => {
@@ -185,6 +208,19 @@ export default function PatientReportsPanel({
   const exportCsv = () => {
     if (!report) return;
     downloadCsv(`تقرير-${report.window.from}-${report.window.to}.csv`, PATIENT_CSV_HEAD, patientCsvRows(report));
+  };
+
+  /** The same visits as a workbook: real columns, real numbers and real dates rather than a text file named .xlsx. */
+  const exportExcel = async () => {
+    if (!report) return;
+    setExportError('');
+    const ok = await downloadXlsx(`تقرير-${report.window.from}-${report.window.to}.xlsx`, {
+      name: 'الزيارات',
+      title: `تقرير المرضى من ${report.window.from} إلى ${report.window.to}`,
+      columns: PATIENT_CSV_HEAD.map((header, i) => ({ header, width: PATIENT_XLSX_WIDTHS[i] })),
+      rows: patientXlsxRows(report),
+    });
+    if (!ok) setExportError(XLSX_FAILED_AR);
   };
 
   const maxHour = useMemo(() => Math.max(1, ...(report?.byHour ?? []).map((h) => h.visits)), [report]);
@@ -300,7 +336,11 @@ export default function PatientReportsPanel({
             <button type="button" className="btn btn-ghost btn-sm" onClick={exportCsv} disabled={!report.rows.length}>
               تنزيل ملف (CSV)
             </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void exportExcel()} disabled={!report.rows.length}>
+              تنزيل ملف (Excel)
+            </button>
           </div>
+          {exportError && <p className="note">{exportError}</p>}
           <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
             <thead>
               <tr>

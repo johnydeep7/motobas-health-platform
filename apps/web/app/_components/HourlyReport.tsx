@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { cairoDayKey } from '../_lib/cairo';
 import { arabicDigits } from '../_lib/digits';
+import { downloadXlsx, XLSX_FAILED_AR, type XlsxCell } from '../_lib/xlsx';
 
 type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
 type Hourly = {
@@ -22,6 +23,9 @@ type Hourly = {
 const keyAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const clock = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 
+/** How wide Excel draws each column of the hourly export. */
+const HOURLY_XLSX_WIDTHS = [10, 12, 20];
+
 /**
  * The hourly report: the bookings a facility (or the whole platform) already holds, counted in the hour of the Cairo
  * day they are for. Nothing is projected: a quiet hour is a zero, and an hour with nothing in it says so.
@@ -33,6 +37,7 @@ export default function HourlyReport({ load, base, extra }: { load: Loader; base
   const [days, setDays] = useState<7 | 30>(7);
   const [report, setReport] = useState<Hourly | null>(null);
   const [error, setError] = useState('');
+  const [exportError, setExportError] = useState('');
 
   const fetchReport = useCallback(
     async (windowDays: number) => {
@@ -64,6 +69,23 @@ export default function HourlyReport({ load, base, extra }: { load: Loader; base
   const max = Math.max(1, ...hours.map((h) => h.bookings));
   const busiest = report.peak ?? null;
 
+  /** The hour table as a workbook: the hour, the bookings in it and the ones still holding a slot, as numbers. */
+  const exportExcel = async () => {
+    setExportError('');
+    const rows: XlsxCell[][] = hours.map((h) => [{ text: clock(h.hour) }, { number: h.bookings }, { number: h.active }]);
+    const ok = await downloadXlsx(`حجوزات-بالساعة-${report.from}-${report.to}.xlsx`, {
+      name: 'بالساعة',
+      title: `الحجوزات بالساعة من ${report.from} إلى ${report.to}`,
+      columns: [
+        { header: 'الساعة', width: HOURLY_XLSX_WIDTHS[0] },
+        { header: 'حجوزات', width: HOURLY_XLSX_WIDTHS[1] },
+        { header: 'لسه واخدة ميعادها', width: HOURLY_XLSX_WIDTHS[2] },
+      ],
+      rows,
+    });
+    if (!ok) setExportError(XLSX_FAILED_AR);
+  };
+
   return (
     <section className="manage-panel" aria-label="تقرير الحجوزات بالساعة" data-hourly-report>
       <div className="section-heading">
@@ -71,7 +93,13 @@ export default function HourlyReport({ load, base, extra }: { load: Loader; base
         <span data-hourly-range>
           {report.from} — {report.to} · {report.days} يوم
         </span>
+        {hours.length > 0 && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => void exportExcel()}>
+            تنزيل ملف (Excel)
+          </button>
+        )}
       </div>
+      {exportError && <p className="note">{exportError}</p>}
       <p className="note">
         دي حجوزات موجودة بالفعل، متجمّعة على ساعات اليوم بتوقيت القاهرة. الساعة اللي مفيش فيها حجز مكتوب عليها صفر، مش متجاهلة.
       </p>
