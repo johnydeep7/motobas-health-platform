@@ -21,6 +21,7 @@ export type StaffView =
   | 'facility'
   | 'queue'
   | 'modules'
+  | 'clinicHome'
   | 'password';
 
 /** The two words that follow the place: a lab, a pharmacy or a medical complex says its own name here. */
@@ -52,6 +53,10 @@ export function staffPageTitle(view: StaffView, words: StaffWords): string {
       return 'الطابور الحي';
     case 'modules':
       return 'وحدات العيادة';
+    // The phone's «العيادة» tab opens this: the screens of the clinic itself, one tap each, instead of six buttons
+    // stacked above the day.
+    case 'clinicHome':
+      return 'العيادة';
     case 'reviews':
       return 'تقييمات المرضى';
     case 'payments':

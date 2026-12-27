@@ -51,11 +51,33 @@ select count(*) from public.users;   -- compare with the line for public.users i
 
 ## Proving a restore
 
-`.github/workflows/restore-verify.yml` does it end to end and needs nothing but a manual run
-(Actions -> Restore verification -> Run workflow). It pulls the newest encrypted backup, decrypts it,
-loads it into a throw-away PostgreSQL 18 service container, and compares every table's row count with
-`counts.tsv` from the same archive. It fails when any table differs, and prints the counts either way.
-Run it monthly, and after any change to the schema.
+`.github/workflows/restore-verify.yml` does it end to end: it pulls the newest encrypted backup, decrypts
+it, loads it into a throw-away PostgreSQL 18 service container, and checks that every table and every row
+the archive carries came back. It runs by itself every Monday at 03:30 UTC, and by hand at any time
+(Actions -> Restore verification -> Run workflow). Run it by hand too after any change to the schema.
+
+The expected numbers come from the dump file itself. A plain-format dump writes one `COPY` block per
+table and one line per row, so the workflow counts those lines and compares them with what the restored
+database holds; a table that is missing, or empty where the backup has rows, fails the run. `counts.tsv`
+(the production counts taken while the backup ran) is printed next to the result as context, and a small
+difference there is expected: production keeps writing, so it can be a few rows ahead of the file. On
+2026-12-27 three `audit_logs` rows were written in the 25 seconds between `pg_dump` and the count query,
+and the older check, which compared the restore with that live count, failed a restore that was good.
+
+### Verified restores
+
+| When | Backup file | Tables | Rows in the backup | Rows restored | Result |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-27 | `motobas-20261227-084510` | 90 | 16,519 | 16,519 | every table and every row came back |
+| 2026-12-25 | `motobas-20261225-085832` | 80 | 15,339 | 15,339 | every table and every row came back |
+
+The 2026-12-27 run is [52114222116](https://github.com/johnydeep7/motobas-health-platform/actions/runs/52114222116),
+the 2026-12-25 run is [51835315955](https://github.com/johnydeep7/motobas-health-platform/actions/runs/51835315955).
+In the 2026-12-27 restore the tables that carry the platform's own data all came back whole: organizations 5,
+branches 5, users 8, bookings 55, medical_services 42, availability_slots 1,341, directory_listings 159,
+patient_profiles 53, analytics_events 9,329, audit_logs 4,028, and 84 applied migrations in
+`_prisma_migrations`. The 37 tables that were empty are empty in production too (payments, patient accounts,
+physio and dental tables, Telegram, visit notes); nothing was empty that should have held rows.
 
 ## The old cron script
 

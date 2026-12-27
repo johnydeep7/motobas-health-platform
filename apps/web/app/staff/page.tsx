@@ -32,8 +32,10 @@ import DateField from '../_components/DateField';
 import QueueCodePanel from '../_components/QueueCodePanel';
 import QueueDeskPanel from '../_components/QueueDeskPanel';
 import ClinicModulesPanel from '../_components/ClinicModulesPanel';
+import ClinicPhoneNav from '../_components/ClinicPhoneNav';
 import { staffPageTitle } from './page-title';
 import { checkSession } from '../_lib/session-check';
+import { useConfirm } from '../_lib/use-confirm';
 
 type Membership = {
   organizationId: string;
@@ -178,6 +180,7 @@ function PasswordPanel({
 
 export default function StaffPage() {
   const [checking, setChecking] = useState(true);
+  const { confirm, dialog } = useConfirm();
   // The platform decides whether the desk may write «تاريخ الميلاد» و«النوع»; the server refuses it either way.
   const [factsOpen, setFactsOpen] = useState(false);
   // «تذكير المتابعة»: the platform switch. The clinic's own switch is the server's answer when the panel asks.
@@ -239,6 +242,7 @@ export default function StaffPage() {
     | 'facility'
     | 'queue'
     | 'modules'
+    | 'clinicHome'
     | 'password'
   >('today');
   // True while the account is running on a password the platform admin set: the panel asks for its own password.
@@ -246,6 +250,8 @@ export default function StaffPage() {
   // On a phone the menu shows only the group the desk is working in, and «كل الأدوات» opens the rest. The first screen
   // then belongs to the first booking, not to sixteen buttons; nothing is removed, it is one tap away.
   const [allTools, setAllTools] = useState(false);
+  // The bell's own unread count, handed up so the phone's bookings tab can carry the same number the bell does.
+  const [unread, setUnread] = useState(0);
   useEffect(() => {
     // Choosing a screen closes «كل الأدوات»: the next look at the menu is the group the desk is now in.
     setAllTools(false);
@@ -263,6 +269,7 @@ export default function StaffPage() {
     facility: 'clinic',
     queue: 'clinic',
     modules: 'clinic',
+    clinicHome: 'clinic',
     reviews: 'voice',
     payments: 'account',
     password: 'account',
@@ -442,8 +449,6 @@ export default function StaffPage() {
   async function act(b: Booking, action: 'cancel' | 'reissue-token' | 'complete' | 'no-show') {
     const [org, branch] = scope.split('|');
     setMsg('');
-    if (action === 'cancel' && !window.confirm(`إلغاء الحجز ${b.publicReference}؟`)) return;
-    if (action === 'no-show' && !window.confirm(`تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`)) return;
     const r = await api(`/bookings/organizations/${org}/branches/${branch}/${b.id}/${action}`, 'POST');
     if (!r.ok) {
       // The same two rules the day screen reports: closing a visit more than an hour early, or closing one that is no
@@ -579,9 +584,11 @@ export default function StaffPage() {
   }
 
   return (
-    <main className="shell manage-page">
+    <main className="shell manage-page staff-page">
       <SiteHeader nav="none" cta={false}>
-        {memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}
+        {memberships && (
+          <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} onUnreadChange={setUnread} />
+        )}
       </SiteHeader>
       {!memberships ? (
         <LoginForm
@@ -1108,12 +1115,37 @@ export default function StaffPage() {
                                 <button type="button" onClick={() => void act(b, 'complete')}>
                                   خلصت
                                 </button>
-                                <button type="button" onClick={() => void act(b, 'no-show')}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    confirm({
+                                      title: `تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`,
+                                      description: 'الحجز هيتسجل غياب، ودوره هيمشي للي بعده.',
+                                      confirmLabel: 'أيوة، ماحضرش',
+                                      cancelLabel: 'سيبها',
+                                      danger: true,
+                                      onConfirm: () => act(b, 'no-show'),
+                                    })
+                                  }
+                                >
                                   مجاش
                                 </button>
                               </>
                             )}
-                            <button type="button" className="btn btn-ghost btn-sm btn-logout" onClick={() => void act(b, 'cancel')}>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm btn-logout"
+                              onClick={() =>
+                                confirm({
+                                  title: `إلغاء الحجز ${b.publicReference}؟`,
+                                  description: 'الميعاد هيفضى، والمريض محتاج يعرف إن حجزه اتلغى.',
+                                  confirmLabel: 'أيوة، الغيه',
+                                  cancelLabel: 'سيبها',
+                                  danger: true,
+                                  onConfirm: () => act(b, 'cancel'),
+                                })
+                              }
+                            >
                               إلغاء
                             </button>
                           </div>
@@ -1143,10 +1175,27 @@ export default function StaffPage() {
                   )}
                 </div>
               )}
+              {/* The phone's own navigation: five tabs at the bottom, and «المزيد» as a sheet. It draws nothing on a
+                  wide screen, where the side list above is the navigation. */}
+              <ClinicPhoneNav
+                view={view}
+                unread={unread}
+                canManage={canManage}
+                isOwner={isOwner}
+                hasDoctor={!!memberships?.some((m) => m.role === 'DOCTOR')}
+                placeWord={placeWord}
+                servicesTabWord={servicesTabWord}
+                onView={(next) => {
+                  setView(next as typeof view);
+                  setMsg('');
+                }}
+                onLogout={() => void logout()}
+              />
             </div>
           </div>
         </section>
       )}
+      {dialog}
     </main>
   );
 }

@@ -121,7 +121,7 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
     render(panel({ call }));
 
     const totals = await screen.findByText(/حجز في اليوم ده/);
-    expect(totals.textContent).toBe('٥ حجز في اليوم ده · وصل ٢ · مستني تأكيد ١ · خلصوا ١ · ماجوش ١');
+    expect(totals.textContent).toBe('5 حجز في اليوم ده · وصل 2 · مستني تأكيد 1 · خلصوا 1 · ماجوش 1');
   });
 
   it('says the day is empty instead of drawing an empty list', async () => {
@@ -187,27 +187,26 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
   });
 
   it('asks before it writes somebody down as a no-show, and sends nothing when the desk says no', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const { call, asks } = stub();
     render(panel({ call }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
-    expect(confirmSpy).toHaveBeenCalledWith('تسجيل إن منى ماحضرش؟');
+    expect(await screen.findByText('تسجيل إن منى ماحضرش؟')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'سيبها' }));
     expect(asks.some((a) => a.path.endsWith('/no-show'))).toBe(false);
   });
 
   it('writes the no-show once the desk confirms it', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { call, asks } = stub();
     render(panel({ call }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، ماحضرش' }));
     expect(await screen.findByText('اتسجل إن منى ماحضرش.')).toBeInTheDocument();
     expect(asks.find((a) => a.path.endsWith('/no-show'))?.method).toBe('POST');
   });
 
   it('refuses a no-show more than an hour early, and says the rule it hit', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { call, asks } = stub({
       day: () => ok(dayReport({ bookings: [booking({ confirmedStartAt: inMinutes(120) })] })),
       noshow: fail(409),
@@ -215,6 +214,7 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
     render(panel({ call }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، ماحضرش' }));
     expect(await screen.findByText('مينفعش تسجل الغياب قبل ميعاد الحجز بأكتر من ساعة.')).toBeInTheDocument();
     // The rule is the server's: the tap goes, the refusal comes back, and the desk is told which rule it hit.
     expect(asks.some((a) => a.path.endsWith('/no-show'))).toBe(true);
@@ -292,23 +292,23 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
   });
 
   it('confirms the number on the visit belongs to the patient standing there, and refuses on a typo', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const withAccount = booking({ account: { exists: true, verified: false } });
     const { call, asks } = stub({ day: () => ok(dayReport({ bookings: [withAccount] })) });
     render(panel({ call, canConfirm: true }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'تأكيد حساب المريض' }));
-    expect(confirmSpy).toHaveBeenCalledWith('تأكيد إن رقم منى بتاع حساب المريض ده؟ المريض لازم يكون قدامك.');
+    expect(await screen.findByText('تأكيد إن رقم منى بتاع حساب المريض ده؟')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'سيبها' }));
     expect(asks.some((a) => a.path.includes('patient-account/verify'))).toBe(false);
   });
 
   it('sends the verification off the booking, and tells the desk when that number has no account', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const withAccount = booking({ account: { exists: true, verified: false } });
     const { call, asks } = stub({ day: () => ok(dayReport({ bookings: [withAccount] })), verify: fail(404) });
     render(panel({ call, canConfirm: true }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'تأكيد حساب المريض' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، اتأكد' }));
     expect(await screen.findByText('الرقم ده مفيش عليه حساب مريض. لو المريض عمل حساب، اتأكد إنه كتب نفس الرقم.')).toBeInTheDocument();
     const sent = asks.find((a) => a.path.includes('patient-account/verify'))!;
     expect(sent.path).toBe('/organizations/o1/branches/b1/patient-account/verify');
@@ -316,13 +316,13 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
   });
 
   it('records the verification off the visit and sends the desk to the patient file', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const onChanged = vi.fn();
     const withAccount = booking({ account: { exists: true, verified: false } });
     const { call, asks } = stub({ day: () => ok(dayReport({ bookings: [withAccount] })) });
     render(panel({ call, canConfirm: true, onChanged }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'تأكيد حساب المريض' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، اتأكد' }));
     expect(await screen.findByText('اتأكد حساب منى. هتلاقي كل زياراته في ملفه.')).toBeInTheDocument();
     // The day is read again, and the list behind it is told to reload, so both views agree.
     await waitFor(() => expect(asks.filter((a) => a.path.includes('/day?date=')).length).toBe(2));
@@ -341,9 +341,9 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
   it('opens the six-digit code and its QR for the patient in front of the desk, and closes them again', async () => {
     const { call, asks } = stub();
     const { container } = render(panel({ call, canConfirm: true }));
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     fireEvent.click(await screen.findByRole('button', { name: 'كود للمريض' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، اطلع الكود' }));
     const box = await screen.findByLabelText('كود المريض');
     expect(box.textContent).toContain('كود ملف منى');
     expect(box.textContent).toContain('123456');
@@ -357,11 +357,11 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
   });
 
   it('says the code could not be issued rather than leaving the desk waiting', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { call } = stub({ code: fail(500) });
     render(panel({ call, canConfirm: true }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'كود للمريض' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، اطلع الكود' }));
     expect(await screen.findByText('مقدرناش نطلع الكود دلوقتي. جرّب تاني.')).toBeInTheDocument();
     expect(screen.queryByLabelText('كود المريض')).toBeNull();
   });

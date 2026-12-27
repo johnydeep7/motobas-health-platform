@@ -33,6 +33,7 @@ describe('staffPageTitle', () => {
       'facility',
       'queue',
       'modules',
+      'clinicHome',
       'password',
     ];
     const titles = views.map((v) => staffPageTitle(v, WORDS));
