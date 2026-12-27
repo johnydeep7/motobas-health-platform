@@ -787,6 +787,9 @@ model Specialty {
   doctors   DoctorSpecialty[]
   /// «نموذج التخصص»: the visit screen this specialty gets, when the owner writes one for it.
   form      SpecialtyForm?
+  /// What doctors wrote on visits under this specialty. Kept on the entry itself, not only through the form, so a form
+  /// the owner deletes and writes again does not orphan the answers already given.
+  visitFormEntries VisitFormEntry[]
 
   @@unique([nameAr])
   @@index([sortOrder, nameAr])
