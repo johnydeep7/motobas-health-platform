@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { useCancelledRead } from '../_lib/use-cancelled-read';
+import type { PanelCall } from '../_lib/use-panel-read';
 import QRCode from 'qrcode';
 
 type Counts = Partial<Record<string, number>>;
@@ -16,12 +17,7 @@ type Status = {
   tripped: Alert[];
   totp: { enabled: boolean; enabledAt: string | null; pending: boolean; recoveryCodesLeft: number };
 };
-type Call = (
-  path: string,
-  method?: string,
-  body?: unknown,
-  signal?: AbortSignal,
-) => Promise<{ ok: boolean; status?: number; data: unknown }>;
+type Call = PanelCall;
 
 const KIND_AR: Record<string, string> = {
   LOGIN_FAILED: 'محاولات دخول فاشلة',

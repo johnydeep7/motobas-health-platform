@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { useCancelledRead } from '../_lib/use-cancelled-read';
+import type { PanelCall } from '../_lib/use-panel-read';
 
 /**
  * «الظهور»: one screen where he decides what the public site shows.
@@ -14,12 +15,7 @@ import { useCancelledRead } from '../_lib/use-cancelled-read';
  */
 type Kind = 'places' | 'doctors' | 'specialties' | 'services';
 type Row = { id: string; name: string; note: string; on: boolean; toggleable: boolean; why?: string };
-type Call = (
-  path: string,
-  method?: string,
-  body?: unknown,
-  signal?: AbortSignal,
-) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = PanelCall;
 
 type Listing = { id: string; nameAr: string; kind: string; isPublished?: boolean; villageNameAr?: string };
 type Doctor = {

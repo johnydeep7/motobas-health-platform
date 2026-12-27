@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-import { useCancelledRead } from '../_lib/use-cancelled-read';
+import { useState } from 'react';
+import { usePanelRead, type PanelCall } from '../_lib/use-panel-read';
 
 /**
  * The header's links, written by him.
@@ -11,38 +11,22 @@ import { useCancelledRead } from '../_lib/use-cancelled-read';
  * The destination of each item is a page of the site and is shown beside it, so nothing here can point nowhere.
  */
 type Item = { id: string; label: string; enabled: boolean; href: string; title: string };
-type Call = (
-  path: string,
-  method?: string,
-  body?: unknown,
-  signal?: AbortSignal,
-) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = PanelCall;
 
 export default function SiteNavSettingsPanel({ call }: { call: Call }) {
   const [items, setItems] = useState<Item[]>([]);
-  const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = useCallback(
-    async (signal?: AbortSignal) => {
-      setBusy(true);
-      setErr('');
-      const r = await call('/manage/site-nav', 'GET', undefined, signal);
-      if (signal?.aborted) return;
-      setBusy(false);
-      if (!r.ok) {
-        setErr('مقدرتش أجيب روابط الناف بار. جرّب تحديث الصفحة.');
-        return;
-      }
-      const data = r.data as { items?: Item[] };
-      setItems(Array.isArray(data.items) ? data.items : []);
-    },
-    [call],
+  const { busy } = usePanelRead<{ items?: Item[] }>(
+    call,
+    '/manage/site-nav',
+    (data) => setItems(Array.isArray(data.items) ? data.items : []),
+    'مقدرتش أجيب روابط الناف بار. جرّب تحديث الصفحة.',
+    setErr,
+    () => setErr(''),
   );
-
-  useCancelledRead(load);
 
   const move = (index: number, delta: number) =>
     setItems((rows) => {

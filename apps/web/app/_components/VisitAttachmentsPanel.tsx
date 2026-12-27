@@ -2,16 +2,12 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { useCancelledRead } from '../_lib/use-cancelled-read';
+import type { PanelCall } from '../_lib/use-panel-read';
 import { serverErrorText } from '../_lib/server-error';
 import { shrinkImage } from '../_lib/shrink-image';
 import { arabicDigits } from '../_lib/digits';
 
-type Call = (
-  path: string,
-  method?: string,
-  body?: unknown,
-  signal?: AbortSignal,
-) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
+type Call = PanelCall;
 
 type AttachmentItem = {
   id: string;
