@@ -56,11 +56,21 @@ before(async () => {
 
   ctx.first = await booking({ hour: 10, status: 'CHECKED_IN', name: 'محمد علي حسن' });
   ctx.second = await booking({ hour: 11, status: 'CONFIRMED', name: 'سارة إبراهيم' });
+  // The board is behind two switches now: the platform's and the clinic's own. A clinic that runs a queue is what this
+  // file is about, so both are open here; the switch itself is tested in live-queue.integration.test.mjs.
+  await prisma.featureSwitch.upsert({
+    where: { key: 'LIVE_QUEUE' },
+    create: { key: 'LIVE_QUEUE', labelAr: 'الطابور الحي وحالة الدور', descriptionAr: 'شاشة الانتظار ودور المريض', isEnabled: true },
+    update: { isEnabled: true },
+  });
+  await prisma.organization.update({ where: { id: ctx.org.id }, data: { queueEnabled: true } });
+
   ctx.pending = await booking({ hour: 9, status: 'PENDING', name: 'طلب لسه ما اتأكدش' });
   ctx.cancelled = await booking({ hour: 12, status: 'CANCELLED', name: 'حجز ملغي' });
 });
 
 after(async () => {
+  await prisma.featureSwitch.deleteMany({ where: { key: 'LIVE_QUEUE' } });
   await prisma.booking.deleteMany({ where: { branchId: ctx.branch.id } });
   await prisma.branchService.deleteMany({ where: { branchId: ctx.branch.id } });
   await prisma.branch.deleteMany({ where: { organizationId: ctx.org.id } });

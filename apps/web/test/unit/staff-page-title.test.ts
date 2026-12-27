@@ -7,7 +7,8 @@ describe('staffPageTitle', () => {
   it("gives every screen its own heading, and none of them the password screen's", () => {
     // The three that used to read «كلمة المرور» are here by name, because that is the bug this guards.
     expect(staffPageTitle('reportSettings', WORDS)).toBe('التقارير اللي تظهر ليا');
-    expect(staffPageTitle('queue', WORDS)).toBe('كود الباب والشاشة');
+    // The screen is the live queue now: the board at the desk, the wall screen and the code at the door in one tab.
+    expect(staffPageTitle('queue', WORDS)).toBe('الطابور الحي');
     expect(staffPageTitle('reviews', WORDS)).toBe('تقييمات المرضى');
     expect(staffPageTitle('password', WORDS)).toBe('كلمة المرور');
   });
