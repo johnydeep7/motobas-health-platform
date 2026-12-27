@@ -25,6 +25,7 @@ export default function WaitlistForm({
   consentVersion,
   doctorId,
   doctorName,
+  onJoined,
 }: {
   branchServiceId: string;
   dayKey: string;
@@ -33,6 +34,8 @@ export default function WaitlistForm({
   /** The doctor the page is booking with, when the patient picked one: the line is for him, not for any doctor. */
   doctorId?: string | null;
   doctorName?: string | null;
+  /** Told when the place in line is confirmed, so the page can put its own booking form out of the way. */
+  onJoined?: () => void;
 }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -99,6 +102,7 @@ export default function WaitlistForm({
     const link = data.id && data.token ? { entryId: data.id, token: data.token } : null;
     if (link) rememberWaitlistLink(link);
     setResult({ position: data.position, link });
+    onJoined?.();
   };
 
   const turnPush = async (on: boolean) => {
