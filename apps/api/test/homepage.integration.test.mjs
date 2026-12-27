@@ -558,20 +558,59 @@ test('the month challenge counts a real figure, and draws nothing under the floo
   assert.equal(floored.status, 200, JSON.stringify(floored.body));
   assert.equal((await page()).challenge, null);
 
-  // The other two figures the bar may count, each from its own table: the month's confirmed bookings, and the month's
-  // page views. Both are counted, never typed, so what is checked here is that the bar reads the right one.
-  for (const metric of ['BOOKINGS_MONTH', 'VISITS_MONTH']) {
-    const saved = await save({ sections: [{ key: 'challenge', enabled: true, limit: 1, metric, target: 100_000, minValue: 0 }] });
-    assert.equal(saved.status, 200, JSON.stringify(saved.body));
-    const bar = (await page()).challenge;
-    assert.ok(bar, `${metric} draws a bar when there is a goal`);
-    assert.equal(bar.metric, metric);
-    assert.equal(bar.unitAr, metric === 'BOOKINGS_MONTH' ? 'حجز مؤكد الشهر ده' : 'صفحة اتفتحت الشهر ده');
-    assert.ok(Number.isInteger(bar.value) && bar.value >= 0, `${metric} is a real count`);
-  }
+  // The month's page views: counted, never typed.
+  const visits = await save({
+    sections: [{ key: 'challenge', enabled: true, limit: 1, metric: 'VISITS_MONTH', target: 100_000, minValue: 0 }],
+  });
+  assert.equal(visits.status, 200, JSON.stringify(visits.body));
+  const visitsBar = (await page()).challenge;
+  assert.ok(visitsBar, 'the visits bar draws when there is a goal');
+  assert.equal(visitsBar.metric, 'VISITS_MONTH');
+  assert.equal(visitsBar.unitAr, 'صفحة اتفتحت الشهر ده');
+  assert.ok(Number.isInteger(visitsBar.value) && visitsBar.value >= 0, 'visits are a real count');
 
   // Switched off: no read of the bookings or the visits at all, and nothing on the page.
   const off = await save({ sections: [{ key: 'challenge', enabled: false, limit: 1, metric: 'PLACES', target: 50, minValue: 0 }] });
   assert.equal(off.status, 200, JSON.stringify(off.body));
   assert.equal((await page()).challenge, null);
+});
+
+test('the month goal counts real bookings only, never the ones made to test the system', async () => {
+  await prisma.homepageSettings.deleteMany({ where: { id: 'home' } });
+  const saved = await save({
+    sections: [{ key: 'challenge', enabled: true, limit: 1, metric: 'BOOKINGS_MONTH', target: 100, minValue: 0 }],
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+
+  // Every booking this suite seeds is called «اختبار» — the name the test data used before there was a flag. None of
+  // them may reach a visitor, so the bar is below the raw count by at least those six.
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1) - 86_400_000);
+  const rawBefore = await prisma.booking.count({ where: { createdAt: { gte: monthStart } } });
+  const before = (await page()).challenge.value;
+  assert.ok(before <= rawBefore - 6, 'the six seeded test bookings are not counted');
+
+  const offering = await prisma.branchService.findFirst({ where: { medicalService: { nameAr: `كشف ${tag}` } } });
+  assert.ok(offering, 'the seeded service is there to book against');
+  // public_reference is VARCHAR(20): a short suffix, not the patient's name.
+  const booking = (name, isTest, ref) => ({
+    publicReference: `${tag}-${ref}`,
+    patientNameSnapshot: name,
+    patientPhoneSnapshot: '01000000000',
+    branchId: offering.branchId,
+    branchServiceId: offering.id,
+    status: 'CONFIRMED',
+    mode: 'REQUEST',
+    isTest,
+    idempotencyKey: `${tag}-key-${ref}`,
+    manageTokenHash: 'test-hash',
+    manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
+  });
+
+  // A booking that looks like a patient moves the figure by exactly one.
+  await prisma.booking.create({ data: booking('مريم أحمد', false, 'r1') });
+  assert.equal((await page()).challenge.value, before + 1, 'a real booking is counted');
+
+  // And the flag works on its own: an ordinary name marked as a test booking is still not counted.
+  await prisma.booking.create({ data: booking('سارة محمد', true, 't1') });
+  assert.equal((await page()).challenge.value, before + 1, 'a booking flagged as a test is not counted');
 });
