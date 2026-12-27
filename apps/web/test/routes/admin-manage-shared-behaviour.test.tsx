@@ -102,7 +102,9 @@ describe('DeleteBtn - nothing is deleted by one press', () => {
     fireEvent.change(screen.getByLabelText('سبب الحذف'), { target: { value: 'اتقفلت خلاص' } });
     fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'اسم غلط' } });
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
-    expect(await screen.findByText('الاسم غير مطابق.')).toBeInTheDocument();
+    // The refusal names what it accepts instead of just saying no: the box asks for a name and the value it wants may
+    // be a reference, and a screen that only refuses leaves him guessing.
+    expect(await screen.findByText('اكتب بالظبط واحد من دول: عيادة النور.')).toBeInTheDocument();
     expect(onDelete).not.toHaveBeenCalled();
   });
 

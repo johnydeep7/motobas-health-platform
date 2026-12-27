@@ -129,7 +129,8 @@ describe('«الخدمات» - the catalogue the clinics pick from', () => {
     fireEvent.change(screen.getByLabelText('سبب الحذف'), { target: { value: 'مكررة' } });
     fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'كشف' } });
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
-    expect(await screen.findByText('الاسم غير مطابق.')).toBeInTheDocument();
+    // The refusal names what it accepts instead of only saying the name is wrong.
+    expect(await screen.findByText(/اكتب بالظبط واحد من دول/)).toBeInTheDocument();
     expect(sent(calls, 'DELETE')).toHaveLength(0);
 
     fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'كشف عام' } });

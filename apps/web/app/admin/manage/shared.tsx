@@ -82,7 +82,13 @@ export function DeleteBtn({
             const typed = confirm.trim();
             const allowed = [name, ...(accepts ?? [])].map((value) => (value ?? '').trim()).filter(Boolean);
             if (!typed || !allowed.includes(typed)) {
-              setErr('الاسم غير مطابق.');
+              // Naming what it accepts is the difference between a refusal and an instruction: the box asked for «الاسم»
+              // while the value it wanted was a reference, and the row shows both.
+              setErr(
+                allowed.length
+                  ? `اكتب بالظبط واحد من دول: ${allowed.join(' أو ')}.`
+                  : 'الصف ده مفيهوش قيمة تتكتب للتأكيد. حدّث الصفحة وجرّب تاني.',
+              );
               return;
             }
             void onDelete(reason.trim()).then((m) => {
