@@ -63,29 +63,53 @@ describe('the desk board', () => {
         ? { ok: true, status: 200, data: {} }
         : { ok: true, status: 200, data: board({ list: [row({ status: 'CHECKED_IN', state: 'NOW' })] }) },
     );
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderPanel(call);
 
     fireEvent.click(await screen.findByRole('button', { name: 'تم' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، خلصت' }));
 
     await waitFor(() => expect(call).toHaveBeenCalledWith('/bookings/organizations/org-1/branches/b-1/bk-1/complete', 'POST'));
-    confirm.mockRestore();
   });
 
   it('marks a patient who did not come, after asking first', async () => {
     const call = vi.fn<Call>(async (path, method) =>
       method === 'POST' ? { ok: true, status: 200, data: {} } : { ok: true, status: 200, data: board() },
     );
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderPanel(call);
 
     fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
+    // Saying no sends nothing, and the row is still there to ask again.
+    fireEvent.click(await screen.findByRole('button', { name: 'سيبها' }));
     expect(call).not.toHaveBeenCalledWith(expect.stringContaining('/no-show'), 'POST');
 
-    confirm.mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'لم يحضر' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، ماحضرش' }));
     await waitFor(() => expect(call).toHaveBeenCalledWith('/bookings/organizations/org-1/branches/b-1/bk-1/no-show', 'POST'));
-    confirm.mockRestore();
+  });
+
+  it('takes the patient off the waiting list once the desk says they did not come', async () => {
+    // The point of the button is the change on the screen, not the dialog: a desk that has to refresh to see the result
+    // presses again, and a second no-show on a booking that has already moved is how a queue goes wrong.
+    let served = 0;
+    const call = vi.fn<Call>(async (path, method) => {
+      if (method === 'POST') return { ok: true, status: 200, data: {} };
+      served += 1;
+      return {
+        ok: true,
+        status: 200,
+        data: board(
+          served === 1
+            ? { list: [row({ state: 'WAITING' })], counts: { waiting: 1, inProgress: 0, done: 0, noShow: 0 } }
+            : { list: [row({ status: 'NO_SHOW', state: 'NO_SHOW' })], counts: { waiting: 0, inProgress: 0, done: 0, noShow: 1 } },
+        ),
+      };
+    });
+    renderPanel(call);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، ماحضرش' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'لم يحضر' })).toBeNull());
   });
 
   it('says the queue is closed for a clinic the owner has not opened it for, and shows no names', async () => {

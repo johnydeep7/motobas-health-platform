@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { arabicDigits } from '../_lib/digits';
+import { useConfirm } from '../_lib/use-confirm';
 
 /**
  * «الطابور الحي» at the desk: today at this branch, every booking with where it stands, and one tap for each thing the
@@ -60,6 +61,7 @@ export default function QueueDeskPanel({
   const [data, setData] = useState<DeskQueue | null>(null);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  const { confirm, dialog } = useConfirm();
   const [msg, setMsg] = useState('');
   // A tap must not be undone by a refresh that started before it: the newest read wins, and an old one is dropped.
   const readSeq = useRef(0);
@@ -81,8 +83,6 @@ export default function QueueDeskPanel({
   }, [load]);
 
   const act = async (row: DeskRow, action: 'check-in' | 'complete' | 'no-show') => {
-    if (action === 'no-show' && !window.confirm(`تسجيل إن ${row.name} ماحضرش؟`)) return;
-    if (action === 'complete' && !window.confirm(`تأكيد إن زيارة ${row.name} خلصت؟`)) return;
     setBusyId(row.id);
     setMsg('');
     const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/${row.id}/${action}`, 'POST');
@@ -179,11 +179,38 @@ export default function QueueDeskPanel({
                   </button>
                 )}
                 {row.status === 'CHECKED_IN' && (
-                  <button type="button" className="btn btn-brand" disabled={busyId === row.id} onClick={() => void act(row, 'complete')}>
+                  <button
+                    type="button"
+                    className="btn btn-brand"
+                    disabled={busyId === row.id}
+                    onClick={() =>
+                      confirm({
+                        title: `تأكيد إن زيارة ${row.name} خلصت؟`,
+                        description: 'الزيارة هتتقفل وتنزل في تقارير العيادة، ومش هترجع مفتوحة تاني.',
+                        confirmLabel: 'أيوة، خلصت',
+                        cancelLabel: 'سيبها',
+                        onConfirm: () => act(row, 'complete'),
+                      })
+                    }
+                  >
                     تم
                   </button>
                 )}
-                <button type="button" className="btn btn-ghost" disabled={busyId === row.id} onClick={() => void act(row, 'no-show')}>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={busyId === row.id}
+                  onClick={() =>
+                    confirm({
+                      title: `تسجيل إن ${row.name} ماحضرش؟`,
+                      description: 'الحجز هيتسجل غياب، ودوره هيمشي للي بعده.',
+                      confirmLabel: 'أيوة، ماحضرش',
+                      cancelLabel: 'سيبها',
+                      danger: true,
+                      onConfirm: () => act(row, 'no-show'),
+                    })
+                  }
+                >
                   لم يحضر
                 </button>
               </span>
@@ -211,6 +238,7 @@ export default function QueueDeskPanel({
           تحديث دلوقتي
         </button>
       </p>
+      {dialog}
     </div>
   );
 }

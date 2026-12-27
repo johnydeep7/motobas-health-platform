@@ -35,6 +35,7 @@ import ClinicModulesPanel from '../_components/ClinicModulesPanel';
 import ClinicPhoneNav from '../_components/ClinicPhoneNav';
 import { staffPageTitle } from './page-title';
 import { checkSession } from '../_lib/session-check';
+import { useConfirm } from '../_lib/use-confirm';
 
 type Membership = {
   organizationId: string;
@@ -179,6 +180,7 @@ function PasswordPanel({
 
 export default function StaffPage() {
   const [checking, setChecking] = useState(true);
+  const { confirm, dialog } = useConfirm();
   // The platform decides whether the desk may write «تاريخ الميلاد» و«النوع»; the server refuses it either way.
   const [factsOpen, setFactsOpen] = useState(false);
   // «مرفقات الزيارة»: the platform switch. The clinic's own switch is the server's answer when the panel asks.
@@ -444,8 +446,6 @@ export default function StaffPage() {
   async function act(b: Booking, action: 'cancel' | 'reissue-token' | 'complete' | 'no-show') {
     const [org, branch] = scope.split('|');
     setMsg('');
-    if (action === 'cancel' && !window.confirm(`إلغاء الحجز ${b.publicReference}؟`)) return;
-    if (action === 'no-show' && !window.confirm(`تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`)) return;
     const r = await api(`/bookings/organizations/${org}/branches/${branch}/${b.id}/${action}`, 'POST');
     if (!r.ok) {
       // The same two rules the day screen reports: closing a visit more than an hour early, or closing one that is no
@@ -1111,12 +1111,37 @@ export default function StaffPage() {
                                 <button type="button" onClick={() => void act(b, 'complete')}>
                                   خلصت
                                 </button>
-                                <button type="button" onClick={() => void act(b, 'no-show')}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    confirm({
+                                      title: `تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`,
+                                      description: 'الحجز هيتسجل غياب، ودوره هيمشي للي بعده.',
+                                      confirmLabel: 'أيوة، ماحضرش',
+                                      cancelLabel: 'سيبها',
+                                      danger: true,
+                                      onConfirm: () => act(b, 'no-show'),
+                                    })
+                                  }
+                                >
                                   مجاش
                                 </button>
                               </>
                             )}
-                            <button type="button" className="btn btn-ghost btn-sm btn-logout" onClick={() => void act(b, 'cancel')}>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm btn-logout"
+                              onClick={() =>
+                                confirm({
+                                  title: `إلغاء الحجز ${b.publicReference}؟`,
+                                  description: 'الميعاد هيفضى، والمريض محتاج يعرف إن حجزه اتلغى.',
+                                  confirmLabel: 'أيوة، الغيه',
+                                  cancelLabel: 'سيبها',
+                                  danger: true,
+                                  onConfirm: () => act(b, 'cancel'),
+                                })
+                              }
+                            >
                               إلغاء
                             </button>
                           </div>
@@ -1166,6 +1191,7 @@ export default function StaffPage() {
           </div>
         </section>
       )}
+      {dialog}
     </main>
   );
 }

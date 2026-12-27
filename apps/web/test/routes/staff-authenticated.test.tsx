@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import StaffPage from '../../app/staff/page';
 import { mockFetch, urls } from '../helpers/fetch';
@@ -138,9 +138,7 @@ describe('staff dashboard, signed in', () => {
     expect(urls(api.calls).some((u) => u.endsWith('/bk1/reissue-token'))).toBe(true);
   });
 
-  it('closes a visit and marks a no-show, both behind a confirmation', async () => {
-    const confirm = vi.fn(() => true);
-    vi.stubGlobal('confirm', confirm);
+  it('closes a visit and marks a no-show, both behind a confirmation in the page', async () => {
     const api = staffApi((url, init) => {
       if (init?.method === 'POST' && (url.endsWith('/bk1/complete') || url.endsWith('/bk1/no-show'))) return { body: {} };
       return undefined;
@@ -150,11 +148,14 @@ describe('staff dashboard, signed in', () => {
     await openList();
 
     fireEvent.click(screen.getByRole('button', { name: 'خلصت' }));
+    // The question is the page's own dialog: the browser's box cannot be answered by any automated run.
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، خلصت' }));
     await waitFor(() => expect(urls(api.calls).some((u) => u.endsWith('/bk1/complete'))).toBe(true));
 
     fireEvent.click(screen.getByRole('button', { name: 'مجاش' }));
+    expect(await screen.findByText('تسجيل إن محمد علي ماحضرش؟')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'أيوة، ماحضرش' }));
     await waitFor(() => expect(urls(api.calls).some((u) => u.endsWith('/bk1/no-show'))).toBe(true));
-    expect(confirm).toHaveBeenCalledWith('تسجيل إن محمد علي ماحضرش؟');
   });
 
   it('explains why a visit cannot be closed early', async () => {
@@ -169,15 +170,14 @@ describe('staff dashboard, signed in', () => {
   });
 
   it('cancels a booking only after the receptionist confirms', async () => {
-    const confirm = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirm);
     const api = staffApi((url, init) => (init?.method === 'POST' && url.endsWith('/bk1/cancel') ? { body: {} } : undefined));
     render(<StaffPage />);
     await screen.findByText('محمد علي');
     await openList();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'إلغاء' })[0]);
-    expect(confirm).toHaveBeenCalledWith('إلغاء الحجز MTB-1234567890؟');
+    expect(await screen.findByText('إلغاء الحجز MTB-1234567890؟')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'سيبها' }));
     expect(urls(api.calls).some((u) => u.endsWith('/cancel'))).toBe(false);
   });
 
