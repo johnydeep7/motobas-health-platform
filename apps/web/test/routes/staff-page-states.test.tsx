@@ -39,6 +39,7 @@ function staffApi(overrides: (url: string, init?: RequestInit) => { status?: num
     if (override) return override;
     if (url.endsWith('/public/features')) return { body: { switches: {} } };
     if (url.endsWith('/auth/me')) return { status: 401, body: {} };
+    if (url.includes('/bookings/organizations/') && url.includes('/waitlist')) return { body: { items: [] } };
     if (url.includes('/bookings/organizations/')) return { body: { bookings: [booking] } };
     if (url.includes('/doctors')) return { body: [] };
     return { body: {} };
