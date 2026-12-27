@@ -1921,9 +1921,10 @@ footer .footer-note {
     padding-inline: 24px;
     padding-block-start: 20px;
   }
-  /* 260 is the 236 list plus the 24 it keeps from the screen edge. The title row and the cards share that one region,
-     so the title starts where the cards start at every width instead of at the page's own edge. */
-  .staff-page .staff-head {
+  /* 260 is the 236 list plus the 24 it keeps from the screen edge. The whole page head is measured against that
+     region, so the title, the plan line and the branch picker get the same width and the same centring as the cards
+     under them at every width — and the list itself steps back out to the screen edge with the negative margin. */
+  .staff-page .page-head {
     padding-inline-start: 260px;
   }
   .staff-page .staff-head > * {
@@ -1933,6 +1934,7 @@ footer .footer-note {
   .staff-page .staff-body {
     grid-template-columns: 260px minmax(0, 1fr);
     column-gap: 0;
+    margin-inline-start: -260px;
   }
   /* The list is taller than a laptop screen (sixteen screens in five groups), so it scrolls inside itself. Sticky on its
      own pins the top of a 1198px list to a 900px window and leaves «خروج» — the last thing in it — below the window
