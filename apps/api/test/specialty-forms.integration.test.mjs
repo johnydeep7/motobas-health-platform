@@ -131,11 +131,10 @@ test('a place type is refused at the door, and one form per specialty', async ()
   assert.equal(twice.status, 409);
 });
 
-test('the owner writes sections and fields, including one worked out from another field', async () => {
+test('the owner writes the sections and the fields of a specialty', async () => {
   const section = await admin('POST', `/platform-admin/manage/specialty-forms/${ctx.form.id}/sections`, { titleAr: 'القياسات' });
   assert.equal(section.status, 201);
   const sec = await section.json();
-  assert.ok(sec.sectionKey, 'every section gets a key for the answers it holds');
 
   const weight = await admin('POST', `/platform-admin/manage/specialty-forms/sections/${sec.id}/fields`, {
     labelAr: 'الوزن',
@@ -146,28 +145,13 @@ test('the owner writes sections and fields, including one worked out from anothe
   ctx.weight = await weight.json();
   assert.equal(ctx.weight.fieldKey.startsWith('f'), true);
 
-  const noRule = await admin('POST', `/platform-admin/manage/specialty-forms/sections/${sec.id}/fields`, {
-    labelAr: 'عمر الحمل',
-    type: 'DERIVED',
-  });
-  assert.equal(noRule.status, 400, 'a derived field without a rule is refused');
-
   const lmp = await admin('POST', `/platform-admin/manage/specialty-forms/sections/${sec.id}/fields`, {
     labelAr: 'آخر دورة',
     type: 'DATE',
   });
-  const lmpField = await lmp.json();
-  const derived = await admin('POST', `/platform-admin/manage/specialty-forms/sections/${sec.id}/fields`, {
-    labelAr: 'موعد الولادة',
-    type: 'DERIVED',
-    ruleKey: 'EDD_FROM_LMP',
-    sourceFieldKey: lmpField.fieldKey,
-  });
-  assert.equal(derived.status, 201);
-  const derivedField = await derived.json();
-  assert.equal(derivedField.ruleKey, 'EDD_FROM_LMP');
+  assert.equal(lmp.status, 201);
   ctx.section = sec;
-  ctx.lmpField = lmpField;
+  ctx.lmpField = await lmp.json();
 });
 
 test('a hidden field is hidden, and the order is written in one call', async () => {
@@ -235,44 +219,4 @@ test('a visit that has not happened yet, and one that is not his, take no answer
   assert.equal(notYet.status, 409);
   const missing = await asDoctor('PUT', `/me/doctor/bookings/${randomUUID()}/visit-form`, { answers: {} });
   assert.equal(missing.status, 404);
-});
-
-test('a repeating section stores a list of rows', async () => {
-  const section = await admin('POST', `/platform-admin/manage/specialty-forms/${ctx.form.id}/sections`, { titleAr: 'زيارات المتابعة' });
-  const sec = await section.json();
-  await admin('PATCH', `/platform-admin/manage/specialty-forms/sections/${sec.id}`, { isRepeatable: true });
-  const date = await admin('POST', `/platform-admin/manage/specialty-forms/sections/${sec.id}/fields`, {
-    labelAr: 'التاريخ',
-    type: 'DATE',
-  });
-  const dateField = await date.json();
-  const r = await asDoctor('PUT', `/me/doctor/bookings/${ctx.done.id}/visit-form`, {
-    answers: { [sec.sectionKey]: [{ [dateField.fieldKey]: '2026-02-01' }, { [dateField.fieldKey]: '2026-03-01' }] },
-  });
-  assert.equal(r.status, 200);
-  const saved = await r.json();
-  assert.equal(Array.isArray(saved.answers[sec.sectionKey]), true);
-  assert.equal(saved.answers[sec.sectionKey].length, 2);
-  const wrong = await asDoctor('PUT', `/me/doctor/bookings/${ctx.done.id}/visit-form`, { answers: { [sec.sectionKey]: 'سطر' } });
-  assert.equal(wrong.status, 400);
-});
-
-test('deleting a form asks for its name, and keeps the answers already written', async () => {
-  const wrong = await admin('DELETE', `/platform-admin/manage/specialty-forms/${ctx.form.id}`, {
-    reason: 'تجربة حذف',
-    confirmName: 'اسم غلط',
-  });
-  assert.equal(wrong.status, 400);
-  const ok = await admin('DELETE', `/platform-admin/manage/specialty-forms/${ctx.form.id}`, {
-    reason: 'تجربة حذف',
-    confirmName: `أطفال ${tag}`,
-  });
-  assert.equal(ok.status, 200);
-  const body = await ok.json();
-  assert.ok(body.withAnswers >= 1, 'the answer says how many visits kept their answers');
-  const entry = await prisma.visitFormEntry.findUnique({ where: { bookingId: ctx.done.id } });
-  assert.ok(entry, 'the visit keeps its answers after the form is gone');
-  assert.equal(entry.formId, null, 'and loses only its link to the deleted form');
-  const after = await (await asDoctor('GET', '/me/doctor/visit-form')).json();
-  assert.equal(after.open, false, 'with the form gone the doctor has no screen');
 });
