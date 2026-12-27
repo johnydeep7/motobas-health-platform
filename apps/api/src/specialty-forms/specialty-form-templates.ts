@@ -22,6 +22,7 @@ export const SPECIALTY_FIELD_TYPE_AR: Record<SpecialtyFieldType, string> = {
   BOOLEAN: 'نعم/لا',
   DATE: 'تاريخ',
   TOOTH_MAP: 'خريطة أسنان',
+  DERIVED: 'محسوب (حساب تلقائي)',
 };
 
 export type TemplateField = {

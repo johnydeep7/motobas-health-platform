@@ -674,6 +674,8 @@ export class SpecialtyFormsService {
       titleAr: row.titleAr,
       sortOrder: row.sortOrder,
       isActive: row.isActive,
+      sectionKey: row.sectionKey,
+      isRepeatable: row.isRepeatable,
       fields: row.fields.map((f) => this.toField(f)),
     };
   }
