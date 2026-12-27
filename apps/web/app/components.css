@@ -1140,6 +1140,84 @@ footer .footer-note {
   font-size: 2rem;
 }
 
+/* الطابور الحي عند الاستقبال: صف لكل حجز، والحالة جنبه، وزرار واحد لكل تصرف. */
+.queue-desk-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.queue-desk-list li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-line, #e5e1d8);
+  border-radius: 12px;
+  background: #fff;
+}
+.queue-desk-list li[data-state='NOW'] {
+  border-color: var(--c-brand, #0f766e);
+  background: var(--c-brand-soft, #e8f2f0);
+}
+.queue-desk-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.queue-desk-list .inline-actions {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+}
+.queue-desk-closed {
+  margin-top: 12px;
+}
+.queue-desk-closed ul {
+  margin: 8px 0 0;
+  padding-inline-start: 18px;
+  color: var(--c-muted, #52616b);
+}
+@media (min-width: 640px) {
+  .queue-desk-list li {
+    grid-template-columns: 44px 1fr auto auto;
+  }
+  .queue-desk-list .inline-actions {
+    grid-column: auto;
+  }
+}
+
+/* «دورك دلوقتي» في صفحة متابعة الحجز: رقم الترتيب كبير، والحالة في سطر واحد. */
+.live-turn {
+  margin: 14px 0;
+  padding: 16px;
+  border: 1px solid var(--c-line, #e5e1d8);
+  border-radius: 14px;
+  background: var(--c-surface, #f7f4ee);
+}
+.live-turn.is-now {
+  border-color: var(--c-brand, #0f766e);
+  background: var(--c-brand-soft, #e8f2f0);
+}
+.live-turn h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.live-turn-number {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--c-brand, #0f766e);
+}
+.live-turn-lead {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--c-brand, #0f766e);
+}
+
 /* كارت التأكيد: رقم الحجز كبير وكود يفتحه، يتعرض على الاستقبال بدل البحث في رسالة. */
 .booking-pass {
   margin: 16px 0;

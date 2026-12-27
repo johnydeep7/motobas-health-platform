@@ -105,6 +105,9 @@ export const FEATURE_LINE_AR: Record<FeatureKey, string> = {
   // The two clinic-type modules are the clinic's own tools, not something a package sells: they start closed and the
   // owner opens them per clinic, so their line belongs to the first stage and no stage promises them.
   MODULE_DENTAL: 'وحدة عيادة الأسنان (مخزون وحساب الحالات)',
+  // A clinic's own way of running its day, not something sold in a package: it belongs to the first stage like the
+  // booking code above, so no clinic is asked to pay for a queue it already keeps on paper.
+  LIVE_QUEUE: 'الطابور الحي وحالة الدور',
   MODULE_PHYSIO: 'وحدة العلاج الطبيعي (خطط وجلسات وباكدجات)',
   FACILITY_CARD: 'بطاقة كاملة للمنشأة في البحث والدليل',
   FACILITY_CARD_PHOTO: 'صورة أو لوجو المنشأة على بطاقتها',

@@ -171,6 +171,11 @@ export class ClinicModuleDto {
   @IsOptional() @IsString() @MaxLength(500) reason?: string;
 }
 
+export class QueueSwitchDto {
+  @IsBoolean({ message: 'enabled لازم تكون true أو false' }) enabled!: boolean;
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
+}
+
 export class BranchServiceCreateDto {
   @IsUUID() medicalServiceId!: string;
   @IsOptional() @IsUUID() doctorId?: string;

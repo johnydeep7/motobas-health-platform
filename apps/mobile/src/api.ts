@@ -273,6 +273,23 @@ export const createBooking = (body: Record<string, unknown>, idempotencyKey: str
   call<Created>('/bookings', { body, headers: { 'Idempotency-Key': idempotencyKey, 'X-Client-App': 'mobile' } });
 export const lookupBooking = (publicReference: string, manageToken: string) =>
   call<Managed>('/bookings/manage/lookup', { body: { publicReference, manageToken } });
+/**
+ * «دورك دلوقتي»: where one booking stands in the clinic's live queue. Answered only while the clinic runs the queue;
+ * `enabled: false` means this clinic does not, and the screen says nothing instead of showing an empty place.
+ */
+export type QueueTurn = {
+  enabled: boolean;
+  onBoard?: boolean;
+  clinic?: { name: string; branch: string };
+  status?: string;
+  state?: 'WAITING' | 'NOW' | 'DONE' | 'NO_SHOW' | null;
+  position?: number | null;
+  ahead?: number | null;
+  waiting?: number;
+  updatedAt: string;
+};
+export const queueTurn = (publicReference: string, manageToken: string) =>
+  call<QueueTurn>('/bookings/manage/queue', { body: { publicReference, manageToken } });
 export const cancelBooking = (publicReference: string, manageToken: string) =>
   call<{ status: string }>('/bookings/manage/cancel', { body: { publicReference, manageToken } });
 /**
