@@ -213,6 +213,17 @@ export default function StaffPage() {
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, []);
+  // A screen with the height to show all five groups does not need the accordion: the CSS opens them, and this keeps
+  // what a screen reader is told in step with what is on screen.
+  const [tallScreen, setTallScreen] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 1024px) and (min-height: 900px)');
+    const sync = () => setTallScreen(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
   const [view, setView] = useState<
     | 'today'
@@ -236,6 +247,12 @@ export default function StaffPage() {
   // On a phone the menu shows only the group the desk is working in, and «كل الأدوات» opens the rest. The first screen
   // then belongs to the first booking, not to sixteen buttons; nothing is removed, it is one tap away.
   const [allTools, setAllTools] = useState(false);
+  // On a laptop that is shorter than the list, one group is open at a time: the one the desk is working in, or the one
+  // it tapped. Null means «follow the screen», so opening a screen opens its group without a second state to keep.
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  // One group at a time on a short screen: the group the desk is in, or whichever it last opened. A tall screen shows
+  // them all, so every group counts as open there.
+  const groupOpen = (key: string) => tallScreen || (openGroup ? openGroup === key : activeGroup === key);
   useEffect(() => {
     // Choosing a screen closes «كل الأدوات»: the next look at the menu is the group the desk is now in.
     setAllTools(false);
@@ -621,20 +638,6 @@ export default function StaffPage() {
               أنت على باقة {packageNames[scope.split('|')[0]]}.
             </p>
           )}
-          <div className="scope-row">
-            <select
-              value={scope}
-              onChange={(e) => pickScope(e.target.value)}
-              title={memberships.map((m) => `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})`).join(' / ')}
-            >
-              {memberships.map((m) => (
-                <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>
-                  {scopeLabel(m, narrow)}
-                </option>
-              ))}
-            </select>
-            {narrow && currentScope && <p className="scope-branch">{currentScope.branchName || 'كل الفروع'}</p>}
-          </div>
           {/* One screen, five jobs. The desk's day, its reports, the clinic's own settings, how it looks to a patient
               outside, and the account: the same grouping the admin panel uses, so a person who runs one of them is not
               reading sixteen buttons of equal weight. The open screen is the only coloured one. */}
@@ -644,193 +647,253 @@ export default function StaffPage() {
               <button type="button" className="staff-nav-toggle" aria-expanded={allTools} onClick={() => setAllTools((open) => !open)}>
                 {allTools ? 'أقل الأدوات' : 'كل الأدوات'}
               </button>
-              <div className="staff-nav-group is-active">
-                <h3>النهاردة</h3>
-                <div className="chips">
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-pressed={view === 'today'}
-                    onClick={() => {
-                      setView('today');
-                      setMsg('');
-                    }}
-                  >
-                    مواعيد النهاردة
-                  </button>
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-pressed={view === 'list'}
-                    onClick={() => {
-                      setView('list');
-                      setMsg('');
-                    }}
-                  >
-                    كل الحجوزات
-                  </button>
-                  {canBook && (
+              {/* The groups scroll; «خروج» stays pinned at the foot of the list on every screen height. */}
+              <div className="staff-nav-scroll">
+                <div className={`staff-nav-group is-active${groupOpen('day') ? ' is-open' : ''}`}>
+                  <h3 className="staff-nav-heading">
+                    <button type="button" aria-expanded={groupOpen('day')} onClick={() => setOpenGroup(openGroup === 'day' ? null : 'day')}>
+                      النهاردة
+                    </button>
+                  </h3>
+                  <div className="chips">
                     <button
                       type="button"
                       className="chip"
-                      aria-pressed={view === 'phone'}
-                      onClick={() => setView(view === 'phone' ? 'list' : 'phone')}
+                      aria-pressed={view === 'today'}
+                      onClick={() => {
+                        setView('today');
+                        setMsg('');
+                      }}
                     >
-                      حجز بالتليفون
+                      مواعيد النهاردة
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'list'}
+                      onClick={() => {
+                        setView('list');
+                        setMsg('');
+                      }}
+                    >
+                      كل الحجوزات
+                    </button>
+                    {canBook && (
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'phone'}
+                        onClick={() => setView(view === 'phone' ? 'list' : 'phone')}
+                      >
+                        حجز بالتليفون
+                      </button>
+                    )}
+                  </div>
+                  <p className="staff-nav-note">
+                    «مواعيد النهاردة» طابور اليوم. «كل الحجوزات» بحث بالتاريخ والحالة. «حجز بالتليفون» لمريض بيتصل.
+                  </p>
                 </div>
-                <p className="staff-nav-note">
-                  «مواعيد النهاردة» طابور اليوم. «كل الحجوزات» بحث بالتاريخ والحالة. «حجز بالتليفون» لمريض بيتصل.
-                </p>
+
+                {canManage && (
+                  <div
+                    className={`staff-nav-group${activeGroup === 'reports' ? ' is-active' : ''}${groupOpen('reports') ? ' is-open' : ''}`}
+                  >
+                    <h3 className="staff-nav-heading">
+                      <button
+                        type="button"
+                        aria-expanded={groupOpen('reports')}
+                        onClick={() => setOpenGroup(openGroup === 'reports' ? null : 'reports')}
+                      >
+                        التقارير
+                      </button>
+                    </h3>
+                    <div className="chips">
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'reports'}
+                        onClick={() => setView(view === 'reports' ? 'list' : 'reports')}
+                      >
+                        التقارير والإحصائيات
+                      </button>
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'patientReports'}
+                        onClick={() => setView(view === 'patientReports' ? 'list' : 'patientReports')}
+                      >
+                        تقارير المرضى
+                      </button>
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'reportSettings'}
+                        onClick={() => setView(view === 'reportSettings' ? 'list' : 'reportSettings')}
+                      >
+                        التقارير اللي تظهر ليا
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {canManage && (
+                  <div className={`staff-nav-group${activeGroup === 'clinic' ? ' is-active' : ''}${groupOpen('clinic') ? ' is-open' : ''}`}>
+                    <h3 className="staff-nav-heading">
+                      <button
+                        type="button"
+                        aria-expanded={groupOpen('clinic')}
+                        onClick={() => setOpenGroup(openGroup === 'clinic' ? null : 'clinic')}
+                      >
+                        العيادة
+                      </button>
+                    </h3>
+                    <div className="chips">
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'services'}
+                        onClick={() => setView(view === 'services' ? 'list' : 'services')}
+                      >
+                        {servicesTabWord}
+                      </button>
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'schedule'}
+                        onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}
+                      >
+                        مواعيد العمل
+                      </button>
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'profile'}
+                        onClick={() => setView(view === 'profile' ? 'list' : 'profile')}
+                      >
+                        بيانات {placeWord}
+                      </button>
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'facility'}
+                        onClick={() => setView(view === 'facility' ? 'list' : 'facility')}
+                      >
+                        صفحة المكان
+                      </button>
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'queue'}
+                        onClick={() => setView(view === 'queue' ? 'list' : 'queue')}
+                      >
+                        كود الباب والشاشة
+                      </button>
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'modules'}
+                        onClick={() => setView(view === 'modules' ? 'list' : 'modules')}
+                      >
+                        وحدات العيادة
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {canManage && (
+                  <div className={`staff-nav-group${activeGroup === 'voice' ? ' is-active' : ''}${groupOpen('voice') ? ' is-open' : ''}`}>
+                    <h3 className="staff-nav-heading">
+                      <button
+                        type="button"
+                        aria-expanded={groupOpen('voice')}
+                        onClick={() => setOpenGroup(openGroup === 'voice' ? null : 'voice')}
+                      >
+                        الظهور والسمعة
+                      </button>
+                    </h3>
+                    <div className="chips">
+                      <a className="chip" href="/staff/seo">
+                        ظهورك على جوجل
+                      </a>
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'reviews'}
+                        onClick={() => setView(view === 'reviews' ? 'list' : 'reviews')}
+                      >
+                        تقييمات المرضى
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className={`staff-nav-group${activeGroup === 'account' ? ' is-active' : ''}${groupOpen('account') ? ' is-open' : ''}`}>
+                  <h3 className="staff-nav-heading">
+                    <button
+                      type="button"
+                      aria-expanded={groupOpen('account')}
+                      onClick={() => setOpenGroup(openGroup === 'account' ? null : 'account')}
+                    >
+                      الفريق والحساب
+                    </button>
+                  </h3>
+                  <div className="chips">
+                    {canManage && (
+                      <a className="chip" href="/staff/team">
+                        فريق العمل
+                      </a>
+                    )}
+                    {isOwner && (
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'payments'}
+                        onClick={() => setView(view === 'payments' ? 'list' : 'payments')}
+                      >
+                        الدفع الأونلاين
+                      </button>
+                    )}
+                    {memberships?.some((m) => m.role === 'DOCTOR') && (
+                      <a className="chip" href="/staff/me">
+                        صفحتي
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'password'}
+                      onClick={() => setView(view === 'password' ? 'list' : 'password')}
+                    >
+                      كلمة المرور
+                    </button>
+                  </div>
+                </div>
               </div>
-
-              {canManage && (
-                <div className={activeGroup === 'reports' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
-                  <h3>التقارير</h3>
-                  <div className="chips">
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'reports'}
-                      onClick={() => setView(view === 'reports' ? 'list' : 'reports')}
-                    >
-                      التقارير والإحصائيات
-                    </button>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'patientReports'}
-                      onClick={() => setView(view === 'patientReports' ? 'list' : 'patientReports')}
-                    >
-                      تقارير المرضى
-                    </button>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'reportSettings'}
-                      onClick={() => setView(view === 'reportSettings' ? 'list' : 'reportSettings')}
-                    >
-                      التقارير اللي تظهر ليا
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {canManage && (
-                <div className={activeGroup === 'clinic' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
-                  <h3>العيادة</h3>
-                  <div className="chips">
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'services'}
-                      onClick={() => setView(view === 'services' ? 'list' : 'services')}
-                    >
-                      {servicesTabWord}
-                    </button>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'schedule'}
-                      onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}
-                    >
-                      مواعيد العمل
-                    </button>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'profile'}
-                      onClick={() => setView(view === 'profile' ? 'list' : 'profile')}
-                    >
-                      بيانات {placeWord}
-                    </button>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'facility'}
-                      onClick={() => setView(view === 'facility' ? 'list' : 'facility')}
-                    >
-                      صفحة المكان
-                    </button>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'queue'}
-                      onClick={() => setView(view === 'queue' ? 'list' : 'queue')}
-                    >
-                      كود الباب والشاشة
-                    </button>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'modules'}
-                      onClick={() => setView(view === 'modules' ? 'list' : 'modules')}
-                    >
-                      وحدات العيادة
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {canManage && (
-                <div className={activeGroup === 'voice' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
-                  <h3>الظهور والسمعة</h3>
-                  <div className="chips">
-                    <a className="chip" href="/staff/seo">
-                      ظهورك على جوجل
-                    </a>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'reviews'}
-                      onClick={() => setView(view === 'reviews' ? 'list' : 'reviews')}
-                    >
-                      تقييمات المرضى
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div className={activeGroup === 'account' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
-                <h3>الفريق والحساب</h3>
-                <div className="chips">
-                  {canManage && (
-                    <a className="chip" href="/staff/team">
-                      فريق العمل
-                    </a>
-                  )}
-                  {isOwner && (
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'payments'}
-                      onClick={() => setView(view === 'payments' ? 'list' : 'payments')}
-                    >
-                      الدفع الأونلاين
-                    </button>
-                  )}
-                  {memberships?.some((m) => m.role === 'DOCTOR') && (
-                    <a className="chip" href="/staff/me">
-                      صفحتي
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-pressed={view === 'password'}
-                    onClick={() => setView(view === 'password' ? 'list' : 'password')}
-                  >
-                    كلمة المرور
-                  </button>
-                  <button type="button" className="danger-button" onClick={() => void logout()}>
-                    خروج
-                  </button>
-                </div>
+              <div className="staff-nav-footer">
+                <button type="button" className="danger-button" onClick={() => void logout()}>
+                  خروج
+                </button>
               </div>
             </nav>
 
             <div className="staff-main">
+              {/* The branch picker, the chips and the cards share one column, so their edges line up. */}
+              <div className="staff-scope">
+                <div className="scope-row">
+                  <select
+                    value={scope}
+                    onChange={(e) => pickScope(e.target.value)}
+                    title={memberships.map((m) => `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})`).join(' / ')}
+                  >
+                    {memberships.map((m) => (
+                      <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>
+                        {scopeLabel(m, narrow)}
+                      </option>
+                    ))}
+                  </select>
+                  {narrow && currentScope && <p className="scope-branch">{currentScope.branchName || 'كل الفروع'}</p>}
+                </div>
+              </div>
               {/* The status filter belongs to «كل الحجوزات»: on the day screen it would sit there doing nothing. */}
               {view === 'list' && (
                 <div className="staff-filter">

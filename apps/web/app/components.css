@@ -1727,6 +1727,27 @@ footer .footer-note {
 .staff-nav-group {
   display: none;
 }
+.staff-nav-heading {
+  margin: 0;
+}
+.staff-nav-heading button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: default;
+}
+.staff-nav-footer {
+  border-top: 1px solid var(--c-line);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.staff-nav-footer .danger-button {
+  width: 100%;
+  margin-top: 0;
+}
 .staff-nav-group.is-active,
 .staff-nav[data-all-tools='true'] .staff-nav-group {
   display: block;
@@ -1772,32 +1793,87 @@ footer .footer-note {
     gap: 28px;
     align-items: start;
   }
-  /* The list is taller than a laptop screen: it scrolls inside itself so «خروج» is always reachable, and the page
-     below is the thing that scrolls. */
+  /* The groups scroll inside the list and «خروج» stays pinned at its foot, so signing out never depends on how tall
+     the window is. The page below is what scrolls, not the whole document. */
+  /* The top bar and the page title sit above the list, so the list may only be as tall as what is left of the screen:
+     168px is that header rounded up, and the small slack keeps «خروج» on screen if the title ever takes a second line. */
+  .staff-body {
+    --staff-head: 168px;
+  }
   .staff-nav {
     position: sticky;
     top: 0;
-    max-height: 100dvh;
-    overflow-y: auto;
+    max-height: calc(100dvh - var(--staff-head));
+    display: flex;
+    flex-direction: column;
     margin-bottom: 0;
     padding-block: 12px;
   }
+  .staff-nav-scroll {
+    overflow-y: auto;
+    display: grid;
+    gap: 18px;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+  .staff-nav-footer {
+    flex: 0 0 auto;
+  }
+  /* One group at a time on a short screen; every group open when there is room for them all. */
+  .staff-nav-group:not(.is-open) > .chips,
+  .staff-nav-group:not(.is-open) > .staff-nav-note {
+    display: none;
+  }
+  .staff-nav-heading button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    cursor: pointer;
+    text-align: start;
+  }
+  /* A closed group shows a caret so the heading reads as something that opens, and the open one turns it over. */
+  .staff-nav-heading button::after {
+    content: '';
+    flex: 0 0 auto;
+    width: 0;
+    height: 0;
+    border-inline: 4px solid transparent;
+    border-top: 5px solid currentColor;
+    transition: transform 0.15s ease;
+  }
+  .staff-nav-group.is-open > .staff-nav-heading button::after {
+    transform: rotate(180deg);
+  }
   /* A line of text stays readable on a wide screen: the cards stop at 1100 and the space goes to the margins. */
   .staff-main {
+    width: 100%;
     max-width: 1100px;
+    margin-inline: auto;
+  }
+  .staff-scope .scope-row {
+    margin: 0;
   }
   /* On a laptop that is only 768 tall the list is still taller than the screen, so it gets tighter: the explainer
      line goes and the gaps shrink, and «خروج» comes back onto the first screen. */
   @media (max-height: 860px) {
     .staff-nav {
-      gap: 10px;
+      padding-block: 8px;
     }
-    .staff-nav-note {
-      display: none;
+    .staff-nav-scroll {
+      gap: 10px;
     }
     .staff-nav-group .chip {
       min-height: 38px;
       padding: 5px 14px;
+    }
+    /* The explainer line is the first thing to go: on a 720-tall laptop «خروج» has to be on screen without a scroll. */
+    .staff-nav-note {
+      display: none;
+    }
+    .staff-nav-footer {
+      margin-top: 8px;
+      padding-top: 8px;
     }
   }
   .staff-nav-group .chips {
@@ -1812,5 +1888,18 @@ footer .footer-note {
   }
   .staff-filter {
     justify-content: flex-start;
+  }
+}
+
+/* A screen tall enough to show the whole list does not need the accordion. */
+@media (min-width: 1024px) and (min-height: 900px) {
+  .staff-nav .staff-nav-group > .chips {
+    display: flex;
+  }
+  .staff-nav .staff-nav-group > .staff-nav-note {
+    display: block;
+  }
+  .staff-nav-heading button {
+    cursor: default;
   }
 }
