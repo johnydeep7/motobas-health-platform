@@ -1344,6 +1344,12 @@ footer .footer-note {
   font-weight: 700;
   color: var(--c-brand-700, #0f766e);
 }
+/* The yearly price is a quieter second line under the monthly one: it is an alternative, not a second headline. */
+.plan-card-yearly {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm, 0.875rem);
+  color: var(--c-ink-600, #475569);
+}
 .plan-card-items {
   list-style: none;
   margin: 8px 0 0;

@@ -46,6 +46,8 @@ type Section = {
 type Pricing = {
   featuredSlotPriceEgp: number | null;
   bannerPriceEgp: number | null;
+  featuredSlotYearlyPriceEgp: number | null;
+  bannerYearlyPriceEgp: number | null;
   bookingFeeEgp: number | null;
   bookingFeeCapEgp: number | null;
   freeBookingUntilClinics: number | null;
@@ -67,6 +69,8 @@ type Settings = {
 const EMPTY_PRICING: Pricing = {
   featuredSlotPriceEgp: null,
   bannerPriceEgp: null,
+  featuredSlotYearlyPriceEgp: null,
+  bannerYearlyPriceEgp: null,
   bookingFeeEgp: null,
   bookingFeeCapEgp: null,
   freeBookingUntilClinics: null,
@@ -630,6 +634,43 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
               })
             }
           />
+          <label htmlFor="price-featured-yearly">المكان المميز في التخصص، سنويًا (جنيه)</label>
+          <input
+            id="price-featured-yearly"
+            type="number"
+            min={0}
+            inputMode="numeric"
+            value={form.pricing?.featuredSlotYearlyPriceEgp ?? ''}
+            placeholder="غير محدد"
+            onChange={(e) =>
+              set({
+                pricing: {
+                  ...(form.pricing ?? EMPTY_PRICING),
+                  featuredSlotYearlyPriceEgp: e.target.value === '' ? null : Number(e.target.value),
+                },
+              })
+            }
+          />
+          <label htmlFor="price-banner-yearly">بانر العروض في الرئيسية، سنويًا (جنيه)</label>
+          <input
+            id="price-banner-yearly"
+            type="number"
+            min={0}
+            inputMode="numeric"
+            value={form.pricing?.bannerYearlyPriceEgp ?? ''}
+            placeholder="غير محدد"
+            onChange={(e) =>
+              set({
+                pricing: {
+                  ...(form.pricing ?? EMPTY_PRICING),
+                  bannerYearlyPriceEgp: e.target.value === '' ? null : Number(e.target.value),
+                },
+              })
+            }
+          />
+          <p className="hint">
+            السعر السنوي خانة لوحده، مش الشهري × ١٢: لو سبتها فاضية، الإعلان بيتعرض بسعر شهري ومفيش رقم سنوي بيتقال.
+          </p>
           <label htmlFor="price-fee">الحجز المباشر، لكل حجز مؤكد (جنيه)</label>
           <input
             id="price-fee"

@@ -18,6 +18,7 @@ type PlanStage = {
   key: string;
   nameAr: string;
   priceText: string | null;
+  yearlyPriceText?: string | null;
   isTrial?: boolean;
   items: Array<{ key: string; nameAr: string }>;
 };
@@ -76,6 +77,9 @@ export default function RegisterClinicPage() {
   const [stages, setStages] = useState<PlanStage[]>([]);
   // «إظهار الأسعار على الموقع»: off means no price is printed on any card here, only when it is decided.
   const [showPrices, setShowPrices] = useState(false);
+  // The one-time fee and the pilot count travel with the same switch: while prices are off the API sends neither.
+  const [setupFeeText, setSetupFeeText] = useState<string | null>(null);
+  const [freePilotText, setFreePilotText] = useState<string | null>(null);
   // The levels, and whether their prices may be printed: the fallback list, read from the same switch as the cards.
   const [plans, setPlans] = useState<PlanLevel[]>([]);
   const [pricesVisible, setPricesVisible] = useState(false);
@@ -84,9 +88,16 @@ export default function RegisterClinicPage() {
       try {
         const r = await fetch(`${apiBase}/public/plan-stages`);
         if (!r.ok) return;
-        const data = (await r.json()) as { stages?: PlanStage[]; showPrices?: boolean };
+        const data = (await r.json()) as {
+          stages?: PlanStage[];
+          showPrices?: boolean;
+          setupFeeText?: string | null;
+          freePilotText?: string | null;
+        };
         if (Array.isArray(data.stages) && data.stages.length) setStages(data.stages);
         setShowPrices(data.showPrices === true);
+        setSetupFeeText(typeof data.setupFeeText === 'string' ? data.setupFeeText : null);
+        setFreePilotText(typeof data.freePilotText === 'string' ? data.freePilotText : null);
       } catch {
         /* offline: the page then says nothing about the packages */
       }
@@ -306,6 +317,11 @@ export default function RegisterClinicPage() {
                 <PlanCard key={stage.key} stage={stage} showPrice={showPrices} />
               ))}
             </div>
+            {showPrices && (setupFeeText || freePilotText) && (
+              <p className="note" data-plan-join-terms>
+                {[setupFeeText, freePilotText].filter(Boolean).join(' — ')}.
+              </p>
+            )}
           </section>
         )}
         {/* The fallback: a site whose stages are all hidden still tells a clinic what the packages are. No price is

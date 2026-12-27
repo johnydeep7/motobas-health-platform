@@ -21,7 +21,12 @@ import {
   STAGE_PRICE_MAX_EGP,
   STAGE_REASON_MAX,
 } from './plan-stages.defaults';
-import { TRIAL_DAYS_MAX, TRIAL_DAYS_MIN } from '../plan-settings/plan-settings.defaults';
+import {
+  FREE_PILOT_CLINICS_MAX,
+  SETUP_FEE_MAX_EGP,
+  TRIAL_DAYS_MAX,
+  TRIAL_DAYS_MIN,
+} from '../plan-settings/plan-settings.defaults';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -46,6 +51,14 @@ export class PlanStageUpdateDto {
   @Min(0, { message: 'السعر ما ينفعش يكون أقل من صفر.' })
   @Max(STAGE_PRICE_MAX_EGP, { message: 'السعر أكبر من أي سعر معقول. راجع الرقم.' })
   monthlyPriceEgp?: number | null;
+
+  /** The same package paid for a year. Null clears it to «غير محدد», and the card then shows the monthly price alone. */
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt({ message: 'السعر السنوي لازم يكون رقم صحيح بالجنيه.' })
+  @Min(0, { message: 'السعر السنوي ما ينفعش يكون أقل من صفر.' })
+  @Max(STAGE_PRICE_MAX_EGP, { message: 'السعر السنوي أكبر من أي سعر معقول. راجع الرقم.' })
+  yearlyPriceEgp?: number | null;
 
   /** Whether the clinic signup page shows this stage. A stage whose content is not real yet stays off. */
   @IsOptional()
@@ -121,13 +134,34 @@ export class PlanStageAssignmentDto {
  * the reason the panel insists on whenever a price moves.
  */
 export class UpdatePlanStagesDto {
-  /** Null puts the trial back on the shipped 28 days. */
+  /** Null puts the trial back on the shipped 14 days. */
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsInt({ message: 'مدة التجربة لازم تكون عدد أيام صحيح.' })
   @Min(TRIAL_DAYS_MIN, { message: `أقل مدة تجربة ${TRIAL_DAYS_MIN} يوم.` })
   @Max(TRIAL_DAYS_MAX, { message: `أطول مدة تجربة ${TRIAL_DAYS_MAX} يوم.` })
   trialDays?: number | null;
+
+  /**
+   * The one-time fee a clinic pays when it joins, whichever package it takes. Zero is the decided «بدون رسوم تأسيس», and
+   * null is «غير محدد». Written here because this is the tab that owns the price list.
+   */
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @Type(() => Number)
+  @IsInt({ message: 'رسوم التأسيس لازم تكون رقم صحيح بالجنيه.' })
+  @Min(0, { message: 'رسوم التأسيس ما ينفعش تكون أقل من صفر.' })
+  @Max(SETUP_FEE_MAX_EGP, { message: 'رسوم التأسيس أكبر من أي رقم معقول. راجع الرقم.' })
+  setupFeeEgp?: number | null;
+
+  /** «أول … عيادة مجانًا»: how many of the first clinics take the top package at no charge. */
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @Type(() => Number)
+  @IsInt({ message: 'عدد العيادات المجانية لازم يكون رقم صحيح.' })
+  @Min(0, { message: 'عدد العيادات المجانية ما ينفعش يكون أقل من صفر.' })
+  @Max(FREE_PILOT_CLINICS_MAX, { message: `عدد العيادات المجانية أكبر من ${FREE_PILOT_CLINICS_MAX}.` })
+  freePilotClinics?: number | null;
 
   /**
    * «إظهار الأسعار على الموقع» — the only switch that decides whether a price may appear on the site. It lives here

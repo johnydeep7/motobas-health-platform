@@ -99,6 +99,9 @@ export class UpdateHomepageDto {
    */
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) featuredSlotPriceEgp?: number | null;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) bannerPriceEgp?: number | null;
+  /** The same two placements paid for a year. Null clears one to «غير محدد» and the panel then prints no yearly figure. */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) featuredSlotYearlyPriceEgp?: number | null;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) bannerYearlyPriceEgp?: number | null;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) bookingFeeEgp?: number | null;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) bookingFeeCapEgp?: number | null;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(10_000) freeBookingUntilClinics?: number | null;
