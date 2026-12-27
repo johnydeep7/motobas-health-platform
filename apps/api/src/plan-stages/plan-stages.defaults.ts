@@ -91,6 +91,10 @@ export const FEATURE_LINE_AR: Record<FeatureKey, string> = {
   // A protection for the booking itself, not a paid feature: it belongs to the first stage, so every clinic is covered
   // from its first day and no stage asks a clinic to pay to have its own bookings confirmed safely.
   BOOKING_WHATSAPP_CODE: 'كود واتساب لتأكيد الحجز',
+  // The two clinic-type modules are the clinic's own tools, not something a package sells: they start closed and the
+  // owner opens them per clinic, so their line belongs to the first stage and no stage promises them.
+  MODULE_DENTAL: 'وحدة عيادة الأسنان (مخزون وحساب الحالات)',
+  MODULE_PHYSIO: 'وحدة العلاج الطبيعي (خطط وجلسات وباكدجات)',
   FACILITY_CARD: 'بطاقة كاملة للمنشأة في البحث والدليل',
   FACILITY_CARD_PHOTO: 'صورة أو لوجو المنشأة على بطاقتها',
   ADS_SEARCH_TOP: 'مساحة إعلان فوق نتائج البحث',

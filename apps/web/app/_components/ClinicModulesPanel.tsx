@@ -19,7 +19,15 @@ type State = {
   dental: { platform: boolean; clinic: boolean; open: boolean };
   physio: { platform: boolean; clinic: boolean; open: boolean };
 };
-type Material = { id: string; nameAr: string; unitAr: string; quantity: number; minQuantity: number; unitCost: number | null; low: boolean };
+type Material = {
+  id: string;
+  nameAr: string;
+  unitAr: string;
+  quantity: number;
+  minQuantity: number;
+  unitCost: number | null;
+  low: boolean;
+};
 type Template = { id: string; nameAr: string; defaultPrice: number | null; materialCost: number | null; notesAr: string | null };
 type DentalCase = {
   id: string;
@@ -49,7 +57,8 @@ type Plan = {
 };
 
 const egp = (value: number | null) => (value === null ? '—' : formatPrice(value, 'EGP'));
-const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium' }).format(new Date(iso)) : '');
+const day = (iso: string | null) =>
+  iso ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium' }).format(new Date(iso)) : '';
 const STATUS_AR: Record<string, string> = { OPEN: 'مفتوحة', CLOSED: 'مقفولة', ACTIVE: 'شغالة', DONE: 'خلصت', STOPPED: 'متوقفة' };
 
 export default function ClinicModulesPanel({ call, organizationId, branchId }: { call: Call; organizationId: string; branchId: string }) {
@@ -114,7 +123,14 @@ function DentalSection({ call, base, branchId, setMsg }: { call: Call; base: str
   const [busy, setBusy] = useState(false);
   const [material, setMaterial] = useState({ nameAr: '', unitAr: 'علبة', quantity: '0', minQuantity: '0', unitCost: '' });
   const [template, setTemplate] = useState({ nameAr: '', defaultPrice: '', materialCost: '' });
-  const [dentalCase, setDentalCase] = useState({ procedureAr: '', patientLabel: '', price: '', materialCost: '', labCost: '', otherCost: '' });
+  const [dentalCase, setDentalCase] = useState({
+    procedureAr: '',
+    patientLabel: '',
+    price: '',
+    materialCost: '',
+    labCost: '',
+    otherCost: '',
+  });
 
   const load = useCallback(async () => {
     const [m, t, c, s] = await Promise.all([
@@ -219,8 +235,8 @@ function DentalSection({ call, base, branchId, setMsg }: { call: Call; base: str
       <h3>وحدة الأسنان</h3>
       {summary && (
         <p className="hint" data-dental-summary>
-          {arabicDigits(summary.cases)} حالة ({arabicDigits(summary.open)} مفتوحة) · الإيراد {egp(summary.revenue)} · التكلفة {egp(summary.cost)} · الفاضل{' '}
-          <strong>{egp(summary.margin)}</strong>
+          {arabicDigits(summary.cases)} حالة ({arabicDigits(summary.open)} مفتوحة) · الإيراد {egp(summary.revenue)} · التكلفة{' '}
+          {egp(summary.cost)} · الفاضل <strong>{egp(summary.margin)}</strong>
         </p>
       )}
 
@@ -253,12 +269,45 @@ function DentalSection({ call, base, branchId, setMsg }: { call: Call; base: str
         </ul>
       )}
       <div className="module-form">
-        <input aria-label="اسم المستهلك" placeholder="اسم المستهلك" value={material.nameAr} onChange={(e) => setMaterial({ ...material, nameAr: e.target.value })} />
-        <input aria-label="الوحدة" placeholder="الوحدة" value={material.unitAr} onChange={(e) => setMaterial({ ...material, unitAr: e.target.value })} />
-        <input aria-label="الكمية" inputMode="numeric" placeholder="الكمية" value={material.quantity} onChange={(e) => setMaterial({ ...material, quantity: e.target.value })} />
-        <input aria-label="الحد الأدنى" inputMode="numeric" placeholder="الحد الأدنى" value={material.minQuantity} onChange={(e) => setMaterial({ ...material, minQuantity: e.target.value })} />
-        <input aria-label="سعر الوحدة" inputMode="decimal" placeholder="سعر الوحدة" value={material.unitCost} onChange={(e) => setMaterial({ ...material, unitCost: e.target.value })} />
-        <button type="button" className="btn btn-brand" disabled={busy || material.nameAr.trim().length < 2} onClick={() => void addMaterial()}>
+        <input
+          aria-label="اسم المستهلك"
+          placeholder="اسم المستهلك"
+          value={material.nameAr}
+          onChange={(e) => setMaterial({ ...material, nameAr: e.target.value })}
+        />
+        <input
+          aria-label="الوحدة"
+          placeholder="الوحدة"
+          value={material.unitAr}
+          onChange={(e) => setMaterial({ ...material, unitAr: e.target.value })}
+        />
+        <input
+          aria-label="الكمية"
+          inputMode="numeric"
+          placeholder="الكمية"
+          value={material.quantity}
+          onChange={(e) => setMaterial({ ...material, quantity: e.target.value })}
+        />
+        <input
+          aria-label="الحد الأدنى"
+          inputMode="numeric"
+          placeholder="الحد الأدنى"
+          value={material.minQuantity}
+          onChange={(e) => setMaterial({ ...material, minQuantity: e.target.value })}
+        />
+        <input
+          aria-label="سعر الوحدة"
+          inputMode="decimal"
+          placeholder="سعر الوحدة"
+          value={material.unitCost}
+          onChange={(e) => setMaterial({ ...material, unitCost: e.target.value })}
+        />
+        <button
+          type="button"
+          className="btn btn-brand"
+          disabled={busy || material.nameAr.trim().length < 2}
+          onClick={() => void addMaterial()}
+        >
           ضيف للمخزون
         </button>
       </div>
@@ -283,10 +332,32 @@ function DentalSection({ call, base, branchId, setMsg }: { call: Call; base: str
         </ul>
       )}
       <div className="module-form">
-        <input aria-label="اسم الإجراء" placeholder="اسم الإجراء" value={template.nameAr} onChange={(e) => setTemplate({ ...template, nameAr: e.target.value })} />
-        <input aria-label="السعر" inputMode="decimal" placeholder="السعر" value={template.defaultPrice} onChange={(e) => setTemplate({ ...template, defaultPrice: e.target.value })} />
-        <input aria-label="تكلفة الخامات" inputMode="decimal" placeholder="تكلفة الخامات" value={template.materialCost} onChange={(e) => setTemplate({ ...template, materialCost: e.target.value })} />
-        <button type="button" className="btn btn-brand" disabled={busy || template.nameAr.trim().length < 2} onClick={() => void addTemplate()}>
+        <input
+          aria-label="اسم الإجراء"
+          placeholder="اسم الإجراء"
+          value={template.nameAr}
+          onChange={(e) => setTemplate({ ...template, nameAr: e.target.value })}
+        />
+        <input
+          aria-label="السعر"
+          inputMode="decimal"
+          placeholder="السعر"
+          value={template.defaultPrice}
+          onChange={(e) => setTemplate({ ...template, defaultPrice: e.target.value })}
+        />
+        <input
+          aria-label="تكلفة الخامات"
+          inputMode="decimal"
+          placeholder="تكلفة الخامات"
+          value={template.materialCost}
+          onChange={(e) => setTemplate({ ...template, materialCost: e.target.value })}
+        />
+        <button
+          type="button"
+          className="btn btn-brand"
+          disabled={busy || template.nameAr.trim().length < 2}
+          onClick={() => void addTemplate()}
+        >
           ضيف قالب
         </button>
       </div>
@@ -303,8 +374,8 @@ function DentalSection({ call, base, branchId, setMsg }: { call: Call; base: str
                 {item.patientLabel ? ` · ${item.patientLabel}` : ''}
                 <span className="hint">
                   {' '}
-                  · {egp(item.price)} − {egp(item.materialCost + item.labCost + item.otherCost)} = <strong>{egp(item.margin)}</strong> · {STATUS_AR[item.status] ?? item.status} ·{' '}
-                  {day(item.createdAt)}
+                  · {egp(item.price)} − {egp(item.materialCost + item.labCost + item.otherCost)} = <strong>{egp(item.margin)}</strong> ·{' '}
+                  {STATUS_AR[item.status] ?? item.status} · {day(item.createdAt)}
                 </span>
               </span>
               <span className="inline-actions">
@@ -320,17 +391,58 @@ function DentalSection({ call, base, branchId, setMsg }: { call: Call; base: str
         </ul>
       )}
       <div className="module-form">
-        <input aria-label="الإجراء" placeholder="الإجراء" value={dentalCase.procedureAr} onChange={(e) => setDentalCase({ ...dentalCase, procedureAr: e.target.value })} />
-        <input aria-label="اسم الحالة" placeholder="اسم الحالة (اختياري)" value={dentalCase.patientLabel} onChange={(e) => setDentalCase({ ...dentalCase, patientLabel: e.target.value })} />
-        <input aria-label="السعر" inputMode="decimal" placeholder="السعر" value={dentalCase.price} onChange={(e) => setDentalCase({ ...dentalCase, price: e.target.value })} />
-        <input aria-label="الخامات" inputMode="decimal" placeholder="الخامات" value={dentalCase.materialCost} onChange={(e) => setDentalCase({ ...dentalCase, materialCost: e.target.value })} />
-        <input aria-label="المعمل" inputMode="decimal" placeholder="المعمل" value={dentalCase.labCost} onChange={(e) => setDentalCase({ ...dentalCase, labCost: e.target.value })} />
-        <input aria-label="مصاريف تانية" inputMode="decimal" placeholder="مصاريف تانية" value={dentalCase.otherCost} onChange={(e) => setDentalCase({ ...dentalCase, otherCost: e.target.value })} />
-        <button type="button" className="btn btn-brand" disabled={busy || dentalCase.procedureAr.trim().length < 2} onClick={() => void addCase()}>
+        <input
+          aria-label="الإجراء"
+          placeholder="الإجراء"
+          value={dentalCase.procedureAr}
+          onChange={(e) => setDentalCase({ ...dentalCase, procedureAr: e.target.value })}
+        />
+        <input
+          aria-label="اسم الحالة"
+          placeholder="اسم الحالة (اختياري)"
+          value={dentalCase.patientLabel}
+          onChange={(e) => setDentalCase({ ...dentalCase, patientLabel: e.target.value })}
+        />
+        <input
+          aria-label="السعر"
+          inputMode="decimal"
+          placeholder="السعر"
+          value={dentalCase.price}
+          onChange={(e) => setDentalCase({ ...dentalCase, price: e.target.value })}
+        />
+        <input
+          aria-label="الخامات"
+          inputMode="decimal"
+          placeholder="الخامات"
+          value={dentalCase.materialCost}
+          onChange={(e) => setDentalCase({ ...dentalCase, materialCost: e.target.value })}
+        />
+        <input
+          aria-label="المعمل"
+          inputMode="decimal"
+          placeholder="المعمل"
+          value={dentalCase.labCost}
+          onChange={(e) => setDentalCase({ ...dentalCase, labCost: e.target.value })}
+        />
+        <input
+          aria-label="مصاريف تانية"
+          inputMode="decimal"
+          placeholder="مصاريف تانية"
+          value={dentalCase.otherCost}
+          onChange={(e) => setDentalCase({ ...dentalCase, otherCost: e.target.value })}
+        />
+        <button
+          type="button"
+          className="btn btn-brand"
+          disabled={busy || dentalCase.procedureAr.trim().length < 2}
+          onClick={() => void addCase()}
+        >
           ضيف حالة
         </button>
       </div>
-      <p className="hint">الحساب ده للعيادة نفسها: السعر اللي اتدفع ناقص الخامات والمعمل والمصاريف. مفيش أي بيانات مريض بتتخزن هنا غير الاسم اللي إنت كتبته.</p>
+      <p className="hint">
+        الحساب ده للعيادة نفسها: السعر اللي اتدفع ناقص الخامات والمعمل والمصاريف. مفيش أي بيانات مريض بتتخزن هنا غير الاسم اللي إنت كتبته.
+      </p>
     </section>
   );
 }
@@ -427,9 +539,26 @@ function PhysioSection({ call, base, branchId, setMsg }: { call: Call; base: str
         </ul>
       )}
       <div className="module-form">
-        <input aria-label="اسم الباكدج" placeholder="اسم الباكدج" value={pack.nameAr} onChange={(e) => setPack({ ...pack, nameAr: e.target.value })} />
-        <input aria-label="عدد الجلسات" inputMode="numeric" placeholder="عدد الجلسات" value={pack.sessionsCount} onChange={(e) => setPack({ ...pack, sessionsCount: e.target.value })} />
-        <input aria-label="السعر" inputMode="decimal" placeholder="السعر" value={pack.price} onChange={(e) => setPack({ ...pack, price: e.target.value })} />
+        <input
+          aria-label="اسم الباكدج"
+          placeholder="اسم الباكدج"
+          value={pack.nameAr}
+          onChange={(e) => setPack({ ...pack, nameAr: e.target.value })}
+        />
+        <input
+          aria-label="عدد الجلسات"
+          inputMode="numeric"
+          placeholder="عدد الجلسات"
+          value={pack.sessionsCount}
+          onChange={(e) => setPack({ ...pack, sessionsCount: e.target.value })}
+        />
+        <input
+          aria-label="السعر"
+          inputMode="decimal"
+          placeholder="السعر"
+          value={pack.price}
+          onChange={(e) => setPack({ ...pack, price: e.target.value })}
+        />
         <button type="button" className="btn btn-brand" disabled={busy || pack.nameAr.trim().length < 2} onClick={() => void addPackage()}>
           ضيف باكدج
         </button>
@@ -481,8 +610,19 @@ function PhysioSection({ call, base, branchId, setMsg }: { call: Call; base: str
         </ul>
       )}
       <div className="module-form">
-        <input aria-label="اسم الحالة" placeholder="اسم الحالة" value={plan.patientLabel} onChange={(e) => setPlan({ ...plan, patientLabel: e.target.value })} />
-        <input aria-label="عدد الجلسات" inputMode="numeric" placeholder="عدد الجلسات" value={plan.totalSessions} onChange={(e) => setPlan({ ...plan, totalSessions: e.target.value })} />
+        <input
+          aria-label="اسم الحالة"
+          placeholder="اسم الحالة"
+          value={plan.patientLabel}
+          onChange={(e) => setPlan({ ...plan, patientLabel: e.target.value })}
+        />
+        <input
+          aria-label="عدد الجلسات"
+          inputMode="numeric"
+          placeholder="عدد الجلسات"
+          value={plan.totalSessions}
+          onChange={(e) => setPlan({ ...plan, totalSessions: e.target.value })}
+        />
         <select aria-label="الباكدج" value={plan.packageId} onChange={(e) => setPlan({ ...plan, packageId: e.target.value })}>
           <option value="">من غير باكدج</option>
           {packages.map((item) => (
@@ -491,9 +631,25 @@ function PhysioSection({ call, base, branchId, setMsg }: { call: Call; base: str
             </option>
           ))}
         </select>
-        <input aria-label="التشخيص" placeholder="التشخيص (اختياري)" value={plan.diagnosisAr} onChange={(e) => setPlan({ ...plan, diagnosisAr: e.target.value })} />
-        <input aria-label="السعر" inputMode="decimal" placeholder="السعر" value={plan.price} onChange={(e) => setPlan({ ...plan, price: e.target.value })} />
-        <button type="button" className="btn btn-brand" disabled={busy || plan.patientLabel.trim().length < 2} onClick={() => void addPlan()}>
+        <input
+          aria-label="التشخيص"
+          placeholder="التشخيص (اختياري)"
+          value={plan.diagnosisAr}
+          onChange={(e) => setPlan({ ...plan, diagnosisAr: e.target.value })}
+        />
+        <input
+          aria-label="السعر"
+          inputMode="decimal"
+          placeholder="السعر"
+          value={plan.price}
+          onChange={(e) => setPlan({ ...plan, price: e.target.value })}
+        />
+        <button
+          type="button"
+          className="btn btn-brand"
+          disabled={busy || plan.patientLabel.trim().length < 2}
+          onClick={() => void addPlan()}
+        >
           ضيف خطة
         </button>
       </div>

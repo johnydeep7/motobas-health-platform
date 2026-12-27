@@ -1,4 +1,18 @@
-import { Body, Controller, Delete, ForbiddenException, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { SessionAuthGuard, AuthenticatedRequest } from '../auth/guards/session-auth.guard';
 import { ClinicModulesService } from './clinic-modules.service';
 import {

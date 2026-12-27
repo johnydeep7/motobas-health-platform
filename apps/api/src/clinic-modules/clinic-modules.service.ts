@@ -92,7 +92,10 @@ export class ClinicModulesService {
     }));
   }
 
-  async createMaterial(organizationId: string, dto: { nameAr: string; unitAr?: string; quantity?: number; minQuantity?: number; unitCost?: number | null }) {
+  async createMaterial(
+    organizationId: string,
+    dto: { nameAr: string; unitAr?: string; quantity?: number; minQuantity?: number; unitCost?: number | null },
+  ) {
     await this.assertOpen(organizationId, 'MODULE_DENTAL');
     await this.orgOf(organizationId);
     const row = await this.prisma.dentalMaterial.create({
@@ -136,9 +139,9 @@ export class ClinicModulesService {
     const found = await this.prisma.dentalMaterial.findFirst({ where: { id, organizationId }, select: { id: true, quantity: true } });
     if (!found) throw new NotFoundException({ code: 'MATERIAL_NOT_FOUND', message: 'Material not found' });
     const take = Math.trunc(quantity);
-    if (!Number.isFinite(take) || take <= 0) throw new BadRequestException({ code: 'MATERIAL_BAD_QUANTITY', message: 'Quantity must be positive' });
-    if (take > found.quantity)
-      throw new BadRequestException({ code: 'MATERIAL_NOT_ENOUGH', message: `المخزون فيه ${found.quantity} بس.` });
+    if (!Number.isFinite(take) || take <= 0)
+      throw new BadRequestException({ code: 'MATERIAL_BAD_QUANTITY', message: 'Quantity must be positive' });
+    if (take > found.quantity) throw new BadRequestException({ code: 'MATERIAL_NOT_ENOUGH', message: `المخزون فيه ${found.quantity} بس.` });
     const row = await this.prisma.dentalMaterial.update({ where: { id }, data: { quantity: { decrement: take } } });
     return { quantity: row.quantity };
   }
@@ -160,7 +163,10 @@ export class ClinicModulesService {
     }));
   }
 
-  async createTemplate(organizationId: string, dto: { nameAr: string; defaultPrice?: number | null; materialCost?: number | null; notesAr?: string | null }) {
+  async createTemplate(
+    organizationId: string,
+    dto: { nameAr: string; defaultPrice?: number | null; materialCost?: number | null; notesAr?: string | null },
+  ) {
     await this.assertOpen(organizationId, 'MODULE_DENTAL');
     await this.orgOf(organizationId);
     const row = await this.prisma.dentalProcedureTemplate.create({
@@ -355,14 +361,19 @@ export class ClinicModulesService {
     await this.assertOpen(organizationId, 'MODULE_PHYSIO');
     await this.orgOf(organizationId);
     const count = Math.trunc(dto.sessionsCount);
-    if (!Number.isFinite(count) || count < 1) throw new BadRequestException({ code: 'PACKAGE_BAD_SESSIONS', message: 'sessionsCount must be at least 1' });
+    if (!Number.isFinite(count) || count < 1)
+      throw new BadRequestException({ code: 'PACKAGE_BAD_SESSIONS', message: 'sessionsCount must be at least 1' });
     const row = await this.prisma.physioPackage.create({
       data: { organizationId, nameAr: dto.nameAr.trim(), sessionsCount: count, price: dto.price ?? null },
     });
     return { id: row.id };
   }
 
-  async updatePackage(organizationId: string, id: string, dto: { nameAr?: string; sessionsCount?: number; price?: number | null; isActive?: boolean }) {
+  async updatePackage(
+    organizationId: string,
+    id: string,
+    dto: { nameAr?: string; sessionsCount?: number; price?: number | null; isActive?: boolean },
+  ) {
     await this.assertOpen(organizationId, 'MODULE_PHYSIO');
     const found = await this.prisma.physioPackage.findFirst({ where: { id, organizationId }, select: { id: true } });
     if (!found) throw new NotFoundException({ code: 'PACKAGE_NOT_FOUND', message: 'Package not found' });
@@ -411,7 +422,15 @@ export class ClinicModulesService {
   async createPlan(
     organizationId: string,
     branchId: string,
-    dto: { patientLabel: string; totalSessions: number; packageId?: string | null; diagnosisAr?: string | null; price?: number | null; notesAr?: string | null; bookingId?: string | null },
+    dto: {
+      patientLabel: string;
+      totalSessions: number;
+      packageId?: string | null;
+      diagnosisAr?: string | null;
+      price?: number | null;
+      notesAr?: string | null;
+      bookingId?: string | null;
+    },
   ) {
     await this.assertOpen(organizationId, 'MODULE_PHYSIO');
     const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true } });
@@ -419,14 +438,18 @@ export class ClinicModulesService {
     let total = Math.trunc(dto.totalSessions);
     let price = dto.price ?? null;
     if (dto.packageId) {
-      const pack = await this.prisma.physioPackage.findFirst({ where: { id: dto.packageId, organizationId }, select: { sessionsCount: true, price: true } });
+      const pack = await this.prisma.physioPackage.findFirst({
+        where: { id: dto.packageId, organizationId },
+        select: { sessionsCount: true, price: true },
+      });
       if (!pack) throw new NotFoundException({ code: 'PACKAGE_NOT_FOUND', message: 'Package not found' });
       // A plan opened from a package takes the package's count and price: two truths about one course is how a
       // receptionist ends up telling the patient a number the panel disagrees with.
       total = pack.sessionsCount;
       price = price ?? money(pack.price);
     }
-    if (!Number.isFinite(total) || total < 1) throw new BadRequestException({ code: 'PLAN_BAD_SESSIONS', message: 'totalSessions must be at least 1' });
+    if (!Number.isFinite(total) || total < 1)
+      throw new BadRequestException({ code: 'PLAN_BAD_SESSIONS', message: 'totalSessions must be at least 1' });
     const row = await this.prisma.physioPlan.create({
       data: {
         organizationId,
@@ -446,7 +469,14 @@ export class ClinicModulesService {
   async updatePlan(
     organizationId: string,
     id: string,
-    dto: { patientLabel?: string; diagnosisAr?: string | null; totalSessions?: number; price?: number | null; status?: 'ACTIVE' | 'DONE' | 'STOPPED'; notesAr?: string | null },
+    dto: {
+      patientLabel?: string;
+      diagnosisAr?: string | null;
+      totalSessions?: number;
+      price?: number | null;
+      status?: 'ACTIVE' | 'DONE' | 'STOPPED';
+      notesAr?: string | null;
+    },
   ) {
     await this.assertOpen(organizationId, 'MODULE_PHYSIO');
     const found = await this.prisma.physioPlan.findFirst({ where: { id, organizationId }, select: { id: true } });
@@ -494,7 +524,10 @@ export class ClinicModulesService {
     if (!session) throw new NotFoundException({ code: 'SESSION_NOT_FOUND', message: 'Session not found' });
     await this.prisma.physioSession.update({
       where: { id: sessionId },
-      data: { attendedAt: attended ? (session.attendedAt ?? new Date()) : null, noteAr: noteAr === undefined ? undefined : noteAr?.trim() || null },
+      data: {
+        attendedAt: attended ? (session.attendedAt ?? new Date()) : null,
+        noteAr: noteAr === undefined ? undefined : noteAr?.trim() || null,
+      },
     });
     const attendedCount = plan.sessions.filter((row) => (row.id === sessionId ? attended : !!row.attendedAt)).length;
     const finished = attendedCount >= plan.totalSessions;

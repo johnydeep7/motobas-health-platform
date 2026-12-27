@@ -111,11 +111,15 @@ test('the consumables are counted, used one tap at a time, and never go below ze
   // Three in stock with a low mark of two: the panel is told to warn before it runs out, not after.
   assert.deepEqual(listed[0], { id, nameAr: 'قفازات', unitAr: 'علبة', quantity: 3, minQuantity: 2, unitCost: 45, low: false });
 
-  const used = await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/dental/materials/${id}/use`, { quantity: 2 });
+  const used = await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/dental/materials/${id}/use`, {
+    quantity: 2,
+  });
   assert.equal(used.status, 201, await used.text());
   assert.deepEqual(await used.json(), { quantity: 1 });
 
-  const tooMany = await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/dental/materials/${id}/use`, { quantity: 5 });
+  const tooMany = await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/dental/materials/${id}/use`, {
+    quantity: 5,
+  });
   assert.equal(tooMany.status, 400);
   assert.equal((await tooMany.json()).code, 'MATERIAL_NOT_ENOUGH');
 
@@ -200,9 +204,14 @@ test('a physiotherapy plan opened from a package takes the package’s sessions 
   const { id: sessionId, number } = await session.json();
   assert.equal(number, 1);
 
-  const marked = await call(ctx.reception.session, 'PATCH', `/organizations/${ctx.org.id}/modules/physio/plans/${made.id}/sessions/${sessionId}`, {
-    attended: true,
-  });
+  const marked = await call(
+    ctx.reception.session,
+    'PATCH',
+    `/organizations/${ctx.org.id}/modules/physio/plans/${made.id}/sessions/${sessionId}`,
+    {
+      attended: true,
+    },
+  );
   assert.equal(marked.status, 200, await marked.text());
   assert.deepEqual(await marked.json(), { attended: 1, total: 10, done: false });
 

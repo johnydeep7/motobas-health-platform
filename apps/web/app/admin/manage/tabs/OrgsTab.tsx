@@ -738,13 +738,31 @@ export function ClinicModules({ org, reload, setMsg }: { org: Org; reload: () =>
     <div className="clinic-modules" data-clinic-modules={org.id}>
       <strong>وحدات العيادة:</strong>
       <span className="inline-actions">
-        <button type="button" disabled={busy === 'kind'} aria-pressed={kind === null} className={kind === null ? 'chip on' : 'chip'} onClick={() => void setKind(null)}>
+        <button
+          type="button"
+          disabled={busy === 'kind'}
+          aria-pressed={kind === null}
+          className={kind === null ? 'chip on' : 'chip'}
+          onClick={() => void setKind(null)}
+        >
           من غير نوع
         </button>
-        <button type="button" disabled={busy === 'kind'} aria-pressed={kind === 'DENTAL'} className={kind === 'DENTAL' ? 'chip on' : 'chip'} onClick={() => void setKind('DENTAL')}>
+        <button
+          type="button"
+          disabled={busy === 'kind'}
+          aria-pressed={kind === 'DENTAL'}
+          className={kind === 'DENTAL' ? 'chip on' : 'chip'}
+          onClick={() => void setKind('DENTAL')}
+        >
           عيادة أسنان
         </button>
-        <button type="button" disabled={busy === 'kind'} aria-pressed={kind === 'PHYSIO'} className={kind === 'PHYSIO' ? 'chip on' : 'chip'} onClick={() => void setKind('PHYSIO')}>
+        <button
+          type="button"
+          disabled={busy === 'kind'}
+          aria-pressed={kind === 'PHYSIO'}
+          className={kind === 'PHYSIO' ? 'chip on' : 'chip'}
+          onClick={() => void setKind('PHYSIO')}
+        >
           عيادة علاج طبيعي
         </button>
       </span>

@@ -221,7 +221,10 @@ export class AdminManageService {
    * no longer matches can never be open.
    */
   async setClinicKind(adminId: string, organizationId: string, kind: 'DENTAL' | 'PHYSIO' | null, reason?: string | null) {
-    const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true, clinicKind: true } });
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true, name: true, clinicKind: true },
+    });
     if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
     return this.prisma.$transaction(async (tx) => {
       await tx.organization.update({
@@ -229,10 +232,14 @@ export class AdminManageService {
         data: {
           clinicKind: kind,
           // A kind that no longer matches a module shuts that module: leaving it open would be a switch that lies.
-          ...(kind === 'DENTAL' ? { modulePhysio: false } : kind === 'PHYSIO' ? { moduleDental: false } : { moduleDental: false, modulePhysio: false }),
+          ...(kind === 'DENTAL'
+            ? { modulePhysio: false }
+            : kind === 'PHYSIO'
+              ? { moduleDental: false }
+              : { moduleDental: false, modulePhysio: false }),
         },
       });
-      await this.audit(tx, adminId, 'ORGANIZATION_CLINIC_KIND_UPDATED', 'Organization', organizationId, reason, {
+      await this.audit(tx, adminId, 'ORGANIZATION_CLINIC_KIND_UPDATED', 'Organization', organizationId, reason ?? undefined, {
         clinicKind: kind,
         from: org.clinicKind,
         name: org.name,
@@ -261,11 +268,19 @@ export class AdminManageService {
         where: { id: organizationId },
         data: module === 'DENTAL' ? { moduleDental: enabled } : { modulePhysio: enabled },
       });
-      await this.audit(tx, adminId, enabled ? `ORGANIZATION_${module}_ON` : `ORGANIZATION_${module}_OFF`, 'Organization', organizationId, reason, {
-        module,
-        enabled,
-        name: org.name,
-      });
+      await this.audit(
+        tx,
+        adminId,
+        enabled ? `ORGANIZATION_${module}_ON` : `ORGANIZATION_${module}_OFF`,
+        'Organization',
+        organizationId,
+        reason ?? undefined,
+        {
+          module,
+          enabled,
+          name: org.name,
+        },
+      );
       return { module, enabled };
     });
   }
@@ -558,6 +573,9 @@ export class AdminManageService {
         updatedAt: true,
         bookingAcceptance: true,
         cancelCutoffHours: true,
+        clinicKind: true,
+        moduleDental: true,
+        modulePhysio: true,
         isFeatured: true,
         branches: {
           orderBy: { name: 'asc' },

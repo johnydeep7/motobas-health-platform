@@ -13,8 +13,16 @@ const closed = {
   dental: { platform: false, clinic: false, open: false },
   physio: { platform: false, clinic: false, open: false },
 };
-const dentalOpen = { kind: 'DENTAL', dental: { platform: true, clinic: true, open: true }, physio: { platform: false, clinic: false, open: false } };
-const physioOpen = { kind: 'PHYSIO', dental: { platform: false, clinic: false, open: false }, physio: { platform: true, clinic: true, open: true } };
+const dentalOpen = {
+  kind: 'DENTAL',
+  dental: { platform: true, clinic: true, open: true },
+  physio: { platform: false, clinic: false, open: false },
+};
+const physioOpen = {
+  kind: 'PHYSIO',
+  dental: { platform: false, clinic: false, open: false },
+  physio: { platform: true, clinic: true, open: true },
+};
 
 const routes = (over: Record<string, unknown> = {}): Call => {
   const table: Record<string, unknown> = {
@@ -64,9 +72,7 @@ describe('the clinic’s modules', () => {
     expect(await screen.findByText('قفازات')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'استخدم' }));
 
-    await waitFor(() =>
-      expect(call).toHaveBeenCalledWith('/organizations/org-1/modules/dental/materials/m1/use', 'POST', { quantity: 2 }),
-    );
+    await waitFor(() => expect(call).toHaveBeenCalledWith('/organizations/org-1/modules/dental/materials/m1/use', 'POST', { quantity: 2 }));
     prompt.mockRestore();
   });
 
@@ -98,7 +104,11 @@ describe('the clinic’s modules', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ضيف حالة' }));
 
     await waitFor(() =>
-      expect(call).toHaveBeenCalledWith('/organizations/org-1/modules/dental/branches/b-1/cases', 'POST', expect.objectContaining({ procedureAr: 'خلع' })),
+      expect(call).toHaveBeenCalledWith(
+        '/organizations/org-1/modules/dental/branches/b-1/cases',
+        'POST',
+        expect.objectContaining({ procedureAr: 'خلع' }),
+      ),
     );
   });
 
@@ -133,7 +143,9 @@ describe('the clinic’s modules', () => {
 
   it('tells the clinic when a save did not go through', async () => {
     const call = vi.fn<Call>(async (path, method) =>
-      method === 'POST' ? { ok: false, status: 400, data: {} } : { ok: true, status: 200, data: path.endsWith('modules') ? dentalOpen : [] },
+      method === 'POST'
+        ? { ok: false, status: 400, data: {} }
+        : { ok: true, status: 200, data: path.endsWith('modules') ? dentalOpen : [] },
     );
     renderPanel(call);
 
