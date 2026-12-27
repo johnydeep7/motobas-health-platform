@@ -2302,3 +2302,20 @@ footer .footer-note {
   font-size: 10px;
   color: var(--c-muted, #4a5b68);
 }
+
+/* A repeating section — the visits of a pregnancy, one row per twin — and a value the screen works out for itself. */
+.visit-form-row {
+  border: 1px solid var(--c-line, #e3e8ec);
+  border-radius: 10px;
+  padding: 8px;
+  margin-bottom: 8px;
+  background: var(--c-surface, #fff);
+}
+.visit-form-derived {
+  margin: 4px 0 8px;
+  font-size: var(--fs-small, 14px);
+  color: var(--c-ink, #073b38);
+}
+.visit-form-derived strong {
+  font-weight: var(--fw-bold, 700);
+}

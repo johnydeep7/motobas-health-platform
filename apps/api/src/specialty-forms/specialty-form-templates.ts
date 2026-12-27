@@ -10,9 +10,9 @@
  */
 
 /** The six shapes a field can take. A shape is code; everything about it — its label, unit, list and place — is his. */
-export type SpecialtyFieldType = 'NUMBER' | 'TEXT' | 'SELECT' | 'BOOLEAN' | 'DATE' | 'TOOTH_MAP';
+export type SpecialtyFieldType = 'NUMBER' | 'TEXT' | 'SELECT' | 'BOOLEAN' | 'DATE' | 'TOOTH_MAP' | 'DERIVED';
 
-export const SPECIALTY_FIELD_TYPES: SpecialtyFieldType[] = ['NUMBER', 'TEXT', 'SELECT', 'BOOLEAN', 'DATE', 'TOOTH_MAP'];
+export const SPECIALTY_FIELD_TYPES: SpecialtyFieldType[] = ['NUMBER', 'TEXT', 'SELECT', 'BOOLEAN', 'DATE', 'TOOTH_MAP', 'DERIVED'];
 
 /** What each shape is called in the panel, in his words. */
 export const SPECIALTY_FIELD_TYPE_AR: Record<SpecialtyFieldType, string> = {
@@ -32,9 +32,17 @@ export type TemplateField = {
   options?: string[];
   helpAr?: string;
   isRequired?: boolean;
+  /** DERIVED only: the rule that works the value out and the field it reads. */
+  ruleKey?: string;
+  sourceFieldKey?: string;
 };
 
-export type TemplateSection = { titleAr: string; fields: TemplateField[] };
+export type TemplateSection = {
+  titleAr: string;
+  /** A section that holds a list — the visits of a pregnancy, one row per twin — instead of one set of answers. */
+  isRepeatable?: boolean;
+  fields: TemplateField[];
+};
 
 export type SpecialtyFormTemplate = {
   /** Stable name of the template. It never changes when the Arabic name is edited. */
@@ -144,10 +152,17 @@ export const SPECIALTY_FORM_TEMPLATES: SpecialtyFormTemplate[] = [
         titleAr: 'المتابعة',
         fields: [
           { labelAr: 'آخر دورة (LMP)', type: 'DATE' },
-          { labelAr: 'أسابيع الحمل', type: 'NUMBER', unitAr: 'أسبوع' },
+          { labelAr: 'أسابيع الحمل', type: 'DERIVED', ruleKey: 'GESTATIONAL_AGE_FROM_LMP', sourceFieldKey: 'f1' },
           { labelAr: 'ضغط الدم', type: 'TEXT' },
           { labelAr: 'الوزن', type: 'NUMBER', unitAr: 'كجم' },
           { labelAr: 'حركة الجنين', type: 'SELECT', options: ['طبيعية', 'قليلة', 'غير محسوسة', 'لا ينطبق'] },
+          {
+            labelAr: 'موعد الولادة المتوقع',
+            type: 'DERIVED',
+            ruleKey: 'EDD_FROM_LMP',
+            sourceFieldKey: 'f1',
+            helpAr: 'بيتحسب من تاريخ آخر دورة',
+          },
         ],
       },
       {
@@ -155,6 +170,33 @@ export const SPECIALTY_FORM_TEMPLATES: SpecialtyFormTemplate[] = [
         fields: [
           { labelAr: 'فحص الحوض', type: 'TEXT' },
           { labelAr: 'ملاحظات الحمل', type: 'TEXT' },
+        ],
+      },
+      {
+        titleAr: 'السونار',
+        fields: [
+          { labelAr: 'قطر الرأس (BPD)', type: 'NUMBER', unitAr: 'مم' },
+          { labelAr: 'الوزن التقديري للجنين (EFW)', type: 'NUMBER', unitAr: 'جرام' },
+          { labelAr: 'نبض الجنين (FHR)', type: 'NUMBER', unitAr: 'نبضة/دقيقة' },
+        ],
+      },
+      {
+        titleAr: 'زيارات الحمل',
+        isRepeatable: true,
+        fields: [
+          { labelAr: 'تاريخ الزيارة', type: 'DATE' },
+          { labelAr: 'أسبوع الحمل', type: 'NUMBER', unitAr: 'أسبوع' },
+          { labelAr: 'ملاحظة الزيارة', type: 'TEXT' },
+        ],
+      },
+      {
+        titleAr: 'التوأم',
+        isRepeatable: true,
+        fields: [
+          { labelAr: 'الجنين', type: 'SELECT', options: ['جنين أ', 'جنين ب'] },
+          { labelAr: 'الوزن التقديري', type: 'NUMBER', unitAr: 'جرام' },
+          { labelAr: 'قطر الرأس (BPD)', type: 'NUMBER', unitAr: 'مم' },
+          { labelAr: 'نبض الجنين', type: 'NUMBER', unitAr: 'نبضة/دقيقة' },
         ],
       },
     ],

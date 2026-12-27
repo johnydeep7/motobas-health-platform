@@ -2540,6 +2540,11 @@ model SpecialtyFormSection {
   id        String   @id @default(uuid()) @db.Uuid
   formId    String   @map("form_id") @db.Uuid
   titleAr   String   @map("title_ar") @db.VarChar(120)
+  /// The name a repeating section's answers are stored under. Minted once and never changed, so a renamed section
+  /// keeps the rows already written in it.
+  sectionKey String  @default(dbgenerated("'s' || substr(md5(random()::text), 1, 8)")) @map("section_key") @db.VarChar(40)
+  /// A section that holds a list — the visits of a pregnancy, one row per twin — instead of one set of answers.
+  isRepeatable Boolean @default(false) @map("is_repeatable")
   sortOrder Int      @default(0) @map("sort_order")
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
@@ -2547,6 +2552,7 @@ model SpecialtyFormSection {
   form      SpecialtyForm        @relation(fields: [formId], references: [id], onDelete: Cascade)
   fields    SpecialtyFormField[]
 
+  @@unique([formId, sectionKey])
   @@index([formId, sortOrder])
   @@map("specialty_form_sections")
 }
@@ -2564,6 +2570,10 @@ model SpecialtyFormField {
   unitAr     String?  @map("unit_ar") @db.VarChar(30)
   /// The choices of a SELECT, and the states of a TOOTH_MAP. Empty on every other shape.
   options    String[] @default([])
+  /// DERIVED only: the rule that works the value out, and the field it reads it from. Both null on every other shape,
+  /// and a derived value is never stored — it is read again from its source whenever the screen or a report needs it.
+  ruleKey    String?  @map("rule_key") @db.VarChar(40)
+  sourceFieldKey String? @map("source_field_key") @db.VarChar(40)
   helpAr     String?  @map("help_ar") @db.VarChar(300)
   isRequired Boolean  @default(false) @map("is_required")
   sortOrder  Int      @default(0) @map("sort_order")

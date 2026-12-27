@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { DERIVED_RULES, DERIVED_RULE_AR } from '@motobas/contracts';
 import { DeleteBtn, EditBtn, api, errOf } from '../shared';
 import type { Json } from '../types';
 
@@ -14,7 +15,7 @@ import type { Json } from '../types';
  * Nothing in this screen is fixed in code. The six field shapes are code; every label, unit, choice and position is his.
  */
 
-type FieldType = 'NUMBER' | 'TEXT' | 'SELECT' | 'BOOLEAN' | 'DATE' | 'TOOTH_MAP';
+type FieldType = 'NUMBER' | 'TEXT' | 'SELECT' | 'BOOLEAN' | 'DATE' | 'TOOTH_MAP' | 'DERIVED';
 type Field = {
   id: string;
   fieldKey: string;
@@ -25,8 +26,11 @@ type Field = {
   helpAr: string | null;
   isRequired: boolean;
   isActive: boolean;
+  /** DERIVED only: the rule and the field it reads. */
+  ruleKey?: string | null;
+  sourceFieldKey?: string | null;
 };
-type Section = { id: string; titleAr: string; isActive: boolean; fields: Field[] };
+type Section = { id: string; titleAr: string; isActive: boolean; sectionKey: string; isRepeatable: boolean; fields: Field[] };
 type Form = { id: string; specialtyId: string; isEnabled: boolean; sections: Section[] };
 type Item = { specialtyId: string; nameAr: string; key: string; isActive: boolean; form: Form | null; templateKey: string | null };
 type ListData = { masterOn: boolean; items: Item[]; templates: Array<{ key: string; nameAr: string; sections: number; fields: number }> };
@@ -38,6 +42,7 @@ const TYPE_AR: Record<FieldType, string> = {
   BOOLEAN: 'نعم/لا',
   DATE: 'تاريخ',
   TOOTH_MAP: 'خريطة أسنان',
+  DERIVED: 'محسوب (حساب تلقائي)',
 };
 
 /** A form the owner can start from a template, or one he wrote himself: the same rows either way. */
@@ -45,13 +50,16 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [data, setData] = useState<ListData | null>(null);
   const [open, setOpen] = useState('');
   const [newSection, setNewSection] = useState('');
-  const [fieldDraft, setFieldDraft] = useState<{ sectionId: string; labelAr: string; type: FieldType; unitAr: string; options: string }>({
-    sectionId: '',
-    labelAr: '',
-    type: 'TEXT',
-    unitAr: '',
-    options: '',
-  });
+  const [fieldDraft, setFieldDraft] = useState<{
+    sectionId: string;
+    labelAr: string;
+    type: FieldType;
+    unitAr: string;
+    options: string;
+    ruleKey: string;
+    sourceFieldKey: string;
+  }>({ sectionId: '', labelAr: '', type: 'TEXT', unitAr: '', options: '', ruleKey: '', sourceFieldKey: '' });
+  const emptyDraft = { sectionId: '', labelAr: '', type: 'TEXT' as FieldType, unitAr: '', options: '', ruleKey: '', sourceFieldKey: '' };
 
   const load = useCallback(async () => {
     const r = await api('/manage/specialty-forms');
@@ -187,6 +195,7 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                     <div key={section.id} className="manage-panel" style={{ marginBottom: 10, opacity: section.isActive ? 1 : 0.6 }}>
                       <div className="result-meta" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                         <strong>{section.titleAr}</strong>
+                        {section.isRepeatable && <span className="result-type">صفوف</span>}
                         {!section.isActive && <span className="result-type">مخفي</span>}
                         <button
                           type="button"
@@ -251,6 +260,11 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                                 <strong>{field.labelAr}</strong>
                                 {field.unitAr ? ` (${field.unitAr})` : ''} — {TYPE_AR[field.type]}
                                 {field.isRequired ? ' — مطلوب' : ''}
+                                {field.type === 'DERIVED' && field.ruleKey
+                                  ? ` — ${DERIVED_RULE_AR[field.ruleKey as keyof typeof DERIVED_RULE_AR]?.labelAr ?? field.ruleKey} من «${
+                                      section.fields.find((x) => x.fieldKey === field.sourceFieldKey)?.labelAr ?? field.sourceFieldKey
+                                    }»`
+                                  : ''}
                                 {field.isActive ? '' : ' — مخفي'}
                                 {field.options.length ? ` — ${field.options.join('، ')}` : ''}
                               </span>
@@ -350,6 +364,38 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                             onChange={(e) => setFieldDraft({ ...fieldDraft, unitAr: e.target.value })}
                             style={{ padding: 8, maxWidth: 140 }}
                           />
+                          {fieldDraft.type === 'DERIVED' && (
+                            <>
+                              <select
+                                aria-label="قاعدة الحساب"
+                                value={fieldDraft.ruleKey}
+                                onChange={(e) => setFieldDraft({ ...fieldDraft, ruleKey: e.target.value })}
+                                style={{ padding: 8 }}
+                              >
+                                <option value="">اختار القاعدة</option>
+                                {DERIVED_RULES.map((rule) => (
+                                  <option key={rule} value={rule}>
+                                    {DERIVED_RULE_AR[rule].labelAr}
+                                  </option>
+                                ))}
+                              </select>
+                              <select
+                                aria-label="الحقل اللي بيقرا منه"
+                                value={fieldDraft.sourceFieldKey}
+                                onChange={(e) => setFieldDraft({ ...fieldDraft, sourceFieldKey: e.target.value })}
+                                style={{ padding: 8 }}
+                              >
+                                <option value="">بيقرا من…</option>
+                                {section.fields
+                                  .filter((f) => f.type !== 'DERIVED')
+                                  .map((f) => (
+                                    <option key={f.fieldKey} value={f.fieldKey}>
+                                      {f.labelAr}
+                                    </option>
+                                  ))}
+                              </select>
+                            </>
+                          )}
                           {(fieldDraft.type === 'SELECT' || fieldDraft.type === 'TOOTH_MAP') && (
                             <input
                               aria-label="الاختيارات"
@@ -377,7 +423,7 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                               });
                               if (ok) {
                                 setMsg('اتضاف الحقل.');
-                                setFieldDraft({ sectionId: '', labelAr: '', type: 'TEXT', unitAr: '', options: '' });
+                                setFieldDraft(emptyDraft);
                               }
                             }}
                           >
@@ -394,7 +440,7 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                         <button
                           type="button"
                           style={{ marginTop: 8 }}
-                          onClick={() => setFieldDraft({ sectionId: section.id, labelAr: '', type: 'TEXT', unitAr: '', options: '' })}
+                          onClick={() => setFieldDraft({ ...emptyDraft, sectionId: section.id })}
                         >
                           ضيف حقل في «{section.titleAr}»
                         </button>
