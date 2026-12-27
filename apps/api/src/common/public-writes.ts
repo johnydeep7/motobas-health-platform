@@ -58,7 +58,10 @@ export const PUBLIC_PATIENT_PREFIXES: readonly string[] = ['/api/v1/public/waitl
 
 /** Is this one of the writes a patient makes with no account? */
 export function isPublicPatientWrite(path: string): boolean {
-  return PUBLIC_PATIENT_WRITES.has(path) || PUBLIC_PATIENT_PREFIXES.some((prefix) => path.startsWith(prefix));
+  // A trailing slash names the same write: the set is matched without it, so an older client that sends one is not
+  // refused a write the site makes without it. The stems keep matching the path as it came.
+  const exact = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+  return PUBLIC_PATIENT_WRITES.has(exact) || PUBLIC_PATIENT_PREFIXES.some((prefix) => path.startsWith(prefix));
 }
 
 /**
