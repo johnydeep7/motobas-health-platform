@@ -318,7 +318,12 @@ export default function StaffPage() {
         setPwPrompt(true);
         setView('password');
       }
-      const ms = user.memberships.filter((m) => m.branchId || ['OWNER', 'MANAGER'].includes(m.role));
+      // Every membership the API gave back is a place this person works: one bound to a branch, or one bound to
+      // the clinic as a whole. A clinic-wide membership is «all the branches», not a broken account — the branch
+      // lookup below turns it into the clinic's branches and lands on the first of them, exactly as it already did
+      // for an owner or a manager. Dropping it here is what told a receptionist who works across the clinic that
+      // their account was not linked to any place.
+      const ms = user.memberships;
       // A doctor's own page is the doctor's screen: his day, his patients and his numbers, not the desk's booking list.
       if (ms.length > 0 && ms.every((m) => m.role === 'DOCTOR')) {
         try {
@@ -355,7 +360,12 @@ export default function StaffPage() {
           }
         }
         setBranches(list);
-        if (!extra.length) return;
+        if (!extra.length) {
+          // Nothing to open: every membership is clinic-wide and the clinic has no branch at all. That is the one
+          // case that really is an unlinked account, and it keeps its own screen instead of an empty desk.
+          if (!ms.some((m) => m.branchId)) setUnlinked(true);
+          return;
+        }
         setMemberships([...ms, ...extra]);
         setPanelBranch((cur) => cur || extra[0].branchId || '');
         if (start.endsWith('|ALL')) {
