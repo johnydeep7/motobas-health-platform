@@ -1141,7 +1141,18 @@ export default function StaffPage() {
                             </button>
                             {b.status === 'CONFIRMED' && (
                               <>
-                                <button type="button" onClick={() => void act(b, 'complete')}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    confirm({
+                                      title: `تأكيد إن زيارة ${b.patientNameSnapshot} خلصت؟`,
+                                      description: 'الزيارة هتتقفل وتنزل في تقارير العيادة، ومش هترجع مفتوحة تاني.',
+                                      confirmLabel: 'أيوة، خلصت',
+                                      cancelLabel: 'سيبها',
+                                      onConfirm: () => act(b, 'complete'),
+                                    })
+                                  }
+                                >
                                   خلصت
                                 </button>
                                 <button
