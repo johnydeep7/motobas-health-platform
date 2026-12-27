@@ -112,6 +112,8 @@ export const FEATURE_LINE_AR: Record<FeatureKey, string> = {
   // A clinic's own paperwork, opened per clinic by the owner for the trial clinics first: not a package's promise.
   VISIT_ATTACHMENTS: 'مرفقات الزيارة (روشتة، تحاليل، أشعة)',
   MODULE_PHYSIO: 'وحدة العلاج الطبيعي (خطط وجلسات وباكدجات)',
+  // The visit screen itself, written per specialty by the owner: a platform switch, not something a package sells.
+  SPECIALTY_VISIT_FORMS: 'شاشة زيارة بحقول لكل تخصص',
   FACILITY_CARD: 'بطاقة كاملة للمنشأة في البحث والدليل',
   FACILITY_CARD_PHOTO: 'صورة أو لوجو المنشأة على بطاقتها',
   ADS_SEARCH_TOP: 'مساحة إعلان فوق نتائج البحث',

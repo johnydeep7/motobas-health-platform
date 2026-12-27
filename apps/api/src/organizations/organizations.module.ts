@@ -12,9 +12,18 @@ import { FacilityModule } from '../facility/facility.module';
 import { SubmissionsModule } from '../submissions/submissions.module';
 import { GrowthModule } from '../growth/growth.module';
 import { DoctorVideosModule } from '../doctor-profiles/doctor-videos.module';
+import { SpecialtyFormsModule } from '../specialty-forms/specialty-forms.module';
 
 @Module({
-  imports: [ClinicLimitsModule, SchedulingModule, FacilityModule, SubmissionsModule, GrowthModule, DoctorVideosModule],
+  imports: [
+    ClinicLimitsModule,
+    SchedulingModule,
+    FacilityModule,
+    SubmissionsModule,
+    GrowthModule,
+    DoctorVideosModule,
+    SpecialtyFormsModule,
+  ],
   controllers: [OrganizationsController, DoctorMeController, ClinicSignupController],
   providers: [OrganizationsService, DoctorDashboardService, SessionAuthGuard, OrganizationMembershipGuard],
 })

@@ -13,6 +13,8 @@ import { doctorName } from '../../_lib/names';
 import { formatPrice } from '../../_lib/facility';
 import SiteHeader from '../../_components/SiteHeader';
 import DoctorVideosPanel from '../../_components/DoctorVideosPanel';
+import VisitFormPanel from '../../_components/VisitFormPanel';
+import type { VisitForm } from '../../_components/VisitFormPanel';
 
 type Slot = { id: string; startsAt: string; endsAt: string; capacity: number; bookedCount: number };
 type Schedule = { id: string; weekday: number; startTime: string; endTime: string; effectiveFrom: string; effectiveTo: string | null };
@@ -71,6 +73,8 @@ type PastVisit = {
   noteUpdatedAt: string | null;
   /** «وسم التشخيص» on the note, when the doctor picked one from the owner's list. */
   diagnosisTag?: { id: string; nameAr: string } | null;
+  /** «نموذج التخصص»: what he answered on this visit, when the owner has the form open. */
+  formAnswers?: Record<string, unknown> | null;
 };
 type Review = {
   id: string;
@@ -173,6 +177,8 @@ export default function DoctorMePage() {
   const [tags, setTags] = useState<Array<{ id: string; nameAr: string }>>([]);
   // «أنت على باقة …»: one line, read once with the rest of the page, from the stages the panel owns.
   const [packageName, setPackageName] = useState('');
+  /** «نموذج التخصص»: the fields the owner wrote for this doctor's specialty, or nothing when it is closed. */
+  const [visitForm, setVisitForm] = useState<VisitForm | null>(null);
 
   const load = useCallback(async () => {
     const [r, s] = await Promise.all([api('/me/doctor'), api('/me/doctor/summary')]);
@@ -189,7 +195,19 @@ export default function DoctorMePage() {
       );
     if (s.ok && (s.data as Summary)?.today) setSummary(s.data as Summary);
     // «سجل الزيارات»: only what the owner switched on is drawn; with the switch off the API answers 404 and the list stays empty.
-    const [p, t] = await Promise.all([api('/me/doctor/bookings?filter=past'), api('/me/doctor/diagnosis-tags')]);
+    const [p, t, vf] = await Promise.all([
+      api('/me/doctor/bookings?filter=past'),
+      api('/me/doctor/diagnosis-tags'),
+      api('/me/doctor/visit-form'),
+    ]);
+    const form = vf.ok
+      ? (vf.data as { open?: boolean; formId?: string; specialty?: { id: string; nameAr: string }; sections?: VisitForm['sections'] })
+      : null;
+    setVisitForm(
+      form?.open && form.formId && form.specialty
+        ? { formId: form.formId, specialty: form.specialty, sections: form.sections ?? [] }
+        : null,
+    );
     const mine = await api('/plan-stages/mine');
     if (mine.ok) {
       const first = ((mine.data as { stages?: Array<{ stageNameAr: string; priceText?: string | null }> }).stages ?? [])[0];
@@ -652,6 +670,16 @@ export default function DoctorMePage() {
                               >
                                 {v.note ? 'عدّل الملاحظة' : 'اكتب ملاحظة'}
                               </button>
+                            )}
+                            {visitForm && (
+                              <VisitFormPanel
+                                key={`${v.id}-${visitForm.formId}`}
+                                form={visitForm}
+                                bookingId={v.id}
+                                initialAnswers={v.formAnswers ?? null}
+                                call={api}
+                                onSaved={load}
+                              />
                             )}
                           </div>
                         ))}

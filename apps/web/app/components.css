@@ -2238,4 +2238,67 @@ footer .footer-note {
   .confirm-box {
     animation: none;
   }
+/* «نموذج التخصص»: the fields the owner wrote for a specialty, on one visit. Drawn from the same tokens as the rest of
+   the site, so a specialty he adds tomorrow looks like the ones that shipped today. */
+.visit-form {
+  margin-top: 10px;
+  border-top: 1px solid var(--c-line, #e3e8ec);
+  padding-top: 10px;
+}
+.visit-form-section {
+  margin-top: 10px;
+}
+.visit-form-section h3 {
+  font-size: var(--fs-small, 14px);
+  font-weight: var(--fw-bold, 700);
+  color: var(--c-ink, #073b38);
+  margin: 0 0 6px;
+}
+.visit-form-field {
+  margin-bottom: 10px;
+}
+.visit-form-field .field-label {
+  display: block;
+  font-size: var(--fs-small, 14px);
+  color: var(--c-muted, #4a5b68);
+  margin-bottom: 4px;
+}
+/* The adult teeth, four rows the way a mouth sits: upper right to upper left, then the lower jaw. */
+.tooth-map {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.tooth-row {
+  display: flex;
+  gap: 4px;
+}
+.tooth {
+  min-width: 48px;
+  min-height: 48px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid var(--c-line, #d7dfe4);
+  border-radius: 8px;
+  background: var(--c-surface, #fff);
+  color: var(--c-ink, #073b38);
+  cursor: pointer;
+  padding: 2px;
+}
+.tooth-set {
+  border-color: var(--c-brand, #0f7a72);
+  background: var(--c-brand-soft, #e6f4f2);
+}
+.tooth-code {
+  font-size: 12px;
+  font-weight: 700;
+}
+.tooth-state {
+  font-size: 10px;
+  color: var(--c-muted, #4a5b68);
 }

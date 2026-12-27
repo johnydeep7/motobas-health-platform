@@ -35,6 +35,7 @@ import { WaitlistModule } from './waitlist/waitlist.module';
 import { ClinicModulesModule } from './clinic-modules/clinic-modules.module';
 import { VisitFollowUpsModule } from './visit-follow-ups/visit-follow-ups.module';
 import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.module';
+import { SpecialtyFormsModule } from './specialty-forms/specialty-forms.module';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.mo
     ClinicModulesModule,
     VisitFollowUpsModule,
     VisitAttachmentsModule,
+    SpecialtyFormsModule,
   ],
 })
 export class AppModule {}

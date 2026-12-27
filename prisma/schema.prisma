@@ -785,6 +785,11 @@ model Specialty {
   createdAt DateTime          @default(now()) @map("created_at")
   updatedAt DateTime          @updatedAt @map("updated_at")
   doctors   DoctorSpecialty[]
+  /// «نموذج التخصص»: the visit screen this specialty gets, when the owner writes one for it.
+  form      SpecialtyForm?
+  /// What doctors wrote on visits under this specialty. Kept on the entry itself, not only through the form, so a form
+  /// the owner deletes and writes again does not orphan the answers already given.
+  visitFormEntries VisitFormEntry[]
 
   @@unique([nameAr])
   @@index([sortOrder, nameAr])
@@ -999,6 +1004,8 @@ model Booking {
   visitAttachments     VisitAttachment[]
   attachmentConsents   VisitAttachmentConsent[]
   holds                SlotHold[]
+  /// «نموذج الزيارة»: what the doctor's specialty asked for on this visit, and what he answered.
+  formEntry            VisitFormEntry?
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
   @@index([branchId, status, confirmedStartAt])
@@ -2505,4 +2512,86 @@ model VisitAttachmentConsent {
 
   @@index([bookingId, revokedAt])
   @@map("visit_attachment_consents")
+}
+
+/// «نموذج التخصص»: the fields a doctor's visit screen shows for one specialty, written by the owner in the panel and
+/// never in code. Two switches decide whether it reaches a screen: the platform switch (`SPECIALTY_VISIT_FORMS`) and
+/// this row's own `isEnabled`; both must hold. A specialty with no row has no form, which is what a fresh database has.
+model SpecialtyForm {
+  id          String   @id @default(uuid()) @db.Uuid
+  specialtyId String   @unique @map("specialty_id") @db.Uuid
+  /// The owner's own switch for this specialty. Off until he turns it on, even when the platform switch is on.
+  isEnabled   Boolean  @default(false) @map("is_enabled")
+  /// Where the specialty sits in the panel's list, low first.
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  specialty   Specialty             @relation(fields: [specialtyId], references: [id], onDelete: Cascade)
+  sections    SpecialtyFormSection[]
+  entries     VisitFormEntry[]
+
+  @@index([isEnabled, sortOrder])
+  @@map("specialty_forms")
+}
+
+/// One block of the visit screen — «القياسات», «التطعيمات», «الخطة». Hiding a section keeps its fields and every answer
+/// already written under them; it only stops drawing it on a new visit.
+model SpecialtyFormSection {
+  id        String   @id @default(uuid()) @db.Uuid
+  formId    String   @map("form_id") @db.Uuid
+  titleAr   String   @map("title_ar") @db.VarChar(120)
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  form      SpecialtyForm        @relation(fields: [formId], references: [id], onDelete: Cascade)
+  fields    SpecialtyFormField[]
+
+  @@index([formId, sortOrder])
+  @@map("specialty_form_sections")
+}
+
+/// One question on the visit screen. Its shape is one of six the code knows; its label, unit, choices and place are the
+/// owner's. `fieldKey` is the name an answer is stored under and never changes, so renaming a label keeps the answers
+/// already written under the old wording.
+model SpecialtyFormField {
+  id         String   @id @default(uuid()) @db.Uuid
+  sectionId  String   @map("section_id") @db.Uuid
+  fieldKey   String   @map("field_key") @db.VarChar(40)
+  labelAr    String   @map("label_ar") @db.VarChar(120)
+  /// NUMBER, TEXT, SELECT, BOOLEAN, DATE or TOOTH_MAP. Checked in the service, never by the database.
+  fieldType  String   @map("field_type") @db.VarChar(20)
+  unitAr     String?  @map("unit_ar") @db.VarChar(30)
+  /// The choices of a SELECT, and the states of a TOOTH_MAP. Empty on every other shape.
+  options    String[] @default([])
+  helpAr     String?  @map("help_ar") @db.VarChar(300)
+  isRequired Boolean  @default(false) @map("is_required")
+  sortOrder  Int      @default(0) @map("sort_order")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  section    SpecialtyFormSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([sectionId, fieldKey])
+  @@index([sectionId, sortOrder])
+  @@map("specialty_form_fields")
+}
+
+/// What the doctor answered on one visit. One row per booking, keyed by the field's own key, so a field the owner later
+/// deletes or hides never takes a written answer with it. The row is health data about one patient: it is read back on
+/// that visit only, and every save is written to the audit log.
+model VisitFormEntry {
+  id          String   @id @default(uuid()) @db.Uuid
+  bookingId   String   @unique @map("booking_id") @db.Uuid
+  specialtyId String?  @map("specialty_id") @db.Uuid
+  formId      String?  @map("form_id") @db.Uuid
+  answers     Json     @map("answers_json")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  booking     Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  specialty   Specialty?      @relation(fields: [specialtyId], references: [id], onDelete: SetNull)
+  form        SpecialtyForm?  @relation(fields: [formId], references: [id], onDelete: SetNull)
+
+  @@index([specialtyId])
+  @@map("visit_form_entries")
 }

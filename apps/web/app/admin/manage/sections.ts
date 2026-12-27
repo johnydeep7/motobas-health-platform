@@ -41,6 +41,7 @@ export const SECTION_GROUPS = [
       ['doctors', 'الأطباء'],
       ['specialties', 'التخصصات'],
       ['diagnosis', 'وسوم التشخيص'],
+      ['forms', 'نماذج التخصصات'],
     ],
   },
   {
