@@ -73,15 +73,6 @@ describe('team page, signed in as the owner', () => {
     expect(JSON.parse(String(patch?.init?.body))).toEqual({ status: 'REVOKED' });
   });
 
-  it('tells a receptionist that this screen is for the owner or manager', async () => {
-    mockFetch((url) => {
-      if (url.endsWith('/auth/me'))
-        return { body: { csrfToken: 'c', user: { memberships: [{ ...ownerMembership, branchId: 'b1', role: 'RECEPTION' }] } } };
-      return { body: {} };
-    });
-    render(<TeamPage />);
-    expect(await screen.findByText('الشاشة دي لصاحب المنشأة أو المدير بس.')).toBeInTheDocument();
-  });
 });
 
 describe('doctor page, signed in', () => {

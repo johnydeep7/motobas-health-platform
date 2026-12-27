@@ -185,7 +185,8 @@ describe('«حسابات المرضى» - the account and the number behind it',
     fireEvent.change(screen.getByLabelText('سبب الحذف'), { target: { value: 'حساب مكرر' } });
     fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'اسم غلط' } });
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
-    expect(await screen.findByText('الاسم غير مطابق.')).toBeInTheDocument();
+    // The refusal names what it accepts instead of only saying the name is wrong.
+    expect(await screen.findByText(/اكتب بالظبط واحد من دول/)).toBeInTheDocument();
     expect(calls.some((c) => c.init?.method === 'DELETE')).toBe(false);
 
     fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'منى حسن' } });
