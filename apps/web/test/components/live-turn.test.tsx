@@ -71,3 +71,18 @@ describe('the patient’s own turn', () => {
     expect(screen.queryByText(/خطأ/)).toBeNull();
   });
 });
+
+describe('the patient’s turn, the quiet parts', () => {
+  it('says nothing when the read itself fails, and keeps asking', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    fetchMock.mockResolvedValue(json({ enabled: true, onBoard: true, state: 'WAITING', position: 3, ahead: 2, updatedAt: '' }));
+    const { container } = render(<LiveTurn reference="MTB-HHHHHHHHHH" token="t" />);
+
+    // Nothing drawn from a failed read: no error box, no invented place.
+    expect(container).toBeEmptyDOMElement();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+});

@@ -150,3 +150,16 @@ describe('the desk board, the quiet parts', () => {
     await waitFor(() => expect(changed).toHaveBeenCalled());
   });
 });
+
+describe('the desk board keeps itself current', () => {
+  it('reads again on its own while the desk leaves it open', async () => {
+    vi.useFakeTimers();
+    const call = vi.fn<Call>(async () => ({ ok: true, status: 200, data: board() }));
+    renderPanel(call);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(call).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(call).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+});
