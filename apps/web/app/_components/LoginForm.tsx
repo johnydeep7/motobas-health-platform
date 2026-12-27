@@ -21,13 +21,23 @@ export function cleanIdentifier(raw: string): string {
   return /^\+?\d{8,15}$/.test(digits) ? digits : t;
 }
 
+/**
+ * What a door says when the password did not take. Four different facts used to share one voice: a wrong password, a
+ * server that fell over, a request that never arrived, and too many attempts. Telling a person «الموقع بيصحى من النوم»
+ * when their password was simply wrong sends them away to wait a minute and then type the same wrong password again —
+ * which is exactly how a login comes to feel like it hangs. Each fact now gets its own sentence, and the one that is
+ * about the person's own typing keeps what they typed.
+ */
 export function loginErrorText(r: LoginResult): string {
   if (r.networkError) return 'مفيش اتصال بالموقع دلوقتي. اتأكد من النت وجرّب تاني بعد شوية.';
   if (r.status === 429) return 'محاولات كتير. استنى حوالي ربع ساعة وجرّب تاني.';
-  if (r.status === 401 || r.status === 400) return 'البريد/الموبايل أو كلمة المرور غلط. اتأكد وجرّب تاني.';
-  if (r.status === 502 || r.status === 503 || r.status === 504) return 'الموقع بيصحى من النوم. استنى دقيقة وجرّب تاني.';
+  if (refusedCredentials(r)) return 'البريد/الموبايل أو كلمة المرور غلط. اتأكد وجرّب تاني.';
+  if (r.status >= 500) return 'حصل خطأ في السيرفر. جرّب تاني بعد شوية، ولو اتكرر كلم إدارة ميعاد.';
   return 'حصلت مشكلة غير متوقعة. جرّب تاني بعد شوية.';
 }
+
+/** The API refused the credentials themselves (400/401/403), as opposed to failing to answer at all. */
+export const refusedCredentials = (r: LoginResult): boolean => !r.networkError && [400, 401, 403].includes(r.status);
 
 export function totpErrorText(r: LoginResult): string {
   if (r.networkError) return 'مفيش اتصال بالموقع دلوقتي. اتأكد من النت وجرّب تاني بعد شوية.';
@@ -107,7 +117,9 @@ export default function LoginForm({ title, idLabel, idKind, submit, submitTotp, 
         setPw('');
       } else if (!r.ok) {
         setError(loginErrorText(r));
-        setPw('');
+        // A refused password stays in the field: the person is correcting a typo, not typing it again from memory.
+        // Anything else (the server, the network) keeps it too — there was nothing wrong with what they wrote.
+        if (!refusedCredentials(r) && !r.networkError) setPw('');
       }
     } catch {
       setError(loginErrorText({ ok: false, status: 0, networkError: true }));

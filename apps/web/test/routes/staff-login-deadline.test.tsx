@@ -146,3 +146,42 @@ describe('the staff door and a second factor', () => {
     expect(await screen.findByText(/عليه تحقق بخطوتين/)).toBeInTheDocument();
   });
 });
+
+describe('a password that did not take', () => {
+  it('says the password is wrong and leaves it in the field to be corrected', async () => {
+    resetNav();
+    mockFetch((url, init) => {
+      if (url.endsWith('/public/features')) return { body: { switches: {} } };
+      if (url.endsWith('/auth/me')) return { status: 401, body: {} };
+      if (init?.method === 'POST' && url.endsWith('/auth/login')) return { status: 401, body: { code: 'AUTH_INVALID_CREDENTIALS' } };
+      return { body: {} };
+    });
+    render(<StaffPage />);
+
+    await screen.findByRole('heading', { name: 'دخول الموظفين' });
+    signIn();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('غلط');
+    // The person is fixing a typo, so what they typed is still there to fix.
+    expect(screen.getByLabelText('كلمة المرور')).toHaveValue('a-long-enough-pass');
+  });
+
+  it('says the server failed when the server failed, and never blames the password', async () => {
+    resetNav();
+    mockFetch((url, init) => {
+      if (url.endsWith('/public/features')) return { body: { switches: {} } };
+      if (url.endsWith('/auth/me')) return { status: 401, body: {} };
+      if (init?.method === 'POST' && url.endsWith('/auth/login')) return { status: 503, body: {} };
+      return { body: {} };
+    });
+    render(<StaffPage />);
+
+    await screen.findByRole('heading', { name: 'دخول الموظفين' });
+    signIn();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('خطأ في السيرفر');
+    expect(alert).not.toHaveTextContent('غلط');
+    expect(alert).not.toHaveTextContent('بيصحى');
+  });
+});
