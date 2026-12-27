@@ -58,40 +58,38 @@ describe('the desk closing a visit', () => {
   });
 
   it('asks first, then posts the close and says it was recorded', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { call, calls } = fakeCall([
       { match: '/branches/br1/day', reply: { data: { bookings: [booking()] } } },
       { match: '/b1/complete', method: 'POST', reply: { data: { id: 'b1', status: 'COMPLETED' } } },
     ]);
     render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
     fireEvent.click(await screen.findByRole('button', { name: 'تمت الزيارة' }));
+    // Nothing is posted until the page's own question is answered.
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، خلصت' }));
 
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
-    expect(confirm).toHaveBeenCalledTimes(1);
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.path).toBe('/bookings/organizations/o1/branches/br1/b1/complete');
     expect(await screen.findByText(/اتسجلت زيارة منى حسن خلصت/)).toBeInTheDocument();
-    confirm.mockRestore();
   });
 
   it('does nothing when the desk changes its mind', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const { call, calls } = fakeCall([{ match: '/branches/br1/day', reply: { data: { bookings: [booking()] } } }]);
     render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
     fireEvent.click(await screen.findByRole('button', { name: 'تمت الزيارة' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'سيبها' }));
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
-    confirm.mockRestore();
   });
 
   it('tells the desk which rule it hit when the server refuses', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { call } = fakeCall([
       { match: '/branches/br1/day', reply: { data: { bookings: [booking()] } } },
       { match: '/b1/complete', method: 'POST', reply: { status: 409, data: { message: 'Only confirmed bookings can be closed' } } },
     ]);
     render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
     fireEvent.click(await screen.findByRole('button', { name: 'تمت الزيارة' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، خلصت' }));
     expect(await screen.findByText(/مينفعش تنهي الزيارة دي/)).toBeInTheDocument();
-    confirm.mockRestore();
   });
 });

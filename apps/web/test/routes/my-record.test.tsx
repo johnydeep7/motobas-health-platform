@@ -170,7 +170,6 @@ describe('«ملفك عند ميعاد»', () => {
       '/patient/devices': { body: { count: 2, devices: [device(), device({ id: 'd2', labelAr: 'سفاري على آيفون', current: false })] } },
       '/patient/identities': { body: { count: 0, identities: [] } },
     });
-    vi.stubGlobal('confirm', () => true);
     render(<MyRecordPage />);
     expect(await screen.findByText(/كروم على أندرويد/)).toBeInTheDocument();
     expect(screen.getByText(/سفاري على آيفون/)).toBeInTheDocument();
@@ -178,6 +177,7 @@ describe('«ملفك عند ميعاد»', () => {
     const buttons = await screen.findAllByRole('button', { name: 'اخرج الجهاز ده' });
     expect(buttons).toHaveLength(1);
     fireEvent.click(buttons[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'أيوة، اخرج' }));
     await waitFor(() => expect(urls(calls).some((u) => u.endsWith('/patient/devices/d2'))).toBe(true));
     const sent = calls.find((c) => c.url.endsWith('/patient/devices/d2'));
     expect(sent?.init?.method).toBe('DELETE');

@@ -9,6 +9,7 @@ import DateField from './DateField';
 import QRCode from 'qrcode';
 import { doctorName } from '../_lib/names';
 import VisitAttachmentsPanel from './VisitAttachmentsPanel';
+import { useConfirm } from '../_lib/use-confirm';
 
 /**
  * «شاشة اليوم»: the first thing reception sees when the panel opens.
@@ -107,6 +108,7 @@ export default function TodayPanel({
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [busyId, setBusyId] = useState('');
+  const { confirm, dialog } = useConfirm();
   /** «مرفقات الزيارة»: the visit whose files are open under the list, and nothing else. */
   const [attachFor, setAttachFor] = useState('');
   const [picker, setPicker] = useState<{ booking: DayBooking; date: string; slots: Slot[]; loading: boolean } | null>(null);
@@ -146,9 +148,6 @@ export default function TodayPanel({
   }, [load, selected.key]);
 
   const act = async (b: DayBooking, action: 'check-in' | 'no-show' | 'complete') => {
-    if (action === 'no-show' && !window.confirm(`تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`)) return;
-    // Closing a visit is the moment it lands in the clinic's reports, so it asks first like the other two actions.
-    if (action === 'complete' && !window.confirm(`تأكيد إن زيارة ${b.patientNameSnapshot} خلصت؟`)) return;
     setBusyId(b.id);
     setMsg('');
     const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/${b.id}/${action}`, 'POST');
@@ -231,7 +230,6 @@ export default function TodayPanel({
    * the proof: the server reads the number off this booking, so a confirmation cannot land on somebody else by a typo.
    */
   const verifyAccount = async (b: DayBooking) => {
-    if (!window.confirm(`تأكيد إن رقم ${b.patientNameSnapshot} بتاع حساب المريض ده؟ المريض لازم يكون قدامك.`)) return;
     setBusyId(b.id);
     setMsg('');
     const r = await call(`/organizations/${organizationId}/branches/${branchId}/patient-account/verify`, 'POST', { bookingId: b.id });
@@ -253,7 +251,6 @@ export default function TodayPanel({
    * desk needs to know who is standing there, not what the doctor wrote.
    */
   const issuePatientCode = async (b: DayBooking) => {
-    if (!window.confirm(`نطلع كود لـ ${b.patientNameSnapshot}؟ المريض لازم يكون قدامك ومعه رقمه.`)) return;
     setBusyId(b.id);
     setMsg('');
     setPatientCode(null);
@@ -402,12 +399,37 @@ export default function TodayPanel({
         </button>
       )}
       {(b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && (
-        <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'complete')}>
+        <button
+          type="button"
+          disabled={busyId === b.id}
+          onClick={() =>
+            confirm({
+              title: `تأكيد إن زيارة ${b.patientNameSnapshot} خلصت؟`,
+              description: 'الزيارة هتتقفل وتنزل في تقارير العيادة، ومش هترجع مفتوحة تاني.',
+              confirmLabel: 'أيوة، خلصت',
+              cancelLabel: 'سيبها',
+              onConfirm: () => act(b, 'complete'),
+            })
+          }
+        >
           تمت الزيارة
         </button>
       )}
       {(b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && (
-        <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'no-show')}>
+        <button
+          type="button"
+          disabled={busyId === b.id}
+          onClick={() =>
+            confirm({
+              title: `تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`,
+              description: 'الحجز هيتسجل غياب، ودوره هيمشي للي بعده.',
+              confirmLabel: 'أيوة، ماحضرش',
+              cancelLabel: 'سيبها',
+              danger: true,
+              onConfirm: () => act(b, 'no-show'),
+            })
+          }
+        >
           لم يحضر
         </button>
       )}
@@ -420,7 +442,19 @@ export default function TodayPanel({
         </a>
       )}
       {canConfirm && b.account?.exists && !b.account.verified && (
-        <button type="button" disabled={busyId === b.id} onClick={() => void verifyAccount(b)}>
+        <button
+          type="button"
+          disabled={busyId === b.id}
+          onClick={() =>
+            confirm({
+              title: `تأكيد إن رقم ${b.patientNameSnapshot} بتاع حساب المريض ده؟`,
+              description: 'المريض لازم يكون قدامك. التأكيد بيربط زياراته بملفه.',
+              confirmLabel: 'أيوة، اتأكد',
+              cancelLabel: 'سيبها',
+              onConfirm: () => verifyAccount(b),
+            })
+          }
+        >
           تأكيد حساب المريض
         </button>
       )}
@@ -430,7 +464,19 @@ export default function TodayPanel({
         </button>
       )}
       {canConfirm && (
-        <button type="button" disabled={busyId === b.id} onClick={() => void issuePatientCode(b)}>
+        <button
+          type="button"
+          disabled={busyId === b.id}
+          onClick={() =>
+            confirm({
+              title: `نطلع كود لـ ${b.patientNameSnapshot}؟`,
+              description: 'المريض لازم يكون قدامك ومعه رقمه.',
+              confirmLabel: 'أيوة، اطلع الكود',
+              cancelLabel: 'سيبها',
+              onConfirm: () => issuePatientCode(b),
+            })
+          }
+        >
           كود للمريض
         </button>
       )}
