@@ -348,8 +348,7 @@ export async function getHomepage(): Promise<HomepagePayload> {
       },
       stats: { ...FALLBACK_HOMEPAGE.stats, ...(data.stats ?? {}) },
       // A bar drawn from a half-read answer would be a figure the page made up, so it is drawn only whole.
-      challenge:
-        data.challenge && Number.isFinite(data.challenge.value) && Number.isFinite(data.challenge.target) ? data.challenge : null,
+      challenge: data.challenge && Number.isFinite(data.challenge.value) && Number.isFinite(data.challenge.target) ? data.challenge : null,
       specialities: Array.isArray(data.specialities) ? data.specialities : [],
       featured: Array.isArray(data.featured) ? data.featured : [],
       blocks:
