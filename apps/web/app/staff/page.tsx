@@ -760,7 +760,7 @@ export default function StaffPage() {
                       aria-pressed={view === 'queue'}
                       onClick={() => setView(view === 'queue' ? 'list' : 'queue')}
                     >
-                      كود الباب والشاشة
+                      الطابور الحي
                     </button>
                     <button
                       type="button"
