@@ -33,7 +33,7 @@ export default defineConfig({
       reportsDirectory: './coverage',
       // Only the files this suite exercises, so the number means "these lines are tested", not a percentage of the
       // whole app. A screen that gets its own suite gets added here.
-      include: ['src/texts.tsx', 'src/texts-merge.ts', 'src/storage.ts', 'src/api.ts'],
+      include: ['src/texts.tsx', 'src/texts-merge.ts', 'src/storage.ts', 'src/api.ts', 'src/ratings.ts'],
     },
   },
 });
