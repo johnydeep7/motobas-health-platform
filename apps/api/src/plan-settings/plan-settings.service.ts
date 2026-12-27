@@ -128,6 +128,8 @@ export class PlanSettingsService {
         featuresMax: PLAN_FEATURES_MAX,
         setupFeeMaxEgp: SETUP_FEE_MAX_EGP,
         freePilotClinicsMax: FREE_PILOT_CLINICS_MAX,
+        freeBranchCapMax: FREE_BRANCH_CAP_MAX,
+        freeStaffCapMax: FREE_STAFF_CAP_MAX,
       },
     };
   }
