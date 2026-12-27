@@ -6,10 +6,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * is tested is this module's own decision at each step: what it says when the browser cannot, when the server has no
  * key, when the patient refuses, and what it tells the server once the browser agreed.
  */
-const pushSupported = vi.fn(() => true);
-const serverConfig = vi.fn(async () => ({ enabled: true, publicKey: 'key' }));
-const activeRegistration = vi.fn();
-const keyBytes = vi.fn(() => new Uint8Array([1, 2, 3]));
+type PushConfig = { enabled: boolean; publicKey: string | null };
+const pushSupported = vi.fn<() => boolean>(() => true);
+const serverConfig = vi.fn<() => Promise<PushConfig>>(async () => ({ enabled: true, publicKey: 'key' }));
+const activeRegistration = vi.fn<() => Promise<unknown>>();
+const keyBytes = vi.fn<(value: string) => Uint8Array>(() => new Uint8Array([1, 2, 3]));
 
 vi.mock('../../app/_lib/patient-push', () => ({
   pushSupported: () => pushSupported(),
@@ -34,8 +35,13 @@ const browser = (permission: NotificationPermission, answer: NotificationPermiss
   return requestPermission;
 };
 
+type FetchReply = { ok: boolean; status: number; json: () => Promise<unknown> };
 const posted = () => {
-  const fn = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) }));
+  const fn = vi.fn<(input: unknown, init?: RequestInit) => Promise<FetchReply>>(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({}),
+  }));
   vi.stubGlobal('fetch', fn);
   return fn;
 };
