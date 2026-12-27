@@ -36,7 +36,12 @@ const ROW = {
       confirmedStartAt: true,
       preferredStartAt: true,
       doctorId: true,
-      branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true, organization: { select: { name: true } } } } } },
+      branchService: {
+        select: {
+          medicalService: { select: { nameAr: true } },
+          branch: { select: { name: true, organization: { select: { name: true } } } },
+        },
+      },
     },
   },
 } as const;
@@ -383,7 +388,9 @@ export class VisitFollowUpsService {
       if (pushed > 0) {
         await this.prisma.visitFollowUp.update({ where: { id: row.id }, data: { sentAt: new Date() } });
         sent += 1;
-        this.logger.log(`follow-up sent booking=${row.booking.publicReference} devices=${pushed} due=${row.dueOn.toISOString().slice(0, 10)}`);
+        this.logger.log(
+          `follow-up sent booking=${row.booking.publicReference} devices=${pushed} due=${row.dueOn.toISOString().slice(0, 10)}`,
+        );
       }
     }
     return { checked: due.length, sent, skipped: due.length - sent };

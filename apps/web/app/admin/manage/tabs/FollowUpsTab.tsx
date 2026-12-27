@@ -35,7 +35,11 @@ export function FollowUpsTab({ setMsg }: { setMsg: (m: string) => void }) {
 
   const load = useCallback(async () => {
     const [s, l] = await Promise.all([api('/manage/follow-up-settings'), api(`/manage/follow-ups?status=${status}`)]);
-    if (s.ok) setSettings((s.data as { defaultIntervalDays: number; minIntervalDays: number; maxIntervalDays: number; titleAr: string; bodyAr: string }) ?? null);
+    if (s.ok)
+      setSettings(
+        (s.data as { defaultIntervalDays: number; minIntervalDays: number; maxIntervalDays: number; titleAr: string; bodyAr: string }) ??
+          null,
+      );
     if (l.ok) setRows(((l.data as { items?: Row[] }).items ?? []) as Row[]);
   }, [status]);
 
@@ -71,8 +75,8 @@ export function FollowUpsTab({ setMsg }: { setMsg: (m: string) => void }) {
     <>
       <h2>تذكير المتابعة</h2>
       <p className="note">
-        الدكتور بعد ما يقفل الزيارة بيحدد إن المريض محتاج متابعة بعد كام يوم، والتذكير بيتبعت على المتصفح مجانًا يوم الميعاد. المفتاح
-        نفسه في «المفاتيح والمساحات».
+        الدكتور بعد ما يقفل الزيارة بيحدد إن المريض محتاج متابعة بعد كام يوم، والتذكير بيتبعت على المتصفح مجانًا يوم الميعاد. المفتاح نفسه في
+        «المفاتيح والمساحات».
       </p>
       {settings && (
         <div className="manage-panel">
@@ -116,7 +120,9 @@ export function FollowUpsTab({ setMsg }: { setMsg: (m: string) => void }) {
             value={settings.bodyAr}
             onChange={(e) => setSettings({ ...settings, bodyAr: e.target.value })}
           />
-          <p className="note">بيتحط مكان {'{clinic}'} اسم العيادة، و{'{service}'} اسم الخدمة، و{'{days}'} عدد الأيام.</p>
+          <p className="note">
+            بيتحط مكان {'{clinic}'} اسم العيادة، و{'{service}'} اسم الخدمة، و{'{days}'} عدد الأيام.
+          </p>
           <button type="button" className="btn btn-brand" disabled={busy} onClick={() => void save()}>
             حفظ
           </button>

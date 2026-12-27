@@ -124,11 +124,10 @@ export class PatientPushService {
     let sent = 0;
     for (const row of rows) {
       try {
-        await webPush.sendNotification(
-          { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
-          JSON.stringify(payload),
-          { TTL: ttlSeconds, urgency: 'normal' },
-        );
+        await webPush.sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } }, JSON.stringify(payload), {
+          TTL: ttlSeconds,
+          urgency: 'normal',
+        });
         await this.prisma.patientPushSubscription.update({ where: { id: row.id }, data: { lastSeenAt: new Date() } });
         sent += 1;
       } catch (e) {

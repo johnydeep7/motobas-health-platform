@@ -64,10 +64,7 @@ export class ClinicFollowUpsController {
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...FOLLOW_UP_ROLES)
   @Header('Cache-Control', 'no-store')
-  list(
-    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
-    @Query('status') status?: string,
-  ) {
+  list(@Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Query('status') status?: string) {
     const filter = status === 'sent' ? 'sent' : status === 'cancelled' ? 'cancelled' : 'scheduled';
     return this.followUps.listForOrganization(organizationId, filter);
   }

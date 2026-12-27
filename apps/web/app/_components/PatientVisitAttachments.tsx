@@ -3,7 +3,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../_lib/api-client';
 
-type Item = { id: string; kindAr: string; titleAr: string | null; fileName: string; byteSize: number; createdAt: string; clinicName: string | null };
+type Item = {
+  id: string;
+  kindAr: string;
+  titleAr: string | null;
+  fileName: string;
+  byteSize: number;
+  createdAt: string;
+  clinicName: string | null;
+};
 type Panel = {
   storeConsent: { version: string; acceptedAt: string } | null;
   storeText: { version: string; title: string; points: string[] };
@@ -145,7 +153,12 @@ export default function PatientVisitAttachments({ reference, token }: { referenc
               {panel.shares.map((s) => (
                 <li key={s.id}>
                   {s.clinicName} شايفة مرفقات الزيارة دي
-                  <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void decide(s.organizationId, false)}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={busy}
+                    onClick={() => void decide(s.organizationId, false)}
+                  >
                     إلغاء المشاركة
                   </button>
                 </li>

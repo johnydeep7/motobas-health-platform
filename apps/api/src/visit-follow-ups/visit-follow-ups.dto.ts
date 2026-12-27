@@ -6,7 +6,8 @@ const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? 
 /** What the doctor's screen sends: the interval in days, or null to clear the reminder. */
 export class SetFollowUpDto {
   /** Null clears it; a number schedules it. */
-  @IsOptional() @ValidateIf((o: SetFollowUpDto) => o.intervalDays !== null) @Type(() => Number) @IsInt() @Min(1) @Max(365) intervalDays?: number | null;
+  @IsOptional() @ValidateIf((o: SetFollowUpDto) => o.intervalDays !== null) @Type(() => Number) @IsInt() @Min(1) @Max(365) intervalDays?:
+    number | null;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(300) noteAr?: string | null;
 }
 
