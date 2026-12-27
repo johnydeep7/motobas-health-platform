@@ -10,6 +10,7 @@ import { track } from '../_lib/track';
 import { serverErrorText } from '../_lib/server-error';
 import AddToCalendar from '../_components/AddToCalendar';
 import PatientReminders from '../_components/PatientReminders';
+import PatientVisitAttachments from '../_components/PatientVisitAttachments';
 import { addressMapLink, phoneDisplay } from '../_lib/clinic';
 import { formatPrice, PRICE_UNVERIFIED_AR } from '../_lib/facility';
 import SiteHeader from '../_components/SiteHeader';
@@ -633,6 +634,7 @@ export default function ManageBookingPage() {
                 </ol>
               </div>
             )}
+            {reference && token ? <PatientVisitAttachments reference={reference} token={token} /> : null}
             <p className="security-note">هذه الصفحة لا تعرض اسم المريض أو رقم هاتفه. لا تحفظ رمز الإدارة على جهاز مشترك.</p>
             <p className="note">
               عايز تشوف كل زياراتك في كل العيادات في مكان واحد؟ <a href="/my-record">اعمل حساب المريض</a> وخلي العيادة تأكد رقمك أول زيارة.

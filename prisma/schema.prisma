@@ -511,6 +511,10 @@ model Organization {
   /// «وحدة العلاج الطبيعي»: treatment plans, sessions and packages. Off until the owner opens it here, and the
   /// platform switch MODULE_PHYSIO still sits above it.
   modulePhysio       Boolean                  @default(false) @map("module_physio")
+  /// «مرفقات الزيارة»: whether this clinic may file a prescription, a lab result or a scan against a visit. Closed for
+  /// every clinic until the owner opens it here, and the platform switch VISIT_ATTACHMENTS still sits above it: closing
+  /// that one closes the feature at every clinic at once.
+  attachmentsEnabled Boolean                  @default(false) @map("attachments_enabled")
   dentalMaterials    DentalMaterial[]
   dentalTemplates    DentalProcedureTemplate[]
   dentalCases        DentalCase[]
@@ -538,6 +542,7 @@ model Organization {
   directoryClaims    DirectoryClaim[]
   staffNotifications StaffNotification[]
   submissions        FacilitySubmission[]
+  visitAttachments   VisitAttachment[]
 
   @@index([type, verificationStatus])
   @@map("organizations")
@@ -982,6 +987,10 @@ model Booking {
   /// «كود واتساب»: the code the patient sends to the clinic's WhatsApp before the visit is trusted. Present only on a
   /// booking made while the owner's switch was open.
   code                 BookingCode?
+  /// «مرفقات الزيارة»: the prescription, the lab result and the scan filed against this visit, each with the consent
+  /// that allowed it to be kept.
+  visitAttachments     VisitAttachment[]
+  attachmentConsents   VisitAttachmentConsent[]
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
   @@index([branchId, status, confirmedStartAt])
@@ -2261,4 +2270,81 @@ model PhysioSession {
 
   @@unique([planId, number])
   @@map("physio_sessions")
+}
+
+/// «مرفقات الزيارة»: the prescription, the lab result or the scan a clinic files against one visit.
+///
+/// The bytes live in the database, like a facility photo, because the platform runs on free hosting with no file store.
+/// They are never reachable by a URL: every read is a request the API checks, and the answer carries the bytes for that
+/// one caller. The row names the clinic that filed it, and that clinic is the only clinic that reads it back. The
+/// patient reads their own through the booking's own reference and management code, the same pair the manage page
+/// already asks for, and nobody else reads it at all.
+///
+/// The feature sits behind two switches: the platform's VISIT_ATTACHMENTS, off by default, and the clinic's own
+/// `attachmentsEnabled`. Both must be open before a single byte is stored or read.
+model VisitAttachment {
+  id               String              @id @default(uuid()) @db.Uuid
+  bookingId        String              @map("booking_id") @db.Uuid
+  /// The clinic that filed the file. No other clinic reads the row, ever.
+  organizationId   String              @map("organization_id") @db.Uuid
+  branchId         String              @map("branch_id") @db.Uuid
+  kind             VisitAttachmentKind @default(OTHER)
+  /// What the clinic calls it, when the file name is not enough («روشتة»، «تحاليل صورة دم»).
+  titleAr          String?             @map("title_ar") @db.VarChar(120)
+  /// The name the clinic's own device gave the file, so a download lands with a name it recognises.
+  fileName         String              @map("file_name") @db.VarChar(180)
+  /// Always the type the bytes actually are, never the type the browser claimed.
+  mimeType         String              @map("mime_type") @db.VarChar(60)
+  byteSize         Int                 @map("byte_size")
+  /// The hash of the stored bytes, so the same file filed twice is visible and a file can be checked later.
+  sha256           String              @db.VarChar(64)
+  /// Where the bytes live in the private bucket. The database never holds the file itself: ten files of two megabytes
+  /// per visit would fill the free database, so the object store carries the bytes and this row carries the record.
+  storageKey       String              @map("storage_key") @db.VarChar(220)
+  uploadedByUserId String?             @map("uploaded_by_user_id") @db.Uuid
+  createdAt        DateTime            @default(now()) @map("created_at")
+  /// A removed file keeps its row — who removed it, when and why — and loses its bytes, so the record outlives the file.
+  deletedAt        DateTime?           @map("deleted_at") @db.Timestamptz(3)
+  deletedByUserId  String?             @map("deleted_by_user_id") @db.Uuid
+  deleteReason     String?             @map("delete_reason") @db.VarChar(300)
+  booking          Booking             @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, deletedAt, createdAt])
+  @@index([organizationId, createdAt])
+  @@map("visit_attachments")
+}
+
+enum VisitAttachmentKind {
+  PRESCRIPTION
+  LAB
+  RADIOLOGY
+  OTHER
+}
+
+enum VisitAttachmentConsentChannel {
+  /// Recorded by the desk or the doctor, who heard the patient agree. The person who recorded it is named.
+  STAFF_ATTESTED
+  /// Recorded by the patient themselves on their own booking page.
+  PATIENT_PAGE
+}
+
+/// One agreement about one visit's files, kept the way a booking's agreement is kept: which version of the Arabic text
+/// was on screen, the exact text of that version, and the instant of the agreement. A withdrawal writes a date instead
+/// of deleting the row, and the files of that visit lose their bytes at the same moment.
+model VisitAttachmentConsent {
+  id               String                        @id @default(uuid()) @db.Uuid
+  bookingId        String                        @map("booking_id") @db.Uuid
+  version          String                        @db.VarChar(40)
+  textAr           String                        @map("text_ar")
+  textSha256       String                        @map("text_sha256") @db.VarChar(64)
+  channel          VisitAttachmentConsentChannel
+  /// The staff member who recorded the patient's spoken agreement. Null when the patient agreed on their own page.
+  attestedByUserId String?                       @map("attested_by_user_id") @db.Uuid
+  acceptedAt       DateTime                      @default(now()) @map("accepted_at") @db.Timestamptz(3)
+  revokedAt        DateTime?                     @map("revoked_at") @db.Timestamptz(3)
+  booking          Booking                       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, revokedAt])
+  @@map("visit_attachment_consents")
 }

@@ -340,6 +340,19 @@ export class AdminManageController {
     return this.manage.setQueue(req.platformAdmin!.id, organizationId, body.enabled, body.reason);
   }
 
+  /**
+   * «مرفقات الزيارة» for one clinic. The platform switch stays the emergency stop; this is the clinic's own choice, and
+   * it starts closed for every clinic.
+   */
+  @Patch('organizations/:organizationId/attachments')
+  setAttachments(
+    @Req() req: PlatformAdminRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Body() body: QueueSwitchDto,
+  ) {
+    return this.manage.setAttachments(req.platformAdmin!.id, organizationId, body.enabled, body.reason);
+  }
+
   // ---------- Branch services (offerings) ----------
   @Post('branches/:branchId/services') createBranchService(
     @Req() req: PlatformAdminRequest,
