@@ -378,29 +378,24 @@ test('admin changes own password and other sessions die', async () => {
 });
 
 test('the sections screen is told how much is waiting, in four numbers and no rows', async () => {
-  // The phone's screen of sections opens on this answer, so it is one request for four counts rather than four
-  // requests: on the free instance a request costs more than a count does.
+  // The phone's screen of sections opens on this answer: one request for four counts rather than four requests,
+  // because on the free instance a request costs more than a count does.
   assert.equal((await fetch(API + '/platform-admin/manage/section-counts')).status, 401);
 
-  const first = await fetch(API + '/platform-admin/manage/section-counts', { headers: ctx.H });
-  assert.equal(first.status, 200);
+  const r = await fetch(API + '/platform-admin/manage/section-counts', { headers: ctx.H });
+  assert.equal(r.status, 200);
   // A number about right now must not be cached and handed back to the next person.
-  assert.match(first.headers.get('cache-control') ?? '', /no-store/);
-  const before = await first.json();
-  assert.deepEqual(Object.keys(before).sort(), ['bookings', 'claims', 'inbox', 'review']);
+  assert.match(r.headers.get('cache-control') ?? '', /no-store/);
+  const body = await r.json();
 
-  // One more place waiting to be claimed: the count that section shows has to move by exactly one.
-  const listing = await prisma.directoryListing.create({
-    data: { key: `sc-${tag}`, kind: 'CLINIC', nameAr: `SC ${tag}`, specialtyAr: 'أسنان', villageNameAr: `V-${tag}`, sources: [] },
+  // Each number is read here from the same queue the section's own list shows. A test that only checked "four keys
+  // came back" would pass for a count that read the wrong table, and this one writes no rows of its own: a fixture
+  // inserted here would be a row another file's fixtures then have to step around.
+  assert.deepEqual(body, {
+    inbox: await prisma.inboundMessage.count({ where: { status: 'NEW' } }),
+    bookings: await prisma.booking.count({ where: { status: 'PENDING' } }),
+    claims: await prisma.directoryClaim.count({ where: { status: 'PENDING' } }),
+    review: await prisma.facilitySubmission.count({ where: { status: 'PENDING' } }),
   });
-  const org = await prisma.organization.create({ data: { name: `SC Org ${tag}`, type: 'CLINIC' } });
-  await prisma.directoryClaim.create({
-    data: { listingId: listing.id, organizationId: org.id, contactName: `C ${tag}`, status: 'PENDING' },
-  });
-
-  const after = await (await fetch(API + '/platform-admin/manage/section-counts', { headers: ctx.H })).json();
-  assert.equal(after.claims, before.claims + 1);
-  assert.ok(after.inbox >= before.inbox, 'a count never goes down when a row is added');
-  assert.ok(after.bookings >= before.bookings, 'a count never goes down when a row is added');
-  assert.ok(after.review >= before.review, 'a count never goes down when a row is added');
+  for (const [name, count] of Object.entries(body)) assert.ok(Number.isInteger(count) && count >= 0, `${name} is a count`);
 });
