@@ -84,7 +84,7 @@ const SECTION_SELECT = {
   titleAr: true,
   sortOrder: true,
   isActive: true,
-  fields: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }], select: FIELD_SELECT },
+  fields: { orderBy: { sortOrder: 'asc' }, select: FIELD_SELECT },
 } as const;
 
 const FORM_SELECT = {
@@ -92,7 +92,7 @@ const FORM_SELECT = {
   specialtyId: true,
   isEnabled: true,
   sortOrder: true,
-  sections: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }], select: SECTION_SELECT },
+  sections: { orderBy: { sortOrder: 'asc' }, select: SECTION_SELECT },
 } as const;
 
 type FieldRow = {
