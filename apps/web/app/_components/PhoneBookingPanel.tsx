@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import DatePicker from './DatePicker';
 import { doctorName } from '../_lib/names';
 import { serverErrorText } from '../_lib/server-error';
@@ -40,35 +41,35 @@ export default function PhoneBookingPanel({
   // The patient on the phone never sees the booking page, so the person taking the booking records their agreement.
   const [attested, setAttested] = useState(false);
   const base = `/organizations/${organizationId}/branches/${branchId}`;
-  useEffect(() => {
-    const controller = new AbortController();
-    void (async () => {
-      const r = await call(`${base}/services`, 'GET', undefined, controller.signal);
-      if (controller.signal.aborted || !r.ok) return;
+  const loadServices = useCallback(
+    async (signal: AbortSignal) => {
+      const r = await call(`${base}/services`, 'GET', undefined, signal);
+      if (signal.aborted || !r.ok) return;
       const l = (r.data as Svc[]).filter((s) => s.bookingMode === 'DIRECT' && s.isActive);
       setSvcs(l);
       if (l[0]) setSid(l[0].id);
-    })();
-    return () => controller.abort();
-  }, [call, base]);
-  useEffect(() => {
-    setSlot('');
-    if (!sid || !date) {
-      setSlots([]);
-      return;
-    }
-    const controller = new AbortController();
-    void (async () => {
-      const r = await call(`${base}/services/${sid}/schedule/slots?from=${date}&to=${date}`, 'GET', undefined, controller.signal);
-      if (controller.signal.aborted) return;
+    },
+    [call, base],
+  );
+  useCancelledRead(loadServices);
+  const loadSlots = useCallback(
+    async (signal: AbortSignal) => {
+      const r = await call(`${base}/services/${sid}/schedule/slots?from=${date}&to=${date}`, 'GET', undefined, signal);
+      if (signal.aborted) return;
       setSlots(
         r.ok
           ? (r.data as Slot[]).filter((x) => x.status === 'OPEN' && x.bookedCount < x.capacity && new Date(x.startsAt) > new Date())
           : [],
       );
-    })();
-    return () => controller.abort();
-  }, [call, base, sid, date]);
+    },
+    [call, base, sid, date],
+  );
+  // A day with no service or no date has nothing to read: the list is emptied instead of asking for it.
+  useEffect(() => {
+    setSlot('');
+    if (!sid || !date) setSlots([]);
+  }, [sid, date]);
+  useCancelledRead(sid && date ? loadSlots : async () => undefined);
 
   async function submit() {
     setMsg('');

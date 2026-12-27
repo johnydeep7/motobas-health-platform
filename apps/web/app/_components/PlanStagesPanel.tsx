@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 
 /**
  * «المراحل والميزات»: the four packages, the one list of features, and which package opens which feature.
@@ -155,11 +156,7 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
   );
 
   // The panel is dropped as the desk moves between sections: its read goes with it.
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
+  useCancelledRead(load);
 
   async function save(body: unknown, done: string) {
     setBusy(true);

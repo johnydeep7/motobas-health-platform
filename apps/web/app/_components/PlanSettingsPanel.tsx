@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import { serverErrorText } from '../_lib/server-error';
 
 /**
@@ -94,11 +95,7 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
    * effect that followed it would read again after every save: the confirmation he just got would be wiped, and
    * anything he had typed but not saved would be replaced by the server's copy.
    */
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
+  useCancelledRead(load);
 
   const setRow = (plan: string, patch: Partial<Draft>) =>
     setRows((current) => current.map((row) => (row.plan === plan ? { ...row, ...patch } : row)));

@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import { CHIP_SECTIONS, MAX_CHIPS, type QuickChipKind } from '../_lib/homepage';
 import { AdForm, AdRowView, PLACEMENT_SWITCH, type AdRow } from './GrowthPanel';
 
@@ -172,11 +173,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
   );
 
   // The panel is dropped as the desk moves between sections: its read goes with it.
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
+  useCancelledRead(load);
 
   const set = (patch: Partial<Settings>) => setForm((current) => ({ ...current, ...patch }));
   const setSection = (index: number, patch: Partial<Section>) =>
@@ -850,11 +847,7 @@ function ChipsBanner({ call }: { call: Call }) {
     [call],
   );
   // The banner block is dropped with the tab that holds it: both of its reads go with it.
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
+  useCancelledRead(load);
 
   const open = switches.find((row) => row.key === PLACEMENT_SWITCH.HOME_CHIPS_BANNER)?.isEnabled === true;
 

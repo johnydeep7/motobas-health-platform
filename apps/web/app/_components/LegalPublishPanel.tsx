@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 
 /**
  * «صفحات القانون»: whether the site shows the privacy page, the terms and the account-deletion page.
@@ -55,11 +56,7 @@ export default function LegalPublishPanel({ call }: { call: Call }) {
   );
 
   // The panel is dropped as the desk moves between sections: its read goes with it.
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
+  useCancelledRead(load);
 
   const isOn = (doc: Doc) => pages.find((row) => row.doc === doc)?.published ?? true;
 

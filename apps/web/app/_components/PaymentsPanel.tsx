@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import type { FormEvent } from 'react';
 import { formatPrice, PRICE_UNVERIFIED_TAG_AR } from '../_lib/facility';
 
@@ -43,11 +44,7 @@ export default function PaymentsPanel({ call, organizationId }: { call: Call; or
     [call, organizationId],
   );
   // The panel is dropped as the desk moves between sections: its read goes with it.
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
+  useCancelledRead(load);
 
   async function save(e: FormEvent) {
     e.preventDefault();
