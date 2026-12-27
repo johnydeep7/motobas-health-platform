@@ -28,11 +28,16 @@ const receptionist = {
   branchName: 'الفرع الرئيسي',
 };
 
+/** The clinic's team, as the API really behaves: the membership changes, so the next read says so. */
 function teamApi(status = 200) {
+  let suspended = false;
   return mockFetch((url, init) => {
     if (url.includes('/auth/me')) return owner;
-    if (url.endsWith('/members') && init?.method === 'PATCH') return { status, body: {} };
-    if (url.endsWith('/members')) return { body: [receptionist] };
+    if (url.endsWith('/members') && init?.method === 'PATCH') {
+      if (status < 300) suspended = true;
+      return { status, body: {} };
+    }
+    if (url.endsWith('/members')) return { body: [{ ...receptionist, status: suspended ? 'REVOKED' : 'ACTIVE' }] };
     return undefined;
   });
 }
@@ -61,6 +66,10 @@ describe('suspending a member of the team', () => {
     expect(sent?.url).toContain('/organizations/o1/members/m1');
     expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ status: 'REVOKED' });
     expect(await screen.findByText('تم إيقاف وصول استقبال تجربة.')).toBeInTheDocument();
+    // And the row itself moves, with no reload: a screen that only tells the truth after F5 teaches the desk to press
+    // the button again, which is how a working button came to look broken.
+    expect(await screen.findByRole('heading', { name: /موقوفين/ })).toBeInTheDocument();
+    expect(screen.getByText('موقوف')).toBeInTheDocument();
   });
 
   it('says it did not work instead of going quiet when the API refuses', async () => {
