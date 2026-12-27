@@ -41,7 +41,7 @@ export default function WaitlistPanel({
   branchId,
   onChanged,
 }: {
-  call: (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; data: Record<string, unknown> }>;
+  call: (path: string, method?: string, body?: unknown, signal?: AbortSignal) => Promise<{ ok: boolean; data: Record<string, unknown> }>;
   organizationId: string;
   branchId: string;
   onChanged?: () => void;
@@ -52,13 +52,22 @@ export default function WaitlistPanel({
   const [message, setMessage] = useState('');
   const base = `/bookings/organizations/${organizationId}/branches/${branchId}/waitlist`;
 
-  const load = useCallback(async () => {
-    const res = await call(`${base}${showClosed ? '?all=1' : ''}`);
-    if (res.ok) setRows((res.data.items as Row[]) ?? []);
-  }, [call, base, showClosed]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const res = await call(`${base}${showClosed ? '?all=1' : ''}`, 'GET', undefined, signal);
+      // The screen may have closed while the answer was on its way: a cancelled read writes nothing.
+      if (signal?.aborted || !res.ok) return;
+      setRows((res.data.items as Row[]) ?? []);
+    },
+    [call, base, showClosed],
+  );
 
+  // Reception moves between panels all day, so this one is unmounted often and its read can still be in flight. The
+  // request is cancelled with the screen instead of landing on a component that is no longer there.
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const claim = async (offerId: string) => {
