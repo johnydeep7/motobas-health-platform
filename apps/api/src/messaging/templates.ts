@@ -12,4 +12,5 @@ export const PATIENT_TEMPLATES: Record<string, string> = {
   BOOKING_CANCELLED: 'حجزك {ref} اتلغى.',
   BOOKING_REMINDER: 'تذكير بميعادك في مطوبس. رقم الحجز: {ref}. {when}',
   BOOKING_EXPIRED: 'طلب الحجز {ref} خلص وقته لأن محدش رد عليه. تقدر تبعت طلب جديد.',
+  QUEUE_SOON: 'دورك قرّب. رقم الحجز: {ref}.',
 };

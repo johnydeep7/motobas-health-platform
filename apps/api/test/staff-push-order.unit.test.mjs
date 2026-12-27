@@ -1,5 +1,6 @@
 // The staff push is a clinic surface, not a patient message: a booking whose outbox row cannot deliver a patient
-// message (MESSAGING_PROVIDER unset or none, the production default) must still reach the clinic's phone.
+// message (MESSAGING_PROVIDER unset or none, and the WhatsApp switch off, the production default) must still reach the
+// clinic's phone.
 // Run: node --test apps/api/test/staff-push-order.test.mjs (after `npm run build:api`)
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -82,8 +83,9 @@ test('a booking with no patient messaging channel still pushes to the clinic pho
   assert.equal(calls.messages.length, 0, 'no patient message can leave without a channel');
   assert.equal(calls.undelivered, 1, 'the clinic still gets the "message did not arrive" item');
   const last = calls.updates.at(-1);
-  assert.equal(last.lastError, 'NO_CHANNEL', 'the row is still recorded as undelivered');
-  assert.ok(last.processedAt, 'the row is processed, not retried six times');
+  assert.equal(last.lastError, 'WHATSAPP_HELD', 'the row is held for the WhatsApp switch, not written off');
+  assert.equal(last.processedAt, undefined, 'held: it keeps its place for the day the switch is turned on');
+  assert.ok(last.availableAt, 'parked, so the dispatcher does not pick it up on every pass');
 });
 
 test('a reception booking pushes too: the source does not decide who hears about it', async () => {

@@ -14,9 +14,26 @@ const status = (over: Record<string, unknown> = {}) => ({
   channels: {
     messaging: { provider: 'WHATSAPP', canDeliver: true, note: 'الرقم متوصل.' },
     push: { provider: 'WEB_PUSH', enabled: true, note: 'المفاتيح متظبطة.' },
+    whatsapp: {
+      enabled: false,
+      ready: false,
+      missing: [],
+      note: 'واتساب مقفول. الرسايل بتتسجل في الطابور ومفيش أي اتصال بـMeta.',
+      templates: [
+        {
+          event: 'BOOKING_CONFIRMED',
+          name: 'booking_confirmed_ar',
+          language: 'ar',
+          category: 'UTILITY',
+          bodyAr: 'حجزك في {{1}} اتأكد. الميعاد: {{2}}. رقم الحجز: {{3}}.',
+          preview: 'حجزك في عيادة النور اتأكد.',
+        },
+      ],
+    },
   },
   outbox: {
     queued: 3,
+    held: 0,
     dead: 1,
     retrying: 2,
     sent24h: 40,
@@ -40,7 +57,7 @@ const digest = (over: Record<string, unknown> = {}) => ({
   newPlaces: 2,
   newOrganizations: 1,
   newPatients: 6,
-  notifications: { remindersSent: 12, failed: 2, noChannel: 1, queued: 3 },
+  notifications: { remindersSent: 12, failed: 2, noChannel: 1, held: 0, queued: 3 },
   topClinics: [],
   today: { upcoming: 4 },
   ...over,
@@ -97,6 +114,13 @@ describe('«حالة الأتمتة» - what the platform is doing', () => {
           channels: {
             messaging: { provider: 'WHATSAPP', canDeliver: false, note: 'الرقم مش متوصل.' },
             push: { provider: 'WEB_PUSH', enabled: true, note: '' },
+            whatsapp: {
+              enabled: false,
+              ready: false,
+              missing: [],
+              note: 'واتساب مقفول. الرسايل بتتسجل في الطابور ومفيش أي اتصال بـMeta.',
+              templates: [],
+            },
           },
           reminders: { due24h: 6, createdLessThan3hAgo: 2 },
         }),
@@ -124,7 +148,7 @@ describe('«حالة الأتمتة» - what the platform is doing', () => {
     render(<AutomationPanel call={call} />);
 
     expect(await screen.findByText(/في الانتظار: ٣/)).toHaveTextContent(
-      'في الانتظار: ٣ · وقفت بعد 6 محاولات: ١ · بتعيد المحاولة: ٢ · اتقالت: ٤٠ · فشلت: ٤ · مفيش قناة: ٥',
+      'في الانتظار: ٣ · مشتبكة على واتساب: ٠ · وقفت بعد 6 محاولات: ١ · بتعيد المحاولة: ٢ · اتقالت: ٤٠ · فشلت: ٤ · مفيش قناة: ٥',
     );
     expect(screen.getByText('ECONNREFUSED — ٣ مرة')).toBeInTheDocument();
   });
@@ -169,7 +193,7 @@ describe('«حالة الأتمتة» - the day', () => {
     expect(line('حجوزات جديدة')).toHaveTextContent('حجوزات جديدة: ١٠ · مؤكدة: ٧ · ملغية: ١ · منتهية: ١ · مستنية رد: ١');
     expect(line('زيارات اليوم')).toHaveTextContent('زيارات اليوم: ٨ · تمت: ٥ · لم يحضر: ١ · ملغية: ٢');
     expect(line('أماكن جديدة')).toHaveTextContent('أماكن جديدة: ٢ · عيادات جديدة: ١ · مرضى جدد: ٦');
-    expect(line('تذكيرات اتبعتت')).toHaveTextContent('تذكيرات اتبعتت: ١٢ · فشلت: ٢ · مفيش قناة: ١ · لسه في الطابور: ٣');
+    expect(line('تذكيرات اتبعتت')).toHaveTextContent('تذكيرات اتبعتت: ١٢ · فشلت: ٢ · مفيش قناة: ١ · مشتبكة: ٠ · لسه في الطابور: ٣');
     expect(line('مواعيد النهاردة الجاية')).toHaveTextContent('مواعيد النهاردة الجاية: ٤');
   });
 

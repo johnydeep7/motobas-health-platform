@@ -10,9 +10,17 @@ type Status = {
   channels: {
     messaging: { provider: string; canDeliver: boolean; note: string };
     push: { provider: string; enabled: boolean; note: string };
+    whatsapp: {
+      enabled: boolean;
+      ready: boolean;
+      missing: string[];
+      note: string;
+      templates: Array<{ event: string; name: string; language: string; category: string; bodyAr: string; preview: string }>;
+    };
   };
   outbox: {
     queued: number;
+    held: number;
     dead: number;
     retrying: number;
     sent24h: number;
@@ -34,7 +42,7 @@ type Digest = {
   newPlaces: number;
   newOrganizations: number;
   newPatients: number;
-  notifications: { remindersSent: number; failed: number; noChannel: number; queued: number };
+  notifications: { remindersSent: number; failed: number; noChannel: number; held: number; queued: number };
   topClinics: Array<{ name: string; bookings: number }>;
   today: { upcoming: number };
 };
@@ -147,13 +155,39 @@ export default function AutomationPanel({
               </p>
               <p>{status.push.note}</p>
             </article>
+            <article className="result-card">
+              <h2>
+                واتساب للمريض{' '}
+                <span className="result-type">
+                  {status.channels.whatsapp.ready ? 'شغال' : status.channels.whatsapp.enabled ? 'ناقص إعدادات' : 'مقفول'}
+                </span>
+              </h2>
+              <p>{status.channels.whatsapp.note}</p>
+              <p>
+                رسايل مشتبكة في الطابور: {n(status.outbox.held)} · قوالب جاهزة للاعتماد: {n(status.channels.whatsapp.templates.length)}
+              </p>
+              <details>
+                <summary>القوالب اللي هتتقدم لـMeta</summary>
+                <ul style={{ paddingInlineStart: 20 }}>
+                  {status.channels.whatsapp.templates.map((t) => (
+                    <li key={t.name}>
+                      <code dir="ltr">{t.name}</code> — {t.category}
+                      <br />
+                      <span>{t.bodyAr}</span>
+                      <br />
+                      <small>مثال: {t.preview}</small>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </article>
           </div>
 
           <h3>طابور الرسائل (آخر 24 ساعة)</h3>
           <p>
-            في الانتظار: {n(status.outbox.queued)} · وقفت بعد 6 محاولات: {n(status.outbox.dead)} · بتعيد المحاولة:{' '}
-            {n(status.outbox.retrying)} · اتقالت: {n(status.outbox.sent24h)} · فشلت: {n(status.outbox.failed24h)} · مفيش قناة:{' '}
-            {n(status.outbox.noChannel24h)}
+            في الانتظار: {n(status.outbox.queued)} · مشتبكة على واتساب: {n(status.outbox.held)} · وقفت بعد 6 محاولات:{' '}
+            {n(status.outbox.dead)} · بتعيد المحاولة: {n(status.outbox.retrying)} · اتقالت: {n(status.outbox.sent24h)} · فشلت:{' '}
+            {n(status.outbox.failed24h)} · مفيش قناة: {n(status.outbox.noChannel24h)}
           </p>
           {status.outbox.lastErrors.length > 0 && (
             <ul style={{ paddingInlineStart: 20 }}>
@@ -201,7 +235,7 @@ export default function AutomationPanel({
           </p>
           <p>
             تذكيرات اتبعتت: {n(digest.notifications.remindersSent)} · فشلت: {n(digest.notifications.failed)} · مفيش قناة:{' '}
-            {n(digest.notifications.noChannel)} · لسه في الطابور: {n(digest.notifications.queued)}
+            {n(digest.notifications.noChannel)} · مشتبكة: {n(digest.notifications.held)} · لسه في الطابور: {n(digest.notifications.queued)}
           </p>
           <p>مواعيد النهاردة الجاية: {n(digest.today.upcoming)}</p>
           {digest.topClinics.length > 0 && (
