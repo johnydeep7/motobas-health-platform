@@ -200,8 +200,14 @@ export default function DoctorMePage() {
       api('/me/doctor/diagnosis-tags'),
       api('/me/doctor/visit-form'),
     ]);
-    const form = vf.ok ? (vf.data as { open?: boolean; formId?: string; specialty?: { id: string; nameAr: string }; sections?: VisitForm['sections'] }) : null;
-    setVisitForm(form?.open && form.formId && form.specialty ? { formId: form.formId, specialty: form.specialty, sections: form.sections ?? [] } : null);
+    const form = vf.ok
+      ? (vf.data as { open?: boolean; formId?: string; specialty?: { id: string; nameAr: string }; sections?: VisitForm['sections'] })
+      : null;
+    setVisitForm(
+      form?.open && form.formId && form.specialty
+        ? { formId: form.formId, specialty: form.specialty, sections: form.sections ?? [] }
+        : null,
+    );
     const mine = await api('/plan-stages/mine');
     if (mine.ok) {
       const first = ((mine.data as { stages?: Array<{ stageNameAr: string; priceText?: string | null }> }).stages ?? [])[0];

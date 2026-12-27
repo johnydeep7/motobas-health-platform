@@ -130,7 +130,11 @@ export class SpecialtyFormsService {
    * doctor specialties and never appear here: their screens are a different product and mixing them in would put a
    * «فحص الأسنان» form on a pharmacy.
    */
-  async list(): Promise<{ masterOn: boolean; items: SpecialtyRow[]; templates: Array<{ key: string; nameAr: string; sections: number; fields: number }> }> {
+  async list(): Promise<{
+    masterOn: boolean;
+    items: SpecialtyRow[];
+    templates: Array<{ key: string; nameAr: string; sections: number; fields: number }>;
+  }> {
     const [masterOn, specialties, forms] = await Promise.all([
       this.features.isOn('SPECIALTY_VISIT_FORMS'),
       this.prisma.specialty.findMany({
@@ -267,7 +271,8 @@ export class SpecialtyFormsService {
   async addSection(adminId: string, formId: string, dto: SectionDto) {
     const form = await this.formOrThrow(formId);
     const count = await this.prisma.specialtyFormSection.count({ where: { formId: form.id } });
-    if (count >= MAX_SECTIONS) throw new BadRequestException({ code: 'SPECIALTY_FORM_TOO_MANY_SECTIONS', message: 'الأقسام كتير على نموذج واحد' });
+    if (count >= MAX_SECTIONS)
+      throw new BadRequestException({ code: 'SPECIALTY_FORM_TOO_MANY_SECTIONS', message: 'الأقسام كتير على نموذج واحد' });
     const last = await this.prisma.specialtyFormSection.aggregate({ where: { formId: form.id }, _max: { sortOrder: true } });
     const section = await this.prisma.specialtyFormSection.create({
       data: { formId: form.id, titleAr: dto.titleAr.trim(), sortOrder: (last._max.sortOrder ?? 0) + 10 },
@@ -446,8 +451,7 @@ export class SpecialtyFormsService {
     const section = await this.sectionOrThrow(sectionId);
     const ids = [...new Set(dto.ids)];
     const found = await this.prisma.specialtyFormField.count({ where: { sectionId: section.id, id: { in: ids } } });
-    if (found !== ids.length)
-      throw new NotFoundException({ code: 'SPECIALTY_FORM_FIELD_GONE', message: 'واحد من الحقول دي مش في القسم' });
+    if (found !== ids.length) throw new NotFoundException({ code: 'SPECIALTY_FORM_FIELD_GONE', message: 'واحد من الحقول دي مش في القسم' });
     return this.prisma.$transaction(async (tx) => {
       for (const [index, id] of ids.entries()) {
         await tx.specialtyFormField.update({ where: { id }, data: { sortOrder: (index + 1) * 10 } });
@@ -470,7 +474,9 @@ export class SpecialtyFormsService {
    * The form his own specialty gets, or nothing. Closed unless the master switch is on and this specialty's own switch
    * is on: an off switch answers the same shape with `open: false`, so the screen draws nothing and asks nothing.
    */
-  async formForDoctor(userId: string): Promise<{ open: boolean; formId: string | null; specialty: { id: string; nameAr: string } | null; sections: SectionView[] }> {
+  async formForDoctor(
+    userId: string,
+  ): Promise<{ open: boolean; formId: string | null; specialty: { id: string; nameAr: string } | null; sections: SectionView[] }> {
     const closed = { open: false, formId: null, specialty: null, sections: [] as SectionView[] };
     if (!(await this.features.isOn('SPECIALTY_VISIT_FORMS'))) return closed;
     const doctor = await this.prisma.doctorProfile.findUnique({
@@ -492,7 +498,9 @@ export class SpecialtyFormsService {
       specialty: { id: form.specialty.id, nameAr: form.specialty.nameAr },
       // Only what is on: a hidden section or a hidden field is not drawn on a new visit, and the answers already
       // written under it are untouched.
-      sections: view.sections.filter((section) => section.isActive).map((section) => ({ ...section, fields: section.fields.filter((f) => f.isActive) })),
+      sections: view.sections
+        .filter((section) => section.isActive)
+        .map((section) => ({ ...section, fields: section.fields.filter((f) => f.isActive) })),
     };
   }
 
@@ -546,7 +554,12 @@ export class SpecialtyFormsService {
     }
     const saved = await this.prisma.visitFormEntry.upsert({
       where: { bookingId: booking.id },
-      create: { bookingId: booking.id, specialtyId: form.specialty?.id ?? null, formId: form.formId, answers: next as Prisma.InputJsonValue },
+      create: {
+        bookingId: booking.id,
+        specialtyId: form.specialty?.id ?? null,
+        formId: form.formId,
+        answers: next as Prisma.InputJsonValue,
+      },
       update: { specialtyId: form.specialty?.id ?? null, formId: form.formId, answers: next as Prisma.InputJsonValue },
       select: { id: true, updatedAt: true },
     });
@@ -582,7 +595,13 @@ export class SpecialtyFormsService {
   }
 
   private toSection(row: SectionRow): SectionView {
-    return { id: row.id, titleAr: row.titleAr, sortOrder: row.sortOrder, isActive: row.isActive, fields: row.fields.map((f) => this.toField(f)) };
+    return {
+      id: row.id,
+      titleAr: row.titleAr,
+      sortOrder: row.sortOrder,
+      isActive: row.isActive,
+      fields: row.fields.map((f) => this.toField(f)),
+    };
   }
 
   private toForm(row: FormRow): FormView {
@@ -620,7 +639,10 @@ export class SpecialtyFormsService {
     if (type !== 'SELECT' && type !== 'TOOTH_MAP') return [];
     const cleaned = [...new Set((options ?? []).map((o) => o.trim()).filter(Boolean))].slice(0, 40);
     if (cleaned.length < 2)
-      throw new BadRequestException({ code: 'SPECIALTY_FORM_NEEDS_CHOICES', message: 'الحقل اللي بيتختار من قائمة محتاج اختيارين على الأقل' });
+      throw new BadRequestException({
+        code: 'SPECIALTY_FORM_NEEDS_CHOICES',
+        message: 'الحقل اللي بيتختار من قائمة محتاج اختيارين على الأقل',
+      });
     return cleaned;
   }
 
@@ -629,7 +651,14 @@ export class SpecialtyFormsService {
       throw new BadRequestException({ code: 'ADMIN_CONFIRMATION_NAME_DOES_NOT_MATCH', message: 'Confirmation name does not match' });
   }
 
-  private async audit(tx: Prisma.TransactionClient, adminId: string, action: string, entityId: string, metadata: Record<string, unknown>, reason?: string) {
+  private async audit(
+    tx: Prisma.TransactionClient,
+    adminId: string,
+    action: string,
+    entityId: string,
+    metadata: Record<string, unknown>,
+    reason?: string,
+  ) {
     await tx.auditLog.create({
       data: {
         actorType: AuditActorType.ADMIN,

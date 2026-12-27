@@ -64,7 +64,12 @@ export const SPECIALTY_FORM_TEMPLATES: SpecialtyFormTemplate[] = [
       {
         titleAr: 'فحص الفم',
         fields: [
-          { labelAr: 'خريطة الأسنان', type: 'TOOTH_MAP', options: ['سليم', 'تسوس', 'حشو', 'عصب', 'خلع', 'تلبيس', 'متابعة'], helpAr: 'اختار الحالة من فوق وبعدين دوس على السن' },
+          {
+            labelAr: 'خريطة الأسنان',
+            type: 'TOOTH_MAP',
+            options: ['سليم', 'تسوس', 'حشو', 'عصب', 'خلع', 'تلبيس', 'متابعة'],
+            helpAr: 'اختار الحالة من فوق وبعدين دوس على السن',
+          },
           { labelAr: 'نظافة الفم', type: 'SELECT', options: ['جيدة', 'متوسطة', 'سيئة'] },
           { labelAr: 'نزيف اللثة', type: 'BOOLEAN' },
           { labelAr: 'ملاحظات الفم', type: 'TEXT' },
@@ -419,4 +424,3 @@ export const SPECIALTY_FORM_TEMPLATES: SpecialtyFormTemplate[] = [
 export function templateForSpecialty(specialtyKey: string, specialtyNameAr: string): SpecialtyFormTemplate | undefined {
   return SPECIALTY_FORM_TEMPLATES.find((t) => t.specialtyKey === specialtyKey || t.specialtyNameAr === specialtyNameAr);
 }
-

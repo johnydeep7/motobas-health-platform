@@ -78,8 +78,8 @@ export default function VisitFormPanel({
   return (
     <div className="visit-form" data-testid="visit-form">
       <p className="note">
-        نموذج زيارة {form.specialty.nameAr}: الحقول دي كتبها صاحب المنصة للتخصص، وبتتعدل من لوحة الإدارة من غير كود. اللي بتكتبه
-        بيتحفظ على الزيارة دي لوحدها.
+        نموذج زيارة {form.specialty.nameAr}: الحقول دي كتبها صاحب المنصة للتخصص، وبتتعدل من لوحة الإدارة من غير كود. اللي بتكتبه بيتحفظ على
+        الزيارة دي لوحدها.
       </p>
       {form.sections.map((section) => (
         <section key={section.id} className="visit-form-section">

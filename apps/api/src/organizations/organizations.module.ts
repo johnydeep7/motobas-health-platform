@@ -15,7 +15,15 @@ import { DoctorVideosModule } from '../doctor-profiles/doctor-videos.module';
 import { SpecialtyFormsModule } from '../specialty-forms/specialty-forms.module';
 
 @Module({
-  imports: [ClinicLimitsModule, SchedulingModule, FacilityModule, SubmissionsModule, GrowthModule, DoctorVideosModule, SpecialtyFormsModule],
+  imports: [
+    ClinicLimitsModule,
+    SchedulingModule,
+    FacilityModule,
+    SubmissionsModule,
+    GrowthModule,
+    DoctorVideosModule,
+    SpecialtyFormsModule,
+  ],
   controllers: [OrganizationsController, DoctorMeController, ClinicSignupController],
   providers: [OrganizationsService, DoctorDashboardService, SessionAuthGuard, OrganizationMembershipGuard],
 })

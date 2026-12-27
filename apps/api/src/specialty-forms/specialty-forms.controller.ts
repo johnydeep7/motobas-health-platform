@@ -39,19 +39,11 @@ export class SpecialtyFormsAdminController {
     return this.forms.applyTemplate(req.platformAdmin!.id, body);
   }
 
-  @Patch(':id') setEnabled(
-    @Req() req: PlatformAdminRequest,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: FormSwitchDto,
-  ) {
+  @Patch(':id') setEnabled(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: FormSwitchDto) {
     return this.forms.setEnabled(req.platformAdmin!.id, id, body);
   }
 
-  @Delete(':id') remove(
-    @Req() req: PlatformAdminRequest,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: DeleteFormDto,
-  ) {
+  @Delete(':id') remove(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteFormDto) {
     return this.forms.remove(req.platformAdmin!.id, id, body);
   }
 

@@ -75,7 +75,10 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
 
   async function applyTemplate(item: Item) {
     if (!item.templateKey) return;
-    const ok = await call('/manage/specialty-forms/from-template', 'POST', { specialtyId: item.specialtyId, templateKey: item.templateKey });
+    const ok = await call('/manage/specialty-forms/from-template', 'POST', {
+      specialtyId: item.specialtyId,
+      templateKey: item.templateKey,
+    });
     if (ok) {
       setMsg(`اتعمل نموذج ${item.nameAr} من القالب، ومقفول لحد ما تفتحه.`);
       setOpen(item.specialtyId);
@@ -112,11 +115,12 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
     <>
       <h2>نماذج التخصصات</h2>
       <p className="note">
-        لكل تخصص شاشة زيارة بحقولها. النموذج بيظهر للدكتور لما يكون <strong>المفتاح الرئيسي</strong> مفتوح في «مفاتيح الميزات»
-        ويكون <strong>مفتاح التخصص نفسه</strong> مفتوح هنا. الحقول اللي بتشيلها أو تحذفها مش بتمسح بيانات زيارة اتكتبت.
+        لكل تخصص شاشة زيارة بحقولها. النموذج بيظهر للدكتور لما يكون <strong>المفتاح الرئيسي</strong> مفتوح في «مفاتيح الميزات» ويكون{' '}
+        <strong>مفتاح التخصص نفسه</strong> مفتوح هنا. الحقول اللي بتشيلها أو تحذفها مش بتمسح بيانات زيارة اتكتبت.
       </p>
       <p className="manage-message">
-        المفتاح الرئيسي: {data.masterOn ? 'مفتوح' : 'مقفول'} — {data.masterOn ? 'أي تخصص مفتوح هنا هيظهر للدكتور.' : 'مفيش نموذج هيظهر لأي دكتور لحد ما تفتحه من «مفاتيح الميزات».'}
+        المفتاح الرئيسي: {data.masterOn ? 'مفتوح' : 'مقفول'} —{' '}
+        {data.masterOn ? 'أي تخصص مفتوح هنا هيظهر للدكتور.' : 'مفيش نموذج هيظهر لأي دكتور لحد ما تفتحه من «مفاتيح الميزات».'}
       </p>
 
       <div className="results-list">
@@ -141,7 +145,8 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                       type="button"
                       onClick={() =>
                         void call(`/manage/specialty-forms/${form.id}`, 'PATCH', { isEnabled: !form.isEnabled }).then((ok) => {
-                          if (ok) setMsg(form.isEnabled ? `اتقفل نموذج ${item.nameAr}: مش هيظهر لأي دكتور.` : `اتفتح نموذج ${item.nameAr}.`);
+                          if (ok)
+                            setMsg(form.isEnabled ? `اتقفل نموذج ${item.nameAr}: مش هيظهر لأي دكتور.` : `اتفتح نموذج ${item.nameAr}.`);
                         })
                       }
                     >
@@ -183,7 +188,12 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                       <div className="result-meta" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                         <strong>{section.titleAr}</strong>
                         {!section.isActive && <span className="result-type">مخفي</span>}
-                        <button type="button" aria-label={`رفع ${section.titleAr}`} disabled={sectionIndex === 0} onClick={() => void moveSection(form, sectionIndex, -1)}>
+                        <button
+                          type="button"
+                          aria-label={`رفع ${section.titleAr}`}
+                          disabled={sectionIndex === 0}
+                          onClick={() => void moveSection(form, sectionIndex, -1)}
+                        >
                           ↑
                         </button>
                         <button
@@ -196,7 +206,9 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void call(`/manage/specialty-forms/sections/${section.id}`, 'PATCH', { isActive: !section.isActive })}
+                          onClick={() =>
+                            void call(`/manage/specialty-forms/sections/${section.id}`, 'PATCH', { isActive: !section.isActive })
+                          }
                         >
                           {section.isActive ? 'إخفاء القسم' : 'إظهار القسم'}
                         </button>
@@ -216,7 +228,10 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                           name={section.titleAr}
                           small
                           onDelete={async (reason) => {
-                            const r = await api(`/manage/specialty-forms/sections/${section.id}`, 'DELETE', { reason, confirmName: section.titleAr });
+                            const r = await api(`/manage/specialty-forms/sections/${section.id}`, 'DELETE', {
+                              reason,
+                              confirmName: section.titleAr,
+                            });
                             if (!r.ok) return errOf(r.data as Json);
                             setMsg('اتحذف القسم. بيانات الزيارات اللي اتكتبت فيه زي ما هي.');
                             void load();
@@ -227,7 +242,10 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
 
                       <div className="results-list" style={{ marginTop: 8 }}>
                         {section.fields.map((field, fieldIndex) => (
-                          <div key={field.id} style={{ borderTop: '1px solid #e3e8ec', paddingTop: 6, marginTop: 6, opacity: field.isActive ? 1 : 0.6 }}>
+                          <div
+                            key={field.id}
+                            style={{ borderTop: '1px solid #e3e8ec', paddingTop: 6, marginTop: 6, opacity: field.isActive ? 1 : 0.6 }}
+                          >
                             <div className="result-meta" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                               <span>
                                 <strong>{field.labelAr}</strong>
@@ -236,7 +254,12 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                                 {field.isActive ? '' : ' — مخفي'}
                                 {field.options.length ? ` — ${field.options.join('، ')}` : ''}
                               </span>
-                              <button type="button" aria-label={`رفع ${field.labelAr}`} disabled={fieldIndex === 0} onClick={() => void moveField(section, fieldIndex, -1)}>
+                              <button
+                                type="button"
+                                aria-label={`رفع ${field.labelAr}`}
+                                disabled={fieldIndex === 0}
+                                onClick={() => void moveField(section, fieldIndex, -1)}
+                              >
                                 ↑
                               </button>
                               <button
@@ -249,7 +272,9 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => void call(`/manage/specialty-forms/fields/${field.id}`, 'PATCH', { isActive: !field.isActive })}
+                                onClick={() =>
+                                  void call(`/manage/specialty-forms/fields/${field.id}`, 'PATCH', { isActive: !field.isActive })
+                                }
                               >
                                 {field.isActive ? 'إخفاء' : 'إظهار'}
                               </button>
@@ -264,7 +289,12 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                                     labelAr: String(changes.labelAr ?? field.labelAr),
                                     unitAr: String(changes.unitAr ?? ''),
                                     ...(field.type === 'SELECT' || field.type === 'TOOTH_MAP'
-                                      ? { options: String(changes.options ?? '').split(/[،,]/).map((o) => o.trim()).filter(Boolean) }
+                                      ? {
+                                          options: String(changes.options ?? '')
+                                            .split(/[،,]/)
+                                            .map((o) => o.trim())
+                                            .filter(Boolean),
+                                        }
                                       : {}),
                                   });
                                   if (!r.ok) return errOf(r.data as Json);
@@ -277,7 +307,10 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                                 name={field.labelAr}
                                 small
                                 onDelete={async (reason) => {
-                                  const r = await api(`/manage/specialty-forms/fields/${field.id}`, 'DELETE', { reason, confirmName: field.labelAr });
+                                  const r = await api(`/manage/specialty-forms/fields/${field.id}`, 'DELETE', {
+                                    reason,
+                                    confirmName: field.labelAr,
+                                  });
                                   if (!r.ok) return errOf(r.data as Json);
                                   setMsg('اتحذف الحقل. اللي اتكتب بيه في زيارات قديمة فضل مكانه.');
                                   void load();
@@ -336,7 +369,10 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                                 unitAr: fieldDraft.unitAr || null,
                                 options:
                                   fieldDraft.type === 'SELECT' || fieldDraft.type === 'TOOTH_MAP'
-                                    ? fieldDraft.options.split(/[،,]/).map((o) => o.trim()).filter(Boolean)
+                                    ? fieldDraft.options
+                                        .split(/[،,]/)
+                                        .map((o) => o.trim())
+                                        .filter(Boolean)
                                     : undefined,
                               });
                               if (ok) {
@@ -347,7 +383,10 @@ export function SpecialtyFormsTab({ setMsg }: { setMsg: (m: string) => void }) {
                           >
                             ضيف الحقل
                           </button>
-                          <button type="button" onClick={() => setFieldDraft({ sectionId: '', labelAr: '', type: 'TEXT', unitAr: '', options: '' })}>
+                          <button
+                            type="button"
+                            onClick={() => setFieldDraft({ sectionId: '', labelAr: '', type: 'TEXT', unitAr: '', options: '' })}
+                          >
                             إلغاء
                           </button>
                         </div>

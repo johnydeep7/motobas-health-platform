@@ -50,7 +50,9 @@ const dental = {
   },
 };
 
-const list = (items: unknown[], masterOn = false) => ({ body: { masterOn, items, templates: [{ key: 'children', nameAr: 'أطفال', sections: 2, fields: 8 }] } });
+const list = (items: unknown[], masterOn = false) => ({
+  body: { masterOn, items, templates: [{ key: 'children', nameAr: 'أطفال', sections: 2, fields: 8 }] },
+});
 
 describe('the specialty forms section of the control panel', () => {
   it('says the master switch is closed, and lists every specialty with its own state', async () => {
