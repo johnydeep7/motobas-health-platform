@@ -102,7 +102,7 @@ describe('the WhatsApp code section of the admin panel', () => {
       },
     }));
     render(<BookingCodesPanel call={call} />);
-    await waitFor(() => expect(screen.getByText('أكواد مستنية من العملاء (2)')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('أكواد تحقق مستنية من العملاء (2)')).toBeInTheDocument());
     expect(screen.getByText('MTB-81C21A3998')).toBeInTheDocument();
     expect(screen.getByText('MTB-EXPIRED01')).toBeInTheDocument();
     expect(screen.getByText('انتهى')).toBeInTheDocument();
@@ -115,6 +115,6 @@ describe('the WhatsApp code section of the admin panel', () => {
   it('says there is nothing waiting when the list is empty', async () => {
     const call = vi.fn(async () => ({ ok: true, status: 200, data: { ...settings, awaiting: [] } }));
     render(<BookingCodesPanel call={call} />);
-    await waitFor(() => expect(screen.getByText('مفيش أكواد مستنية دلوقتي.')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('مفيش أكواد تحقق مستنية دلوقتي.')).toBeInTheDocument());
   });
 });

@@ -73,7 +73,7 @@ export default function BookingCodeCard({
   if (state === 'REJECTED')
     return (
       <div className="booking-code-card is-rejected" role="status">
-        <p className="booking-code-title">كود واتساب: العيادة ما استلمتش رسالتك</p>
+        <p className="booking-code-title">كود واتساب: العيادة ما استلمتش الكود</p>
         <p className="security-note">الحجز ده اتلغى. لو لسه عايز الميعاد، احجز تاني أو كلّم العيادة على رقمها.</p>
       </div>
     );
@@ -107,7 +107,7 @@ export default function BookingCodeCard({
 
   return (
     <div className="booking-code-card">
-      <p className="booking-code-title">كود واتساب لتأكيد الحجز</p>
+      <p className="booking-code-title">كود واتساب: أكّد رقمك</p>
       {live ? (
         <>
           <p className="booking-code-digits" dir="ltr">

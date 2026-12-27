@@ -156,6 +156,8 @@ function BookForm({ texts }: { texts: SiteTexts }) {
   const [forSomeoneElse, setForSomeoneElse] = useState(false);
   const [phone, setPhone] = useState('');
   const [phoneTouched, setPhoneTouched] = useState(false);
+  /** «احفظ رقمي»: off unless this patient ticks it, and it never saves a name. */
+  const [rememberPhone, setRememberPhone] = useState(false);
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [vtoken, setVtoken] = useState('');
@@ -253,12 +255,17 @@ function BookForm({ texts }: { texts: SiteTexts }) {
     // the appointment the patient actually pressed.
     setDate((current) => (d.includes(current) ? current : d.includes(wantedDate) ? wantedDate : d[0]));
   }, [mode, wantedDate]);
+  // Nothing is filled in from this device. A booking page is often a shared one — a reception tablet, a net café — and a
+  // name or a number left from the last patient would make the next booking in someone else's name. The form starts
+  // empty, and only the number is ever offered again, and only when that patient asked for it (see `rememberPhone`).
   useEffect(() => {
     try {
-      const p = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { name: string; phone: string } | null;
-      if (p) {
-        setName((n) => n || p.name);
-        setPhone((v) => v || p.phone);
+      const saved = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { phone?: string } | null;
+      // The number he asked us to keep, and only the number: the box stays ticked so he can see what is stored and untick
+      // it. A name is never read back, whatever an older version of this page left on the device.
+      if (saved?.phone) {
+        setPhone((current) => current || saved.phone!);
+        setRememberPhone(true);
       }
     } catch {
       /* ignore */
@@ -347,11 +354,12 @@ function BookForm({ texts }: { texts: SiteTexts }) {
     refreshChallenge();
     setBusy(false);
     if (r.ok) {
-      // The name and the number are remembered for the next booking on this device; the reference and the management
-      // token are remembered too, so "إدارة الحجز" opens this booking instead of asking for the code again. All three
-      // stay in this browser only, and the manage page has a button that forgets them.
+      // Only the number, and only if he ticked «احفظ رقمي». A name is never written: the next patient on this device
+      // must not find someone else's name waiting in the field. The reference and the management token are remembered
+      // separately, so "إدارة الحجز" opens this booking without asking for the code again.
       try {
-        localStorage.setItem('motobas.patient', JSON.stringify({ name: name.trim(), phone }));
+        if (rememberPhone) localStorage.setItem('motobas.patient', JSON.stringify({ name: '', phone }));
+        else localStorage.removeItem('motobas.patient');
       } catch {
         /* ignore */
       }
@@ -756,6 +764,10 @@ function BookForm({ texts }: { texts: SiteTexts }) {
           {phoneProblem(phone, t)}
         </p>
       ) : null}
+      <label className="checkbox-row" htmlFor="remember-phone">
+        <input id="remember-phone" type="checkbox" checked={rememberPhone} onChange={(e) => setRememberPhone(e.target.checked)} />
+        <span>{t('book.rememberPhone')}</span>
+      </label>
       {needsCode && (
         <>
           {!codeSent ? (

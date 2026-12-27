@@ -17,7 +17,7 @@ import {
   Slot,
   trackEvent,
 } from '../api';
-import { loadPatient, markBooked, saveBooking, savePatient } from '../storage';
+import { markBooked, saveBooking, savePatient } from '../storage';
 import { serverErrorText } from '../errors';
 import { AfterBookingOffers } from '../announcements';
 import { MedicalNotice } from '../legal';
@@ -116,14 +116,9 @@ export default function BookScreen({
       if (r.ok) setDetail(r.data);
     });
   }, [service.id]);
-  useEffect(() => {
-    void loadPatient().then((p) => {
-      if (p) {
-        setName((n) => n || p.name);
-        setPhone((v) => v || p.phone);
-      }
-    });
-  }, []);
+  // Nothing is filled in from this device: the last patient's name and number stay out of the next booking, so a phone
+  // handed to someone else in a clinic queue does not book in the wrong name. The saved record is still used by
+  // «حجوزاتي» to name the person's own bookings, never to prefill this form.
   useEffect(() => {
     if (!direct) return;
     setSlots([]);

@@ -443,8 +443,11 @@ export default function TodayPanel({
       )}
       {awaitingCode.length > 0 && (
         <div className="manage-message today-codes" aria-label="أكواد التحقق">
-          <strong>أكواد واتساب مستنية ({arabicDigits(awaitingCode.length)})</strong>
-          <p>الحجوزات دي مستنية كود من المريض على واتساب العيادة. اكتب الكود اللي وصل، أو ارفض لو مفيش رسالة.</p>
+          <strong>أكواد تحقق من المريض ({arabicDigits(awaitingCode.length)})</strong>
+          <p>
+            الكود هنا بيتأكد إن الرقم بتاع المريض صح، مش بيأكد الحجز نفسه. الحجز المؤكد مؤكد بالفعل من أول ما اتحجز، والطلب بيفضل طلب لحد ما
+            تقبله. اكتب الكود اللي وصل، أو ارفض لو مفيش رسالة.
+          </p>
           {awaitingCode.map((b) => (
             <div className="today-code-row" key={b.id} data-code-booking={b.id}>
               <span>
@@ -452,6 +455,8 @@ export default function TodayPanel({
                 {b.confirmedStartAt || b.preferredStartAt
                   ? ` · ${timeOnly.format(new Date((b.confirmedStartAt ?? b.preferredStartAt) as string))}`
                   : ''}
+                {' · '}
+                {b.status === 'CONFIRMED' ? 'الحجز مؤكد' : b.status === 'PENDING' ? 'طلب لسه بيتأكد' : 'المريض وصل'}
                 {b.code?.status === 'EXPIRED' ? ' · الكود انتهى' : ''}
               </span>
               <input

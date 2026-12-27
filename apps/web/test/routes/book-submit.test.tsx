@@ -72,6 +72,49 @@ describe('book page, the phone field', () => {
   });
 });
 
+describe('book page, a device somebody else used before', () => {
+  it('starts empty: another patient’s name is never filled in for the next one', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    bookingApi(() => undefined);
+    localStorage.setItem('motobas.patient', JSON.stringify({ name: 'منى حسن', phone: '01004419520' }));
+    render(<BookPage />);
+
+    const name = (await screen.findByLabelText('الاسم')) as HTMLInputElement;
+    const phone = screen.getByLabelText('رقم الموبايل') as HTMLInputElement;
+    // The name is never read back, whatever an older version of this page left on the device.
+    expect(name.value).toBe('');
+    // The number he asked us to keep comes back, and the box that keeps it is ticked so he can see it and undo it.
+    expect(phone.value).toBe('01004419520');
+    const remember = screen.getByRole('checkbox', { name: /احفظ رقمي/ }) as HTMLInputElement;
+    expect(remember.checked).toBe(true);
+    localStorage.removeItem('motobas.patient');
+  });
+
+  it('writes nothing down unless he ticked it', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    bookingApi((url, init) =>
+      init?.method === 'POST' && url.endsWith('/bookings')
+        ? { body: { status: 'CONFIRMED', publicReference: 'MTB-1234567890', manageToken: 'tok-abcdef' } }
+        : undefined,
+    );
+    localStorage.setItem('motobas.patient', JSON.stringify({ name: '', phone: '01004419520' }));
+    render(<BookPage />);
+
+    await screen.findByText('كشف باطنة');
+    fillPatient();
+    // He unticks it: this is not his device, or he does not want the number kept.
+    fireEvent.click(screen.getByRole('checkbox', { name: /احفظ رقمي/ }));
+    await agreeToNotice();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+
+    await screen.findByRole('heading', { name: 'تم تأكيد الحجز' });
+    expect(localStorage.getItem('motobas.patient')).toBeNull();
+  });
+});
+
 describe('book page, after submit', () => {
   it('confirms a direct booking and shows the reference with the management token', async () => {
     resetNav();
