@@ -109,8 +109,9 @@ test('the consumables are counted, used one tap at a time, and never go below ze
     minQuantity: 2,
     unitCost: 45,
   });
-  assert.equal(created.status, 201, await created.text());
-  const { id } = await created.json();
+  const madeMaterial = await created.json();
+  assert.equal(created.status, 201, JSON.stringify(madeMaterial));
+  const { id } = madeMaterial;
 
   const listed = await (await call(ctx.owner.session, 'GET', `/organizations/${ctx.org.id}/modules/dental/materials`)).json();
   assert.equal(listed.length, 1);
@@ -120,8 +121,9 @@ test('the consumables are counted, used one tap at a time, and never go below ze
   const used = await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/dental/materials/${id}/use`, {
     quantity: 2,
   });
-  assert.equal(used.status, 201, await used.text());
-  assert.deepEqual(await used.json(), { quantity: 1 });
+  const afterUse = await used.json();
+  assert.equal(used.status, 201, JSON.stringify(afterUse));
+  assert.deepEqual(afterUse, { quantity: 1 });
 
   const tooMany = await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/dental/materials/${id}/use`, {
     quantity: 5,
@@ -149,8 +151,9 @@ test('a case carries its own money, and the summary is the sum of what was writt
     defaultPrice: 400,
     materialCost: 90,
   });
-  assert.equal(template.status, 201, await template.text());
-  const { id: templateId } = await template.json();
+  const madeTemplate = await template.json();
+  assert.equal(template.status, 201, JSON.stringify(madeTemplate));
+  const { id: templateId } = madeTemplate;
 
   const created = await call(ctx.owner.session, 'POST', `/organizations/${ctx.org.id}/modules/dental/branches/${ctx.branch.id}/cases`, {
     procedureAr: 'حشو ضرس',
@@ -161,8 +164,9 @@ test('a case carries its own money, and the summary is the sum of what was writt
     labCost: 60,
     otherCost: 10,
   });
-  assert.equal(created.status, 201, await created.text());
-  const { id } = await created.json();
+  const madeCase = await created.json();
+  assert.equal(created.status, 201, JSON.stringify(madeCase));
+  const { id } = madeCase;
 
   const cases = await (await call(ctx.owner.session, 'GET', `/organizations/${ctx.org.id}/modules/dental/cases`)).json();
   const row = cases.find((item) => item.id === id);
@@ -191,8 +195,9 @@ test('a physiotherapy plan opened from a package takes the package’s sessions 
     sessionsCount: 10,
     price: 2500,
   });
-  assert.equal(pack.status, 201, await pack.text());
-  const { id: packageId } = await pack.json();
+  const madePack = await pack.json();
+  assert.equal(pack.status, 201, JSON.stringify(madePack));
+  const { id: packageId } = madePack;
 
   // A hand-written count on a package plan is ignored: two numbers about one course is how a patient hears one of them.
   const plan = await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/physio/branches/${ctx.branch.id}/plans`, {
@@ -200,14 +205,15 @@ test('a physiotherapy plan opened from a package takes the package’s sessions 
     totalSessions: 4,
     packageId,
   });
-  assert.equal(plan.status, 201, await plan.text());
   const made = await plan.json();
+  assert.equal(plan.status, 201, JSON.stringify(made));
   assert.equal(made.totalSessions, 10);
   assert.equal(made.price, 2500);
 
   const session = await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/physio/plans/${made.id}/sessions`, {});
-  assert.equal(session.status, 201, await session.text());
-  const { id: sessionId, number } = await session.json();
+  const madeSession = await session.json();
+  assert.equal(session.status, 201, JSON.stringify(madeSession));
+  const { id: sessionId, number } = madeSession;
   assert.equal(number, 1);
 
   const marked = await call(
@@ -218,8 +224,9 @@ test('a physiotherapy plan opened from a package takes the package’s sessions 
       attended: true,
     },
   );
-  assert.equal(marked.status, 200, await marked.text());
-  assert.deepEqual(await marked.json(), { attended: 1, total: 10, done: false });
+  const afterMark = await marked.json();
+  assert.equal(marked.status, 200, JSON.stringify(afterMark));
+  assert.deepEqual(afterMark, { attended: 1, total: 10, done: false });
 
   const plans = await (await call(ctx.owner.session, 'GET', `/organizations/${ctx.org.id}/modules/physio/plans`)).json();
   const row = plans.find((item) => item.id === made.id);
