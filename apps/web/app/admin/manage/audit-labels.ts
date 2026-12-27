@@ -62,6 +62,9 @@ const ENTITY_AR: Record<string, string> = {
   PatientAccount: 'حساب مريض',
   VisitNote: 'ملاحظة زيارة',
   VisitReview: 'تقييم زيارة',
+  // «تذكير المتابعة»: the reminder a clinic put on a visit, and the panel's own numbers behind it.
+  VisitFollowUp: 'تذكير متابعة',
+  FollowUpSettings: 'إعدادات تذكير المتابعة',
   // «مرفقات الزيارة»: the file a clinic filed and the agreement behind it.
   VisitAttachment: 'مرفق زيارة',
   VisitAttachmentConsent: 'موافقة على مرفقات زيارة',

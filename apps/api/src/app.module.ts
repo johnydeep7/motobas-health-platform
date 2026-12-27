@@ -32,6 +32,7 @@ import { PatientModule } from './patient/patient.module';
 import { GrowthModule } from './growth/growth.module';
 import { SubmissionsModule } from './submissions/submissions.module';
 import { ClinicModulesModule } from './clinic-modules/clinic-modules.module';
+import { VisitFollowUpsModule } from './visit-follow-ups/visit-follow-ups.module';
 import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.module';
 
 @Module({
@@ -69,6 +70,7 @@ import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.mo
     GrowthModule,
     SubmissionsModule,
     ClinicModulesModule,
+    VisitFollowUpsModule,
     VisitAttachmentsModule,
   ],
 })

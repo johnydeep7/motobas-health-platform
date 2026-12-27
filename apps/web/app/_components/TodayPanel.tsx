@@ -8,6 +8,7 @@ import { relativeDayLabel } from '../_lib/cairo';
 import DateField from './DateField';
 import QRCode from 'qrcode';
 import { doctorName } from '../_lib/names';
+import VisitFollowUpControl from './VisitFollowUpControl';
 import VisitAttachmentsPanel from './VisitAttachmentsPanel';
 import { useConfirm } from '../_lib/use-confirm';
 
@@ -71,6 +72,7 @@ export default function TodayPanel({
   clinicName,
   canConfirm = false,
   factsOpen = false,
+  followUpsOpen = false,
   attachmentsOpen = false,
   onChanged,
 }: {
@@ -87,6 +89,8 @@ export default function TodayPanel({
    * same way the public booking page hides it.
    */
   factsOpen?: boolean;
+  /** «تذكير المتابعة»: whether the platform's switch is open. The clinic's own switch is the server's answer. */
+  followUpsOpen?: boolean;
   /**
    * «مرفقات الزيارة»: whether the platform's switch is open. The clinic's own switch is decided by the server when the
    * panel asks for the visit's files, so a clinic that has not been opened sees one clear line instead of a button that
@@ -108,7 +112,12 @@ export default function TodayPanel({
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [busyId, setBusyId] = useState('');
+
+  /** «تذكير المتابعة»: the visit whose reminder is open under the list, and nothing else. */
+  const [followUpFor, setFollowUpFor] = useState('');
+
   const { confirm, dialog } = useConfirm();
+
   /** «مرفقات الزيارة»: the visit whose files are open under the list, and nothing else. */
   const [attachFor, setAttachFor] = useState('');
   const [picker, setPicker] = useState<{ booking: DayBooking; date: string; slots: Slot[]; loading: boolean } | null>(null);
@@ -458,6 +467,11 @@ export default function TodayPanel({
           تأكيد حساب المريض
         </button>
       )}
+      {followUpsOpen && b.status === 'COMPLETED' && (
+        <button type="button" onClick={() => setFollowUpFor(followUpFor === b.id ? '' : b.id)}>
+          {followUpFor === b.id ? 'إغلاق المتابعة' : 'متابعة'}
+        </button>
+      )}
       {attachmentsOpen && ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(b.status) && (
         <button type="button" onClick={() => setAttachFor(attachFor === b.id ? '' : b.id)}>
           {attachFor === b.id ? 'إغلاق المرفقات' : 'المرفقات'}
@@ -643,6 +657,14 @@ export default function TodayPanel({
                       {b.patientPhoneSnapshot} · {b.publicReference}
                     </p>
                     {actions(b, false)}
+                    {followUpFor === b.id ? (
+                      <VisitFollowUpControl
+                        call={call}
+                        base={`/organizations/${organizationId}/branches/${branchId}/bookings/${b.id}/follow-up`}
+                        defaultDays={14}
+                        onClose={() => setFollowUpFor('')}
+                      />
+                    ) : null}
                     {attachFor === b.id ? (
                       <VisitAttachmentsPanel
                         call={call}

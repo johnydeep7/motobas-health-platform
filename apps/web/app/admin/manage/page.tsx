@@ -50,6 +50,7 @@ import { AuditTab } from './tabs/AuditTab';
 import { ReviewsTab } from './tabs/ReviewsTab';
 import { AccountTab } from './tabs/AccountTab';
 import { SeoTab } from './tabs/SeoTab';
+import { FollowUpsTab } from './tabs/FollowUpsTab';
 
 /** Every section of the panel, as its own address: /admin/manage#places opens the places section. */
 const TAB_KEYS = [
@@ -74,6 +75,7 @@ const TAB_KEYS = [
   'places',
   'bookings',
   'bookingcodes',
+  'followups',
   'reviews',
   'users',
   'payments',
@@ -151,6 +153,7 @@ export default function ManagePage() {
     | 'places'
     | 'bookings'
     | 'bookingcodes'
+    | 'followups'
     | 'reviews'
     | 'users'
     | 'patients'
@@ -417,6 +420,7 @@ export default function ManagePage() {
       tabs: [
         ['bookings', 'الحجوزات'],
         ['bookingcodes', 'كود واتساب للحجز'],
+        ['followups', 'متابعة المرضى'],
         ['reviews', 'تقييمات المرضى'],
         ['inbox', 'الرسائل والطلبات'],
         ['users', 'المستخدمين'],
@@ -519,6 +523,7 @@ export default function ManagePage() {
           {tab === 'places' && <PlacesTab setMsg={setMsg} />}
           {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
           {tab === 'bookingcodes' && <BookingCodesPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'followups' && <FollowUpsTab setMsg={setMsg} />}
           {tab === 'users' && <UsersTab setMsg={setMsg} />}
           {tab === 'patients' && <PatientsTab setMsg={setMsg} />}
           {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
