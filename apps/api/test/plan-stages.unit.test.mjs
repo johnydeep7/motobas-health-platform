@@ -18,17 +18,20 @@ import {
 } from '../dist/plan-stages/plan-stages.defaults.js';
 import { FEATURE_KEYS } from '../dist/growth/features.service.js';
 
-test('the four stages ship in climbing order with his names', () => {
+test('the four stages ship in climbing order', () => {
   const stages = buildStages();
   assert.equal(stages.length, 4);
+  // The keys and the order are what the code promises. The Arabic words are the owner's: he renames a stage in the panel
+  // whenever the price list changes (#528 did exactly that), so a test that pins them breaks on his edit, not on a bug.
   assert.deepEqual(
-    stages.map((stage) => stage.nameAr),
-    ['بداية ميعاد', 'مشترك ميعاد', 'دعم ميعاد', 'ميعادك ميعاد'],
+    stages.map((stage) => stage.key),
+    [...STAGE_KEYS],
   );
   assert.deepEqual(
     stages.map((stage) => stage.position),
     [1, 2, 3, 4],
   );
+  for (const stage of stages) assert.ok(stage.nameAr.trim().length > 0, `${stage.key} carries a name`);
 });
 
 test('the decided price list, monthly and yearly, and no invented number', () => {
@@ -54,7 +57,11 @@ test('a saved row overrides the shipped one field by field', () => {
   const stages = buildStages([{ key: 'SUBSCRIBER', monthlyPriceEgp: 250 }]);
   const subscriber = stages.find((stage) => stage.key === 'SUBSCRIBER');
   assert.equal(subscriber.monthlyPriceEgp, 250);
-  assert.equal(subscriber.nameAr, 'مشترك ميعاد', 'a row that saved only a price keeps the shipped name');
+  assert.equal(
+    subscriber.nameAr,
+    STAGE_DEFAULTS.find((stage) => stage.key === 'SUBSCRIBER').nameAr,
+    'a row that saved only a price keeps the shipped name',
+  );
   assert.equal(buildStages([{ key: 'START', isVisible: false }]).find((s) => s.key === 'START').isVisible, false);
 });
 
@@ -63,18 +70,23 @@ test('a row that clears a price reads «غير محدد» and never the shipped 
   assert.equal(stages.find((stage) => stage.key === 'SUPPORT').monthlyPriceEgp, null);
 });
 
-test('the feature list is every switch the code carries, once', () => {
+test('the feature list is every feature sold in a package, once', () => {
+  // Only what a clinic buys sits on a card. The directory map, the photo on a facility card and the ad slots are platform
+  // switches: they change the site for everyone, so listing them in a package said a clinic was paying for what every
+  // other clinic already had.
+  const sold = FEATURE_KEYS.filter((key) => Object.hasOwn(FEATURE_STAGE_DEFAULT, key));
   const features = buildFeatures();
-  assert.equal(features.length, FEATURE_KEYS.length);
+  assert.equal(features.length, sold.length);
   assert.deepEqual(
     features.map((feature) => feature.key),
-    [...FEATURE_KEYS],
+    sold,
   );
   for (const feature of features) assert.ok(feature.nameAr && feature.lineAr, `${feature.key} has a name and a line`);
 });
 
 test('every feature starts in a real stage, so nothing is promised outside the four', () => {
-  for (const key of FEATURE_KEYS) assert.ok(STAGE_KEYS.includes(FEATURE_STAGE_DEFAULT[key]), key);
+  // Every key that has a default stage at all must name a stage the code carries.
+  for (const [key, stage] of Object.entries(FEATURE_STAGE_DEFAULT)) assert.ok(STAGE_KEYS.includes(stage), key);
   const features = buildFeatures();
   for (const stage of STAGE_KEYS) assert.ok(featuresOfStage(features, stage).length > 0, `${stage} holds features`);
 });
@@ -90,10 +102,11 @@ test('a feature the code gains later lands in the last stage, never the first', 
 test('the card lists the stage own features, in the panel order', () => {
   // A position the panel saved is compared against the code's own order, which another branch may renumber at any
   // time: the saved number is put past every shipped index so the assertion is about the rule, not about one order.
-  const features = buildFeatures([{ key: 'FACILITY_CARD', position: 99 }]);
+  const features = buildFeatures([{ key: 'BOOKING_WHATSAPP_CODE', position: 99 }]);
   const own = featuresOfStage(features, 'START');
-  assert.ok(own.length >= CARD_ITEMS_MAX);
-  assert.equal(own[own.length - 1].key, 'FACILITY_CARD', 'a position the panel saved moves the row to the end');
+  assert.ok(own.length >= 1, 'the first stage still carries a feature');
+  assert.ok(own.length <= CARD_ITEMS_MAX, 'a card never prints more lines than it has room for');
+  assert.equal(own[own.length - 1].key, 'BOOKING_WHATSAPP_CODE', 'a position the panel saved moves the row to the end');
 });
 
 test('the price in words: trial, priced, and «غير محدد»', () => {
@@ -139,7 +152,8 @@ test('the expected revenue multiplies each stage price by the clinics actually o
   ]);
   assert.equal(revenue.perStage.find((row) => row.key === 'START').clinics, 3);
   assert.equal(revenue.perStage.find((row) => row.key === 'SUBSCRIBER').clinics, 2);
-  assert.equal(revenue.expectedMonthlyEgp, 2 * 200, 'the price comes from the stage, not from a second price on a level');
+  const subscriberPrice = buildStages().find((stage) => stage.key === 'SUBSCRIBER').monthlyPriceEgp;
+  assert.equal(revenue.expectedMonthlyEgp, 2 * subscriberPrice, 'the price comes from the stage, not from a second price on a level');
   assert.deepEqual(revenue.missingPrice, []);
   assert.equal(revenue.unassignedClinics, 0);
 });
@@ -159,5 +173,5 @@ test('clinics on no stage, or on a stage the code no longer carries, are counted
   ]);
   assert.equal(revenue.unassignedClinics, 3);
   assert.equal(revenue.perStage.find((row) => row.key === 'SUBSCRIBER').clinics, 1);
-  assert.equal(revenue.expectedMonthlyEgp, 200);
+  assert.equal(revenue.expectedMonthlyEgp, buildStages().find((stage) => stage.key === 'SUBSCRIBER').monthlyPriceEgp);
 });
