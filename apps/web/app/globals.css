@@ -1058,3 +1058,5 @@ html{font-size:var(--fs-body)}
 @media(prefers-reduced-motion:reduce){.result-card.is-leaving{transition:none}}
 .facility-admin-row.is-leaving{opacity:0;transform:scale(.985);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.facility-admin-row.is-leaving{transition:none}}
+.ad-admin-row.is-leaving{opacity:0;transform:scale(.985);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.ad-admin-row.is-leaving{transition:none}}

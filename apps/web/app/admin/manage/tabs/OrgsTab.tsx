@@ -61,6 +61,10 @@ const countAr = (n: number | undefined) => (typeof n === 'number' ? n.toLocaleSt
 
 export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [orgs, setOrgs] = useState<Org[]>([]);
+  // A read that failed is not an empty list: the two are drawn apart, and this is what tells them apart.
+  const [orgsErr, setOrgsErr] = useState('');
+  // A facility that was just deleted stays for the length of one fade, so the row leaves instead of the list blinking.
+  const [leaving, setLeaving] = useState<string[]>([]);
   const [places, setPlaces] = useState<Gov[]>([]);
   const [medSvcs, setMedSvcs] = useState<MedSvc[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
@@ -97,7 +101,10 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
       const rows = sm.data as OrgSummary[];
       setSummary(Object.fromEntries(rows.map((r) => [r.id, r])));
     }
-    if (o.ok) setOrgs(o.data as Org[]);
+    if (o.ok) {
+      setOrgs(o.data as Org[]);
+      setOrgsErr('');
+    } else setOrgsErr('مقدرتش أجيب المنشآت. جرّب تحديث الصفحة.');
     if (p.ok) setPlaces(p.data as Gov[]);
     if (ms.ok) setMedSvcs(ms.data as MedSvc[]);
     if (dc.ok) setDoctors(dc.data as Doctor[]);
@@ -136,6 +143,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <div className="manage-panel" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <input
           aria-label="اسم المنشأة"
+          id="orgs-create-name"
           placeholder="اسم المنشأة"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -245,9 +253,29 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <p className="hint">
         {shown.length.toLocaleString('ar-EG')} من {orgs.length.toLocaleString('ar-EG')} منشأة
       </p>
+      {orgsErr ? (
+        <p className="manage-message" role="alert">
+          {orgsErr}
+        </p>
+      ) : null}
+      {!orgsErr && orgs.length === 0 ? (
+        <div className="empty-state" data-orgs-empty>
+          <h3>مفيش منشآت لسه</h3>
+          <p>أول منشأة تضيفها بتبدأ غير موثقة، وبتظهر في الدليل بعد المراجعة.</p>
+          <button
+            type="button"
+            onClick={() => {
+              const field = document.getElementById('orgs-create-name');
+              if (field && typeof field.focus === 'function') field.focus();
+            }}
+          >
+            ضيف أول منشأة
+          </button>
+        </div>
+      ) : null}
       <div className="results-list">
         {shown.map((o) => (
-          <article className="result-card" key={o.id}>
+          <article className={`result-card${leaving.includes(o.id) ? ' is-leaving' : ''}`} key={o.id}>
             <h2>
               {o.name}{' '}
               <span className="result-type">
@@ -352,7 +380,10 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   const r = await api(`/manage/organizations/${o.id}`, 'DELETE', { reason, confirmName: o.name });
                   if (!r.ok) return errOf(r.data as Json);
                   setMsg('اتحذفت المنشأة.');
-                  void load();
+                  setLeaving((prev) => [...prev, o.id]);
+                  // The row fades first, then the list is read again; deleting on top of the fade would take the row
+                  // away before the eye had caught which row it was.
+                  window.setTimeout(() => void load(), 180);
                   return '';
                 }}
               />
