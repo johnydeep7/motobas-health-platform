@@ -5,8 +5,10 @@ import { apiBase } from '../_lib/api-base';
 import { arabicDigits } from '../_lib/digits';
 
 /** One turn on the clinic's list: the position, the short label, and where it stands. */
-type QueueRow = { position: number; label: string; startsAt: string | null; state: 'NOW' | 'DONE' | 'WAITING' };
+type QueueRow = { position: number | null; label: string; startsAt: string | null; state: 'NOW' | 'DONE' | 'WAITING' | 'NO_SHOW' };
 type QueueData = {
+  /** The clinic's own switch, with the platform's above it: closed means this list is not a list at all. */
+  enabled: boolean;
   branch: { id: string; name: string; organizationName: string };
   now: { position: number; label: string; startsAt: string | null } | null;
   waiting: number;
@@ -74,6 +76,15 @@ export default function QueueBoard({
       </p>
     );
 
+  // A clinic that does not run a queue answers «مقفول» and no rows: the page says so instead of an empty list that
+  // looks like «مفيش حد مستني».
+  if (!data.enabled)
+    return (
+      <p className="note" data-queue-closed>
+        العيادة دي مش شغالة بالطابور الحي دلوقتي. اعرف ميعادك من صفحة حجزك، أو كلم الاستقبال.
+      </p>
+    );
+
   const now = data.now;
   const waiting = data.list.filter((row) => row.state === 'WAITING');
 
@@ -119,7 +130,9 @@ export default function QueueBoard({
           <ol>
             {waiting.map((row) => (
               <li key={row.position} data-queue-row={row.position} className={row.position === ownPosition ? 'is-own' : undefined}>
-                <span className="queue-pos">{arabicDigits(row.position)}</span>
+                {/* A row on the waiting list always has a place; the null case only exists for the finished rows the
+                    wall never draws, and an empty span is the honest answer if one ever reached here. */}
+                <span className="queue-pos">{row.position === null ? '' : arabicDigits(row.position)}</span>
                 <span className="queue-name">{row.label}</span>
                 <span className="queue-time">{timeOf(row.startsAt)}</span>
               </li>

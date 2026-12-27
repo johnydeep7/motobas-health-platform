@@ -30,6 +30,7 @@ import { arabicDateTime } from '../_lib/digits';
 import { doctorName } from '../_lib/names';
 import DateField from '../_components/DateField';
 import QueueCodePanel from '../_components/QueueCodePanel';
+import QueueDeskPanel from '../_components/QueueDeskPanel';
 import ClinicModulesPanel from '../_components/ClinicModulesPanel';
 import { staffPageTitle } from './page-title';
 
@@ -233,6 +234,31 @@ export default function StaffPage() {
   >('today');
   // True while the account is running on a password the platform admin set: the panel asks for its own password.
   const [pwPrompt, setPwPrompt] = useState(false);
+  // On a phone the menu shows only the group the desk is working in, and «كل الأدوات» opens the rest. The first screen
+  // then belongs to the first booking, not to sixteen buttons; nothing is removed, it is one tap away.
+  const [allTools, setAllTools] = useState(false);
+  useEffect(() => {
+    // Choosing a screen closes «كل الأدوات»: the next look at the menu is the group the desk is now in.
+    setAllTools(false);
+  }, [view]);
+  const navGroupOf: Record<string, 'day' | 'reports' | 'clinic' | 'voice' | 'account'> = {
+    today: 'day',
+    list: 'day',
+    phone: 'day',
+    reports: 'reports',
+    patientReports: 'reports',
+    reportSettings: 'reports',
+    services: 'clinic',
+    schedule: 'clinic',
+    profile: 'clinic',
+    facility: 'clinic',
+    queue: 'clinic',
+    modules: 'clinic',
+    reviews: 'voice',
+    payments: 'account',
+    password: 'account',
+  };
+  const activeGroup = navGroupOf[view] ?? 'day';
   // The branch lookup below lands the account on its first branch; it must not take the password screen away from
   // someone the admin just handed a password to.
   const pwPromptRef = useRef(false);
@@ -610,375 +636,496 @@ export default function StaffPage() {
             </select>
             {narrow && currentScope && <p className="scope-branch">{currentScope.branchName || 'كل الفروع'}</p>}
           </div>
-          <div className="staff-tabs">
-            {/* The three things the desk switches between all day. They are one control, so they stay on one row and
-            share the width; everything else is an action and wraps below them. */}
-            <div className="staff-segmented" role="group" aria-label="الحجوزات">
-              <button
-                type="button"
-                aria-pressed={view === 'today'}
-                onClick={() => {
-                  setView('today');
-                  setMsg('');
-                }}
-              >
-                شاشة اليوم
+          {/* One screen, five jobs. The desk's day, its reports, the clinic's own settings, how it looks to a patient
+              outside, and the account: the same grouping the admin panel uses, so a person who runs one of them is not
+              reading sixteen buttons of equal weight. The open screen is the only coloured one. */}
+          <div className="staff-body">
+            <nav className="staff-nav" aria-label="أقسام لوحة الاستقبال" data-all-tools={allTools ? 'true' : 'false'}>
+              {/* On a phone this is the one control above the groups: it shows the other four without leaving the screen. */}
+              <button type="button" className="staff-nav-toggle" aria-expanded={allTools} onClick={() => setAllTools((open) => !open)}>
+                {allTools ? 'أقل الأدوات' : 'كل الأدوات'}
               </button>
-              <button
-                type="button"
-                aria-pressed={view === 'list'}
-                onClick={() => {
-                  setView('list');
-                  setMsg('');
-                }}
-              >
-                كل الحجوزات
-              </button>
-              <select
-                value={status}
-                aria-label="كل الحالات"
-                onChange={(e) => {
-                  setStatus(e.target.value);
-                  void load(scope, e.target.value);
-                }}
-              >
-                <option value="">كل الحالات</option>
-                <option value="PENDING">قيد المراجعة</option>
-                <option value="CONFIRMED">مؤكد</option>
-                <option value="CANCELLED">ملغي</option>
-                <option value="EXPIRED">منتهي</option>
-                <option value="COMPLETED">تمت الزيارة</option>
-                <option value="NO_SHOW">لم يحضر</option>
-              </select>
-            </div>
-            {/* Reports are the owner's and the manager's: the API answers 403 for a reception account, so the tab is not offered to one. */}
-            {canManage && (
-              <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>
-                {view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}
-              </button>
-            )}
-            {canManage && (
-              <button type="button" onClick={() => setView(view === 'patientReports' ? 'list' : 'patientReports')}>
-                {view === 'patientReports' ? 'رجوع' : 'تقارير المرضى'}
-              </button>
-            )}
-            {canManage && (
-              <button type="button" onClick={() => setView(view === 'reportSettings' ? 'list' : 'reportSettings')}>
-                {view === 'reportSettings' ? 'رجوع' : 'التقارير اللي تظهر ليا'}
-              </button>
-            )}
-            {canBook && (
-              <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>
-                {view === 'phone' ? 'رجوع' : 'حجز تليفون'}
-              </button>
-            )}
-            {canManage && (
-              <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>
-                {view === 'services' ? 'رجوع' : servicesTabWord}
-              </button>
-            )}
-            {canManage && (
-              <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>
-                {view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}
-              </button>
-            )}
-            {canManage && (
-              <button type="button" onClick={() => setView(view === 'profile' ? 'list' : 'profile')}>
-                {view === 'profile' ? 'رجوع' : `بيانات ${placeWord}`}
-              </button>
-            )}
-            {canManage && (
-              <button type="button" onClick={() => setView(view === 'facility' ? 'list' : 'facility')}>
-                {view === 'facility' ? 'رجوع' : 'صفحة المكان'}
-              </button>
-            )}
-            {canManage && (
-              <button type="button" onClick={() => setView(view === 'queue' ? 'list' : 'queue')}>
-                {view === 'queue' ? 'رجوع' : 'كود الباب والشاشة'}
-              </button>
-            )}
-            {canManage && (
-              <button type="button" onClick={() => setView(view === 'modules' ? 'list' : 'modules')}>
-                {view === 'modules' ? 'رجوع' : 'وحدات العيادة'}
-              </button>
-            )}
-            {canManage && (
-              <button type="button" onClick={() => setView(view === 'reviews' ? 'list' : 'reviews')}>
-                {view === 'reviews' ? 'رجوع' : 'تقييمات المرضى'}
-              </button>
-            )}
-            {isOwner && (
-              <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>
-                {view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}
-              </button>
-            )}
-            {canManage && <a href="/staff/team">فريق العمل</a>}
-            {canManage && <a href="/staff/seo">ظهورك على جوجل</a>}
-            {memberships?.some((m) => m.role === 'DOCTOR') && <a href="/staff/me">صفحتي</a>}
-            <button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>
-              {view === 'password' ? 'رجوع' : 'كلمة المرور'}
-            </button>
-            <button type="button" className="danger-button" onClick={() => void logout()}>
-              خروج
-            </button>
-          </div>
-          {msg && <p className="manage-message">{msg}</p>}
-          {pwPrompt && (
-            <p className="manage-message">
-              <strong>كلمة المرور اللي بتدخل بيه اتعملت لك من إدارة ميعاد.</strong> اختار كلمة مرور خاصة بيك من «كلمة المرور» عشان يبقى
-              الحساب ليك لوحدك.
-            </p>
-          )}
-          {picker && (
-            <div className="manage-message">
-              <strong>اختار ميعاد لـ {picker.booking.patientNameSnapshot}</strong>
-              <br />
-              <DateField ariaLabel="اليوم" value={picker.date} onChange={(v) => void openPicker(picker.booking, v)} />
-              {picker.date &&
-                (picker.slots.length ? (
-                  picker.slots.map((sl) => (
-                    <button key={sl.id} type="button" className="field-inline" onClick={() => void assign(sl.id)}>
-                      {timeOnly.format(new Date(sl.startsAt))}
-                      {sl.holdBookingId === picker.booking.id ? ' · محجوز مؤقتًا لصاحب قايمة الانتظار' : ''}
-                    </button>
-                  ))
-                ) : (
-                  <p>مفيش مواعيد فاضية في اليوم ده.</p>
-                ))}
-              <button type="button" className="field-inline" onClick={() => setPicker(null)}>
-                إغلاق
-              </button>
-            </div>
-          )}
-          {issued && (
-            <p className="manage-message">
-              رمز جديد للحجز {issued.ref}: <strong dir="ltr">{issued.token}</strong> (يظهر مرة واحدة، ابعته للمريض).
-            </p>
-          )}
-          {clinicWide &&
-            branchPanel &&
-            (orgBranches.length ? (
-              <div className="manage-message">
-                <label>
-                  الفرع اللي بتشتغل عليه:{' '}
-                  <select aria-label="الفرع" value={panelBranch} onChange={(e) => setPanelBranch(e.target.value)}>
-                    {orgBranches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            ) : (
-              <p className="manage-message">
-                المكان ملوش فروع لسه. لازم يبقى فيه فرع قبل ما تنشر خدمات أو مواعيد. اطلب من إدارة ميعاد تضيف فرع.
-              </p>
-            ))}
-          {view === 'today' && panelBranchId && !clinicWide ? (
-            <TodayPanel
-              call={api3}
-              organizationId={scope.split('|')[0]}
-              branchId={panelBranchId}
-              canConfirm={canBook}
-              factsOpen={factsOpen}
-              clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''}
-              onChanged={() => void load(scope, status)}
-            />
-          ) : null}
-          {view === 'services' && canManage && panelBranchId ? (
-            <ServicesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
-          ) : null}
-          {view === 'phone' && canBook && panelBranchId ? (
-            <PhoneBookingPanel
-              call={api3}
-              organizationId={scope.split('|')[0]}
-              branchId={panelBranchId}
-              onDone={() => {
-                if (!clinicWide) void load(scope, status);
-              }}
-            />
-          ) : null}
-          {view === 'schedule' && canManage && panelBranchId ? (
-            <SchedulePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} />
-          ) : null}
-          {view === 'profile' && canManage && panelBranchId ? (
-            <ClinicProfilePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} />
-          ) : null}
-          {view === 'facility' && canManage && panelBranchId ? (
-            <FacilityPagePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
-          ) : null}
-          {view === 'payments' && isOwner ? <PaymentsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
-          {view === 'reviews' && canManage ? <ClinicReviewsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
-          {view === 'reports' ? (
-            <ReportsPanel
-              load={api2}
-              switchesPath={`/api/v1/bookings/organizations/${scope.split('|')[0]}/report-switches`}
-              base={
-                clinicWide
-                  ? `/bookings/organizations/${scope.split('|')[0]}`
-                  : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}`
-              }
-            />
-          ) : null}
-          {view === 'reportSettings' && canManage ? (
-            <ReportVisibilityPanel organizationId={scope.split('|')[0]} canEdit={canManage} />
-          ) : null}
-          {view === 'modules' && canManage && panelBranchId ? (
-            <ClinicModulesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
-          ) : null}
-          {view === 'queue' && canManage && queueBranchId ? <QueueCodePanel branchId={queueBranchId} /> : null}
-          {view === 'patientReports' && canManage ? (
-            <PatientReportsPanel
-              load={api2}
-              base={
-                clinicWide
-                  ? `/bookings/organizations/${scope.split('|')[0]}/reports`
-                  : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}/reports`
-              }
-              tagsPath={`/bookings/organizations/${scope.split('|')[0]}/diagnosis-tags`}
-            />
-          ) : null}
-          {view === 'reports' ? (
-            <HourlyReport
-              load={api2}
-              base={
-                clinicWide
-                  ? `/bookings/organizations/${scope.split('|')[0]}/reports`
-                  : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}/reports`
-              }
-            />
-          ) : null}
-          {view === 'password' ? (
-            <>
-              {pwPrompt && (
-                <p className="manage-message">اكتب كلمة المرور اللي استلمتها من الإدارة في خانة «الحالية»، وكلمة المرور الجديدة مرتين.</p>
-              )}
-              <PasswordPanel
-                call={api3}
-                onDone={(m) => {
-                  pwPromptRef.current = false;
-                  setPwPrompt(false);
-                  setMsg(m);
-                }}
-              />
-            </>
-          ) : null}
-          {view === 'list' && (
-            <div className="results-list bookings-list">
-              {bookings.length ? (
-                bookings.map((b) => (
-                  <article
-                    className={`card booking-card${focusBooking === b.id ? ' result-card-focus' : ''}`}
-                    key={b.id}
-                    data-booking={b.id}
+              <div className="staff-nav-group is-active">
+                <h3>النهاردة</h3>
+                <div className="chips">
+                  <button
+                    type="button"
+                    className="chip"
+                    aria-pressed={view === 'today'}
+                    onClick={() => {
+                      setView('today');
+                      setMsg('');
+                    }}
                   >
-                    <div className="booking-head">
-                      <strong>{b.patientNameSnapshot}</strong>
-                      <span className="member-tag">{BOOKING_STATUS_AR[b.status] ?? b.status}</span>
-                      <span className="member-tag">
-                        {b.paymentMethod === 'ONLINE'
-                          ? b.payment?.status === 'PAID'
-                            ? 'مدفوع أونلاين'
-                            : b.payment?.status === 'REFUND_DUE'
-                              ? 'مستحق رد المبلغ'
-                              : 'أونلاين: لسه ما اتدفعش'
-                          : 'كاش في العيادة'}
-                      </span>
-                    </div>
-                    <div className="booking-lines">
-                      <p className="note ltr-inline" dir="ltr">
-                        {b.patientPhoneSnapshot} · {b.publicReference}
-                      </p>
-                      <p className="note">
-                        {b.confirmedStartAt
-                          ? `الميعاد: ${arabicDateTime(b.confirmedStartAt)}`
-                          : b.preferredStartAt
-                            ? `الوقت المفضل: ${arabicDateTime(b.preferredStartAt)}`
-                            : ''}
-                      </p>
-                      <p className="note">الدكتور: {b.doctorName ? `د. ${doctorName(b.doctorName)}` : 'لسه مش محدد'}</p>
-                    </div>
-                    {canBook && ['PENDING', 'CONFIRMED'].includes(b.status) && doctors.length > 0 && (
-                      <div className="inline-actions">
-                        <label className="note" htmlFor={`doctor-${b.id}`}>
-                          حوّل الحجز لدكتور
-                        </label>
-                        <select
-                          id={`doctor-${b.id}`}
-                          className="field-inline"
-                          aria-label={`طبيب الحجز ${b.publicReference}`}
-                          value={b.doctorId ?? ''}
-                          onChange={(e) => void reassign(b, e.target.value)}
-                        >
-                          <option value="">بدون دكتور</option>
-                          {doctors.map((d) => (
-                            <option key={d.id} value={d.id}>
-                              د. {doctorName(d.fullName)}
-                              {d.specialties.length ? ` - ${d.specialties.join('، ')}` : ''}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                    {['PENDING', 'CONFIRMED'].includes(b.status) && (
-                      <div className="inline-actions booking-actions">
-                        <a
-                          className="chip"
-                          href={whatsappTo(b.patientPhoneSnapshot, reminderText(b))}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          واتساب للمريض
-                        </a>
-                        {(b.mode === 'REQUEST' && b.status === 'PENDING') || b.status === 'CONFIRMED' ? (
-                          <button type="button" onClick={() => void openPicker(b, '')}>
-                            {b.status === 'PENDING' ? 'تأكيد' : 'تغيير الميعاد'}
-                          </button>
-                        ) : null}
-                        <button type="button" onClick={() => void act(b, 'reissue-token')}>
-                          رمز إدارة جديد
+                    مواعيد النهاردة
+                  </button>
+                  <button
+                    type="button"
+                    className="chip"
+                    aria-pressed={view === 'list'}
+                    onClick={() => {
+                      setView('list');
+                      setMsg('');
+                    }}
+                  >
+                    كل الحجوزات
+                  </button>
+                  {canBook && (
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'phone'}
+                      onClick={() => setView(view === 'phone' ? 'list' : 'phone')}
+                    >
+                      حجز بالتليفون
+                    </button>
+                  )}
+                </div>
+                <p className="staff-nav-note">
+                  «مواعيد النهاردة» طابور اليوم. «كل الحجوزات» بحث بالتاريخ والحالة. «حجز بالتليفون» لمريض بيتصل.
+                </p>
+              </div>
+
+              {canManage && (
+                <div className={activeGroup === 'reports' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
+                  <h3>التقارير</h3>
+                  <div className="chips">
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'reports'}
+                      onClick={() => setView(view === 'reports' ? 'list' : 'reports')}
+                    >
+                      التقارير والإحصائيات
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'patientReports'}
+                      onClick={() => setView(view === 'patientReports' ? 'list' : 'patientReports')}
+                    >
+                      تقارير المرضى
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'reportSettings'}
+                      onClick={() => setView(view === 'reportSettings' ? 'list' : 'reportSettings')}
+                    >
+                      التقارير اللي تظهر ليا
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {canManage && (
+                <div className={activeGroup === 'clinic' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
+                  <h3>العيادة</h3>
+                  <div className="chips">
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'services'}
+                      onClick={() => setView(view === 'services' ? 'list' : 'services')}
+                    >
+                      {servicesTabWord}
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'schedule'}
+                      onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}
+                    >
+                      مواعيد العمل
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'profile'}
+                      onClick={() => setView(view === 'profile' ? 'list' : 'profile')}
+                    >
+                      بيانات {placeWord}
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'facility'}
+                      onClick={() => setView(view === 'facility' ? 'list' : 'facility')}
+                    >
+                      صفحة المكان
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'queue'}
+                      onClick={() => setView(view === 'queue' ? 'list' : 'queue')}
+                    >
+                      الطابور الحي
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'modules'}
+                      onClick={() => setView(view === 'modules' ? 'list' : 'modules')}
+                    >
+                      وحدات العيادة
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {canManage && (
+                <div className={activeGroup === 'voice' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
+                  <h3>الظهور والسمعة</h3>
+                  <div className="chips">
+                    <a className="chip" href="/staff/seo">
+                      ظهورك على جوجل
+                    </a>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'reviews'}
+                      onClick={() => setView(view === 'reviews' ? 'list' : 'reviews')}
+                    >
+                      تقييمات المرضى
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className={activeGroup === 'account' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
+                <h3>الفريق والحساب</h3>
+                <div className="chips">
+                  {canManage && (
+                    <a className="chip" href="/staff/team">
+                      فريق العمل
+                    </a>
+                  )}
+                  {isOwner && (
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'payments'}
+                      onClick={() => setView(view === 'payments' ? 'list' : 'payments')}
+                    >
+                      الدفع الأونلاين
+                    </button>
+                  )}
+                  {memberships?.some((m) => m.role === 'DOCTOR') && (
+                    <a className="chip" href="/staff/me">
+                      صفحتي
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="chip"
+                    aria-pressed={view === 'password'}
+                    onClick={() => setView(view === 'password' ? 'list' : 'password')}
+                  >
+                    كلمة المرور
+                  </button>
+                  <button type="button" className="danger-button" onClick={() => void logout()}>
+                    خروج
+                  </button>
+                </div>
+              </div>
+            </nav>
+
+            <div className="staff-main">
+              {/* The status filter belongs to «كل الحجوزات»: on the day screen it would sit there doing nothing. */}
+              {view === 'list' && (
+                <div className="staff-filter">
+                  <select
+                    value={status}
+                    aria-label="كل الحالات"
+                    onChange={(e) => {
+                      setStatus(e.target.value);
+                      void load(scope, e.target.value);
+                    }}
+                  >
+                    <option value="">كل الحالات</option>
+                    <option value="PENDING">قيد المراجعة</option>
+                    <option value="CONFIRMED">مؤكد</option>
+                    <option value="CANCELLED">ملغي</option>
+                    <option value="EXPIRED">منتهي</option>
+                    <option value="COMPLETED">تمت الزيارة</option>
+                    <option value="NO_SHOW">لم يحضر</option>
+                  </select>
+                </div>
+              )}
+              {msg && <p className="manage-message">{msg}</p>}
+              {pwPrompt && (
+                <p className="manage-message">
+                  <strong>كلمة المرور اللي بتدخل بيه اتعملت لك من إدارة ميعاد.</strong> اختار كلمة مرور خاصة بيك من «كلمة المرور» عشان يبقى
+                  الحساب ليك لوحدك.
+                </p>
+              )}
+              {picker && (
+                <div className="manage-message">
+                  <strong>اختار ميعاد لـ {picker.booking.patientNameSnapshot}</strong>
+                  <br />
+                  <DateField ariaLabel="اليوم" value={picker.date} onChange={(v) => void openPicker(picker.booking, v)} />
+                  {picker.date &&
+                    (picker.slots.length ? (
+                      picker.slots.map((sl) => (
+                        <button key={sl.id} type="button" className="field-inline" onClick={() => void assign(sl.id)}>
+                          {timeOnly.format(new Date(sl.startsAt))}
+                          {sl.holdBookingId === picker.booking.id ? ' · محجوز مؤقتًا لصاحب قايمة الانتظار' : ''}
                         </button>
-                        {b.status === 'CONFIRMED' && (
-                          <>
-                            <button type="button" onClick={() => void act(b, 'complete')}>
-                              خلصت
-                            </button>
-                            <button type="button" onClick={() => void act(b, 'no-show')}>
-                              مجاش
-                            </button>
-                          </>
+                      ))
+                    ) : (
+                      <p>مفيش مواعيد فاضية في اليوم ده.</p>
+                    ))}
+                  <button type="button" className="field-inline" onClick={() => setPicker(null)}>
+                    إغلاق
+                  </button>
+                </div>
+              )}
+              {issued && (
+                <p className="manage-message">
+                  رمز جديد للحجز {issued.ref}: <strong dir="ltr">{issued.token}</strong> (يظهر مرة واحدة، ابعته للمريض).
+                </p>
+              )}
+              {clinicWide &&
+                branchPanel &&
+                (orgBranches.length ? (
+                  <div className="manage-message">
+                    <label>
+                      الفرع اللي بتشتغل عليه:{' '}
+                      <select aria-label="الفرع" value={panelBranch} onChange={(e) => setPanelBranch(e.target.value)}>
+                        {orgBranches.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                ) : (
+                  <p className="manage-message">
+                    المكان ملوش فروع لسه. لازم يبقى فيه فرع قبل ما تنشر خدمات أو مواعيد. اطلب من إدارة ميعاد تضيف فرع.
+                  </p>
+                ))}
+              {view === 'today' && panelBranchId && !clinicWide ? (
+                <TodayPanel
+                  call={api3}
+                  organizationId={scope.split('|')[0]}
+                  branchId={panelBranchId}
+                  canConfirm={canBook}
+                  factsOpen={factsOpen}
+                  clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''}
+                  onChanged={() => void load(scope, status)}
+                />
+              ) : null}
+              {view === 'services' && canManage && panelBranchId ? (
+                <ServicesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
+              ) : null}
+              {view === 'phone' && canBook && panelBranchId ? (
+                <PhoneBookingPanel
+                  call={api3}
+                  organizationId={scope.split('|')[0]}
+                  branchId={panelBranchId}
+                  onDone={() => {
+                    if (!clinicWide) void load(scope, status);
+                  }}
+                />
+              ) : null}
+              {view === 'schedule' && canManage && panelBranchId ? (
+                <SchedulePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} />
+              ) : null}
+              {view === 'profile' && canManage && panelBranchId ? (
+                <ClinicProfilePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} />
+              ) : null}
+              {view === 'facility' && canManage && panelBranchId ? (
+                <FacilityPagePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
+              ) : null}
+              {view === 'payments' && isOwner ? <PaymentsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
+              {view === 'reviews' && canManage ? <ClinicReviewsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
+              {view === 'reports' ? (
+                <ReportsPanel
+                  load={api2}
+                  switchesPath={`/api/v1/bookings/organizations/${scope.split('|')[0]}/report-switches`}
+                  base={
+                    clinicWide
+                      ? `/bookings/organizations/${scope.split('|')[0]}`
+                      : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}`
+                  }
+                />
+              ) : null}
+              {view === 'reportSettings' && canManage ? (
+                <ReportVisibilityPanel organizationId={scope.split('|')[0]} canEdit={canManage} />
+              ) : null}
+              {view === 'modules' && canManage && panelBranchId ? (
+                <ClinicModulesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
+              ) : null}
+              {view === 'queue' && canManage && queueBranchId ? (
+                <>
+                  <QueueDeskPanel
+                    call={api3}
+                    organizationId={scope.split('|')[0]}
+                    branchId={queueBranchId}
+                    onChanged={() => {
+                      if (!clinicWide) void load(scope, status);
+                    }}
+                  />
+                  <QueueCodePanel branchId={queueBranchId} />
+                </>
+              ) : null}
+              {view === 'patientReports' && canManage ? (
+                <PatientReportsPanel
+                  load={api2}
+                  base={
+                    clinicWide
+                      ? `/bookings/organizations/${scope.split('|')[0]}/reports`
+                      : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}/reports`
+                  }
+                  tagsPath={`/bookings/organizations/${scope.split('|')[0]}/diagnosis-tags`}
+                />
+              ) : null}
+              {view === 'reports' ? (
+                <HourlyReport
+                  load={api2}
+                  base={
+                    clinicWide
+                      ? `/bookings/organizations/${scope.split('|')[0]}/reports`
+                      : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}/reports`
+                  }
+                />
+              ) : null}
+              {view === 'password' ? (
+                <>
+                  {pwPrompt && (
+                    <p className="manage-message">
+                      اكتب كلمة المرور اللي استلمتها من الإدارة في خانة «الحالية»، وكلمة المرور الجديدة مرتين.
+                    </p>
+                  )}
+                  <PasswordPanel
+                    call={api3}
+                    onDone={(m) => {
+                      pwPromptRef.current = false;
+                      setPwPrompt(false);
+                      setMsg(m);
+                    }}
+                  />
+                </>
+              ) : null}
+              {view === 'list' && (
+                <div className="results-list bookings-list">
+                  {bookings.length ? (
+                    bookings.map((b) => (
+                      <article
+                        className={`card booking-card${focusBooking === b.id ? ' result-card-focus' : ''}`}
+                        key={b.id}
+                        data-booking={b.id}
+                      >
+                        <div className="booking-head">
+                          <strong>{b.patientNameSnapshot}</strong>
+                          <span className="member-tag">{BOOKING_STATUS_AR[b.status] ?? b.status}</span>
+                          <span className="member-tag">
+                            {b.paymentMethod === 'ONLINE'
+                              ? b.payment?.status === 'PAID'
+                                ? 'مدفوع أونلاين'
+                                : b.payment?.status === 'REFUND_DUE'
+                                  ? 'مستحق رد المبلغ'
+                                  : 'أونلاين: لسه ما اتدفعش'
+                              : 'كاش في العيادة'}
+                          </span>
+                        </div>
+                        <div className="booking-lines">
+                          <p className="note ltr-inline" dir="ltr">
+                            {b.patientPhoneSnapshot} · {b.publicReference}
+                          </p>
+                          <p className="note">
+                            {b.confirmedStartAt
+                              ? `الميعاد: ${arabicDateTime(b.confirmedStartAt)}`
+                              : b.preferredStartAt
+                                ? `الوقت المفضل: ${arabicDateTime(b.preferredStartAt)}`
+                                : ''}
+                          </p>
+                          <p className="note">الدكتور: {b.doctorName ? `د. ${doctorName(b.doctorName)}` : 'لسه مش محدد'}</p>
+                        </div>
+                        {canBook && ['PENDING', 'CONFIRMED'].includes(b.status) && doctors.length > 0 && (
+                          <div className="inline-actions">
+                            <label className="note" htmlFor={`doctor-${b.id}`}>
+                              حوّل الحجز لدكتور
+                            </label>
+                            <select
+                              id={`doctor-${b.id}`}
+                              className="field-inline"
+                              aria-label={`طبيب الحجز ${b.publicReference}`}
+                              value={b.doctorId ?? ''}
+                              onChange={(e) => void reassign(b, e.target.value)}
+                            >
+                              <option value="">بدون دكتور</option>
+                              {doctors.map((d) => (
+                                <option key={d.id} value={d.id}>
+                                  د. {doctorName(d.fullName)}
+                                  {d.specialties.length ? ` - ${d.specialties.join('، ')}` : ''}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
                         )}
-                        <button type="button" className="btn btn-ghost btn-sm btn-logout" onClick={() => void act(b, 'cancel')}>
-                          إلغاء
-                        </button>
-                      </div>
-                    )}
-                  </article>
-                ))
-              ) : (
-                <div className="empty-state">
-                  {clinicWide ? (
-                    <>
-                      <h2>اختار فرع</h2>
-                      <p>عرض كل الفروع بيظهر في التقارير. اختار فرع من القائمة اللي فوق عشان تشوف حجوزاته.</p>
-                    </>
+                        {['PENDING', 'CONFIRMED'].includes(b.status) && (
+                          <div className="inline-actions booking-actions">
+                            <a
+                              className="chip"
+                              href={whatsappTo(b.patientPhoneSnapshot, reminderText(b))}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              واتساب للمريض
+                            </a>
+                            {(b.mode === 'REQUEST' && b.status === 'PENDING') || b.status === 'CONFIRMED' ? (
+                              <button type="button" onClick={() => void openPicker(b, '')}>
+                                {b.status === 'PENDING' ? 'تأكيد' : 'تغيير الميعاد'}
+                              </button>
+                            ) : null}
+                            <button type="button" onClick={() => void act(b, 'reissue-token')}>
+                              رمز إدارة جديد
+                            </button>
+                            {b.status === 'CONFIRMED' && (
+                              <>
+                                <button type="button" onClick={() => void act(b, 'complete')}>
+                                  خلصت
+                                </button>
+                                <button type="button" onClick={() => void act(b, 'no-show')}>
+                                  مجاش
+                                </button>
+                              </>
+                            )}
+                            <button type="button" className="btn btn-ghost btn-sm btn-logout" onClick={() => void act(b, 'cancel')}>
+                              إلغاء
+                            </button>
+                          </div>
+                        )}
+                      </article>
+                    ))
                   ) : (
-                    <>
-                      <h2>{status ? 'مفيش حجوزات بالحالة دي' : 'مفيش حجوزات لسه'}</h2>
-                      <p>{status ? 'جرّب تختار "كل الحالات" من القائمة اللي فوق.' : 'أول ما مريض يحجز هتلاقي الحجز هنا.'}</p>
-                      {!status && canManage && !clinicWide && (
-                        <p>
-                          <strong>عشان المرضى يقدروا يحجزوا:</strong> 1) ضيف خدمة (الخدمات) 2) استنى الإدارة تفعّلها 3) حدد مواعيد العمل
-                          (المواعيد). تقدر كمان تسجل حجز تليفون بنفسك من "حجز تليفون".
-                        </p>
+                    <div className="empty-state">
+                      {clinicWide ? (
+                        <>
+                          <h2>اختار فرع</h2>
+                          <p>عرض كل الفروع بيظهر في التقارير. اختار فرع من القائمة اللي فوق عشان تشوف حجوزاته.</p>
+                        </>
+                      ) : (
+                        <>
+                          <h2>{status ? 'مفيش حجوزات بالحالة دي' : 'مفيش حجوزات لسه'}</h2>
+                          <p>{status ? 'جرّب تختار "كل الحالات" من القائمة اللي فوق.' : 'أول ما مريض يحجز هتلاقي الحجز هنا.'}</p>
+                          {!status && canManage && !clinicWide && (
+                            <p>
+                              <strong>عشان المرضى يقدروا يحجزوا:</strong> 1) ضيف خدمة (الخدمات) 2) استنى الإدارة تفعّلها 3) حدد مواعيد العمل
+                              (المواعيد). تقدر كمان تسجل حجز تليفون بنفسك من "حجز تليفون".
+                            </p>
+                          )}
+                        </>
                       )}
-                    </>
+                    </div>
                   )}
                 </div>
               )}
             </div>
-          )}
+          </div>
         </section>
       )}
     </main>

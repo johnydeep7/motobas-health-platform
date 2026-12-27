@@ -42,6 +42,7 @@ import {
 } from './homepage.defaults';
 import type { HomepageSectionDto, UpdateHomepageDto } from './homepage.dto';
 import { invalidatePublicCache } from '../common/public-cache';
+import { publicConfirmedBookingsSince } from '../common/public-booking';
 
 /** The town the directory is named after. It is not one of the villages, so the villages figure never counts it. */
 const TOWN = 'مطوبس';
@@ -712,7 +713,7 @@ export class HomepageService {
     if (!section.enabled) return null;
     const metric: ChallengeMetric = (CHALLENGE_METRICS as readonly string[]).includes(String(section.metric))
       ? (section.metric as ChallengeMetric)
-      : 'PLACES';
+      : 'BOOKINGS_MONTH';
     const shipped = CHALLENGE_METRIC_DEFAULTS[metric];
     const target = Math.max(0, Math.floor(section.target ?? shipped.target));
     const minValue = Math.max(0, Math.floor(section.minValue ?? shipped.minValue));
@@ -739,9 +740,9 @@ export class HomepageService {
     if (metric === 'PLACES') return listings;
     const monthStart = this.cairoMonthStart(now);
     if (metric === 'BOOKINGS_MONTH') {
-      return this.prisma.booking.count({
-        where: { createdAt: { gte: monthStart }, status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] } },
-      });
+      // Real bookings only: a public figure is a promise, and the test bookings this platform made while it was being
+      // built are not visits anybody got. common/public-booking owns what "real" means, once.
+      return this.prisma.booking.count({ where: publicConfirmedBookingsSince(monthStart) });
     }
     // The same counter the admin panel reads for its visits chart: one page view is one row, written by the public site.
     return this.prisma.analyticsEvent.count({ where: { type: 'PAGE_VIEW', createdAt: { gte: monthStart } } });

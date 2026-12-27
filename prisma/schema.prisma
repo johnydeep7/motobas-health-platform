@@ -498,6 +498,10 @@ model Organization {
   /// The reports the owner closed for this clinic alone, from «تحكم الموقع» with «يطبّق على: منشأة معينة». The global
   /// list is the floor for everyone; this one is the same idea aimed at one clinic. Null means none closed for it.
   reportLocked       Json?                    @map("report_locked")
+  /// «الطابور الحي»: whether this clinic runs the live queue — the desk board, the wall screen and the patient's own
+  /// turn. Off for every clinic until the owner opens it, because a board that shows a patient their place is a promise
+  /// the clinic has to keep at the desk. The platform switch LIVE_QUEUE sits above it: off there means off everywhere.
+  queueEnabled       Boolean                  @default(false) @map("queue_enabled")
   /// The kind of clinic, which is what makes the dental or the physiotherapy module available to it. Null until the
   /// owner says, and a module is never opened for a clinic whose kind does not match it.
   clinicKind         ClinicKind?              @map("clinic_kind")
@@ -948,6 +952,13 @@ model Booking {
   confirmedStartAt     DateTime?                 @map("confirmed_start_at") @db.Timestamptz(3)
   confirmedEndAt       DateTime?                 @map("confirmed_end_at") @db.Timestamptz(3)
   operationalNote      String?                   @map("operational_note") @db.VarChar(300)
+  /**
+   * «حجز تجريبي»: a booking made to test the system rather than by a patient. It stays in the database and in the
+   * clinic's own screens — a test booking is still a row somebody may want to see — but it never reaches a public
+   * figure: the home page's month goal counts real bookings only. False by default, so nothing becomes a test by
+   * accident, and set by whoever seeds the test data.
+   */
+  isTest               Boolean                   @default(false) @map("is_test")
   idempotencyKey       String                    @map("idempotency_key") @db.VarChar(128)
   manageTokenHash      String                    @map("manage_token_hash") @db.VarChar(255)
   manageTokenExpiresAt DateTime                  @map("manage_token_expires_at") @db.Timestamptz(3)

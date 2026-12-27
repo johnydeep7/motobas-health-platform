@@ -21,9 +21,9 @@ const settings = (challenge: Record<string, unknown>) => ({
       key: 'challenge',
       enabled: true,
       limit: 1,
-      metric: 'PLACES',
-      target: 200,
-      minValue: 20,
+      metric: 'BOOKINGS_MONTH',
+      target: 100,
+      minValue: 5,
       titleAr: 'الدليل بيكبر',
       sublineAr: 'وفاضل {remaining}.',
       buttonAr: 'ابحث عن مكان',
@@ -58,13 +58,13 @@ describe('home page settings: the month challenge', () => {
   it('shows the figure, the goal and the floor the API sent, and saves them unchanged', async () => {
     const call = panel();
     const metric = await screen.findByLabelText(/الرقم اللي تحدي الشهر بيعدّه/);
-    expect(metric).toHaveValue('PLACES');
+    expect(metric).toHaveValue('BOOKINGS_MONTH');
 
     const section = await savedSection(call);
     expect(section.key).toBe('challenge');
-    expect(section.metric).toBe('PLACES');
-    expect(section.target).toBe(200);
-    expect(section.minValue).toBe(20);
+    expect(section.metric).toBe('BOOKINGS_MONTH');
+    expect(section.target).toBe(100);
+    expect(section.minValue).toBe(5);
     expect(section.titleAr).toBe('الدليل بيكبر');
     expect(section.href).toBe('/search');
   });
@@ -76,7 +76,7 @@ describe('home page settings: the month challenge', () => {
 
     const section = await savedSection(call);
     expect(section.metric).toBe('VISITS_MONTH');
-    // A thousand page views is a different goal from two hundred places, and the bar must not keep the old one.
+    // A thousand page views is a different goal from a hundred bookings, and the bar must not keep the old one.
     expect(section.target).toBe(1000);
     expect(section.minValue).toBe(20);
   });

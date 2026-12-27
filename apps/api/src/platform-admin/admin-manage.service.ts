@@ -131,6 +131,7 @@ export class AdminManageService {
         clinicKind: true,
         moduleDental: true,
         modulePhysio: true,
+        queueEnabled: true,
         paymentDestination: true,
         paymentAccount: { select: { id: true } },
         branches: {
@@ -282,6 +283,32 @@ export class AdminManageService {
         },
       );
       return { module, enabled };
+    });
+  }
+
+  /**
+   * «الطابور الحي» for one clinic: the desk board, the wall screen and the patient's own turn. Off unless the owner
+   * opens it here, and the platform switch LIVE_QUEUE still sits above it — closing that one closes the queue at every
+   * clinic at once without touching a single clinic's own choice.
+   */
+  async setQueue(adminId: string, organizationId: string, enabled: boolean, reason?: string | null) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true, name: true, queueEnabled: true },
+    });
+    if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    return this.prisma.$transaction(async (tx) => {
+      await tx.organization.update({ where: { id: organizationId }, data: { queueEnabled: enabled } });
+      await this.audit(
+        tx,
+        adminId,
+        enabled ? 'ORGANIZATION_QUEUE_ON' : 'ORGANIZATION_QUEUE_OFF',
+        'Organization',
+        organizationId,
+        reason ?? undefined,
+        { queueEnabled: enabled, from: org.queueEnabled, name: org.name },
+      );
+      return { queueEnabled: enabled };
     });
   }
 
@@ -576,6 +603,7 @@ export class AdminManageService {
         clinicKind: true,
         moduleDental: true,
         modulePhysio: true,
+        queueEnabled: true,
         isFeatured: true,
         branches: {
           orderBy: { name: 'asc' },
@@ -760,6 +788,7 @@ export class AdminManageService {
         clinicKind: org.clinicKind,
         moduleDental: org.moduleDental,
         modulePhysio: org.modulePhysio,
+        queueEnabled: org.queueEnabled,
         isFeatured: org.isFeatured,
       },
       source: {

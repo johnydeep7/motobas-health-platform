@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, View } from 'react-native';
-import { cancelBooking, lookupBooking, Managed } from '../api';
+import { cancelBooking, lookupBooking, Managed, queueTurn, QueueTurn } from '../api';
 import { clearPatient, loadBookings, loadPatient, removeBooking, SavedBooking, SavedPatient } from '../storage';
 import { Btn, Card, EmptyState, fmtDateTime, Notice, statusAr, T } from '../ui';
 import { LegalLinks, MedicalNotice } from '../legal';
@@ -17,6 +17,8 @@ export default function MyBookingsScreen() {
   const [patient, setPatient] = useState<SavedPatient | null>(null);
   /** The patient's own data page: what is kept, what gets erased, and the erase itself. */
   const [privacy, setPrivacy] = useState(false);
+  /** «الطابور الحي»: where each of today's bookings stands, for the clinics that run a queue. */
+  const [turns, setTurns] = useState<Record<string, QueueTurn>>({});
   const refresh = useCallback(async () => {
     setBusy(true);
     const saved = await loadBookings();
@@ -30,6 +32,16 @@ export default function MyBookingsScreen() {
     setFailed(out.filter((r) => r.error).length);
     setBusy(false);
     setPatient(await loadPatient());
+    // One extra read per booking that is still in play. A clinic that does not run a queue answers `enabled: false`,
+    // and a failed read is simply no line: the booking card above already says everything it knows.
+    const live = await Promise.all(
+      out
+        .filter((row) => row.info && ['CONFIRMED', 'CHECKED_IN'].includes(row.info.status))
+        .map(async (row) => [row.ref, (await queueTurn(row.ref, row.token)).data as QueueTurn] as const),
+    );
+    const next: Record<string, QueueTurn> = {};
+    for (const [ref, turn] of live) if (turn && typeof turn === 'object' && typeof turn.enabled === 'boolean') next[ref] = turn;
+    setTurns(next);
   }, []);
   useEffect(() => {
     void refresh();
@@ -127,6 +139,21 @@ export default function MyBookingsScreen() {
                     ? `الوقت المفضل: ${fmtDateTime(item.info.preferredStartAt)}`
                     : ''}
               </T>
+              {turns[item.ref]?.enabled && turns[item.ref]?.onBoard && turns[item.ref]?.state ? (
+                <T bold tnum>
+                  {turns[item.ref]?.state === 'NOW'
+                    ? 'دورك الآن — ادخل للعيادة.'
+                    : turns[item.ref]?.state === 'WAITING'
+                      ? `دورك رقم ${(turns[item.ref]?.position ?? 0).toLocaleString('ar-EG')}${
+                          (turns[item.ref]?.ahead ?? 0) > 0
+                            ? ` · فاضل ${(turns[item.ref]?.ahead ?? 0).toLocaleString('ar-EG')} قبلك`
+                            : ' · إنت أول واحد في القايمة'
+                        }`
+                      : turns[item.ref]?.state === 'DONE'
+                        ? 'زيارتك خلصت.'
+                        : 'مسجل إنك ماحضرش. لو ده مش صحيح كلم العيادة.'}
+                </T>
+              ) : null}
               {['PENDING', 'CONFIRMED'].includes(item.info.status) && (
                 <Btn label="إلغاء الحجز" kind="danger" onPress={() => cancel(item)} />
               )}
