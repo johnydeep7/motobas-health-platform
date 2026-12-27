@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ClinicLimitsModule } from '../common/clinic-limits.module';
 import { PlatformAdminController } from './platform-admin.controller';
 import { PlatformAdminAuthService } from './platform-admin-auth.service';
 import { PlatformAdminReportingService } from './platform-admin-reporting.service';
@@ -17,7 +18,7 @@ import { DoctorVideosModule } from '../doctor-profiles/doctor-videos.module';
 import { PlatformRulesModule } from '../platform-rules/platform-rules.module';
 
 @Module({
-  imports: [
+  imports: [ClinicLimitsModule,
     BookingModule,
     PaymentsModule,
     AnalyticsModule,
