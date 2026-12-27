@@ -274,20 +274,14 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
       <div className="form-group" data-plan-setup-fee>
         <label>
           رسوم التأسيس، مرة واحدة عند الاشتراك (جنيه) — سيبه فاضي = «غير محدد»، واكتب ٠ = «بدون رسوم تأسيس»
-          <input
-            inputMode="numeric"
-            dir="ltr"
-            value={setupFee}
-            placeholder="غير محدد"
-            onChange={(e) => setSetupFee(e.target.value)}
-          />
+          <input inputMode="numeric" dir="ltr" value={setupFee} placeholder="غير محدد" onChange={(e) => setSetupFee(e.target.value)} />
         </label>
         <button type="button" onClick={saveSetupFee} disabled={busy}>
           حفظ رسوم التأسيس
         </button>
         <p className="note">
-          الزيارة على الموقع: {typeof data.setupFeeEgp === 'number' ? data.setupFeeText : 'غير محدد'} — والرقم ده مش بيظهر على الموقع
-          غير لما مفتاح «إظهار الأسعار على الموقع» يكون مفتوح.
+          الزيارة على الموقع: {typeof data.setupFeeEgp === 'number' ? data.setupFeeText : 'غير محدد'} — والرقم ده مش بيظهر على الموقع غير
+          لما مفتاح «إظهار الأسعار على الموقع» يكون مفتوح.
         </p>
       </div>
 
@@ -331,8 +325,8 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
           إظهار الأسعار على الموقع
         </label>
         <p className="note">
-          مقفول افتراضيًا: وهو مقفول، مفيش سعر بيوصل صفحة تسجيل العيادة ولا الـ API — لا شهري ولا سنوي ولا رسوم تأسيس. مش مخفي بس،
-          بيتبعت فاضي. أول ما تشغله، سعر كل مرحلة والرسوم يظهروا زي ما هما مكتوبين هنا.
+          مقفول افتراضيًا: وهو مقفول، مفيش سعر بيوصل صفحة تسجيل العيادة ولا الـ API — لا شهري ولا سنوي ولا رسوم تأسيس. مش مخفي بس، بيتبعت
+          فاضي. أول ما تشغله، سعر كل مرحلة والرسوم يظهروا زي ما هما مكتوبين هنا.
         </p>
       </div>
 
@@ -371,8 +365,8 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
             </h3>
             {!stage.isTrial && !stage.plan && (
               <p className="note">
-                المرحلة دي مش مربوطة بمستوى عيادة، ومش بتفتح أي ميزة على حسابها، ومخفية عن الموقع. سايبينها زي ما هي عشان مفيش رقم
-                اتحسم فيها؛ لو عايز تستخدمها كباقة حقيقية، اربطها بمستوى الأول.
+                المرحلة دي مش مربوطة بمستوى عيادة، ومش بتفتح أي ميزة على حسابها، ومخفية عن الموقع. سايبينها زي ما هي عشان مفيش رقم اتحسم
+                فيها؛ لو عايز تستخدمها كباقة حقيقية، اربطها بمستوى الأول.
               </p>
             )}
             {draft && (
@@ -428,11 +422,8 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
                   مرحلة التجربة المجانية
                 </label>
                 <p className="note">
-                  السعر زي ما هيظهر على الكارت:{' '}
-                  {draft.price.trim() === '' ? 'غير محدد' : `${draft.price} جنيه في الشهر`}
-                  {draft.yearlyPrice.trim() === ''
-                    ? ' — ومفيش سعر سنوي'
-                    : ` — أو ${draft.yearlyPrice} جنيه في السنة`}
+                  السعر زي ما هيظهر على الكارت: {draft.price.trim() === '' ? 'غير محدد' : `${draft.price} جنيه في الشهر`}
+                  {draft.yearlyPrice.trim() === '' ? ' — ومفيش سعر سنوي' : ` — أو ${draft.yearlyPrice} جنيه في السنة`}
                 </p>
                 <button type="button" onClick={() => saveStage(stage)} disabled={busy}>
                   حفظ المرحلة

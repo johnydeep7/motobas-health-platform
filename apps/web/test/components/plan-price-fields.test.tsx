@@ -19,9 +19,7 @@ const DATA = {
   freePilotClinics: 3,
   freePilotText: 'أول 3 عيادات على أعلى باقة مجانًا',
   revenue: {
-    perStage: [
-      { key: 'SUBSCRIBER', nameAr: 'مشترك ميعاد', clinics: 1, monthlyPriceEgp: 249, yearlyPriceEgp: 2490, isVisible: true },
-    ],
+    perStage: [{ key: 'SUBSCRIBER', nameAr: 'مشترك ميعاد', clinics: 1, monthlyPriceEgp: 249, yearlyPriceEgp: 2490, isVisible: true }],
     expectedMonthlyEgp: 249,
     expectedMonthlyFromYearlyEgp: 208,
     expectedYearlyEgp: 2490,

@@ -134,8 +134,8 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
         setPlanNames(Object.fromEntries(rows.filter((l) => l.nameAr).map((l) => [l.plan, l.nameAr as string])));
       }
       if (stageRows.ok) {
-        const rows = (stageRows.data as { stages?: { key: string; nameAr: string; plan: string | null; priceText?: string }[] })
-          .stages ?? [];
+        const rows =
+          (stageRows.data as { stages?: { key: string; nameAr: string; plan: string | null; priceText?: string }[] }).stages ?? [];
         setStages(rows);
       }
     })();
@@ -163,9 +163,7 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
   // The package and its price come from the same stage row, so the file cannot name a package without the number the
   // signup page sells it at. A stage with no price in words simply stops at its name.
   const currentStageRow = stages.find((s) => s.key === o.planStageKey) ?? stages.find((s) => s.plan === o.plan);
-  const currentStage = currentStageRow
-    ? [currentStageRow.nameAr, currentStageRow.priceText].filter(Boolean).join(' · ')
-    : planWord(o.plan);
+  const currentStage = currentStageRow ? [currentStageRow.nameAr, currentStageRow.priceText].filter(Boolean).join(' · ') : planWord(o.plan);
   const sourceLine =
     file.source.kind === 'CLAIM'
       ? `استلمت صفحتها بطلب استلام${file.source.claim?.place ? ` («${file.source.claim.place}»)` : ''}`

@@ -333,10 +333,7 @@ export function stageRevenue(stages: readonly PlanStage[], clinics: readonly Sta
      * instead of a month, divided back to a month so the two totals sit beside each other and can be compared. It is a
      * second reading of the same list, never a second price.
      */
-    expectedMonthlyFromYearlyEgp: yearlyPriced.reduce(
-      (sum, row) => sum + Math.round(((row.yearlyPriceEgp ?? 0) * row.clinics) / 12),
-      0,
-    ),
+    expectedMonthlyFromYearlyEgp: yearlyPriced.reduce((sum, row) => sum + Math.round(((row.yearlyPriceEgp ?? 0) * row.clinics) / 12), 0),
     expectedYearlyEgp: yearlyPriced.reduce((sum, row) => sum + (row.yearlyPriceEgp ?? 0) * row.clinics, 0),
     missingPrice: perStage.filter((row) => row.clinics > 0 && row.monthlyPriceEgp === null).map((row) => row.key),
     unassignedClinics: clinics.filter((clinic) => !clinic.stageKey || !known.has(clinic.stageKey as StageKey)).length,

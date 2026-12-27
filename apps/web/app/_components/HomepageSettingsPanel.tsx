@@ -668,9 +668,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
               })
             }
           />
-          <p className="hint">
-            السعر السنوي خانة لوحده، مش الشهري × ١٢: لو سبتها فاضية، الإعلان بيتعرض بسعر شهري ومفيش رقم سنوي بيتقال.
-          </p>
+          <p className="hint">السعر السنوي خانة لوحده، مش الشهري × ١٢: لو سبتها فاضية، الإعلان بيتعرض بسعر شهري ومفيش رقم سنوي بيتقال.</p>
           <label htmlFor="price-fee">الحجز المباشر، لكل حجز مؤكد (جنيه)</label>
           <input
             id="price-fee"

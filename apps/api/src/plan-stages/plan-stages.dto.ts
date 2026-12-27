@@ -21,12 +21,7 @@ import {
   STAGE_PRICE_MAX_EGP,
   STAGE_REASON_MAX,
 } from './plan-stages.defaults';
-import {
-  FREE_PILOT_CLINICS_MAX,
-  SETUP_FEE_MAX_EGP,
-  TRIAL_DAYS_MAX,
-  TRIAL_DAYS_MIN,
-} from '../plan-settings/plan-settings.defaults';
+import { FREE_PILOT_CLINICS_MAX, SETUP_FEE_MAX_EGP, TRIAL_DAYS_MAX, TRIAL_DAYS_MIN } from '../plan-settings/plan-settings.defaults';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 

@@ -566,9 +566,7 @@ export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () =
       if (stageRows.ok) {
         const rows = (stageRows.data as { stages?: { plan: string | null; priceText?: string }[] }).stages ?? [];
         setStagePrices(
-          Object.fromEntries(
-            rows.filter((row) => row.plan && row.priceText).map((row) => [row.plan as string, row.priceText as string]),
-          ),
+          Object.fromEntries(rows.filter((row) => row.plan && row.priceText).map((row) => [row.plan as string, row.priceText as string])),
         );
       }
     })();
