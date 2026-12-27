@@ -10,7 +10,9 @@
 # dump and the count). counts.tsv, production's own counts when the backup ran, is still printed next to
 # the result as context, and a table that is empty in the restore where production had rows still fails.
 #
-# Runs weekly, and by hand any time the backups need checking: Actions -> this workflow -> Run.
+# Runs weekly, and by hand any time the backups need checking: Actions -> this workflow -> Run. A failed
+# run opens an issue (or comments on the one already open) and a clean run closes it, so a broken backup
+# cannot go unnoticed.
 name: Restore verification
 
 on:
@@ -25,6 +27,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: restore-verify
@@ -161,3 +164,38 @@ jobs:
       - name: Wipe the runner's copies
         if: always()
         run: rm -rf "$RUNNER_TEMP/restore" "$RUNNER_TEMP/backups" "$RUNNER_TEMP/restored_counts.tsv" "$RUNNER_TEMP/dump_counts.tsv" "$RUNNER_TEMP/compare.tsv" "$RUNNER_TEMP/report.txt" ~/.ssh/backup_key
+
+      - name: Open an issue when a restore does not come back
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BODY=$(printf '%s\n' \
+            "The restore verification run failed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            "" \
+            "The step that failed is in that run's log. A backup that does not come back is not a backup: look at it before the next nightly run, and close this issue when a run is clean again.")
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search 'restore verification failed in:title' --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+            echo "commented on the open issue #$EXISTING"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title 'Restore verification failed' --body "$BODY"
+          fi
+
+      - name: Close the issue after a clean restore
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search 'restore verification failed in:title' --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh issue close "$EXISTING" --repo "$GITHUB_REPOSITORY" \
+              --comment "A later restore verification came back clean: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "closed issue #$EXISTING"
+          else
+            echo "no open restore issue; nothing to close"
+          fi
