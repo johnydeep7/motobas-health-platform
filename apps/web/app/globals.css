@@ -327,6 +327,9 @@ html{font-size:var(--fs-body)}
 .home-hero .note{margin:var(--sp-2) 0 0;font-size:var(--fs-micro);color:var(--c-muted)}
 .home-hero .chips{margin-top:10px;justify-content:center}
 .stat-strip{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-2);list-style:none;margin:0;padding:0}
+/* The doctor's numbers are short counts, three fit a row on a phone. Two to a row leaves the odd one alone on its own
+   line, and a lone tile reads as something missing rather than as a count: three across, and five land as 3 + 2. */
+@media(max-width:759px){.stat-strip.stat-strip-compact{grid-template-columns:repeat(3,1fr)}}
 .stat-tile{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-field);padding:10px}
 .stat-tile strong{display:block;font-size:var(--fs-h3);color:var(--c-brand-700);line-height:1.25}
 .stat-tile span{display:block;font-size:var(--fs-micro);color:var(--c-muted);line-height:1.45}
