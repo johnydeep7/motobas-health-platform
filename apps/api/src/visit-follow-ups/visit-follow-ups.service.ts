@@ -377,7 +377,9 @@ export class VisitFollowUpsService {
       if (pushed > 0) {
         await this.prisma.visitFollowUp.update({ where: { id: row.id }, data: { sentAt: new Date() } });
         sent += 1;
-        this.logger.log(`follow-up sent booking=${row.booking.publicReference} devices=${pushed} due=${row.dueOn.toISOString().slice(0, 10)}`);
+        this.logger.log(
+          `follow-up sent booking=${row.booking.publicReference} devices=${pushed} due=${row.dueOn.toISOString().slice(0, 10)}`,
+        );
       }
     }
     return { checked: due.length, sent, skipped: due.length - sent };

@@ -91,8 +91,8 @@ export function FollowUpsTab({ setMsg }: { setMsg: (m: string) => void }) {
     <section className="card panel-card">
       <h2>متابعة المرضى</h2>
       <p className="note">
-        الدكتور بيحدد بعد كام يوم على الزيارة اللي خلصت، والمريض بيوصله تذكير مجاني على إشعارات المتصفح. من هنا تحدد المدة
-        الافتراضية وأقصر وأطول مدة ونص التذكير، وتشوف كل التذكيرات وتغيّر ميعادها أو تلغيها.
+        الدكتور بيحدد بعد كام يوم على الزيارة اللي خلصت، والمريض بيوصله تذكير مجاني على إشعارات المتصفح. من هنا تحدد المدة الافتراضية وأقصر
+        وأطول مدة ونص التذكير، وتشوف كل التذكيرات وتغيّر ميعادها أو تلغيها.
       </p>
       {settings ? (
         <div className="admin-form-grid">
@@ -128,7 +128,12 @@ export function FollowUpsTab({ setMsg }: { setMsg: (m: string) => void }) {
           </label>
           <label>
             عنوان التذكير
-            <input type="text" maxLength={120} value={settings.titleAr} onChange={(e) => setSettings({ ...settings, titleAr: e.target.value })} />
+            <input
+              type="text"
+              maxLength={120}
+              value={settings.titleAr}
+              onChange={(e) => setSettings({ ...settings, titleAr: e.target.value })}
+            />
           </label>
           <label>
             نص التذكير ({'{clinic}'} و{'{service}'} و{'{days}'} بيتغيروا لوحدهم)

@@ -4,13 +4,7 @@ import { OrganizationMembershipGuard } from '../auth/guards/organization-members
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
 import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/platform-admin.guard';
 import { VisitFollowUpsService } from './visit-follow-ups.service';
-import {
-  AdminFollowUpUpdateDto,
-  FollowUpQueryDto,
-  FollowUpSettingsDto,
-  ManagedFollowUpDto,
-  SetFollowUpDto,
-} from './visit-follow-ups.dto';
+import { AdminFollowUpUpdateDto, FollowUpQueryDto, FollowUpSettingsDto, ManagedFollowUpDto, SetFollowUpDto } from './visit-follow-ups.dto';
 
 /** Who may put a reminder on a visit: the doctor who saw the patient, and the desk that runs the visit. */
 const FOLLOW_UP_ROLES = ['OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION'];

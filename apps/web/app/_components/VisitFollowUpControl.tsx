@@ -14,7 +14,8 @@ type Reminder = {
   state: 'SCHEDULED' | 'SENT' | 'CANCELLED';
 } | null;
 
-const dayLabel = (key: string) => new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium' }).format(new Date(`${key}T00:00:00Z`));
+const dayLabel = (key: string) =>
+  new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium' }).format(new Date(`${key}T00:00:00Z`));
 
 /**
  * «تذكير المتابعة» on a finished visit: the doctor says come back after N days, and the patient gets one free browser

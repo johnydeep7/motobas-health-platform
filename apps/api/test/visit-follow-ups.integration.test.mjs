@@ -184,7 +184,10 @@ test('a pass sends only what is due, and marks a reminder sent only when a push 
   const row = await prisma.visitFollowUp.findUnique({ where: { bookingId: ctx.done.row.id } });
   // Not due yet: the pass leaves it alone.
   const early = await prisma.visitFollowUp.findMany({ where: { dueOn: { lte: new Date('2027-01-01T00:00:00Z') } } });
-  assert.equal(early.some((r) => r.id === row.id), false);
+  assert.equal(
+    early.some((r) => r.id === row.id),
+    false,
+  );
   // No browser is subscribed in this suite, so a due reminder is not marked sent — it waits for the next pass.
   assert.equal(row.sentAt, null);
 });
@@ -199,7 +202,11 @@ test('the owner reads the list and the numbers, and can move a reminder', async 
   // A fresh reminder, because the previous test cancelled the one before it.
   await call(ctx.manager.session, 'PUT', base(), { intervalDays: 21 });
   // The clinic's list answers with the reminder it holds.
-  const list = await call(ctx.manager.session, 'GET', `/organizations/${ctx.organization.id}/branches/${ctx.branch.id}/follow-ups?status=scheduled`);
+  const list = await call(
+    ctx.manager.session,
+    'GET',
+    `/organizations/${ctx.organization.id}/branches/${ctx.branch.id}/follow-ups?status=scheduled`,
+  );
   assert.equal(list.status, 200);
   const listed = await list.json();
   assert.equal(listed.items.length, 1);

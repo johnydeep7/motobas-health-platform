@@ -83,6 +83,9 @@ export function renderFollowUpMessage(
   facts: { clinic: string; service: string; days: number },
 ): { title: string; body: string } {
   const fill = (text: string) =>
-    text.replace(/\{clinic\}/g, facts.clinic).replace(/\{service\}/g, facts.service).replace(/\{days\}/g, String(facts.days));
+    text
+      .replace(/\{clinic\}/g, facts.clinic)
+      .replace(/\{service\}/g, facts.service)
+      .replace(/\{days\}/g, String(facts.days));
   return { title: fill(settings.titleAr), body: fill(settings.bodyAr) };
 }
