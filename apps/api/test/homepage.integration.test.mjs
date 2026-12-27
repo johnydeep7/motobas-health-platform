@@ -591,8 +591,9 @@ test('the month goal counts real bookings only, never the ones made to test the 
 
   const offering = await prisma.branchService.findFirst({ where: { medicalService: { nameAr: `كشف ${tag}` } } });
   assert.ok(offering, 'the seeded service is there to book against');
-  const booking = (name, isTest) => ({
-    publicReference: `${tag}-${name}-${isTest ? 't' : 'r'}`,
+  // public_reference is VARCHAR(20): a short suffix, not the patient's name.
+  const booking = (name, isTest, ref) => ({
+    publicReference: `${tag}-${ref}`,
     patientNameSnapshot: name,
     patientPhoneSnapshot: '01000000000',
     branchId: offering.branchId,
@@ -600,16 +601,16 @@ test('the month goal counts real bookings only, never the ones made to test the 
     status: 'CONFIRMED',
     mode: 'REQUEST',
     isTest,
-    idempotencyKey: `${tag}-key-${name}-${isTest ? 't' : 'r'}`,
+    idempotencyKey: `${tag}-key-${ref}`,
     manageTokenHash: 'test-hash',
     manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
   });
 
   // A booking that looks like a patient moves the figure by exactly one.
-  await prisma.booking.create({ data: booking('مريم أحمد', false) });
+  await prisma.booking.create({ data: booking('مريم أحمد', false, 'r1') });
   assert.equal((await page()).challenge.value, before + 1, 'a real booking is counted');
 
   // And the flag works on its own: an ordinary name marked as a test booking is still not counted.
-  await prisma.booking.create({ data: booking('سارة محمد', true) });
+  await prisma.booking.create({ data: booking('سارة محمد', true, 't1') });
   assert.equal((await page()).challenge.value, before + 1, 'a booking flagged as a test is not counted');
 });
