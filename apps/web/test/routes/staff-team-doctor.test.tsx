@@ -123,6 +123,34 @@ describe('doctor page, signed in', () => {
     expect(screen.getByRole('button', { name: 'ولّد المواعيد (14 يوم)' })).toBeInTheDocument();
   });
 
+  it('puts the free slots under the day they belong to, and opens the first day, instead of one long column of chips', async () => {
+    doctorApi((url) =>
+      url.endsWith('/me/doctor')
+        ? {
+            body: {
+              ...me,
+              upcomingSlots: [
+                { id: 'a1', startsAt: '2026-12-27T07:00:00Z', endsAt: '2026-12-27T07:20:00Z', capacity: 1, bookedCount: 0 },
+                { id: 'a2', startsAt: '2026-12-27T07:20:00Z', endsAt: '2026-12-27T07:40:00Z', capacity: 1, bookedCount: 0 },
+                { id: 'b1', startsAt: '2026-12-28T07:00:00Z', endsAt: '2026-12-28T07:20:00Z', capacity: 2, bookedCount: 1 },
+              ],
+            },
+          }
+        : undefined,
+    );
+    const { container } = render(<DoctorMePage />);
+
+    expect(await screen.findByText(/المواعيد الفاضية الجاية/)).toBeInTheDocument();
+    // Two days, each a day of its own, with how many free times it holds.
+    const days = container.querySelectorAll('details.slot-day');
+    expect(days).toHaveLength(2);
+    expect(days[0].querySelector('summary')?.textContent).toContain('٢ ميعاد فاضي');
+    expect(days[1].querySelector('summary')?.textContent).toContain('١ ميعاد فاضي');
+    // The first day is open so the nearest times are on the screen without a tap; the rest stay one tap away.
+    expect((days[0] as HTMLDetailsElement).open).toBe(true);
+    expect((days[1] as HTMLDetailsElement).open).toBe(false);
+  });
+
   it('saves the bio and the visit length', async () => {
     const api = doctorApi((url, init) => (init?.method === 'PATCH' && url.endsWith('/me/doctor') ? { body: {} } : undefined));
     render(<DoctorMePage />);

@@ -448,6 +448,38 @@ body.has-install-prompt {
   min-height: var(--tap-min);
   justify-self: start;
 }
+/* The doctor's free slots: one collapsible day each, so fourteen days stay a short list instead of a column of chips. */
+.slot-days {
+  display: grid;
+  gap: var(--sp-2);
+}
+.slot-day {
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-field);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-surface);
+}
+.slot-day > summary {
+  cursor: pointer;
+  font-size: var(--fs-small);
+  color: var(--c-ink);
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.slot-day > p {
+  margin: var(--sp-2) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.slot-day .chip {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: var(--fs-small);
+}
+
 .admin-field {
   display: grid;
   gap: var(--sp-1);

@@ -121,15 +121,30 @@ type Summary = {
 /* The name after «د.» comes from _lib/names, so the clinic's reviews panel writes his name the same way. */
 
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const slotFmt = new Intl.DateTimeFormat('ar-EG', {
-  timeZone: 'Africa/Cairo',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
+const dayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayLabelFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' });
+
+/**
+ * The free slots of the next two weeks, one day at a time.
+ *
+ * Hour by hour, fourteen days of slots is a column of chips thousands of pixels long on a phone: the doctor scrolls
+ * past it and learns nothing. Grouped per day, the head says how many free times the day has and the day opens to
+ * show them, so nothing is hidden and the page stays readable.
+ */
+function slotsByDay(slots: Slot[]) {
+  const days = new Map<string, Slot[]>();
+  for (const slot of slots) {
+    const at = new Date(slot.startsAt);
+    const key = dayKeyFmt.format(at);
+    const list = days.get(key);
+    if (list) list.push(slot);
+    else days.set(key, [slot]);
+  }
+  return [...days.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, list]) => ({ key, label: dayLabelFmt.format(new Date(`${key}T12:00:00Z`)), slots: list }));
+}
 
 const api = apiClient('');
 
@@ -830,14 +845,23 @@ export default function DoctorMePage() {
               <section className="card panel-card">
                 <h2>المواعيد الفاضية الجاية (14 يوم)</h2>
                 {me.upcomingSlots.length ? (
-                  <p>
-                    {me.upcomingSlots.map((s) => (
-                      <span key={s.id} className="chip">
-                        {slotFmt.format(new Date(s.startsAt))}
-                        {s.capacity > 1 ? ` (${s.capacity - s.bookedCount} متاح)` : ''}
-                      </span>
+                  <div className="slot-days">
+                    {slotsByDay(me.upcomingSlots).map((day, index) => (
+                      <details className="slot-day" key={day.key} open={index === 0}>
+                        <summary>
+                          <strong>{day.label}</strong> · {arabicDigits(day.slots.length)} ميعاد فاضي
+                        </summary>
+                        <p>
+                          {day.slots.map((s) => (
+                            <span key={s.id} className="chip">
+                              {timeOnly.format(new Date(s.startsAt))}
+                              {s.capacity > 1 ? ` (${arabicDigits(s.capacity - s.bookedCount)} متاح)` : ''}
+                            </span>
+                          ))}
+                        </p>
+                      </details>
                     ))}
-                  </p>
+                  </div>
                 ) : (
                   <p>مفيش مواعيد فاضية متاحة للحجز دلوقتي. المواعيد بتتولد من مواعيد العمل المسجلة، فلما تتسجل هتظهر هنا.</p>
                 )}
