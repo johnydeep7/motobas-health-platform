@@ -198,6 +198,7 @@ test('a physiotherapy plan opened from a package takes the package’s sessions 
   const madePack = await pack.json();
   assert.equal(pack.status, 201, JSON.stringify(madePack));
   const { id: packageId } = madePack;
+  ctx.packageId = packageId;
 
   // A hand-written count on a package plan is ignored: two numbers about one course is how a patient hears one of them.
   const plan = await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/physio/branches/${ctx.branch.id}/plans`, {
@@ -235,6 +236,156 @@ test('a physiotherapy plan opened from a package takes the package’s sessions 
   assert.equal(row.packageName, '١٠ جلسات');
   assert.equal(row.sessions.length, 1);
   assert.ok(row.sessions[0].attendedAt);
+});
+
+/** Put the clinic back on one kind with its module open, and both platform switches on: each of the tests below says
+ *  which module it is about instead of inheriting the one before it. */
+async function useModule(kind) {
+  await switchOn('MODULE_DENTAL');
+  await switchOn('MODULE_PHYSIO');
+  await prisma.organization.update({
+    where: { id: ctx.org.id },
+    data: { clinicKind: kind, moduleDental: kind === 'DENTAL', modulePhysio: kind === 'PHYSIO' },
+  });
+}
+
+test('a material can be corrected, a template renamed, and a package repriced', async () => {
+  await useModule('DENTAL');
+  const material = await (
+    await call(ctx.owner.session, 'POST', `/organizations/${ctx.org.id}/modules/dental/materials`, { nameAr: 'بنج', quantity: 5 })
+  ).json();
+  const renamed = await call(ctx.owner.session, 'PATCH', `/organizations/${ctx.org.id}/modules/dental/materials/${material.id}`, {
+    nameAr: 'بنج موضعي',
+    minQuantity: 4,
+    unitCost: 30,
+  });
+  assert.equal(renamed.status, 200);
+  const list = await (await call(ctx.owner.session, 'GET', `/organizations/${ctx.org.id}/modules/dental/materials`)).json();
+  const row = list.find((item) => item.id === material.id);
+  assert.equal(row.nameAr, 'بنج موضعي');
+  assert.equal(row.minQuantity, 4);
+  assert.equal(row.unitCost, 30);
+
+  // A quantity that is not a positive number is refused before anything is taken out of stock.
+  const zero = await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/dental/materials/${material.id}/use`, {
+    quantity: 0,
+  });
+  assert.equal(zero.status, 400);
+
+  // Taking a material off the list hides it; the row stays for the cases that named it.
+  const hidden = await call(ctx.owner.session, 'PATCH', `/organizations/${ctx.org.id}/modules/dental/materials/${material.id}`, {
+    isActive: false,
+  });
+  assert.equal(hidden.status, 200);
+  const afterHide = await (await call(ctx.owner.session, 'GET', `/organizations/${ctx.org.id}/modules/dental/materials`)).json();
+  assert.equal(
+    afterHide.some((item) => item.id === material.id),
+    false,
+  );
+
+  const templates = await (await call(ctx.owner.session, 'GET', `/organizations/${ctx.org.id}/modules/dental/templates`)).json();
+  const templateId = templates[0].id;
+  const edited = await call(ctx.owner.session, 'PATCH', `/organizations/${ctx.org.id}/modules/dental/templates/${templateId}`, {
+    nameAr: 'حشو تجميلي',
+    defaultPrice: 450,
+  });
+  assert.equal(edited.status, 200);
+  const editedList = await (await call(ctx.owner.session, 'GET', `/organizations/${ctx.org.id}/modules/dental/templates`)).json();
+  assert.equal(editedList[0].nameAr, 'حشو تجميلي');
+  assert.equal(editedList[0].defaultPrice, 450);
+
+  await useModule('PHYSIO');
+  const repriced = await call(ctx.owner.session, 'PATCH', `/organizations/${ctx.org.id}/modules/physio/packages/${ctx.packageId}`, {
+    price: 2700,
+  });
+  assert.equal(repriced.status, 200);
+  const packages = await (await call(ctx.owner.session, 'GET', `/organizations/${ctx.org.id}/modules/physio/packages`)).json();
+  assert.equal(packages.find((item) => item.id === ctx.packageId).price, 2700);
+});
+
+test('a case and a plan can be deleted, and a session can be unmarked', async () => {
+  await useModule('DENTAL');
+  const made = await (
+    await call(ctx.owner.session, 'POST', `/organizations/${ctx.org.id}/modules/dental/branches/${ctx.branch.id}/cases`, {
+      procedureAr: 'خلع',
+      price: 200,
+    })
+  ).json();
+  const removed = await call(ctx.owner.session, 'DELETE', `/organizations/${ctx.org.id}/modules/dental/cases/${made.id}`);
+  assert.equal(removed.status, 200);
+  const cases = await (await call(ctx.owner.session, 'GET', `/organizations/${ctx.org.id}/modules/dental/cases`)).json();
+  assert.equal(
+    cases.some((item) => item.id === made.id),
+    false,
+  );
+
+  await useModule('PHYSIO');
+  const plan = await (
+    await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/physio/branches/${ctx.branch.id}/plans`, {
+      patientLabel: 'حالة تانية',
+      totalSessions: 3,
+    })
+  ).json();
+  const session = await (
+    await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/physio/plans/${plan.id}/sessions`, {
+      scheduledAt: '2026-12-28T10:00:00.000Z',
+    })
+  ).json();
+  const marked = await (
+    await call(ctx.reception.session, 'PATCH', `/organizations/${ctx.org.id}/modules/physio/plans/${plan.id}/sessions/${session.id}`, {
+      attended: true,
+    })
+  ).json();
+  assert.deepEqual(marked, { attended: 1, total: 3, done: false });
+  const unmarked = await (
+    await call(ctx.reception.session, 'PATCH', `/organizations/${ctx.org.id}/modules/physio/plans/${plan.id}/sessions/${session.id}`, {
+      attended: false,
+    })
+  ).json();
+  assert.deepEqual(unmarked, { attended: 0, total: 3, done: false });
+
+  const edited = await call(ctx.owner.session, 'PATCH', `/organizations/${ctx.org.id}/modules/physio/plans/${plan.id}`, {
+    status: 'STOPPED',
+    notesAr: 'المريض سافر',
+  });
+  assert.equal(edited.status, 200);
+  const stopped = await (await call(ctx.owner.session, 'GET', `/organizations/${ctx.org.id}/modules/physio/plans?status=STOPPED`)).json();
+  assert.equal(
+    stopped.some((item) => item.id === plan.id),
+    true,
+  );
+
+  const gone = await call(ctx.owner.session, 'DELETE', `/organizations/${ctx.org.id}/modules/physio/plans/${plan.id}`);
+  assert.equal(gone.status, 200);
+});
+
+test('a plan written by hand without sessions is refused, and a bad session date is refused', async () => {
+  await useModule('PHYSIO');
+  const noSessions = await call(
+    ctx.reception.session,
+    'POST',
+    `/organizations/${ctx.org.id}/modules/physio/branches/${ctx.branch.id}/plans`,
+    {
+      patientLabel: 'حالة',
+      totalSessions: 0,
+    },
+  );
+  assert.equal(noSessions.status, 400);
+
+  const plan = await (
+    await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/physio/branches/${ctx.branch.id}/plans`, {
+      patientLabel: 'حالة',
+      totalSessions: 2,
+    })
+  ).json();
+  const badDate = await call(ctx.reception.session, 'POST', `/organizations/${ctx.org.id}/modules/physio/plans/${plan.id}/sessions`, {
+    scheduledAt: 'not-a-date',
+  });
+  assert.equal(badDate.status, 400);
+
+  // A session on a plan of another clinic is not reachable through this one.
+  const foreign = await call(ctx.owner.session, 'POST', `/organizations/${ctx.other.id}/modules/physio/plans/${plan.id}/sessions`, {});
+  assert.equal(foreign.status, 403);
 });
 
 test('closing the platform switch closes the module for a clinic that had it open', async () => {

@@ -156,3 +156,137 @@ describe('the clinic’s modules', () => {
     expect(await screen.findByText(/مقدرناش نحفظ المستهلك/)).toBeInTheDocument();
   });
 });
+
+describe('the clinic’s modules, the rest of the buttons', () => {
+  it('adds a consumable, a template and a case, and each one goes to its own endpoint', async () => {
+    const call = routes({ 'GET /organizations/org-1/modules': dentalOpen });
+    renderPanel(call);
+
+    fireEvent.change(await screen.findByLabelText('اسم المستهلك'), { target: { value: 'بنج' } });
+    fireEvent.change(screen.getByLabelText('الكمية'), { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ضيف للمخزون' }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith(
+        '/organizations/org-1/modules/dental/materials',
+        'POST',
+        expect.objectContaining({ nameAr: 'بنج', quantity: 4 }),
+      ),
+    );
+
+    fireEvent.change(screen.getByLabelText('اسم الإجراء'), { target: { value: 'حشو' } });
+    fireEvent.change(screen.getAllByLabelText('السعر')[0], { target: { value: '400' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ضيف قالب' }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith(
+        '/organizations/org-1/modules/dental/templates',
+        'POST',
+        expect.objectContaining({ nameAr: 'حشو', defaultPrice: 400 }),
+      ),
+    );
+  });
+
+  it('hides a material and closes a case, each after asking once', async () => {
+    const call = routes({
+      'GET /organizations/org-1/modules': dentalOpen,
+      'GET /organizations/org-1/modules/dental/materials': [
+        { id: 'm1', nameAr: 'قفازات', unitAr: 'علبة', quantity: 3, minQuantity: 2, unitCost: null, low: false },
+      ],
+      'GET /organizations/org-1/modules/dental/cases': [
+        {
+          id: 'c1',
+          procedureAr: 'حشو',
+          patientLabel: null,
+          price: 400,
+          materialCost: 0,
+          labCost: 0,
+          otherCost: 0,
+          margin: 400,
+          status: 'OPEN',
+          createdAt: '2026-12-27T08:00:00.000Z',
+        },
+      ],
+    });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderPanel(call);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'شيل' }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith('/organizations/org-1/modules/dental/materials/m1', 'PATCH', { isActive: false }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'اقفلها' }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith('/organizations/org-1/modules/dental/cases/c1', 'PATCH', { status: 'CLOSED' }));
+    confirm.mockRestore();
+  });
+
+  it('opens a package and a plan, and takes the package’s number for it', async () => {
+    const call = routes({
+      'GET /organizations/org-1/modules': physioOpen,
+      'GET /organizations/org-1/modules/physio/packages': [{ id: 'pkg1', nameAr: 'باكدج ١٠', sessionsCount: 10, price: 2500 }],
+    });
+    renderPanel(call);
+
+    fireEvent.change(await screen.findByLabelText('اسم الباكدج'), { target: { value: 'باكدج ٦' } });
+    fireEvent.change(screen.getAllByLabelText('عدد الجلسات')[0], { target: { value: '6' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ضيف باكدج' }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith(
+        '/organizations/org-1/modules/physio/packages',
+        'POST',
+        expect.objectContaining({ nameAr: 'باكدج ٦', sessionsCount: 6 }),
+      ),
+    );
+
+    fireEvent.change(screen.getByLabelText('اسم الحالة'), { target: { value: 'حالة علاج' } });
+    fireEvent.change(screen.getByLabelText('الباكدج'), { target: { value: 'pkg1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ضيف خطة' }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith(
+        '/organizations/org-1/modules/physio/branches/b-1/plans',
+        'POST',
+        expect.objectContaining({ patientLabel: 'حالة علاج', packageId: 'pkg1' }),
+      ),
+    );
+  });
+
+  it('adds a session and deletes a plan', async () => {
+    const call = routes({
+      'GET /organizations/org-1/modules': physioOpen,
+      'GET /organizations/org-1/modules/physio/plans': [
+        {
+          id: 'p1',
+          patientLabel: 'حالة',
+          diagnosisAr: null,
+          totalSessions: 4,
+          done: 0,
+          status: 'ACTIVE',
+          price: null,
+          packageName: null,
+          sessions: [],
+        },
+      ],
+    });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderPanel(call);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'جلسة' }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith('/organizations/org-1/modules/physio/plans/p1/sessions', 'POST', {}));
+
+    fireEvent.click(screen.getByRole('button', { name: 'احذف' }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith('/organizations/org-1/modules/physio/plans/p1', 'DELETE'));
+    confirm.mockRestore();
+  });
+
+  it('says which switch is holding the module shut', async () => {
+    renderPanel(
+      routes({
+        'GET /organizations/org-1/modules': {
+          kind: 'DENTAL',
+          dental: { platform: false, clinic: true, open: false },
+          physio: { platform: false, clinic: false, open: false },
+        },
+      }),
+    );
+    expect(await screen.findByText(/وحدة الأسنان مقفولة على مستوى المنصة/)).toBeInTheDocument();
+  });
+});
