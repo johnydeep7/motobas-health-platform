@@ -1915,8 +1915,11 @@ footer .footer-note {
     max-width: none;
     padding-inline: 0;
   }
+  /* «رجوع» is the first thing on the page and the bar above it is sticky: 20px keeps the whole button clear of the bar
+     when the page opens instead of leaving it a finger's width under it. */
   .staff-page .back-row {
     padding-inline: 24px;
+    padding-block-start: 20px;
   }
   /* 260 is the 236 list plus the 24 it keeps from the screen edge. The title row and the cards share that one region,
      so the title starts where the cards start at every width instead of at the page's own edge. */
