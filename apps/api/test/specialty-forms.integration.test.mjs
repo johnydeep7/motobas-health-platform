@@ -302,7 +302,8 @@ test('sections and fields are renamed, hidden, reordered and deleted from the pa
 test('a visit with no answers yet reads back as nothing, not as an empty object', async () => {
   const r = await asDoctor('GET', `/me/doctor/bookings/${ctx.ahead.id}/visit-form`);
   assert.equal(r.status, 200);
-  assert.equal(await r.json(), null);
+  // Nest answers a nil result with an empty 200 body, so «nothing written» arrives as an empty body, never as `{}`.
+  assert.equal((await r.text()).trim(), '');
 });
 
 test('the panel lists the form it just wrote, and says the master switch is on', async () => {
@@ -338,6 +339,8 @@ test('a form, a section, a field or an order the panel does not have is not foun
 });
 
 test('a required field is not skipped, and a closed form takes no answers', async () => {
+  // The test before this one closes the master switch on purpose; a visit takes answers only with both switches on.
+  await switchTo(true);
   const made = await admin('POST', `/platform-admin/manage/specialty-forms/sections/${ctx.section.id}/fields`, {
     labelAr: 'ملاحظة الطبيب',
     type: 'TEXT',
@@ -371,6 +374,7 @@ test('a required field is not skipped, and a closed form takes no answers', asyn
 });
 
 test('an answer that does not fit its field is refused with that field own name', async () => {
+  await switchTo(true);
   const add = async (body) =>
     (await admin('POST', `/platform-admin/manage/specialty-forms/sections/${ctx.section.id}/fields`, body)).json();
   const bool = await add({ labelAr: 'حالة الوعي', type: 'BOOLEAN' });
