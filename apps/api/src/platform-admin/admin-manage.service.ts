@@ -256,9 +256,11 @@ export class AdminManageService {
         code: 'CLINIC_KIND_MISMATCH',
         message: 'حدد نوع العيادة الأول (أسنان أو علاج طبيعي) قبل ما تفتح الوحدة دي.',
       });
-    const field = module === 'DENTAL' ? 'moduleDental' : 'modulePhysio';
     return this.prisma.$transaction(async (tx) => {
-      await tx.organization.update({ where: { id: organizationId }, data: { [field]: enabled } });
+      await tx.organization.update({
+        where: { id: organizationId },
+        data: module === 'DENTAL' ? { moduleDental: enabled } : { modulePhysio: enabled },
+      });
       await this.audit(tx, adminId, enabled ? `ORGANIZATION_${module}_ON` : `ORGANIZATION_${module}_OFF`, 'Organization', organizationId, reason, {
         module,
         enabled,
