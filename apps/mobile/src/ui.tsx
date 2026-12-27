@@ -1,5 +1,6 @@
 import { ReactNode, useState } from 'react';
 import { formatPrice } from './facility';
+export { ratingWords } from './ratings';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 
 /**

@@ -33,6 +33,7 @@ import QueueCodePanel from '../_components/QueueCodePanel';
 import QueueDeskPanel from '../_components/QueueDeskPanel';
 import ClinicModulesPanel from '../_components/ClinicModulesPanel';
 import { staffPageTitle } from './page-title';
+import { checkSession } from '../_lib/session-check';
 
 type Membership = {
   organizationId: string;
@@ -181,6 +182,8 @@ export default function StaffPage() {
   const [factsOpen, setFactsOpen] = useState(false);
   // «تذكير المتابعة»: the platform switch. The clinic's own switch is the server's answer when the panel asks.
   const [followUpsOpen, setFollowUpsOpen] = useState(false);
+  // «مرفقات الزيارة»: the platform switch. The clinic's own switch is the server's answer when the panel asks.
+  const [attachmentsOpen, setAttachmentsOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -190,6 +193,10 @@ export default function StaffPage() {
         if (alive) {
           setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
           setFollowUpsOpen(d?.switches?.VISIT_FOLLOW_UP === true);
+      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean; VISIT_ATTACHMENTS?: boolean } } | null) => {
+        if (alive) {
+          setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
+          setAttachmentsOpen(d?.switches?.VISIT_ATTACHMENTS === true);
         }
       })
       .catch(() => {});
@@ -395,22 +402,25 @@ export default function StaffPage() {
   }, [focusBooking, bookings]);
 
   // Reload or reopen the page: pick the session up again instead of asking for the password.
+  //
+  // The check runs under a deadline (see _lib/session-check): a request that never answers must not leave a person on
+  // «لحظة، بنشوف لو إنت داخل بالفعل...» for ever, so at the deadline the door opens and the form is usable. A late
+  // answer still signs them in — the deadline ends the waiting, not the session.
   useEffect(() => {
     let alive = true;
-    void (async () => {
-      try {
-        const r = await api('/auth/me');
-        if (alive && r.ok) {
-          setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
-          enter((r.data as { user: { memberships: Membership[] } }).user);
-        }
-      } catch {
-        /* not signed in */
-      }
-      if (alive) setChecking(false);
-    })();
+    const stop = checkSession(api('/auth/me'), {
+      onAnswer: (r) => {
+        if (!alive || !r.ok) return;
+        setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
+        enter((r.data as { user: { memberships: Membership[] } }).user);
+      },
+      onSettled: () => {
+        if (alive) setChecking(false);
+      },
+    });
     return () => {
       alive = false;
+      stop();
     };
   }, [enter]);
 
@@ -422,9 +432,14 @@ export default function StaffPage() {
     } catch {
       return { ok: false, status: 0, networkError: true };
     }
+    const data = r.data as { csrfToken?: string; user?: { memberships: Membership[] }; totpChallenge?: string } | null;
     if (!r.ok) return { ok: false, status: r.status };
-    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
-    enter((r.data as { user: { memberships: Membership[] } }).user);
+    // The password was accepted and the account wants a code. This door has no code step (the staff API has no second
+    // factor at all), so the challenge is handed back instead of being dropped: the form says so out loud rather than
+    // swallowing the answer and looking like a button that did nothing.
+    if (data?.totpChallenge) return { ok: false, status: r.status, totpChallenge: data.totpChallenge };
+    setCsrfToken(data?.csrfToken ?? '');
+    enter(data!.user!);
     return { ok: true, status: r.status };
   }
   async function act(b: Booking, action: 'cancel' | 'reissue-token' | 'complete' | 'no-show') {
@@ -919,6 +934,7 @@ export default function StaffPage() {
                   canConfirm={canBook}
                   factsOpen={factsOpen}
                   followUpsOpen={followUpsOpen}
+                  attachmentsOpen={attachmentsOpen}
                   clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''}
                   onChanged={() => void load(scope, status)}
                 />

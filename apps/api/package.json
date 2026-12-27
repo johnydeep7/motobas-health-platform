@@ -14,6 +14,7 @@
     "prisma:migrate": "prisma migrate dev --schema ../../prisma/schema.prisma"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@motobas/contracts": "*",
     "@nestjs/common": "^11.0.11",
     "@nestjs/core": "^11.0.11",

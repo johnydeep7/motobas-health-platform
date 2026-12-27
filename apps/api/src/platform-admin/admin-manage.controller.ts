@@ -343,11 +343,18 @@ export class AdminManageController {
   /** «تذكير المتابعة» for one clinic, behind the platform switch of the same name. */
   @Patch('organizations/:organizationId/follow-ups')
   setFollowUps(
+  /**
+   * «مرفقات الزيارة» for one clinic. The platform switch stays the emergency stop; this is the clinic's own choice, and
+   * it starts closed for every clinic.
+   */
+  @Patch('organizations/:organizationId/attachments')
+  setAttachments(
     @Req() req: PlatformAdminRequest,
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
     @Body() body: QueueSwitchDto,
   ) {
     return this.manage.setFollowUps(req.platformAdmin!.id, organizationId, body.enabled, body.reason);
+    return this.manage.setAttachments(req.platformAdmin!.id, organizationId, body.enabled, body.reason);
   }
 
   // ---------- Branch services (offerings) ----------

@@ -5,9 +5,10 @@ import LoginForm from '../../_components/LoginForm';
 import type { LoginResult } from '../../_components/LoginForm';
 import { STAFF_RECOVERY } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
+import { checkSession } from '../../_lib/session-check';
 import { BOOKING_MODE_AR, BOOKING_STATUS_AR } from '../../_lib/labels';
-import { arabicDigits, arabicDateTime } from '../../_lib/digits';
-import { RATING_SCALE, stars } from '../../_lib/ratings';
+import { arabicDigits, arabicDateTime, figure } from '../../_lib/digits';
+import { RATING_SCALE, ratingFigure, stars } from '../../_lib/ratings';
 import { doctorName } from '../../_lib/names';
 import { formatPrice } from '../../_lib/facility';
 import SiteHeader from '../../_components/SiteHeader';
@@ -200,23 +201,24 @@ export default function DoctorMePage() {
     setPast(p.ok ? ((p.data as { bookings?: PastVisit[] }).bookings ?? []).filter((b) => b.status === 'COMPLETED').slice(0, 20) : []);
   }, []);
 
+  // The same deadline the staff door runs under: a session check that never answers opens the door instead of holding
+  // the doctor on a waiting line. A late answer still signs him in.
   useEffect(() => {
     let alive = true;
-    void (async () => {
-      try {
-        const r = await api('/auth/me');
-        if (alive && r.ok) {
-          setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
-          setSignedIn(true);
-          await load();
-        }
-      } catch {
-        /* not signed in */
-      }
-      if (alive) setChecking(false);
-    })();
+    const stop = checkSession(api('/auth/me'), {
+      onAnswer: (r) => {
+        if (!alive || !r.ok) return;
+        setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
+        setSignedIn(true);
+        void load();
+      },
+      onSettled: () => {
+        if (alive) setChecking(false);
+      },
+    });
     return () => {
       alive = false;
+      stop();
     };
   }, [load]);
 
@@ -239,8 +241,11 @@ export default function DoctorMePage() {
     } catch {
       return { ok: false, status: 0, networkError: true };
     }
+    const data = r.data as { csrfToken?: string; totpChallenge?: string } | null;
     if (!r.ok) return { ok: false, status: r.status };
-    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
+    // Same as the desk's door: a challenge is answered out loud, never dropped on the floor.
+    if (data?.totpChallenge) return { ok: false, status: r.status, totpChallenge: data.totpChallenge };
+    setCsrfToken(data?.csrfToken ?? '');
     setSignedIn(true);
     await load();
     return { ok: true, status: r.status };
@@ -447,15 +452,15 @@ export default function DoctorMePage() {
                     <h2>النهاردة</h2>
                     <ul className="stat-strip">
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(summary.today.bookings)}</strong>
+                        <strong className="stat-figure">{figure(summary.today.bookings)}</strong>
                         <span>حجز</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(summary.today.remaining)}</strong>
+                        <strong className="stat-figure">{figure(summary.today.remaining)}</strong>
                         <span>لسه جايين</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(summary.today.completed)}</strong>
+                        <strong className="stat-figure">{figure(summary.today.completed)}</strong>
                         <span>خلصوا</span>
                       </li>
                     </ul>
@@ -499,23 +504,23 @@ export default function DoctorMePage() {
                     <h2>أرقامك</h2>
                     <ul className="stat-strip">
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.today.completed)}</strong>
+                        <strong className="stat-figure">{figure(n!.today.completed)}</strong>
                         <span>كشف النهاردة</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.week.completed)}</strong>
+                        <strong className="stat-figure">{figure(n!.week.completed)}</strong>
                         <span>كشف آخر ٧ أيام</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.month.completed)}</strong>
+                        <strong className="stat-figure">{figure(n!.month.completed)}</strong>
                         <span>كشف آخر {arabicDigits(n!.windowDays)} يوم</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.month.returningPatients)}</strong>
+                        <strong className="stat-figure">{figure(n!.month.returningPatients)}</strong>
                         <span>مريض رجع لك</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.month.noShow)}</strong>
+                        <strong className="stat-figure">{figure(n!.month.noShow)}</strong>
                         <span>مجاش</span>
                       </li>
                     </ul>
@@ -663,7 +668,7 @@ export default function DoctorMePage() {
                         <p className="note">
                           {arabicDigits(summary.reviews.count)} تقييم ·{' '}
                           <span aria-hidden="true">{stars(Math.round(summary.reviews.average ?? 0))}</span> المتوسط{' '}
-                          {arabicDigits(summary.reviews.average ?? 0)} من {RATING_SCALE}
+                          {ratingFigure(summary.reviews.average)} من {RATING_SCALE}
                         </p>
                         <div className="results-list">
                           {summary.reviews.items.map((r) => (

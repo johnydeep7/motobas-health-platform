@@ -271,6 +271,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
             <CancelWindow org={o} reload={load} setMsg={setMsg} />
             <QueueSwitch org={o} reload={load} setMsg={setMsg} />
             <FollowUpsSwitch org={o} reload={load} setMsg={setMsg} />
+            <AttachmentsSwitch org={o} reload={load} setMsg={setMsg} />
             <ClinicModules org={o} reload={load} setMsg={setMsg} />
             <div className="result-meta" style={{ flexWrap: 'wrap' }}>
               <button type="button" className="admin-submit" onClick={() => setFileId(o.id)}>
@@ -1127,6 +1128,17 @@ export function FollowUpsSwitch({ org, reload, setMsg }: { org: Org; reload: () 
   async function flip() {
     setBusy(true);
     const r = await api(`/manage/organizations/${org.id}/follow-ups`, 'PATCH', { enabled: !on });
+ * «مرفقات الزيارة» for one clinic: whether this clinic may file a prescription, a lab result or a scan against a visit.
+ *
+ * Closed for every clinic until it is opened here — the trial clinics first. The platform switch VISIT_ATTACHMENTS sits
+ * above it, and the panel says so plainly: opening this one on its own shows nothing until that one is open too.
+ */
+export function AttachmentsSwitch({ org, reload, setMsg }: { org: Org; reload: () => void; setMsg: (m: string) => void }) {
+  const on = org.attachmentsEnabled === true;
+  const [busy, setBusy] = useState(false);
+  async function flip() {
+    setBusy(true);
+    const r = await api(`/manage/organizations/${org.id}/attachments`, 'PATCH', { enabled: !on });
     setBusy(false);
     if (!r.ok) {
       setMsg(errOf(r.data as Json));
@@ -1136,6 +1148,8 @@ export function FollowUpsSwitch({ org, reload, setMsg }: { org: Org; reload: () 
       on
         ? 'اتقفل تذكير المتابعة للعيادة دي: مفيش تذكيرات جديدة، واللي متسجل مش هيتبعت.'
         : 'اتفتح تذكير المتابعة للعيادة دي. اتأكد إن مفتاح «تذكير المتابعة» العام مفتوح كمان من «المفاتيح والمساحات».',
+        ? 'اتقفلت مرفقات الزيارة للعيادة دي: مفيش رفع ولا تنزيل، والمرفقات المحفوظة مش بتتقرأ.'
+        : 'اتفتحت مرفقات الزيارة للعيادة دي. اتأكد إن مفتاح «مرفقات الزيارة» العام مفتوح كمان من «المفاتيح والمساحات».',
     );
     reload();
   }
@@ -1147,6 +1161,15 @@ export function FollowUpsSwitch({ org, reload, setMsg }: { org: Org; reload: () 
       </button>
       <span className="hint">
         {on ? 'الدكتور يحدد بعد كام يوم، والمريض بيوصله تذكير مجاني على إشعارات المتصفح.' : 'مقفول: مفيش تذكيرات متابعة عند العيادة دي.'}
+    <div className="queue-switch" data-attachments-switch={org.id}>
+      <strong>مرفقات الزيارة:</strong>
+      <button type="button" disabled={busy} aria-pressed={on} className={on ? 'chip on' : 'chip'} onClick={() => void flip()}>
+        {on ? 'مفتوحة للعيادة دي' : 'مقفولة'}
+      </button>
+      <span className="hint">
+        {on
+          ? 'الدكتور والاستقبال يرفعوا روشتة أو تحاليل أو أشعة على الزيارة، والعيادة دي بس هي اللي تشوفها.'
+          : 'مقفولة: مفيش رفع ولا عرض لمرفقات الزيارة عند العيادة دي.'}
       </span>
     </div>
   );

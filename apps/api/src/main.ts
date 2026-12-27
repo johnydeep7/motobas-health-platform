@@ -114,6 +114,10 @@ async function bootstrap() {
                                         ? { limit: 30, window: 15 * 60_000 }
                                         : path.startsWith('/api/v1/public/patient-follow-up')
                                           ? { limit: 30, window: 15 * 60_000 }
+                                        : // «مرفقات الزيارة» on the patient's side: a handful of reads per visit, each one a
+                                          // checked request for a file nobody else may have.
+                                          path.startsWith('/api/v1/public/patient-visit-attachments')
+                                          ? { limit: 60, window: 15 * 60_000 }
                                           : path.startsWith('/api/v1/directory/')
                                             ? { limit: 240, window: 60_000 }
                                             : // Every page load and every app open asks for the live announcements. One small indexed query, but it is public

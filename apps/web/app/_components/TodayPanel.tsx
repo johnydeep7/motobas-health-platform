@@ -10,6 +10,7 @@ import DateField from './DateField';
 import QRCode from 'qrcode';
 import { doctorName } from '../_lib/names';
 import VisitFollowUpControl from './VisitFollowUpControl';
+import VisitAttachmentsPanel from './VisitAttachmentsPanel';
 
 /**
  * «شاشة اليوم»: the first thing reception sees when the panel opens.
@@ -72,6 +73,7 @@ export default function TodayPanel({
   canConfirm = false,
   factsOpen = false,
   followUpsOpen = false,
+  attachmentsOpen = false,
   onChanged,
 }: {
   call: Call;
@@ -89,6 +91,12 @@ export default function TodayPanel({
   factsOpen?: boolean;
   /** «تذكير المتابعة»: whether the platform's switch is open. The clinic's own switch is the server's answer. */
   followUpsOpen?: boolean;
+  /**
+   * «مرفقات الزيارة»: whether the platform's switch is open. The clinic's own switch is decided by the server when the
+   * panel asks for the visit's files, so a clinic that has not been opened sees one clear line instead of a button that
+   * would fail.
+   */
+  attachmentsOpen?: boolean;
   /** The list behind the day screen reloads from the same event, so both views agree after an action. */
   onChanged?: () => void;
 }) {
@@ -106,6 +114,8 @@ export default function TodayPanel({
   const [busyId, setBusyId] = useState('');
   /** «تذكير المتابعة»: the visit whose reminder is open under the list, and nothing else. */
   const [followUpFor, setFollowUpFor] = useState('');
+  /** «مرفقات الزيارة»: the visit whose files are open under the list, and nothing else. */
+  const [attachFor, setAttachFor] = useState('');
   const [picker, setPicker] = useState<{ booking: DayBooking; date: string; slots: Slot[]; loading: boolean } | null>(null);
   // out or written down: the server keeps only its hash.
   // The six digits reception shows for the booking in front of it, and the QR the patient can scan instead of typing.
@@ -424,6 +434,9 @@ export default function TodayPanel({
       {followUpsOpen && b.status === 'COMPLETED' && (
         <button type="button" onClick={() => setFollowUpFor(followUpFor === b.id ? '' : b.id)}>
           {followUpFor === b.id ? 'إغلاق المتابعة' : 'متابعة'}
+      {attachmentsOpen && ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(b.status) && (
+        <button type="button" onClick={() => setAttachFor(attachFor === b.id ? '' : b.id)}>
+          {attachFor === b.id ? 'إغلاق المرفقات' : 'المرفقات'}
         </button>
       )}
       {canConfirm && (
@@ -600,6 +613,11 @@ export default function TodayPanel({
                         base={`/organizations/${organizationId}/branches/${branchId}/bookings/${b.id}/follow-up`}
                         defaultDays={14}
                         onClose={() => setFollowUpFor('')}
+                    {attachFor === b.id ? (
+                      <VisitAttachmentsPanel
+                        call={call}
+                        base={`/organizations/${organizationId}/branches/${branchId}/bookings/${b.id}/attachments`}
+                        onClose={() => setAttachFor('')}
                       />
                     ) : null}
                   </article>

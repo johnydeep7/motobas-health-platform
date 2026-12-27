@@ -135,6 +135,7 @@ export class AdminManageService {
         modulePhysio: true,
         queueEnabled: true,
         followUpsEnabled: true,
+        attachmentsEnabled: true,
         paymentDestination: true,
         paymentAccount: { select: { id: true } },
         branches: {
@@ -338,6 +339,28 @@ export class AdminManageService {
         { followUpsEnabled: enabled, from: org.followUpsEnabled, name: org.name },
       );
       return { followUpsEnabled: enabled };
+   * «مرفقات الزيارة» for one clinic: whether this clinic may file a prescription, a lab result or a scan against a
+   * visit. Closed for every clinic until the owner opens it here — the trial clinics first — and the platform switch
+   * VISIT_ATTACHMENTS still sits above it: closing that one closes the feature at every clinic at once.
+   */
+  async setAttachments(adminId: string, organizationId: string, enabled: boolean, reason?: string | null) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true, name: true, attachmentsEnabled: true },
+    });
+    if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    return this.prisma.$transaction(async (tx) => {
+      await tx.organization.update({ where: { id: organizationId }, data: { attachmentsEnabled: enabled } });
+      await this.audit(
+        tx,
+        adminId,
+        enabled ? 'ORGANIZATION_ATTACHMENTS_ON' : 'ORGANIZATION_ATTACHMENTS_OFF',
+        'Organization',
+        organizationId,
+        reason ?? undefined,
+        { attachmentsEnabled: enabled, from: org.attachmentsEnabled, name: org.name },
+      );
+      return { attachmentsEnabled: enabled };
     });
   }
 
@@ -640,6 +663,7 @@ export class AdminManageService {
         modulePhysio: true,
         queueEnabled: true,
         followUpsEnabled: true,
+        attachmentsEnabled: true,
         isFeatured: true,
         branches: {
           orderBy: { name: 'asc' },
@@ -826,6 +850,7 @@ export class AdminManageService {
         modulePhysio: org.modulePhysio,
         queueEnabled: org.queueEnabled,
         followUpsEnabled: org.followUpsEnabled,
+        attachmentsEnabled: org.attachmentsEnabled,
         isFeatured: org.isFeatured,
       },
       source: {
