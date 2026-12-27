@@ -230,9 +230,7 @@ export default function VisitAttachmentsPanel({
                 <input type="text" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
               </label>
               {consent ? (
-                <p className="note">
-                  موافقة المريض على الحفظ مسجّلة ({day(consent.acceptedAt)}).
-                </p>
+                <p className="note">موافقة المريض على الحفظ مسجّلة ({day(consent.acceptedAt)}).</p>
               ) : (
                 <label className="visit-attachment-consent">
                   <input type="checkbox" checked={consented} onChange={(e) => setConsented(e.target.checked)} />

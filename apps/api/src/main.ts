@@ -116,13 +116,13 @@ async function bootstrap() {
                                           // checked request for a file nobody else may have.
                                           path.startsWith('/api/v1/public/patient-visit-attachments')
                                           ? { limit: 60, window: 15 * 60_000 }
-                                        : path.startsWith('/api/v1/directory/')
-                                          ? { limit: 240, window: 60_000 }
-                                          : // Every page load and every app open asks for the live announcements. One small indexed query, but it is public
-                                            // and unauthenticated, so it gets a ceiling like the other public reads.
-                                            path === '/api/v1/announcements'
-                                            ? { limit: 120, window: 60_000 }
-                                            : null;
+                                          : path.startsWith('/api/v1/directory/')
+                                            ? { limit: 240, window: 60_000 }
+                                            : // Every page load and every app open asks for the live announcements. One small indexed query, but it is public
+                                              // and unauthenticated, so it gets a ceiling like the other public reads.
+                                              path === '/api/v1/announcements'
+                                              ? { limit: 120, window: 60_000 }
+                                              : null;
     if (policy) {
       const key = `${clientIp(req)}:${path}`;
       const { count, resetInMs } = await rateStore.hit(key, policy.window);

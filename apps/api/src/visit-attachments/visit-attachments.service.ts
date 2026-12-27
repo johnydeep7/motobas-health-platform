@@ -60,8 +60,7 @@ export class VisitAttachmentsService {
     if (!(await this.features.isOn('VISIT_ATTACHMENTS')))
       throw new NotFoundException({ code: 'VISIT_ATTACHMENTS_OFF', message: 'مرفقات الزيارة مقفولة.' });
     // Without a bucket there is nowhere to put a file, and the database is not an alternative: it holds the record.
-    if (!attachmentStorage())
-      throw new NotFoundException({ code: 'VISIT_ATTACHMENTS_STORAGE_MISSING', message: 'مرفقات الزيارة مقفولة.' });
+    if (!attachmentStorage()) throw new NotFoundException({ code: 'VISIT_ATTACHMENTS_STORAGE_MISSING', message: 'مرفقات الزيارة مقفولة.' });
     const organization = await this.prisma.organization.findUnique({
       where: { id: organizationId },
       select: { attachmentsEnabled: true },
@@ -194,8 +193,7 @@ export class VisitAttachmentsService {
   async upload(userId: string, organizationId: string, branchId: string, bookingId: string, dto: UploadVisitAttachmentDto) {
     await this.openForClinic(organizationId);
     const booking = await this.staffBooking(organizationId, branchId, bookingId);
-    if (!FILEABLE_STATUSES.includes(booking.status))
-      throw new ConflictException('مينفعش نرفع مرفقات على حجز ملغي أو لسه ما اتأكدش.');
+    if (!FILEABLE_STATUSES.includes(booking.status)) throw new ConflictException('مينفعش نرفع مرفقات على حجز ملغي أو لسه ما اتأكدش.');
 
     const buffer = Buffer.from(dto.data, 'base64');
     if (buffer.length < 40) throw new BadRequestException('الملف فاضي أو مش مقروء.');
@@ -247,7 +245,11 @@ export class VisitAttachmentsService {
           branchId,
           kind: (dto.kind ?? 'OTHER') as VisitAttachmentKind,
           titleAr: dto.titleAr?.trim() || null,
-          fileName: dto.fileName.replace(/[\\/\n\r]/g, ' ').trim().slice(0, 180) || 'مرفق',
+          fileName:
+            dto.fileName
+              .replace(/[\\/\n\r]/g, ' ')
+              .trim()
+              .slice(0, 180) || 'مرفق',
           mimeType: sniffed,
           byteSize: bytes.length,
           sha256: sha256Of(bytes),
@@ -274,14 +276,7 @@ export class VisitAttachmentsService {
   }
 
   /** A removed file keeps its row — who removed it, when and why — and loses its bytes. */
-  async remove(
-    userId: string,
-    organizationId: string,
-    branchId: string,
-    bookingId: string,
-    attachmentId: string,
-    reason?: string | null,
-  ) {
+  async remove(userId: string, organizationId: string, branchId: string, bookingId: string, attachmentId: string, reason?: string | null) {
     await this.openForClinic(organizationId);
     await this.staffBooking(organizationId, branchId, bookingId);
     const found = await this.prisma.visitAttachment.findFirst({
@@ -423,7 +418,9 @@ export class VisitAttachmentsService {
     for (const row of live) {
       await attachmentStorage()
         ?.remove(row.storageKey)
-        .catch((error: Error) => this.logger.warn(`visit attachment object left behind after a withdrawal: ${row.storageKey}: ${error.message}`));
+        .catch((error: Error) =>
+          this.logger.warn(`visit attachment object left behind after a withdrawal: ${row.storageKey}: ${error.message}`),
+        );
     }
     return { ok: true, already: false, removed };
   }

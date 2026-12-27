@@ -92,7 +92,12 @@ before(async () => {
   const hash = await argon2.hash(PW);
   const mkUser = async (clinic, role, branchScoped = true) => {
     const user = await prisma.user.create({
-      data: { email: `${role}-${clinic.organization.id.slice(0, 6)}-${tag}@t.test`, displayName: role, passwordHash: hash, status: 'ACTIVE' },
+      data: {
+        email: `${role}-${clinic.organization.id.slice(0, 6)}-${tag}@t.test`,
+        displayName: role,
+        passwordHash: hash,
+        status: 'ACTIVE',
+      },
     });
     await prisma.organizationMembership.create({
       data: {
@@ -298,7 +303,10 @@ test('the patient takes the agreement back and every file of the visit goes with
   const rows = await prisma.visitAttachment.findMany({ where: { bookingId: ctx.visit.row.id, deletedAt: null } });
   assert.equal(rows.length, 0);
   const consents = await prisma.visitAttachmentConsent.findMany({ where: { bookingId: ctx.visit.row.id } });
-  assert.equal(consents.every((c) => c.revokedAt !== null), true);
+  assert.equal(
+    consents.every((c) => c.revokedAt !== null),
+    true,
+  );
 
   // And nothing can be filed again until the patient agrees once more.
   const refused = await call(ctx.owner.session, 'POST', base(), { data: PDF.toString('base64'), fileName: 'again.pdf' });
