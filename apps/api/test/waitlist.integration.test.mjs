@@ -343,3 +343,63 @@ test('an offer whose window ran out is refused, and no visit is written', async 
   const still = await prisma.slotWaitlistEntry.findUnique({ where: { id: entry.id } });
   assert.equal(still.bookingId, null, 'the waiting patient owns no visit');
 });
+
+// «الاستقبال بيسأل: مين مستني؟» — the list the desk reads when a patient walks in saying he is on the waiting list.
+test('the clinic reads its own list: who is waiting and which time is on offer', async () => {
+  const r = await fetch(`${API}/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/waitlist`, {
+    headers: { ...J, cookie: ctx.desk.cookie },
+  });
+  assert.ok(r.ok, 'the desk list answered ' + r.status);
+  const body = await r.json();
+  assert.ok(Array.isArray(body.items), 'the list is a list');
+  assert.ok(body.now, 'the answer carries the clock the offers are measured against');
+  const waiting = body.items.find((row) => row.patientPhone === '+201000000003');
+  assert.ok(waiting, 'the second in line is still on the list');
+  assert.equal(waiting.status, 'WAITING');
+  assert.equal(waiting.branchName, 'الفرع');
+  assert.ok(waiting.serviceName, 'the list says which service the patient is waiting for');
+
+  // A branch of somebody else is not this clinic's to read.
+  const stranger = await fetch(`${API}/bookings/organizations/${randomUUID()}/branches/${ctx.branch.id}/waitlist`, {
+    headers: { ...J, cookie: ctx.desk.cookie },
+  });
+  assert.ok(stranger.status === 403 || stranger.status === 404, 'another clinic’s list is refused: ' + stranger.status);
+});
+
+// «الوحة بتشوف الكل» — the platform owner reads every list and moves the switch the patients are told about.
+test('the platform admin reads every list and changes the switch', async () => {
+  const admin = await prisma.platformAdmin.create({
+    data: { email: `wladmin-${tag}@t.test`, displayName: 'المشرف', passwordHash: await argon2.hash(TEST_PASSWORD), status: 'ACTIVE' },
+  });
+  const lr = await fetch(`${API}/platform-admin/login`, {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: admin.email, password: TEST_PASSWORD }),
+  });
+  assert.ok(lr.ok, 'admin login answered ' + lr.status);
+  const H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
+
+  const all = await fetch(`${API}/platform-admin/manage/waitlist?clinic=${ctx.org.id}`, { headers: H });
+  assert.ok(all.ok, 'the platform list answered ' + all.status);
+  const list = await all.json();
+  assert.ok(Array.isArray(list.items));
+  assert.ok(
+    list.items.every((row) => row.clinicName),
+    'every row names its clinic, because the owner is reading all of them',
+  );
+
+  const before = await (await fetch(`${API}/platform-admin/manage/waitlist/settings`, { headers: H })).json();
+  assert.ok(before.settings && typeof before.settings.notifyCount === 'number', 'the panel reads the numbers the code obeys');
+
+  const saved = await fetch(`${API}/platform-admin/manage/waitlist/settings`, {
+    method: 'PATCH',
+    headers: H,
+    body: JSON.stringify({ notifyCount: 2 }),
+  });
+  assert.ok(saved.ok, 'the switch was saved: ' + saved.status);
+  assert.equal((await saved.json()).settings.notifyCount, 2);
+
+  // And the number is the one the next round obeys, not just the one the panel echoes back.
+  const stored = await prisma.waitlistSettings.findUnique({ where: { id: 'waitlist' } });
+  assert.equal(stored.notifyCount, 2);
+});
