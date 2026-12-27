@@ -9,3 +9,12 @@ export const RATING_SCALE = 'خمس';
 
 /** Five stars, filled to the rating and hollow after it. Rounded: a rating is shown in whole stars. */
 export const stars = (n: number) => '★'.repeat(Math.max(0, Math.min(5, n))) + '☆'.repeat(Math.max(0, 5 - n));
+
+/**
+ * A rating average as the figure on its card. Western digits, for the same reason as `figure`: «٥» is a circle, and a
+ * tile that showed it was read back as "the average shows zero". The scale stays spelled beside it: «من خمس نجوم».
+ */
+export function ratingFigure(average: number | null): string {
+  if (average === null || Number.isNaN(average)) return '—';
+  return String(Math.round(average * 10) / 10);
+}

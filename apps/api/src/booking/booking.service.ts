@@ -38,6 +38,7 @@ import { isTestPatient } from '../common/test-patients';
 import { PatientPushService } from '../patient-push/patient-push.service';
 import { createOffersForFreedSlot } from '../waitlist/waitlist-offers';
 import { readWaitlistSettings } from '../waitlist/waitlist.settings';
+import { publicBookingWhere } from '../common/public-booking';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -2016,11 +2017,14 @@ export class BookingService {
     const dayStart = cairoDayStart(now);
     const dayEnd = new Date(dayStart.getTime() + DAY_MS);
     return this.prisma.booking.findMany({
-      where: {
+      // The same rule the month counter reads: a seeded booking is not a patient. A row named «تجربة» at the top of the
+      // door screen is a name nobody in the waiting room is, it takes «الدور الحالي» from the patient actually in the
+      // room, and it pushes every real turn down by one. The desk reads this list too, so it does not see the row either.
+      where: publicBookingWhere({
         branchId,
         status: { in: [...ON_BOARD] },
         confirmedStartAt: { gte: dayStart, lt: dayEnd },
-      },
+      }),
       select: {
         id: true,
         publicReference: true,

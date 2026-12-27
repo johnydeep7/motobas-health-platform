@@ -5,9 +5,10 @@ import LoginForm from '../../_components/LoginForm';
 import type { LoginResult } from '../../_components/LoginForm';
 import { STAFF_RECOVERY } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
+import { checkSession } from '../../_lib/session-check';
 import { BOOKING_MODE_AR, BOOKING_STATUS_AR } from '../../_lib/labels';
-import { arabicDigits, arabicDateTime } from '../../_lib/digits';
-import { RATING_SCALE, stars } from '../../_lib/ratings';
+import { arabicDigits, arabicDateTime, figure } from '../../_lib/digits';
+import { RATING_SCALE, ratingFigure, stars } from '../../_lib/ratings';
 import { doctorName } from '../../_lib/names';
 import { formatPrice } from '../../_lib/facility';
 import SiteHeader from '../../_components/SiteHeader';
@@ -121,15 +122,30 @@ type Summary = {
 /* The name after «د.» comes from _lib/names, so the clinic's reviews panel writes his name the same way. */
 
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const slotFmt = new Intl.DateTimeFormat('ar-EG', {
-  timeZone: 'Africa/Cairo',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
+const dayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayLabelFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' });
+
+/**
+ * The free slots of the next two weeks, one day at a time.
+ *
+ * Hour by hour, fourteen days of slots is a column of chips thousands of pixels long on a phone: the doctor scrolls
+ * past it and learns nothing. Grouped per day, the head says how many free times the day has and the day opens to
+ * show them, so nothing is hidden and the page stays readable.
+ */
+function slotsByDay(slots: Slot[]) {
+  const days = new Map<string, Slot[]>();
+  for (const slot of slots) {
+    const at = new Date(slot.startsAt);
+    const key = dayKeyFmt.format(at);
+    const list = days.get(key);
+    if (list) list.push(slot);
+    else days.set(key, [slot]);
+  }
+  return [...days.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, list]) => ({ key, label: dayLabelFmt.format(new Date(`${key}T12:00:00Z`)), slots: list }));
+}
 
 const api = apiClient('');
 
@@ -185,23 +201,24 @@ export default function DoctorMePage() {
     setPast(p.ok ? ((p.data as { bookings?: PastVisit[] }).bookings ?? []).filter((b) => b.status === 'COMPLETED').slice(0, 20) : []);
   }, []);
 
+  // The same deadline the staff door runs under: a session check that never answers opens the door instead of holding
+  // the doctor on a waiting line. A late answer still signs him in.
   useEffect(() => {
     let alive = true;
-    void (async () => {
-      try {
-        const r = await api('/auth/me');
-        if (alive && r.ok) {
-          setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
-          setSignedIn(true);
-          await load();
-        }
-      } catch {
-        /* not signed in */
-      }
-      if (alive) setChecking(false);
-    })();
+    const stop = checkSession(api('/auth/me'), {
+      onAnswer: (r) => {
+        if (!alive || !r.ok) return;
+        setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
+        setSignedIn(true);
+        void load();
+      },
+      onSettled: () => {
+        if (alive) setChecking(false);
+      },
+    });
     return () => {
       alive = false;
+      stop();
     };
   }, [load]);
 
@@ -224,8 +241,11 @@ export default function DoctorMePage() {
     } catch {
       return { ok: false, status: 0, networkError: true };
     }
+    const data = r.data as { csrfToken?: string; totpChallenge?: string } | null;
     if (!r.ok) return { ok: false, status: r.status };
-    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
+    // Same as the desk's door: a challenge is answered out loud, never dropped on the floor.
+    if (data?.totpChallenge) return { ok: false, status: r.status, totpChallenge: data.totpChallenge };
+    setCsrfToken(data?.csrfToken ?? '');
     setSignedIn(true);
     await load();
     return { ok: true, status: r.status };
@@ -432,15 +452,15 @@ export default function DoctorMePage() {
                     <h2>النهاردة</h2>
                     <ul className="stat-strip">
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(summary.today.bookings)}</strong>
+                        <strong className="stat-figure">{figure(summary.today.bookings)}</strong>
                         <span>حجز</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(summary.today.remaining)}</strong>
+                        <strong className="stat-figure">{figure(summary.today.remaining)}</strong>
                         <span>لسه جايين</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(summary.today.completed)}</strong>
+                        <strong className="stat-figure">{figure(summary.today.completed)}</strong>
                         <span>خلصوا</span>
                       </li>
                     </ul>
@@ -484,23 +504,23 @@ export default function DoctorMePage() {
                     <h2>أرقامك</h2>
                     <ul className="stat-strip">
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.today.completed)}</strong>
+                        <strong className="stat-figure">{figure(n!.today.completed)}</strong>
                         <span>كشف النهاردة</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.week.completed)}</strong>
+                        <strong className="stat-figure">{figure(n!.week.completed)}</strong>
                         <span>كشف آخر ٧ أيام</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.month.completed)}</strong>
+                        <strong className="stat-figure">{figure(n!.month.completed)}</strong>
                         <span>كشف آخر {arabicDigits(n!.windowDays)} يوم</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.month.returningPatients)}</strong>
+                        <strong className="stat-figure">{figure(n!.month.returningPatients)}</strong>
                         <span>مريض رجع لك</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.month.noShow)}</strong>
+                        <strong className="stat-figure">{figure(n!.month.noShow)}</strong>
                         <span>مجاش</span>
                       </li>
                     </ul>
@@ -648,7 +668,7 @@ export default function DoctorMePage() {
                         <p className="note">
                           {arabicDigits(summary.reviews.count)} تقييم ·{' '}
                           <span aria-hidden="true">{stars(Math.round(summary.reviews.average ?? 0))}</span> المتوسط{' '}
-                          {arabicDigits(summary.reviews.average ?? 0)} من {RATING_SCALE}
+                          {ratingFigure(summary.reviews.average)} من {RATING_SCALE}
                         </p>
                         <div className="results-list">
                           {summary.reviews.items.map((r) => (
@@ -831,14 +851,23 @@ export default function DoctorMePage() {
               <section className="card panel-card">
                 <h2>المواعيد الفاضية الجاية (14 يوم)</h2>
                 {me.upcomingSlots.length ? (
-                  <p>
-                    {me.upcomingSlots.map((s) => (
-                      <span key={s.id} className="chip">
-                        {slotFmt.format(new Date(s.startsAt))}
-                        {s.capacity > 1 ? ` (${s.capacity - s.bookedCount} متاح)` : ''}
-                      </span>
+                  <div className="slot-days">
+                    {slotsByDay(me.upcomingSlots).map((day, index) => (
+                      <details className="slot-day" key={day.key} open={index === 0}>
+                        <summary>
+                          <strong>{day.label}</strong> · {arabicDigits(day.slots.length)} ميعاد فاضي
+                        </summary>
+                        <p>
+                          {day.slots.map((s) => (
+                            <span key={s.id} className="chip">
+                              {timeOnly.format(new Date(s.startsAt))}
+                              {s.capacity > 1 ? ` (${arabicDigits(s.capacity - s.bookedCount)} متاح)` : ''}
+                            </span>
+                          ))}
+                        </p>
+                      </details>
                     ))}
-                  </p>
+                  </div>
                 ) : (
                   <p>مفيش مواعيد فاضية متاحة للحجز دلوقتي. المواعيد بتتولد من مواعيد العمل المسجلة، فلما تتسجل هتظهر هنا.</p>
                 )}

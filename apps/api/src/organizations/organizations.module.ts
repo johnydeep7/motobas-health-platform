@@ -1,6 +1,7 @@
 import { DoctorMeController } from './doctor-me.controller';
 import { ClinicSignupController } from './clinic-signup.controller';
 import { Module } from '@nestjs/common';
+import { ClinicLimitsModule } from '../common/clinic-limits.module';
 import { OrganizationsController } from './organizations.controller';
 import { OrganizationsService } from './organizations.service';
 import { DoctorDashboardService } from './doctor-dashboard.service';
@@ -13,7 +14,7 @@ import { GrowthModule } from '../growth/growth.module';
 import { DoctorVideosModule } from '../doctor-profiles/doctor-videos.module';
 
 @Module({
-  imports: [SchedulingModule, FacilityModule, SubmissionsModule, GrowthModule, DoctorVideosModule],
+  imports: [ClinicLimitsModule, SchedulingModule, FacilityModule, SubmissionsModule, GrowthModule, DoctorVideosModule],
   controllers: [OrganizationsController, DoctorMeController, ClinicSignupController],
   providers: [OrganizationsService, DoctorDashboardService, SessionAuthGuard, OrganizationMembershipGuard],
 })

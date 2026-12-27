@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { arabicDigits } from '../_lib/digits';
 import { serverErrorText } from '../_lib/server-error';
 import { phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
@@ -9,6 +8,7 @@ import { relativeDayLabel } from '../_lib/cairo';
 import DateField from './DateField';
 import QRCode from 'qrcode';
 import { doctorName } from '../_lib/names';
+import VisitAttachmentsPanel from './VisitAttachmentsPanel';
 
 /**
  * «شاشة اليوم»: the first thing reception sees when the panel opens.
@@ -70,6 +70,7 @@ export default function TodayPanel({
   clinicName,
   canConfirm = false,
   factsOpen = false,
+  attachmentsOpen = false,
   onChanged,
 }: {
   call: Call;
@@ -85,6 +86,12 @@ export default function TodayPanel({
    * same way the public booking page hides it.
    */
   factsOpen?: boolean;
+  /**
+   * «مرفقات الزيارة»: whether the platform's switch is open. The clinic's own switch is decided by the server when the
+   * panel asks for the visit's files, so a clinic that has not been opened sees one clear line instead of a button that
+   * would fail.
+   */
+  attachmentsOpen?: boolean;
   /** The list behind the day screen reloads from the same event, so both views agree after an action. */
   onChanged?: () => void;
 }) {
@@ -100,6 +107,8 @@ export default function TodayPanel({
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [busyId, setBusyId] = useState('');
+  /** «مرفقات الزيارة»: the visit whose files are open under the list, and nothing else. */
+  const [attachFor, setAttachFor] = useState('');
   const [picker, setPicker] = useState<{ booking: DayBooking; date: string; slots: Slot[]; loading: boolean } | null>(null);
   // out or written down: the server keeps only its hash.
   // The six digits reception shows for the booking in front of it, and the QR the patient can scan instead of typing.
@@ -415,6 +424,11 @@ export default function TodayPanel({
           تأكيد حساب المريض
         </button>
       )}
+      {attachmentsOpen && ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(b.status) && (
+        <button type="button" onClick={() => setAttachFor(attachFor === b.id ? '' : b.id)}>
+          {attachFor === b.id ? 'إغلاق المرفقات' : 'المرفقات'}
+        </button>
+      )}
       {canConfirm && (
         <button type="button" disabled={busyId === b.id} onClick={() => void issuePatientCode(b)}>
           كود للمريض
@@ -451,7 +465,7 @@ export default function TodayPanel({
       )}
       {awaitingCode.length > 0 && (
         <div className="manage-message today-codes" aria-label="أكواد التحقق">
-          <strong>أكواد تحقق من المريض ({arabicDigits(awaitingCode.length)})</strong>
+          <strong>أكواد تحقق من المريض ({awaitingCode.length})</strong>
           <p>
             الكود هنا بيتأكد إن الرقم بتاع المريض صح، مش بيأكد الحجز نفسه. الحجز المؤكد مؤكد بالفعل من أول ما اتحجز، والطلب بيفضل طلب لحد ما
             تقبله. اكتب الكود اللي وصل، أو ارفض لو مفيش رسالة.
@@ -543,11 +557,11 @@ export default function TodayPanel({
           <p className="today-totals" role="status">
             {(report?.totals?.activeBookings ?? 0) === 0
               ? 'مفيش حجوزات النهارده'
-              : `${arabicDigits(report?.totals?.activeBookings ?? 0)} حجز في اليوم ده`}
-            {byStatus.CHECKED_IN ? ` · وصل ${arabicDigits(byStatus.CHECKED_IN)}` : ''}
-            {byStatus.PENDING ? ` · مستني تأكيد ${arabicDigits(byStatus.PENDING)}` : ''}
-            {byStatus.COMPLETED ? ` · خلصوا ${arabicDigits(byStatus.COMPLETED)}` : ''}
-            {byStatus.NO_SHOW ? ` · ماجوش ${arabicDigits(byStatus.NO_SHOW)}` : ''}
+              : `${report?.totals?.activeBookings ?? 0} حجز في اليوم ده`}
+            {byStatus.CHECKED_IN ? ` · وصل ${byStatus.CHECKED_IN}` : ''}
+            {byStatus.PENDING ? ` · مستني تأكيد ${byStatus.PENDING}` : ''}
+            {byStatus.COMPLETED ? ` · خلصوا ${byStatus.COMPLETED}` : ''}
+            {byStatus.NO_SHOW ? ` · ماجوش ${byStatus.NO_SHOW}` : ''}
           </p>
           {next && (
             <article className="result-card result-card-focus" data-booking={next.id}>
@@ -583,6 +597,13 @@ export default function TodayPanel({
                       {b.patientPhoneSnapshot} · {b.publicReference}
                     </p>
                     {actions(b, false)}
+                    {attachFor === b.id ? (
+                      <VisitAttachmentsPanel
+                        call={call}
+                        base={`/organizations/${organizationId}/branches/${branchId}/bookings/${b.id}/attachments`}
+                        onClose={() => setAttachFor('')}
+                      />
+                    ) : null}
                   </article>
                 );
               })}

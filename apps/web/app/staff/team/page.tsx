@@ -8,6 +8,7 @@ import { apiBase } from '../../_lib/api-base';
 import { arabicDigits } from '../../_lib/digits';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 import SiteHeader from '../../_components/SiteHeader';
+import ConfirmDialog from '../../_components/ConfirmDialog';
 
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string } };
 type Member = {
@@ -49,6 +50,8 @@ export default function TeamPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [msg, setMsg] = useState('');
+  /** The member whose access is about to be cut, while the page asks. */
+  const [stopTarget, setStopTarget] = useState<Member | null>(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({
     email: '',
@@ -140,6 +143,11 @@ export default function TeamPage() {
   async function addMember() {
     setMsg('');
     // The branch is what a reception account is tied to: without it the account signs in to «الحساب مش مربوط بأي مكان».
+    // A doctor is what patients search by, so his section is part of adding him, not a detail for later.
+    if (form.role === 'DOCTOR' && !form.specialtyId) {
+      setMsg('اختار تخصص الدكتور. من غيره ملفه بيطلع للمرضى «بدون تخصص مسجل» ومش بيتلاقى في البحث بالقسم اللي بيشتغل فيه.');
+      return;
+    }
     if (form.role === 'RECEPTION' && !form.branchId) {
       setMsg('اختار الفرع اللي الاستقبال بيشتغل فيه. من غير فرع، الحساب مش هيشوف حجوزات ولا طابور.');
       return;
@@ -183,8 +191,16 @@ export default function TeamPage() {
     await loadMembers(orgId);
   }
 
+  /**
+   * Suspending someone's access asks first, in the page's own box.
+   *
+   * It used to ask with `window.confirm`, and that was worse than it looked: the browser's own box is dismissed
+   * silently by every automated browser, so the handler returned on its first line and the button did nothing at all —
+   * no request, no message, no change — while a person clicking it by hand saw a confirmation. A button that cannot be
+   * driven by a test is a button nobody can check. `ConfirmDialog` is the same question with focus, Escape and a
+   * screen reader behind it, and a test can answer it.
+   */
   async function setStatus(m: Member, status: 'ACTIVE' | 'REVOKED') {
-    if (status === 'REVOKED' && !window.confirm(`إيقاف وصول ${m.displayName}؟ هيخرج من أي جلسة مفتوحة حالاً.`)) return;
     setMsg('');
     setBusy(true);
     const r = await api(`/organizations/${orgId}/members/${m.id}`, 'PATCH', { status });
@@ -313,7 +329,7 @@ export default function TeamPage() {
                   value={form.specialtyId}
                   onChange={(e) => setForm({ ...form, specialtyId: e.target.value })}
                 >
-                  <option value="">تخصص الدكتور (اختياري)</option>
+                  <option value="">اختار تخصص الدكتور</option>
                   {specialties.map((sp) => (
                     <option key={sp.id} value={sp.id}>
                       {sp.nameAr}
@@ -351,12 +367,7 @@ export default function TeamPage() {
                 {m.role === 'OWNER' ? (
                   <span className="note">صاحب المنشأة</span>
                 ) : (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm btn-logout"
-                    disabled={busy}
-                    onClick={() => void setStatus(m, 'REVOKED')}
-                  >
+                  <button type="button" className="btn btn-ghost btn-sm btn-logout" disabled={busy} onClick={() => setStopTarget(m)}>
                     إيقاف الوصول
                   </button>
                 )}
@@ -386,6 +397,21 @@ export default function TeamPage() {
           )}
         </section>
       )}
+
+      <ConfirmDialog
+        open={stopTarget !== null}
+        danger
+        title={stopTarget ? `إيقاف وصول ${stopTarget.displayName}؟` : ''}
+        description="هيخرج من أي جلسة مفتوحة حالًا، ومش هيقدر يدخل تاني لحد ما ترجّع وصوله من نفس الشاشة."
+        confirmLabel="أوقف الوصول"
+        cancelLabel="سيبها"
+        onConfirm={() => {
+          const target = stopTarget;
+          setStopTarget(null);
+          if (target) void setStatus(target, 'REVOKED');
+        }}
+        onCancel={() => setStopTarget(null)}
+      />
     </main>
   );
 }

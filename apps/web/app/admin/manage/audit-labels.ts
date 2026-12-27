@@ -62,6 +62,9 @@ const ENTITY_AR: Record<string, string> = {
   PatientAccount: 'حساب مريض',
   VisitNote: 'ملاحظة زيارة',
   VisitReview: 'تقييم زيارة',
+  // «مرفقات الزيارة»: the file a clinic filed and the agreement behind it.
+  VisitAttachment: 'مرفق زيارة',
+  VisitAttachmentConsent: 'موافقة على مرفقات زيارة',
   WaitlistEntry: 'قايمة انتظار',
   WaitlistOffer: 'عرض من قايمة الانتظار',
   SLOT: 'ميعاد',

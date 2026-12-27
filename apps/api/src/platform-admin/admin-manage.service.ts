@@ -11,6 +11,7 @@ import {
   VerificationStatus,
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ClinicLimitsService } from '../common/clinic-limits.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
 import { settleDirectoryClaim } from './directory-claim-outcome';
 import { hideListingsForOrganization, publishSignupListing } from './directory-listing-from-signup';
@@ -74,6 +75,7 @@ export class AdminManageService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly rules: PlatformRulesService,
+    private readonly limits: ClinicLimitsService,
   ) {}
 
   private audit(
@@ -132,6 +134,7 @@ export class AdminManageService {
         moduleDental: true,
         modulePhysio: true,
         queueEnabled: true,
+        attachmentsEnabled: true,
         paymentDestination: true,
         paymentAccount: { select: { id: true } },
         branches: {
@@ -312,6 +315,32 @@ export class AdminManageService {
     });
   }
 
+  /**
+   * «مرفقات الزيارة» for one clinic: whether this clinic may file a prescription, a lab result or a scan against a
+   * visit. Closed for every clinic until the owner opens it here — the trial clinics first — and the platform switch
+   * VISIT_ATTACHMENTS still sits above it: closing that one closes the feature at every clinic at once.
+   */
+  async setAttachments(adminId: string, organizationId: string, enabled: boolean, reason?: string | null) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true, name: true, attachmentsEnabled: true },
+    });
+    if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    return this.prisma.$transaction(async (tx) => {
+      await tx.organization.update({ where: { id: organizationId }, data: { attachmentsEnabled: enabled } });
+      await this.audit(
+        tx,
+        adminId,
+        enabled ? 'ORGANIZATION_ATTACHMENTS_ON' : 'ORGANIZATION_ATTACHMENTS_OFF',
+        'Organization',
+        organizationId,
+        reason ?? undefined,
+        { attachmentsEnabled: enabled, from: org.attachmentsEnabled, name: org.name },
+      );
+      return { attachmentsEnabled: enabled };
+    });
+  }
+
   async createOrganization(adminId: string, dto: OrganizationCreateDto) {
     const status = dto.status ?? 'UNVERIFIED';
     return this.prisma.$transaction(async (tx) => {
@@ -328,6 +357,9 @@ export class AdminManageService {
       if (dto.branch) {
         const village = await tx.village.findUnique({ where: { id: dto.branch.villageId }, select: { id: true } });
         if (!village) throw new BadRequestException({ code: 'SIGNUP_UNKNOWN_VILLAGE', message: 'Unknown village' });
+        // A brand-new organisation has no stage yet, so this passes; it is here so no branch is created anywhere without
+        // the same check.
+        await this.limits.assertBranchAllowed(org.id, tx);
         branch = await tx.branch.create({
           data: {
             organizationId: org.id,
@@ -343,6 +375,9 @@ export class AdminManageService {
       }
       let owner: { userId: string; email: string; temporaryPassword?: string } | null = null;
       if (dto.owner) {
+        // A brand-new organisation has no stage yet, so the cap passes; the check is here so the owner membership is
+        // created through the same rule as every other membership.
+        await this.limits.assertStaffAllowed(org.id, tx);
         const email = dto.owner.email.trim().toLowerCase();
         const existing = await tx.user.findUnique({ where: { email }, select: { id: true } });
         if (existing) {
@@ -604,6 +639,7 @@ export class AdminManageService {
         moduleDental: true,
         modulePhysio: true,
         queueEnabled: true,
+        attachmentsEnabled: true,
         isFeatured: true,
         branches: {
           orderBy: { name: 'asc' },
@@ -789,6 +825,7 @@ export class AdminManageService {
         moduleDental: org.moduleDental,
         modulePhysio: org.modulePhysio,
         queueEnabled: org.queueEnabled,
+        attachmentsEnabled: org.attachmentsEnabled,
         isFeatured: org.isFeatured,
       },
       source: {
@@ -847,6 +884,9 @@ export class AdminManageService {
     const village = await this.prisma.village.findUnique({ where: { id: dto.villageId }, select: { id: true } });
     if (!village) throw new BadRequestException({ code: 'SIGNUP_UNKNOWN_VILLAGE', message: 'Unknown village' });
     return this.prisma.$transaction(async (tx) => {
+      // «حدود الباقة»: the panel adds a branch through the same rule the clinic does, so a free stage cannot be pushed
+      // past its cap by the screen that is supposed to enforce it.
+      await this.limits.assertBranchAllowed(organizationId, tx);
       const branch = await tx.branch.create({
         data: {
           organizationId,
@@ -1211,6 +1251,10 @@ export class AdminManageService {
             where: { userId: user.id, organizationId: dto.organizationId, branchId: dto.branchId ?? null, role: MembershipRole.DOCTOR },
             select: { id: true },
           });
+          if (!already) {
+            // «حدود الباقة»: only a new membership meets the staff cap; an existing one is never touched.
+            await this.limits.assertStaffAllowed(dto.organizationId, tx);
+          }
           if (!already)
             await tx.organizationMembership.create({
               data: {
@@ -2302,6 +2346,8 @@ export class AdminManageService {
       if (current && current.status !== MembershipStatus.REVOKED)
         throw new ConflictException({ code: 'ADMIN_ALREADY_A_MEMBER_WITH_THIS_ROLE', message: 'Already a member with this role' });
       const data = { status: MembershipStatus.ACTIVE, revokedAt: null };
+      // «حدود الباقة»: a new membership meets the cap; bringing back someone this clinic already had does not.
+      if (!current) await this.limits.assertStaffAllowed(organizationId, tx);
       const membership = current
         ? await tx.organizationMembership.update({ where: { id: current.id }, data })
         : await tx.organizationMembership.create({

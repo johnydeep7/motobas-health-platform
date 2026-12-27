@@ -27,6 +27,7 @@ export default function SiteHeader({
   extra = [],
   nav = 'public',
   cta = true,
+  back = true,
   children,
 }: {
   /** Links this page alone needs, kept after the shared ones. */
@@ -35,6 +36,11 @@ export default function SiteHeader({
   nav?: 'public' | 'none';
   /** The one action: «احجز موعدًا». Off inside the staff and admin panels. */
   cta?: boolean;
+  /**
+   * The «رجوع» row under the header. On by default; a panel whose own screen is the top level turns it off there,
+   * because a way back from the first screen of a panel is a way out of the panel.
+   */
+  back?: boolean;
   /** A slot at the header's edge, such as the staff notification bell. */
   children?: React.ReactNode;
 }) {
@@ -70,7 +76,7 @@ export default function SiteHeader({
         )}
         {children}
       </header>
-      <BackButton />
+      {back && <BackButton />}
     </>
   );
 }

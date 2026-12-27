@@ -29,6 +29,16 @@ export const TRIAL_DAYS_MAX = 365;
 export const SETUP_FEE_MAX_EGP = 1_000_000;
 export const FREE_PILOT_CLINICS_MAX = 500;
 
+/**
+ * «حدود الباقة المجانية»: what a clinic on the free stage may have - one branch, and the owner plus two staff - and the
+ * most the panel may set either of them to. A clinic above the cap keeps what it has; the cap only refuses a new branch
+ * or a new membership, which is what makes it a limit rather than a regression.
+ */
+export const FREE_BRANCH_CAP_DEFAULT = 1;
+export const FREE_STAFF_CAP_DEFAULT = 3;
+export const FREE_BRANCH_CAP_MAX = 50;
+export const FREE_STAFF_CAP_MAX = 200;
+
 export const PLAN_NAME_MAX = 80;
 export const PLAN_FEATURES_MAX = 600;
 export const PLAN_REASON_MAX = 300;

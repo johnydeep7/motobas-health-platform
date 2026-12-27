@@ -448,6 +448,76 @@ body.has-install-prompt {
   min-height: var(--tap-min);
   justify-self: start;
 }
+/* A doctor's specialties: chips for what is set, one select to add another, in the add form and on every row. */
+.admin-specialties {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  grid-column: 1/-1;
+  padding: var(--sp-2) 0;
+}
+.admin-specialties .chip {
+  min-height: 34px;
+  padding: 4px 12px;
+  gap: var(--sp-1);
+  font-size: var(--fs-small);
+}
+.admin-specialties .chip button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.admin-specialties select {
+  min-height: var(--tap-min);
+  padding: 8px 10px;
+  border: 1.5px solid var(--c-line-strong);
+  border-radius: var(--r-field);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-small);
+}
+.admin-specialties-none {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--c-warn);
+}
+/* The doctor's free slots: one collapsible day each, so fourteen days stay a short list instead of a column of chips. */
+.slot-days {
+  display: grid;
+  gap: var(--sp-2);
+}
+.slot-day {
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-field);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-surface);
+}
+.slot-day > summary {
+  cursor: pointer;
+  font-size: var(--fs-small);
+  color: var(--c-ink);
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.slot-day > p {
+  margin: var(--sp-2) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.slot-day .chip {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: var(--fs-small);
+}
+
 .admin-field {
   display: grid;
   gap: var(--sp-1);
@@ -1065,14 +1135,6 @@ footer .footer-note {
   margin: 8px 0 0;
   color: var(--c-muted, #52616b);
 }
-.queue-own {
-  margin: 14px 0 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #fff6e5;
-  border: 1px solid #f0d9a8;
-  font-weight: 700;
-}
 .queue-list {
   margin-top: 18px;
 }
@@ -1091,10 +1153,6 @@ footer .footer-note {
   padding: 10px 12px;
   border: 1px solid var(--c-line, #e5e1d8);
   border-radius: 12px;
-}
-.queue-list li.is-own {
-  border-color: var(--c-brand, #0f766e);
-  background: var(--c-brand-soft, #e8f2f0);
 }
 .queue-pos {
   font-weight: 800;
@@ -1933,4 +1991,74 @@ footer .footer-note {
 /* The one action on the card, at the start of the line rather than stretched across it. */
 .home-challenge .challenge-card .btn {
   align-self: flex-start;
+}
+
+/* «مرفقات الزيارة»: the clinic's small panel under a day-screen row, and the patient's block on the manage page.
+   A list of files is a list of rows on a phone, so nothing here is wider than the panel it sits in. */
+.visit-attachments {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: #fff;
+}
+.visit-attachments-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.visit-attachments-list,
+.patient-attachments ul {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.visit-attachments-list li,
+.patient-attachments li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.visit-attachment-kind {
+  font-weight: 700;
+  color: var(--brand);
+}
+.visit-attachment-name {
+  overflow-wrap: anywhere;
+}
+.visit-attachment-remove {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.visit-attachment-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.visit-attachment-upload label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.visit-attachment-consent {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+}
+.patient-attachments {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: #fff;
 }

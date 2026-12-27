@@ -33,7 +33,9 @@ import QueueCodePanel from '../_components/QueueCodePanel';
 import WaitlistPanel from '../_components/WaitlistPanel';
 import QueueDeskPanel from '../_components/QueueDeskPanel';
 import ClinicModulesPanel from '../_components/ClinicModulesPanel';
+import ClinicPhoneNav from '../_components/ClinicPhoneNav';
 import { staffPageTitle } from './page-title';
+import { checkSession } from '../_lib/session-check';
 
 type Membership = {
   organizationId: string;
@@ -180,13 +182,18 @@ export default function StaffPage() {
   const [checking, setChecking] = useState(true);
   // The platform decides whether the desk may write «تاريخ الميلاد» و«النوع»; the server refuses it either way.
   const [factsOpen, setFactsOpen] = useState(false);
+  // «مرفقات الزيارة»: the platform switch. The clinic's own switch is the server's answer when the panel asks.
+  const [attachmentsOpen, setAttachmentsOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
     void fetch(`${apiBase}/public/features`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean } } | null) => {
-        if (alive) setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
+      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean; VISIT_ATTACHMENTS?: boolean } } | null) => {
+        if (alive) {
+          setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
+          setAttachmentsOpen(d?.switches?.VISIT_ATTACHMENTS === true);
+        }
       })
       .catch(() => {});
     return () => {
@@ -231,6 +238,7 @@ export default function StaffPage() {
     | 'facility'
     | 'queue'
     | 'modules'
+    | 'clinicHome'
     | 'password'
   >('today');
   // True while the account is running on a password the platform admin set: the panel asks for its own password.
@@ -238,6 +246,8 @@ export default function StaffPage() {
   // On a phone the menu shows only the group the desk is working in, and «كل الأدوات» opens the rest. The first screen
   // then belongs to the first booking, not to sixteen buttons; nothing is removed, it is one tap away.
   const [allTools, setAllTools] = useState(false);
+  // The bell's own unread count, handed up so the phone's bookings tab can carry the same number the bell does.
+  const [unread, setUnread] = useState(0);
   useEffect(() => {
     // Choosing a screen closes «كل الأدوات»: the next look at the menu is the group the desk is now in.
     setAllTools(false);
@@ -255,6 +265,7 @@ export default function StaffPage() {
     facility: 'clinic',
     queue: 'clinic',
     modules: 'clinic',
+    clinicHome: 'clinic',
     reviews: 'voice',
     payments: 'account',
     password: 'account',
@@ -391,22 +402,25 @@ export default function StaffPage() {
   }, [focusBooking, bookings]);
 
   // Reload or reopen the page: pick the session up again instead of asking for the password.
+  //
+  // The check runs under a deadline (see _lib/session-check): a request that never answers must not leave a person on
+  // «لحظة، بنشوف لو إنت داخل بالفعل...» for ever, so at the deadline the door opens and the form is usable. A late
+  // answer still signs them in — the deadline ends the waiting, not the session.
   useEffect(() => {
     let alive = true;
-    void (async () => {
-      try {
-        const r = await api('/auth/me');
-        if (alive && r.ok) {
-          setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
-          enter((r.data as { user: { memberships: Membership[] } }).user);
-        }
-      } catch {
-        /* not signed in */
-      }
-      if (alive) setChecking(false);
-    })();
+    const stop = checkSession(api('/auth/me'), {
+      onAnswer: (r) => {
+        if (!alive || !r.ok) return;
+        setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
+        enter((r.data as { user: { memberships: Membership[] } }).user);
+      },
+      onSettled: () => {
+        if (alive) setChecking(false);
+      },
+    });
     return () => {
       alive = false;
+      stop();
     };
   }, [enter]);
 
@@ -418,9 +432,14 @@ export default function StaffPage() {
     } catch {
       return { ok: false, status: 0, networkError: true };
     }
+    const data = r.data as { csrfToken?: string; user?: { memberships: Membership[] }; totpChallenge?: string } | null;
     if (!r.ok) return { ok: false, status: r.status };
-    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
-    enter((r.data as { user: { memberships: Membership[] } }).user);
+    // The password was accepted and the account wants a code. This door has no code step (the staff API has no second
+    // factor at all), so the challenge is handed back instead of being dropped: the form says so out loud rather than
+    // swallowing the answer and looking like a button that did nothing.
+    if (data?.totpChallenge) return { ok: false, status: r.status, totpChallenge: data.totpChallenge };
+    setCsrfToken(data?.csrfToken ?? '');
+    enter(data!.user!);
     return { ok: true, status: r.status };
   }
   async function act(b: Booking, action: 'cancel' | 'reissue-token' | 'complete' | 'no-show') {
@@ -563,9 +582,11 @@ export default function StaffPage() {
   }
 
   return (
-    <main className="shell manage-page">
+    <main className="shell manage-page staff-page">
       <SiteHeader nav="none" cta={false}>
-        {memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}
+        {memberships && (
+          <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} onUnreadChange={setUnread} />
+        )}
       </SiteHeader>
       {!memberships ? (
         <LoginForm
@@ -914,6 +935,7 @@ export default function StaffPage() {
                   branchId={panelBranchId}
                   canConfirm={canBook}
                   factsOpen={factsOpen}
+                  attachmentsOpen={attachmentsOpen}
                   clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''}
                   onChanged={() => void load(scope, status)}
                 />
@@ -1133,6 +1155,22 @@ export default function StaffPage() {
                   )}
                 </div>
               )}
+              {/* The phone's own navigation: five tabs at the bottom, and «المزيد» as a sheet. It draws nothing on a
+                  wide screen, where the side list above is the navigation. */}
+              <ClinicPhoneNav
+                view={view}
+                unread={unread}
+                canManage={canManage}
+                isOwner={isOwner}
+                hasDoctor={!!memberships?.some((m) => m.role === 'DOCTOR')}
+                placeWord={placeWord}
+                servicesTabWord={servicesTabWord}
+                onView={(next) => {
+                  setView(next as typeof view);
+                  setMsg('');
+                }}
+                onLogout={() => void logout()}
+              />
             </div>
           </div>
         </section>

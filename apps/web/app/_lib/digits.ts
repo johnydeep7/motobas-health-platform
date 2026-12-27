@@ -20,6 +20,18 @@ export function arabicDigits(value: string | number): string {
   return String(value).replace(/\d/g, (d) => ASCII_TO_ARABIC_INDIC[Number(d)]);
 }
 
+/**
+ * A figure standing on its own: a stat card, a counter, a badge, a rating.
+ *
+ * Arabic-Indic «٥» is a circle and «٠» is a dot, so at display size a five reads as a zero and a zero reads as an empty
+ * tile — a five star average came back from a walkthrough as "the average shows 0". A figure that has to be scanned and
+ * compared is written in Western digits, the way the site already writes prices («249 جنيه في الشهر»); prose and labels
+ * keep Arabic-Indic, so one screen never mixes two systems inside the same class of number.
+ */
+export function figure(value: string | number): string {
+  return String(value);
+}
+
 const pad2 = (n: string) => n.padStart(2, '0');
 
 /** A Cairo calendar day (yyyy-mm-dd) as dd/mm/yyyy in Arabic-Indic digits. No right-to-left marks, so the slashes stay readable at 14px. */

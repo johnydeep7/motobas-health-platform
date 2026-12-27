@@ -121,7 +121,7 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
     render(panel({ call }));
 
     const totals = await screen.findByText(/حجز في اليوم ده/);
-    expect(totals.textContent).toBe('٥ حجز في اليوم ده · وصل ٢ · مستني تأكيد ١ · خلصوا ١ · ماجوش ١');
+    expect(totals.textContent).toBe('5 حجز في اليوم ده · وصل 2 · مستني تأكيد 1 · خلصوا 1 · ماجوش 1');
   });
 
   it('says the day is empty instead of drawing an empty list', async () => {

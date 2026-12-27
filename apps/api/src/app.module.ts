@@ -33,6 +33,8 @@ import { GrowthModule } from './growth/growth.module';
 import { SubmissionsModule } from './submissions/submissions.module';
 import { WaitlistModule } from './waitlist/waitlist.module';
 import { ClinicModulesModule } from './clinic-modules/clinic-modules.module';
+import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.module';
+
 @Module({
   imports: [
     JobHeartbeatModule,
@@ -69,6 +71,7 @@ import { ClinicModulesModule } from './clinic-modules/clinic-modules.module';
     SubmissionsModule,
     WaitlistModule,
     ClinicModulesModule,
+    VisitAttachmentsModule,
   ],
 })
 export class AppModule {}

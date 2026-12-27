@@ -4,6 +4,9 @@ import './tokens.css';
 import './globals.css';
 import './theme.css';
 import './components.css';
+// The two phone navigations (the clinic's bottom tabs, the admin's sections screen). Its own file so the stylesheet the
+// rest of the site shares is not edited for it; every rule in it is inside a phone-width ceiling.
+import './mobile-nav.css';
 import Announcements from './_components/Announcements';
 import InstallPrompt from './_components/InstallPrompt';
 import PublicAnalytics from './_components/PublicAnalytics';
