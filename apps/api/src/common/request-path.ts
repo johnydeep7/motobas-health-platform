@@ -21,6 +21,10 @@ export const normalizePath = (path: string): string => {
 const PHOTO_UPLOAD_PATHS: readonly RegExp[] = [
   /^\/api\/v1\/organizations\/[^/]+\/branches\/[^/]+\/photos$/,
   /^\/api\/v1\/platform-admin\/manage\/branches\/[^/]+\/photos$/,
+  // A visit document is a phone photo or a lab PDF, so the clinic's own route needs the larger parser too. The route
+  // shape is matched in full, for the reason above: an unauthenticated caller must not be able to make the API buffer
+  // megabytes by posting to a path that looks like an upload.
+  /^\/api\/v1\/organizations\/[^/]+\/branches\/[^/]+\/bookings\/[^/]+\/attachments$/,
   // An ad space carries a wide banner plus a phone-sized copy of it, so it needs the larger parser as well.
   /^\/api\/v1\/platform-admin\/manage\/ads$/,
   /^\/api\/v1\/platform-admin\/manage\/ads\/[^/]+$/,

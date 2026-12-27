@@ -108,6 +108,8 @@ export const FEATURE_LINE_AR: Record<FeatureKey, string> = {
   // A clinic's own way of running its day, not something sold in a package: it belongs to the first stage like the
   // booking code above, so no clinic is asked to pay for a queue it already keeps on paper.
   LIVE_QUEUE: 'الطابور الحي وحالة الدور',
+  // A clinic's own paperwork, opened per clinic by the owner for the trial clinics first: not a package's promise.
+  VISIT_ATTACHMENTS: 'مرفقات الزيارة (روشتة، تحاليل، أشعة)',
   MODULE_PHYSIO: 'وحدة العلاج الطبيعي (خطط وجلسات وباكدجات)',
   FACILITY_CARD: 'بطاقة كاملة للمنشأة في البحث والدليل',
   FACILITY_CARD_PHOTO: 'صورة أو لوجو المنشأة على بطاقتها',

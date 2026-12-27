@@ -179,13 +179,18 @@ export default function StaffPage() {
   const [checking, setChecking] = useState(true);
   // The platform decides whether the desk may write «تاريخ الميلاد» و«النوع»; the server refuses it either way.
   const [factsOpen, setFactsOpen] = useState(false);
+  // «مرفقات الزيارة»: the platform switch. The clinic's own switch is the server's answer when the panel asks.
+  const [attachmentsOpen, setAttachmentsOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
     void fetch(`${apiBase}/public/features`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean } } | null) => {
-        if (alive) setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
+      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean; VISIT_ATTACHMENTS?: boolean } } | null) => {
+        if (alive) {
+          setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
+          setAttachmentsOpen(d?.switches?.VISIT_ATTACHMENTS === true);
+        }
       })
       .catch(() => {});
     return () => {
@@ -913,6 +918,7 @@ export default function StaffPage() {
                   branchId={panelBranchId}
                   canConfirm={canBook}
                   factsOpen={factsOpen}
+                  attachmentsOpen={attachmentsOpen}
                   clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''}
                   onChanged={() => void load(scope, status)}
                 />

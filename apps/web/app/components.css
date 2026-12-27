@@ -1992,3 +1992,73 @@ footer .footer-note {
 .home-challenge .challenge-card .btn {
   align-self: flex-start;
 }
+
+/* «مرفقات الزيارة»: the clinic's small panel under a day-screen row, and the patient's block on the manage page.
+   A list of files is a list of rows on a phone, so nothing here is wider than the panel it sits in. */
+.visit-attachments {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: #fff;
+}
+.visit-attachments-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.visit-attachments-list,
+.patient-attachments ul {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.visit-attachments-list li,
+.patient-attachments li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.visit-attachment-kind {
+  font-weight: 700;
+  color: var(--brand);
+}
+.visit-attachment-name {
+  overflow-wrap: anywhere;
+}
+.visit-attachment-remove {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.visit-attachment-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.visit-attachment-upload label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.visit-attachment-consent {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+}
+.patient-attachments {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: #fff;
+}
