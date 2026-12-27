@@ -36,6 +36,11 @@ type Section = {
   tiles?: Tile[];
   faqs?: Faq[];
   steps?: string[];
+  /** «تحدي الشهر»: which figure the bar counts, the goal it fills towards, and the floor below which it stays off. */
+  metric?: string;
+  target?: number;
+  minValue?: number;
+  unitAr?: string;
   titleAr?: string;
   sublineAr?: string;
   hintAr?: string;
@@ -79,6 +84,7 @@ const LABELS: Record<string, string> = {
   featured: 'المتميزين',
   slots: 'مواعيد متاحة النهاردة',
   stats: 'الأرقام الحقيقية',
+  challenge: 'تحدي الشهر',
   specialties: 'التخصصات',
   openNow: 'مفتوح الآن',
   banner: 'المساحة الإعلانية',
@@ -94,6 +100,18 @@ const TILE_LABELS: Record<string, string> = {
   hours: 'مكانًا بمواعيد عمل منشورة',
   bookable: 'عيادات بمواعيد حجز أونلاين',
 };
+
+/**
+ * The figures «تحدي الشهر» may count, each one a count the platform already keeps.
+ *
+ * There is no «رقم أكتبه أنا» among them on purpose: the bar moves on the platform's own numbers, and what he owns is
+ * the goal, the words and the switch.
+ */
+const CHALLENGE_METRICS: Array<{ key: string; label: string; unit: string; target: number; minValue: number }> = [
+  { key: 'PLACES', label: 'أماكن الدليل', unit: 'مكان في الدليل', target: 200, minValue: 20 },
+  { key: 'BOOKINGS_MONTH', label: 'حجوزات الشهر المؤكدة', unit: 'حجز مؤكد الشهر ده', target: 50, minValue: 5 },
+  { key: 'VISITS_MONTH', label: 'زيارات الشهر (صفحات اتفتحت)', unit: 'صفحة اتفتحت الشهر ده', target: 1000, minValue: 20 },
+];
 
 const KIND_LABELS: Record<string, string> = {
   CLINIC: 'عيادات',
@@ -213,6 +231,14 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
             }
           : {}),
         ...(s.key === 'slots' ? { horizonHours: Number(s.horizonHours ?? 72) } : {}),
+        ...(s.key === 'challenge'
+          ? {
+              metric: s.metric ?? 'PLACES',
+              target: Number(s.target ?? 0),
+              minValue: Number(s.minValue ?? 0),
+              ...(s.unitAr && s.unitAr.trim() ? { unitAr: s.unitAr.trim() } : {}),
+            }
+          : {}),
         ...(s.key === 'faq' ? { faqs: (s.faqs ?? []).map((f) => ({ q: f.q.trim(), a: f.a.trim() })).filter((f) => f.q && f.a) } : {}),
         ...(s.key === 'steps' ? { steps: (s.steps ?? []).map((t) => t.trim()).filter(Boolean) } : {}),
         ...(s.titleAr !== undefined ? { titleAr: s.titleAr.trim() } : {}),
@@ -556,7 +582,71 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
                 </div>
               )}
 
-              {(section.key === 'widget' || section.key === 'partner') && (
+              {section.key === 'challenge' && (
+                <div className="hp-group">
+                  <label>الرقم اللي الشريط بيعدّه</label>
+                  <select
+                    aria-label="الرقم اللي تحدي الشهر بيعدّه"
+                    value={section.metric ?? 'PLACES'}
+                    onChange={(e) => {
+                      const picked = CHALLENGE_METRICS.find((m) => m.key === e.target.value);
+                      // Switching the figure brings its own goal and floor with it, so the bar never opens on a goal that
+                      // belonged to another count. He can change both right under it.
+                      setSection(i, {
+                        metric: e.target.value,
+                        target: picked?.target ?? section.target,
+                        minValue: picked?.minValue ?? section.minValue,
+                      });
+                    }}
+                  >
+                    {CHALLENGE_METRICS.map((m) => (
+                      <option key={m.key} value={m.key}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="hint">
+                    الأرقام دي كلها بتتحسب من المنصة نفسها وقت فتح الصفحة، ومفيش خانة تكتب فيها الرقم بنفسك. حجوزات الشهر هي المؤكدة
+                    بس، والزيارات هي الصفحات اللي اتفتحت.
+                  </p>
+                  <label>الهدف</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100000}
+                    value={section.target ?? 0}
+                    onChange={(e) => setSection(i, { target: Number(e.target.value) })}
+                    className="hp-num"
+                  />
+                  <label>أقل رقم يظهر قبله</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={1000}
+                    value={section.minValue ?? 0}
+                    onChange={(e) => setSection(i, { minValue: Number(e.target.value) })}
+                    className="hp-num"
+                  />
+                  <p className="hint">
+                    تحت الرقم ده القسم كله مش بيظهر، مش بيظهر رقم صغير ماله معنى. والحجوزات والزيارات بيبدأوا من أول الشهر، فالرقم
+                    بيرجع صفر أول كل شهر.
+                  </p>
+                  <label>الرقم بيمثل إيه</label>
+                  <input
+                    value={section.unitAr ?? ''}
+                    placeholder={CHALLENGE_METRICS.find((m) => m.key === (section.metric ?? 'PLACES'))?.unit ?? ''}
+                    onChange={(e) => setSection(i, { unitAr: e.target.value })}
+                  />
+                  <p className="hint">
+                    الكلمة اللي بتقفل سطر الرقم. سيبها فاضية تاخد الكلمة الافتراضية للرقم اللي مختاره. في السطر تحت الشريط تقدر تكتب
+                    {' '}
+                    <code>{'{value}'}</code> و<code>{'{target}'}</code> و<code>{'{remaining}'}</code> و<code>{'{unit}'}</code> والرقم
+                    بيتحط مكانهم وقت العرض.
+                  </p>
+                </div>
+              )}
+
+              {(section.key === 'widget' || section.key === 'partner' || section.key === 'challenge') && (
                 <div className="hp-group">
                   <label>العنوان</label>
                   <input value={section.titleAr ?? ''} onChange={(e) => setSection(i, { titleAr: e.target.value })} />

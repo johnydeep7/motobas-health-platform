@@ -11,6 +11,9 @@ import { SpecialtyTaxonomyService } from '../directory/specialty-taxonomy.servic
 import { publicListingWhere } from '../directory/listing-visibility';
 import { HomeBlocksService, type HomeBlocks } from './home-blocks.controller';
 import {
+  CHALLENGE_METRIC_DEFAULTS,
+  CHALLENGE_METRIC_LABELS,
+  CHALLENGE_METRICS,
   DEFAULT_CHIPS,
   DEFAULT_FAQS,
   DEFAULT_GREETING,
@@ -27,9 +30,11 @@ import {
   SECTION_KEYS,
   STAT_TILE_KEYS,
   STAT_TILE_LABELS,
+  challengeProgress,
   chipHref,
   isSafeHref,
   normalizeChip,
+  type ChallengeMetric,
   type HomepageSection,
   type QuickChip,
   type SectionKey,
@@ -151,9 +156,33 @@ export type FeaturedCard = {
   labelAr: string | null;
 };
 
+/**
+ * «تحدي الشهر»: one figure the platform counted, the goal the owner set, and how full the bar is.
+ *
+ * The page draws what is here and counts nothing of its own, the same rule as the numbers strip: a bar that moved on
+ * its own would be an invented number with a nicer face.
+ */
+export type HomepageChallenge = {
+  metric: ChallengeMetric;
+  /** What the number counts, in his words or the label that ships with the metric. */
+  unitAr: string;
+  value: number;
+  target: number;
+  remaining: number;
+  percent: number;
+  reached: boolean;
+  titleAr: string;
+  /** The sentence under the bar; may carry {value}, {target}, {remaining}, {percent} and {unit}. */
+  sublineAr: string;
+  buttonAr: string | null;
+  href: string | null;
+};
+
 export type HomepagePayload = {
   settings: HomepageSettingsView;
   stats: HomepageStats;
+  /** «تحدي الشهر»: one real figure against the goal he set. Null means the section is not drawn. */
+  challenge: HomepageChallenge | null;
   featured: FeaturedCard[];
   blocks: HomeBlocks;
   specialities: Array<{ key: string; nameAr: string; count: number; kind: string; href: string }>;
@@ -262,6 +291,13 @@ function readSections(value: Prisma.JsonValue | null | undefined): HomepageSecti
     if (Array.isArray(row.kinds)) section.kinds = row.kinds.map(String);
     if (Array.isArray(row.steps)) section.steps = row.steps.map(String).filter(Boolean);
     if (key === 'stats') section.tiles = readTiles(row.tiles);
+    if (key === 'challenge') {
+      if ((CHALLENGE_METRICS as readonly string[]).includes(String(row.metric))) section.metric = row.metric as ChallengeMetric;
+      if (typeof row.target === 'number' && Number.isFinite(row.target)) section.target = Math.max(0, Math.floor(row.target));
+      if (typeof row.minValue === 'number' && Number.isFinite(row.minValue)) section.minValue = Math.max(0, Math.floor(row.minValue));
+      const unit = typeof row.unitAr === 'string' ? row.unitAr.trim().slice(0, 60) : '';
+      if (unit) section.unitAr = unit;
+    }
     if (key === 'faq') section.faqs = readFaqs(row.faqs);
     for (const field of ['titleAr', 'sublineAr', 'hintAr', 'buttonAr', 'href'] as const) {
       if (typeof row[field] === 'string' && (row[field] as string).trim()) section[field] = (row[field] as string).trim();
@@ -490,6 +526,14 @@ export class HomepageService {
       else delete out.faqs;
     }
     if (section.steps !== undefined && section.key === 'steps') out.steps = section.steps.map((s) => s.trim()).filter(Boolean);
+    if (section.key === 'challenge') {
+      if (section.metric !== undefined && (CHALLENGE_METRICS as readonly string[]).includes(section.metric)) {
+        out.metric = section.metric as ChallengeMetric;
+      }
+      if (section.target !== undefined) out.target = Math.max(0, Math.floor(section.target));
+      if (section.minValue !== undefined) out.minValue = Math.max(0, Math.floor(section.minValue));
+      if (section.unitAr !== undefined) out.unitAr = section.unitAr.trim() || undefined;
+    }
     for (const field of ['titleAr', 'sublineAr', 'hintAr', 'buttonAr', 'href'] as const) {
       if (section[field] === undefined) continue;
       const value = (section[field] ?? '').trim();
@@ -641,9 +685,58 @@ export class HomepageService {
     const slots = this.slotCards(free, slotsSection, horizonHours);
     const offers = await this.offers(section('offers').limit, now);
     const faqs = (section('faq').faqs ?? []).length ? section('faq').faqs! : DEFAULT_FAQS;
+    // «تحدي الشهر»: the last thing counted, because it may reuse the directory count already in hand.
+    const challenge = await this.challenge(section('challenge'), listings.length, now);
 
     const blocks = await this.homeBlocks.public();
-    return { settings, stats, featured, blocks, specialities, openNow, slots, offers, faqs };
+    return { settings, stats, challenge, featured, blocks, specialities, openNow, slots, offers, faqs };
+  }
+
+  /**
+   * «تحدي الشهر»: one goal, one figure the platform counted, and the bar between them.
+   *
+   * Every figure behind the bar is a count this service already keeps for another screen — confirmed bookings, page
+   * views, places in the directory — so there is no counter here to be filled by hand and nothing to inflate. What is
+   * his is the goal, the words and the switch: a goal nobody can reach is not a lie about the platform, but a bar drawn
+   * over a figure too small to mean anything is, so the section stays off below the floor he set.
+   */
+  private async challenge(section: HomepageSection, listings: number, now: Date): Promise<HomepageChallenge | null> {
+    if (!section.enabled) return null;
+    const metric: ChallengeMetric = (CHALLENGE_METRICS as readonly string[]).includes(String(section.metric))
+      ? (section.metric as ChallengeMetric)
+      : 'PLACES';
+    const shipped = CHALLENGE_METRIC_DEFAULTS[metric];
+    const target = Math.max(0, Math.floor(section.target ?? shipped.target));
+    const minValue = Math.max(0, Math.floor(section.minValue ?? shipped.minValue));
+    const value = await this.challengeValue(metric, listings, now);
+    const progress = challengeProgress(value, target, minValue);
+    if (!progress) return null;
+    return {
+      metric,
+      unitAr: (section.unitAr ?? '').trim() || CHALLENGE_METRIC_LABELS[metric],
+      value,
+      target,
+      remaining: progress.remaining,
+      percent: progress.percent,
+      reached: progress.reached,
+      titleAr: (section.titleAr ?? '').trim() || 'تحدي الشهر',
+      sublineAr: (section.sublineAr ?? '').trim(),
+      buttonAr: (section.buttonAr ?? '').trim() || null,
+      href: (section.href ?? '').trim() || null,
+    };
+  }
+
+  /** The figure behind «تحدي الشهر», counted from the table that already owns it rather than from a second counter. */
+  private async challengeValue(metric: ChallengeMetric, listings: number, now: Date): Promise<number> {
+    if (metric === 'PLACES') return listings;
+    const monthStart = this.cairoMonthStart(now);
+    if (metric === 'BOOKINGS_MONTH') {
+      return this.prisma.booking.count({
+        where: { createdAt: { gte: monthStart }, status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] } },
+      });
+    }
+    // The same counter the admin panel reads for its visits chart: one page view is one row, written by the public site.
+    return this.prisma.analyticsEvent.count({ where: { type: 'PAGE_VIEW', createdAt: { gte: monthStart } } });
   }
 
   /**

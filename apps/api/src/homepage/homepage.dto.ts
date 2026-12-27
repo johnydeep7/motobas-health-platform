@@ -13,7 +13,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { MAX_CHIPS, PLACE_KINDS, SECTION_KEYS, STAT_TILE_KEYS } from './homepage.defaults';
+import { CHALLENGE_METRICS, MAX_CHIPS, PLACE_KINDS, SECTION_KEYS, STAT_TILE_KEYS } from './homepage.defaults';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -60,6 +60,11 @@ export class HomepageSectionDto {
   @IsOptional() @IsInt() @Min(1) @Max(336) horizonHours?: number;
   @IsOptional() @IsArray() @ArrayMaxSize(12) @IsIn(PLACE_KINDS as unknown as string[], { each: true }) kinds?: string[];
   @IsOptional() @IsArray() @ArrayMaxSize(6) @ValidateNested({ each: true }) @Type(() => StatTileDto) tiles?: StatTileDto[];
+  /** «تحدي الشهر»: which figure the bar counts, the goal it fills towards, and the floor below which it stays off. */
+  @IsOptional() @IsIn(CHALLENGE_METRICS as unknown as string[]) metric?: string;
+  @IsOptional() @IsInt() @Min(0) @Max(100_000) target?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(1_000) minValue?: number;
+  @IsOptional() @Transform(trimmed) @IsString() @MaxLength(60) unitAr?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(12) @ValidateNested({ each: true }) @Type(() => FaqDto) faqs?: FaqDto[];
   @IsOptional() @IsArray() @ArrayMaxSize(5) @IsString({ each: true }) @MaxLength(300, { each: true }) steps?: string[];
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(200) titleAr?: string;
