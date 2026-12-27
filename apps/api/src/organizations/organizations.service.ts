@@ -22,6 +22,9 @@ export class OrganizationsService {
       // Same default as the public sign-up: a facility created here has not been verified, so it starts on
       // «يحتاج تأكيد من العيادة» and its services inherit that policy.
       const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type, bookingAcceptance: 'CONFIRM' } });
+      // A brand-new organisation has no stage yet, so the cap passes; the check is here so the owner membership is
+      // created through the same rule as every other membership.
+      await this.limits.assertStaffAllowed(organization.id, tx);
       await tx.organizationMembership.create({
         data: {
           userId,
