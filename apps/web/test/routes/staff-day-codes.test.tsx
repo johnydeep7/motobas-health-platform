@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import TodayPanel from '../../app/_components/TodayPanel';
 
@@ -11,7 +11,7 @@ import TodayPanel from '../../app/_components/TodayPanel';
  * while the desk read «مستني تأكيد».
  */
 
-type Reply = { ok: boolean; data: unknown };
+type Reply = { ok: boolean; status: number; data: Record<string, unknown> };
 
 const direct = {
   id: 'b1',
@@ -38,8 +38,8 @@ const request = {
 };
 
 const call: (path: string, method?: string, body?: unknown) => Promise<Reply> = async (path) => {
-  if (path.includes('/day?date=')) return { ok: true, data: { date: '2026-12-27', bookings: [direct, request] } };
-  return { ok: true, data: {} };
+  if (path.includes('/day?date=')) return { ok: true, status: 200, data: { date: '2026-12-27', bookings: [direct, request] } };
+  return { ok: true, status: 200, data: {} };
 };
 
 describe('the day screen with a confirmed booking and a request', () => {
