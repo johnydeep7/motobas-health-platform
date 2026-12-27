@@ -622,7 +622,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
                   <input
                     type="number"
                     min={0}
-                    max={1000}
+                    max={100000}
                     value={section.minValue ?? 0}
                     onChange={(e) => setSection(i, { minValue: Number(e.target.value) })}
                     className="hp-num"

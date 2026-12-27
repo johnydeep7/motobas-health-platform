@@ -63,7 +63,8 @@ export class HomepageSectionDto {
   /** «تحدي الشهر»: which figure the bar counts, the goal it fills towards, and the floor below which it stays off. */
   @IsOptional() @IsIn(CHALLENGE_METRICS as unknown as string[]) metric?: string;
   @IsOptional() @IsInt() @Min(0) @Max(100_000) target?: number;
-  @IsOptional() @IsInt() @Min(0) @Max(1_000) minValue?: number;
+  /** The floor is a figure, not a count of cards: a bar over the month's page views may sit above a thousand. */
+  @IsOptional() @IsInt() @Min(0) @Max(100_000) minValue?: number;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(60) unitAr?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(12) @ValidateNested({ each: true }) @Type(() => FaqDto) faqs?: FaqDto[];
   @IsOptional() @IsArray() @ArrayMaxSize(5) @IsString({ each: true }) @MaxLength(300, { each: true }) steps?: string[];

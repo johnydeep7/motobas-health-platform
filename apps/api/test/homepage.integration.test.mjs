@@ -552,10 +552,14 @@ test('the month challenge counts a real figure, and draws nothing under the floo
   assert.equal(shown.unitAr, 'مكان في الدليل');
 
   // The same figure under a floor it does not reach: the section is absent, never a number too small to mean anything.
-  await save({ sections: [{ key: 'challenge', enabled: true, limit: 1, metric: 'PLACES', target: 50, minValue: 100_000 }] });
+  const floored = await save({
+    sections: [{ key: 'challenge', enabled: true, limit: 1, metric: 'PLACES', target: 50, minValue: 100_000 }],
+  });
+  assert.equal(floored.status, 200, JSON.stringify(floored.body));
   assert.equal((await page()).challenge, null);
 
   // Switched off: no read of the bookings or the visits at all, and nothing on the page.
-  await save({ sections: [{ key: 'challenge', enabled: false, limit: 1, metric: 'PLACES', target: 50, minValue: 0 }] });
+  const off = await save({ sections: [{ key: 'challenge', enabled: false, limit: 1, metric: 'PLACES', target: 50, minValue: 0 }] });
+  assert.equal(off.status, 200, JSON.stringify(off.body));
   assert.equal((await page()).challenge, null);
 });
