@@ -220,3 +220,97 @@ test('a visit that has not happened yet, and one that is not his, take no answer
   const missing = await asDoctor('PUT', `/me/doctor/bookings/${randomUUID()}/visit-form`, { answers: {} });
   assert.equal(missing.status, 404);
 });
+
+test('a form can start from a ready template, and its field keys are unique in the whole form', async () => {
+  const other = await prisma.specialty.create({ data: { key: `dental-${tag}`, nameAr: `أسنان ${tag}`, kind: 'SPECIALITY' } });
+  const r = await admin('POST', '/platform-admin/manage/specialty-forms/from-template', { specialtyId: other.id, templateKey: 'dental' });
+  assert.equal(r.status, 201);
+  const form = await r.json();
+  assert.equal(form.isEnabled, false, 'a template starts closed');
+  assert.equal(form.sections.length, 2);
+  const keys = form.sections.flatMap((section) => section.fields.map((f) => f.fieldKey));
+  assert.equal(new Set(keys).size, keys.length, 'two sections that both start at «f1» would overwrite each other');
+  assert.ok(keys.includes('f1-1') && keys.includes('f2-1'));
+  const again = await admin('POST', '/platform-admin/manage/specialty-forms/from-template', {
+    specialtyId: other.id,
+    templateKey: 'dental',
+  });
+  assert.equal(again.status, 409, 'one form per specialty');
+  const unknown = await admin('POST', '/platform-admin/manage/specialty-forms/from-template', {
+    specialtyId: other.id,
+    templateKey: 'not-a-template',
+  });
+  assert.equal(unknown.status, 404, 'a template name the code does not know is not a template');
+});
+
+test('sections and fields are renamed, hidden, reordered and deleted from the panel', async () => {
+  const second = await admin('POST', `/platform-admin/manage/specialty-forms/${ctx.form.id}/sections`, { titleAr: 'الخطة' });
+  const plan = await second.json();
+  const renamed = await admin('PATCH', `/platform-admin/manage/specialty-forms/sections/${plan.id}`, { titleAr: 'خطة العلاج' });
+  assert.equal((await renamed.json()).titleAr, 'خطة العلاج');
+  const hidden = await admin('PATCH', `/platform-admin/manage/specialty-forms/sections/${plan.id}`, { isActive: false });
+  assert.equal((await hidden.json()).isActive, false);
+
+  const order = await admin('POST', `/platform-admin/manage/specialty-forms/${ctx.form.id}/sections/reorder`, {
+    ids: [plan.id, ctx.section.id],
+  });
+  assert.equal(order.status, 201);
+
+  const select = await admin('POST', `/platform-admin/manage/specialty-forms/sections/${plan.id}/fields`, {
+    labelAr: 'نوع الزيارة',
+    type: 'SELECT',
+    options: ['أولى', 'متابعة'],
+  });
+  assert.equal(select.status, 201);
+  const selectField = await select.json();
+  assert.deepEqual(selectField.options, ['أولى', 'متابعة']);
+
+  const noChoices = await admin('POST', `/platform-admin/manage/specialty-forms/sections/${plan.id}/fields`, {
+    labelAr: 'حقل بلا اختيارات',
+    type: 'SELECT',
+  });
+  assert.equal(noChoices.status, 400, 'a list with nothing in it is refused');
+
+  const edited = await admin('PATCH', `/platform-admin/manage/specialty-forms/fields/${selectField.id}`, {
+    labelAr: 'نوع الحضور',
+    unitAr: '',
+    options: ['أولى', 'متابعة', 'استشارة'],
+  });
+  assert.equal(edited.status, 200);
+  const editedField = await edited.json();
+  assert.equal(editedField.labelAr, 'نوع الحضور');
+  assert.equal(editedField.options.length, 3);
+
+  const wrongName = await admin('DELETE', `/platform-admin/manage/specialty-forms/fields/${selectField.id}`, {
+    reason: 'تجربة حذف حقل',
+    confirmName: 'اسم غلط',
+  });
+  assert.equal(wrongName.status, 400);
+  const removedField = await admin('DELETE', `/platform-admin/manage/specialty-forms/fields/${selectField.id}`, {
+    reason: 'تجربة حذف حقل',
+    confirmName: 'نوع الحضور',
+  });
+  assert.equal(removedField.status, 200);
+
+  const removedSection = await admin('DELETE', `/platform-admin/manage/specialty-forms/sections/${plan.id}`, {
+    reason: 'تجربة حذف قسم',
+    confirmName: 'خطة العلاج',
+  });
+  assert.equal(removedSection.status, 200);
+});
+
+test('a visit with no answers yet reads back as nothing, not as an empty object', async () => {
+  const r = await asDoctor('GET', `/me/doctor/bookings/${ctx.ahead.id}/visit-form`);
+  assert.equal(r.status, 200);
+  assert.equal(await r.json(), null);
+});
+
+test('the panel lists the form it just wrote, and says the master switch is on', async () => {
+  await switchTo(true);
+  const body = await (await admin('GET', '/platform-admin/manage/specialty-forms')).json();
+  assert.equal(body.masterOn, true);
+  const row = body.items.find((i) => i.specialtyId === ctx.children.id);
+  assert.ok(row.form, 'the form is on the list');
+  assert.ok(row.form.sections.length >= 1);
+  await switchTo(false);
+});
