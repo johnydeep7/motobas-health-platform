@@ -634,7 +634,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
               })
             }
           />
-          <label htmlFor="price-featured-yearly">المكان المميز في التخصص، سنويًا (جنيه)</label>
+          <label htmlFor="price-featured-yearly">التميز في التخصص، سنويًا (جنيه)</label>
           <input
             id="price-featured-yearly"
             type="number"
@@ -651,7 +651,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
               })
             }
           />
-          <label htmlFor="price-banner-yearly">بانر العروض في الرئيسية، سنويًا (جنيه)</label>
+          <label htmlFor="price-banner-yearly">بانر الرئيسية، سنويًا (جنيه)</label>
           <input
             id="price-banner-yearly"
             type="number"
