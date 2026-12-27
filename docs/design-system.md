@@ -70,6 +70,16 @@ Every state is drawn in `components.css`: hover, pressed, focus, disabled, and l
 Focus is part of the system on every device, phone included: `outline: 2px solid var(--ring-color)` with `2px` offset plus a `3px` halo at 25%. It is the only place a colour outside the palette may appear, and it is never removed.
 Numbers use `.tnum` (tabular figures) so counts, prices and times do not shift. Arabic-Indic digits everywhere the copy is Arabic.
 
+### A figure that stands alone
+
+Arabic-Indic «٥» is a circle and «٠» is a dot. Inside a sentence that is fine: «خمس حجوزات» reads as five. On its own — a stat card, a counter, a badge, a rating — a five is the same shape as a zero and a zero is a speck, so a five star average came back from a walkthrough as "the average shows 0".
+
+**A figure that stands alone is written in Western digits.** Prose, labels and captions keep Arabic-Indic. The site already writes prices the Western way («249 جنيه في الشهر»), so this makes one class of number consistent instead of mixing two systems on the same page.
+
+- `figure(value)` in `_lib/digits.ts` for counts and figures.
+- `ratingFigure(average)` in `_lib/ratings.ts` for a rating average; the scale stays spelled beside it («من خمس نجوم»).
+- Numbers inside a sentence keep Arabic-Indic and their words around them: «٥ حجوزات».
+
 ## Rules for a page
 
 1. Read tokens. Never write a hex, a px font size, a radius or a shadow.
