@@ -857,9 +857,18 @@ function BookForm({ texts }: { texts: SiteTexts }) {
         )}
       </section>
       <TurnstileGate onToken={setTurnstileToken} resetSignal={turnstileReset} />
-      <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}>
-        {mode === 'DIRECT' ? t('book.submit.confirm') : t('book.submit.request')}
-      </button>
+      {/* The confirm button rides at the bottom of the screen on a phone: the form is long (day, slot, payment, name,
+          phone, consent), and a patient who has filled it should not have to hunt for the button at the end of it.
+          It is the same button, sticky in the form's own flow, so it is the last thing on the page and always in
+          reach. */}
+      <div className="book-submit-bar" data-book-submit-bar>
+        <button
+          type="submit"
+          disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}
+        >
+          {mode === 'DIRECT' ? t('book.submit.confirm') : t('book.submit.request')}
+        </button>
+      </div>
       {msg && (
         <p className="manage-message" role="alert">
           {msg}

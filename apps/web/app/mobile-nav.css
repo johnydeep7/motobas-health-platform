@@ -590,3 +590,25 @@
     margin-block: 0 var(--sp-2);
   }
 }
+
+/* ---------- The booking form's confirm button ---------- */
+
+/* On a phone the confirm button stays at the bottom of the screen while the form is being filled, and it is the last
+   thing in the form's own flow, so it is never lost below the fold and never covers the consent box it belongs to.
+   The bar is the surface colour rather than transparent: the fields scroll under it, and a see-through bar over a
+   form of inputs is unreadable. */
+@media (max-width: 559px) {
+  .book-submit-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin: var(--sp-4) calc(-1 * var(--sp-4)) 0;
+    padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--c-surface);
+    border-top: 1px solid var(--c-line);
+    box-shadow: 0 -6px 16px rgb(0 0 0 / 6%);
+  }
+  .book-submit-bar button {
+    width: 100%;
+  }
+}
