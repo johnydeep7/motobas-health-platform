@@ -152,7 +152,7 @@ export const SPECIALTY_FORM_TEMPLATES: SpecialtyFormTemplate[] = [
         titleAr: 'المتابعة',
         fields: [
           { labelAr: 'آخر دورة (LMP)', type: 'DATE' },
-          { labelAr: 'أسابيع الحمل', type: 'DERIVED', ruleKey: 'GESTATIONAL_AGE_FROM_LMP', sourceFieldKey: 'f1' },
+          { labelAr: 'أسابيع الحمل', type: 'DERIVED', ruleKey: 'GESTATIONAL_AGE_FROM_LMP', sourceFieldKey: 'f1-1' },
           { labelAr: 'ضغط الدم', type: 'TEXT' },
           { labelAr: 'الوزن', type: 'NUMBER', unitAr: 'كجم' },
           { labelAr: 'حركة الجنين', type: 'SELECT', options: ['طبيعية', 'قليلة', 'غير محسوسة', 'لا ينطبق'] },
@@ -160,7 +160,7 @@ export const SPECIALTY_FORM_TEMPLATES: SpecialtyFormTemplate[] = [
             labelAr: 'موعد الولادة المتوقع',
             type: 'DERIVED',
             ruleKey: 'EDD_FROM_LMP',
-            sourceFieldKey: 'f1',
+            sourceFieldKey: 'f1-1',
             helpAr: 'بيتحسب من تاريخ آخر دورة',
           },
         ],

@@ -22,7 +22,7 @@ ALTER TABLE "specialty_form_fields" ADD COLUMN "source_field_key" VARCHAR(40);
 -- «أسابيع الحمل» was a number the doctor typed; it is now worked out from the last period above it, in the same
 -- section. The answers already written under its key stay where they are.
 UPDATE "specialty_form_fields" f
-SET "field_type" = 'DERIVED', "rule_key" = 'GESTATIONAL_AGE_FROM_LMP', "source_field_key" = 'f1', "unit_ar" = NULL
+SET "field_type" = 'DERIVED', "rule_key" = 'GESTATIONAL_AGE_FROM_LMP', "source_field_key" = 'f1-1', "unit_ar" = NULL
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f0 ON f0."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f0."specialty_id"
@@ -33,13 +33,13 @@ WHERE f."section_id" = sec."id"
 
 -- The due date, beside the last period it is counted from.
 INSERT INTO "specialty_form_fields" ("id", "section_id", "field_key", "label_ar", "field_type", "unit_ar", "options", "rule_key", "source_field_key", "help_ar", "is_required", "sort_order", "is_active", "created_at", "updated_at")
-SELECT gen_random_uuid(), sec."id", 'f6', 'موعد الولادة المتوقع', 'DERIVED', NULL, ARRAY[]::TEXT[], 'EDD_FROM_LMP', 'f1', 'بيتحسب من تاريخ آخر دورة', false, 60, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+SELECT gen_random_uuid(), sec."id", 'f1-6', 'موعد الولادة المتوقع', 'DERIVED', NULL, ARRAY[]::TEXT[], 'EDD_FROM_LMP', 'f1-1', 'بيتحسب من تاريخ آخر دورة', false, 60, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f0 ON f0."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f0."specialty_id"
 WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   AND sec."title_ar" = 'المتابعة'
-  AND NOT EXISTS (SELECT 1 FROM "specialty_form_fields" x WHERE x."section_id" = sec."id" AND x."field_key" = 'f6');
+  AND NOT EXISTS (SELECT 1 FROM "specialty_form_fields" x WHERE x."section_id" = sec."id" AND x."field_key" = 'f1-6');
 
 -- «السونار»: the three measurements written on every ultrasound report.
 INSERT INTO "specialty_form_sections" ("id", "form_id", "title_ar", "section_key", "is_repeatable", "sort_order", "is_active", "created_at", "updated_at")
@@ -55,9 +55,9 @@ FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f0 ON f0."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f0."specialty_id"
 CROSS JOIN (VALUES
-  ('f1', 'قطر الرأس (BPD)', 'مم', 10),
-  ('f2', 'الوزن التقديري للجنين (EFW)', 'جرام', 20),
-  ('f3', 'نبض الجنين (FHR)', 'نبضة/دقيقة', 30)
+  ('f3-1', 'قطر الرأس (BPD)', 'مم', 10),
+  ('f3-2', 'الوزن التقديري للجنين (EFW)', 'جرام', 20),
+  ('f3-3', 'نبض الجنين (FHR)', 'نبضة/دقيقة', 30)
 ) AS v("key", "label", "unit", "sort")
 WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   AND sec."section_key" = 'us'
@@ -78,9 +78,9 @@ FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f0 ON f0."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f0."specialty_id"
 CROSS JOIN (VALUES
-  ('f1', 'تاريخ الزيارة', 'DATE', NULL, 10),
-  ('f2', 'أسبوع الحمل', 'NUMBER', 'أسبوع', 20),
-  ('f3', 'ملاحظة الزيارة', 'TEXT', NULL, 30)
+  ('f4-1', 'تاريخ الزيارة', 'DATE', NULL, 10),
+  ('f4-2', 'أسبوع الحمل', 'NUMBER', 'أسبوع', 20),
+  ('f4-3', 'ملاحظة الزيارة', 'TEXT', NULL, 30)
 ) AS v("key", "label", "type", "unit", "sort")
 WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   AND sec."section_key" = 'visits'
@@ -100,10 +100,10 @@ FROM "specialty_form_sections" sec
 JOIN "specialty_forms" f0 ON f0."id" = sec."form_id"
 JOIN "specialties" s ON s."id" = f0."specialty_id"
 CROSS JOIN (VALUES
-  ('f1', 'الجنين', 'SELECT', NULL, ARRAY['جنين أ', 'جنين ب']::TEXT[], 10),
-  ('f2', 'الوزن التقديري', 'NUMBER', 'جرام', ARRAY[]::TEXT[], 20),
-  ('f3', 'قطر الرأس (BPD)', 'NUMBER', 'مم', ARRAY[]::TEXT[], 30),
-  ('f4', 'نبض الجنين', 'NUMBER', 'نبضة/دقيقة', ARRAY[]::TEXT[], 40)
+  ('f5-1', 'الجنين', 'SELECT', NULL, ARRAY['جنين أ', 'جنين ب']::TEXT[], 10),
+  ('f5-2', 'الوزن التقديري', 'NUMBER', 'جرام', ARRAY[]::TEXT[], 20),
+  ('f5-3', 'قطر الرأس (BPD)', 'NUMBER', 'مم', ARRAY[]::TEXT[], 30),
+  ('f5-4', 'نبض الجنين', 'NUMBER', 'نبضة/دقيقة', ARRAY[]::TEXT[], 40)
 ) AS v("key", "label", "type", "unit", "options", "sort")
 WHERE (s."key" = 'obgyn' OR s."name_ar" = 'نساء وتوليد')
   AND sec."section_key" = 'twins'
