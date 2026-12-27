@@ -1772,10 +1772,19 @@ footer .footer-note {
     gap: 28px;
     align-items: start;
   }
+  /* The list is taller than a laptop screen: it scrolls inside itself so «خروج» is always reachable, and the page
+     below is the thing that scrolls. */
   .staff-nav {
     position: sticky;
-    top: 16px;
+    top: 0;
+    max-height: 100dvh;
+    overflow-y: auto;
     margin-bottom: 0;
+    padding-block: 12px;
+  }
+  /* A line of text stays readable on a wide screen: the cards stop at 1100 and the space goes to the margins. */
+  .staff-main {
+    max-width: 1100px;
   }
   .staff-nav-group .chips {
     flex-direction: column;
