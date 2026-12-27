@@ -5,7 +5,12 @@ import DatePicker from './DatePicker';
 import { doctorName } from '../_lib/names';
 import { serverErrorText } from '../_lib/server-error';
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; isActive: boolean };
 type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
@@ -36,14 +41,15 @@ export default function PhoneBookingPanel({
   const [attested, setAttested] = useState(false);
   const base = `/organizations/${organizationId}/branches/${branchId}`;
   useEffect(() => {
+    const controller = new AbortController();
     void (async () => {
-      const r = await call(`${base}/services`);
-      if (r.ok) {
-        const l = (r.data as Svc[]).filter((s) => s.bookingMode === 'DIRECT' && s.isActive);
-        setSvcs(l);
-        if (l[0]) setSid(l[0].id);
-      }
+      const r = await call(`${base}/services`, 'GET', undefined, controller.signal);
+      if (controller.signal.aborted || !r.ok) return;
+      const l = (r.data as Svc[]).filter((s) => s.bookingMode === 'DIRECT' && s.isActive);
+      setSvcs(l);
+      if (l[0]) setSid(l[0].id);
     })();
+    return () => controller.abort();
   }, [call, base]);
   useEffect(() => {
     setSlot('');
@@ -51,14 +57,17 @@ export default function PhoneBookingPanel({
       setSlots([]);
       return;
     }
+    const controller = new AbortController();
     void (async () => {
-      const r = await call(`${base}/services/${sid}/schedule/slots?from=${date}&to=${date}`);
+      const r = await call(`${base}/services/${sid}/schedule/slots?from=${date}&to=${date}`, 'GET', undefined, controller.signal);
+      if (controller.signal.aborted) return;
       setSlots(
         r.ok
           ? (r.data as Slot[]).filter((x) => x.status === 'OPEN' && x.bookedCount < x.capacity && new Date(x.startsAt) > new Date())
           : [],
       );
     })();
+    return () => controller.abort();
   }, [call, base, sid, date]);
 
   async function submit() {

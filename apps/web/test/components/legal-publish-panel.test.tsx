@@ -37,7 +37,8 @@ describe('LegalPublishPanel', () => {
 
   it('says what is off now, and a save that moved nothing says so instead of claiming a change', async () => {
     const call = vi.fn(async (path: string, method?: string, body?: unknown): Promise<Reply> => {
-      if (!method) return { ok: true, status: 200, data: { pages: [page('privacy'), page('terms', false), page('deletion')] } };
+      if (!method || method === 'GET')
+        return { ok: true, status: 200, data: { pages: [page('privacy'), page('terms', false), page('deletion')] } };
       expect(body).toMatchObject({ terms: false });
       return { ok: true, status: 200, data: { changed: 0, pages: [page('privacy'), page('terms', false), page('deletion')] } };
     });

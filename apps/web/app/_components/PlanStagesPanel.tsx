@@ -82,7 +82,12 @@ type Data = {
     freeStaffCapMax?: number;
   };
 };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const errOf = (data: unknown): string => {
   const body = data as { message?: unknown } | null;
@@ -114,39 +119,46 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const r = await call('/manage/plan-stages');
-    if (!r.ok) {
-      setMsg('مقدرتش أقرأ المراحل. جرّب تحديث الصفحة.');
-      return;
-    }
-    const next = r.data as Data;
-    setData(next);
-    setTrial(String(next.trialDays));
-    setShowPrices(Boolean(next.showPricesOnSite));
-    setSetupFee(typeof next.setupFeeEgp === 'number' ? String(next.setupFeeEgp) : '');
-    setPilotClinics(typeof next.freePilotClinics === 'number' ? String(next.freePilotClinics) : '');
-    setBranchCap(typeof next.freeBranchCap === 'number' ? String(next.freeBranchCap) : '');
-    setStaffCap(typeof next.freeStaffCap === 'number' ? String(next.freeStaffCap) : '');
-    setDrafts(
-      Object.fromEntries(
-        next.stages.map((stage) => [
-          stage.key,
-          {
-            nameAr: stage.nameAr,
-            price: typeof stage.monthlyPriceEgp === 'number' ? String(stage.monthlyPriceEgp) : '',
-            yearlyPrice: typeof stage.yearlyPriceEgp === 'number' ? String(stage.yearlyPriceEgp) : '',
-            isVisible: stage.isVisible,
-            isTrial: stage.isTrial,
-            position: String(stage.position),
-          },
-        ]),
-      ),
-    );
-  }, [call]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const r = await call('/manage/plan-stages', 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      if (!r.ok) {
+        setMsg('مقدرتش أقرأ المراحل. جرّب تحديث الصفحة.');
+        return;
+      }
+      const next = r.data as Data;
+      setData(next);
+      setTrial(String(next.trialDays));
+      setShowPrices(Boolean(next.showPricesOnSite));
+      setSetupFee(typeof next.setupFeeEgp === 'number' ? String(next.setupFeeEgp) : '');
+      setPilotClinics(typeof next.freePilotClinics === 'number' ? String(next.freePilotClinics) : '');
+      setBranchCap(typeof next.freeBranchCap === 'number' ? String(next.freeBranchCap) : '');
+      setStaffCap(typeof next.freeStaffCap === 'number' ? String(next.freeStaffCap) : '');
+      setDrafts(
+        Object.fromEntries(
+          next.stages.map((stage) => [
+            stage.key,
+            {
+              nameAr: stage.nameAr,
+              price: typeof stage.monthlyPriceEgp === 'number' ? String(stage.monthlyPriceEgp) : '',
+              yearlyPrice: typeof stage.yearlyPriceEgp === 'number' ? String(stage.yearlyPriceEgp) : '',
+              isVisible: stage.isVisible,
+              isTrial: stage.isTrial,
+              position: String(stage.position),
+            },
+          ]),
+        ),
+      );
+    },
+    [call],
+  );
 
+  // The panel is dropped as the desk moves between sections: its read goes with it.
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   async function save(body: unknown, done: string) {

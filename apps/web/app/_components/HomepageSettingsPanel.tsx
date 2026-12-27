@@ -80,7 +80,12 @@ const EMPTY_PRICING: Pricing = {
   bookingFeeCapEgp: null,
   freeBookingUntilClinics: null,
 };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const LABELS: Record<string, string> = {
   widget: 'عندك حجز؟',
@@ -150,20 +155,27 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/homepage');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب إعدادات الرئيسية. جرّب تحديث الصفحة.');
-      return;
-    }
-    setForm({ ...EMPTY, ...(r.data as Settings) });
-  }, [call]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      const r = await call('/manage/homepage', 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!r.ok) {
+        setErr('مقدرتش أجيب إعدادات الرئيسية. جرّب تحديث الصفحة.');
+        return;
+      }
+      setForm({ ...EMPTY, ...(r.data as Settings) });
+    },
+    [call],
+  );
 
+  // The panel is dropped as the desk moves between sections: its read goes with it.
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const set = (patch: Partial<Settings>) => setForm((current) => ({ ...current, ...patch }));
@@ -828,13 +840,20 @@ function ChipsBanner({ call }: { call: Call }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const [s, a] = await Promise.all([call('/manage/features'), call('/manage/ads')]);
-    if (s.ok) setSwitches(Array.isArray(s.data) ? (s.data as Array<{ key: string; isEnabled: boolean }>) : []);
-    if (a.ok) setAds((a.data as { items?: AdRow[] }).items ?? []);
-  }, [call]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const [s, a] = await Promise.all([call('/manage/features', 'GET', undefined, signal), call('/manage/ads', 'GET', undefined, signal)]);
+      if (signal?.aborted) return;
+      if (s.ok) setSwitches(Array.isArray(s.data) ? (s.data as Array<{ key: string; isEnabled: boolean }>) : []);
+      if (a.ok) setAds((a.data as { items?: AdRow[] }).items ?? []);
+    },
+    [call],
+  );
+  // The banner block is dropped with the tab that holds it: both of its reads go with it.
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const open = switches.find((row) => row.key === PLACEMENT_SWITCH.HOME_CHIPS_BANNER)?.isEnabled === true;

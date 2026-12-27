@@ -27,7 +27,12 @@ type Settings = {
   levels: Level[];
   limits?: { trialDaysMin?: number; trialDaysMax?: number; nameMax?: number; featuresMax?: number };
 };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 /** The row's own label, fixed, so a level keeps its place on the screen whatever he renames it to. */
 const ROW_AR: Record<string, string> = {
@@ -66,28 +71,33 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
     );
   }, []);
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/plan-settings');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب إعدادات الخطط. جرّب تحديث الصفحة.');
-      return;
-    }
-    apply(r.data as Settings);
-  }, [call, apply]);
+  const callRef = useRef(call);
+  callRef.current = call;
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      const r = await callRef.current('/manage/plan-settings', 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!r.ok) {
+        setErr('مقدرتش أجيب إعدادات الخطط. جرّب تحديث الصفحة.');
+        return;
+      }
+      apply(r.data as Settings);
+    },
+    [apply],
+  );
 
   /**
    * The screen is read once, when it opens. `call` is a new function on every render of the panel around it, so an
    * effect that followed it would read again after every save: the confirmation he just got would be wiped, and
    * anything he had typed but not saved would be replaced by the server's copy.
    */
-  const read = useRef(false);
   useEffect(() => {
-    if (read.current) return;
-    read.current = true;
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const setRow = (plan: string, patch: Partial<Draft>) =>

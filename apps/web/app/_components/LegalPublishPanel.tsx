@@ -11,7 +11,12 @@ import { useCallback, useEffect, useState } from 'react';
  */
 type Doc = 'privacy' | 'terms' | 'deletion';
 type PageRow = { doc: Doc; published: boolean; isDefault: boolean };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const NAMES: Record<Doc, string> = {
   privacy: 'سياسة الخصوصية',
@@ -31,22 +36,29 @@ export default function LegalPublishPanel({ call }: { call: Call }) {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/legal-settings');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب صفحات القانون. جرّب تحديث الصفحة.');
-      return;
-    }
-    const data = r.data as { pages?: PageRow[] };
-    const rows = Array.isArray(data.pages) ? data.pages : [];
-    setPages(ORDER.map((doc) => rows.find((row) => row.doc === doc) ?? { doc, published: true, isDefault: true }));
-  }, [call]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      const r = await call('/manage/legal-settings', 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!r.ok) {
+        setErr('مقدرتش أجيب صفحات القانون. جرّب تحديث الصفحة.');
+        return;
+      }
+      const data = r.data as { pages?: PageRow[] };
+      const rows = Array.isArray(data.pages) ? data.pages : [];
+      setPages(ORDER.map((doc) => rows.find((row) => row.doc === doc) ?? { doc, published: true, isDefault: true }));
+    },
+    [call],
+  );
 
+  // The panel is dropped as the desk moves between sections: its read goes with it.
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const isOn = (doc: Doc) => pages.find((row) => row.doc === doc)?.published ?? true;
