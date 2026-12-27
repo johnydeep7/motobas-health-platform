@@ -1,6 +1,6 @@
 # The gate that stops a red UI suite from rotting quietly.
 #
-# Why this exists: app-e2e has no pull_request trigger. It runs on a push to main, on a schedule, and by hand, so its
+# Why this exists: app-e2e ran only on a push to main, on a schedule, and by hand, so its
 # result never stood between anyone and a merge. From 11 to 13 December 2026 every run of it was red - first because
 # the flows still waited for a home title the brand rename had removed, then because the APK the emulator installed
 # came from a build cache that predated the API host move - and nothing anywhere blocked or complained. Two days of a
@@ -12,16 +12,17 @@
 # a ten-minute gradle build and a ten-minute emulator in front of every change, and an emulator flake would then block
 # merges. This gate asks the cheaper question - "is main's newest app-e2e run green?" - in seconds.
 #
-# apps/mobile/** is in the exception because the app suite can only go green *after* the fix that repairs it has
-# merged: on 26 December 2026 react-native 0.89 broke the generated MainActivity (an unresolved
-# BuildConfig.fabricEnabled), and the fix that pinned it back was itself blocked by this gate, which whitelisted
-# only the suite and its workflows. A repair path has to cover whatever repairs the suite, not only the suite's own
-# files.
-# THE EXCEPTION IS NOT A BUG. A pull request that touches quality/e2e/**, apps/mobile/** or .github/workflows/** is
-# allowed through even when main is red, because that is the pull request that repairs the suite. Without the
-# exception the gate would block the fix for the red it exists to report, and the only way out would be an admin
-# override. Do not remove it; if it ever needs narrowing, narrow it, but keep a path that lets a repair merge while
-# main is red.
+# apps/mobile/** used to be in that exception, because the app suite can only go green *after* the fix that repairs
+# it has merged: on 26 December 2026 react-native 0.89 broke the generated MainActivity (an unresolved
+# BuildConfig.fabricEnabled), and the fix that pinned it back was itself blocked by this gate. That made every mobile
+# pull request a hole in the gate: it could merge while the suite was red, which is how the same breakage gets back in.
+# Since 27 December 2026 app-e2e itself runs on a pull request that touches apps/mobile/** (or the flows, or its own
+# file), and this gate requires that run to be green on the pull request's own head. A mobile change therefore shows
+# its own evidence instead of borrowing main's, and it is held when that evidence is red.
+# THE EXCEPTION IS NOT A BUG. A pull request that touches quality/e2e/** or .github/workflows/** is allowed through
+# even when main is red, because that is the pull request that repairs the suite. Without the exception the gate would
+# block the fix for the red it exists to report, and the only way out would be an admin override. Do not remove it; if
+# it ever needs narrowing, narrow it, but keep a path that lets a repair merge while main is red.
 #
 # On reading old results: 9-10 December was a day of flow development, where most reds were followed by a flow fix in
 # the next commit. 11-13 December was one cause plus a stale build cache, not an unstable emulator: every failure in
@@ -50,7 +51,9 @@ jobs:
   main-is-green:
     name: app-e2e is green on main
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Room for the app-suite-on-head step below: the APK build and the emulator run are the slow part of a mobile pull
+    # request, and this job waits for that run to finish.
+    timeout-minutes: 70
     steps:
       - name: Is this pull request the repair?
         id: repair
@@ -61,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           files=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files" --jq '.[].filename')
-          if grep -qE '^(quality/e2e/|apps/mobile/|\.github/workflows/)' <<<"$files"; then
+          if grep -qE '^(quality/e2e/|\.github/workflows/)' <<<"$files"; then
             echo "repair=true" >> "$GITHUB_OUTPUT"
             echo "This pull request touches the suite or its workflows, so it is the repair path: it is not blocked by a"
             echo "red suite. The files it touches that made it a repair:"
@@ -82,7 +85,7 @@ jobs:
             run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow app-e2e.yml --branch main --limit 1 \
                     --json databaseId,status,conclusion,url,displayTitle,createdAt)
             if [ "$(jq 'length' <<<"$run")" -eq 0 ]; then
-              echo "::error::app-e2e has never run on main, so there is no evidence the UI suite works. Dispatch it once (Actions -> app-e2e -> Run workflow, ref main) and merge after it is green. If this pull request repairs the suite, touch quality/e2e/**, apps/mobile/** or .github/workflows/** and it is allowed through."
+              echo "::error::app-e2e has never run on main, so there is no evidence the UI suite works. Dispatch it once (Actions -> app-e2e -> Run workflow, ref main) and merge after it is green. If this pull request repairs the suite, touch quality/e2e/** or .github/workflows/** and it is allowed through."
               exit 1
             fi
             status=$(jq -r '.[0].status' <<<"$run")
@@ -99,7 +102,68 @@ jobs:
           title=$(jq -r '.[0].displayTitle' <<<"$run")
           created=$(jq -r '.[0].createdAt' <<<"$run")
           if [ "$conclusion" != "success" ]; then
-            echo "::error::main's newest app-e2e run finished $conclusion ($created, \"$title\"): $url. A red UI suite blocks merges until it is green again. If this pull request repairs the suite, touch quality/e2e/**, apps/mobile/** or .github/workflows/** and it is allowed through."
+            echo "::error::main's newest app-e2e run finished $conclusion ($created, \"$title\"): $url. A red UI suite blocks merges until it is green again. If this pull request repairs the suite, touch quality/e2e/** or .github/workflows/** and it is allowed through."
             exit 1
           fi
           echo "main's newest app-e2e run is green ($created, \"$title\"): $url"
+
+      # A pull request that touches the app has to build its APK and run the app suite on its own head. app-e2e now
+      # runs on those pull requests, so the evidence exists; this step is what makes it count. main's newest run says
+      # nothing about a commit that has not merged yet, and a mobile change that only borrowed main's result is how the
+      # react-native 0.89 breakage shipped.
+      - name: Does this pull request touch the app?
+        id: mobile
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files" --jq '.[].filename')
+          if grep -qE '^apps/mobile/' <<<"$files"; then
+            echo "mobile=true" >> "$GITHUB_OUTPUT"
+            echo "This pull request touches the app, so it has to show a green app-e2e run on its own head:"
+            grep -E '^apps/mobile/' <<<"$files" | head -20 || true
+          else
+            echo "mobile=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: The app suite has to be green on this pull request's head
+        if: steps.mobile.outputs.mobile == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Waiting for an app-e2e run on ${HEAD_SHA}: the APK build and the emulator take about twenty minutes."
+          deadline=$((SECONDS + 3300))
+          while :; do
+            runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow app-e2e.yml --limit 50 \
+                     --json databaseId,headSha,status,conclusion,url,createdAt)
+            run=$(jq -c --arg sha "$HEAD_SHA" '[.[] | select(.headSha == $sha)] | sort_by(.createdAt) | last // empty' <<<"$runs")
+            if [ -z "$run" ]; then
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "::error::No app-e2e run appeared on this pull request's head ($HEAD_SHA) within 55 minutes. A pull request that touches apps/mobile/** has to build its APK and run the app suite before it merges: push a commit to it or dispatch app-e2e on this branch."
+                exit 1
+              fi
+              echo "No app-e2e run on this head yet; waiting."
+              sleep 30
+              continue
+            fi
+            status=$(jq -r '.status' <<<"$run")
+            if [ "$status" != "in_progress" ] && [ "$status" != "queued" ] && [ "$status" != "pending" ]; then break; fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::The app-e2e run on this head is still $status after 55 minutes ($(jq -r '.url' <<<"$run")). It has to finish green before this pull request merges."
+              exit 1
+            fi
+            echo "The app-e2e run on this head is $status; waiting for it."
+            sleep 30
+          done
+          conclusion=$(jq -r '.conclusion' <<<"$run")
+          url=$(jq -r '.url' <<<"$run")
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::The app-e2e run on this pull request's head finished $conclusion: $url. The app suite has to be green on the commit being merged, not only on main."
+            exit 1
+          fi
+          echo "The app suite is green on this pull request's head ($HEAD_SHA): $url"

@@ -90,7 +90,7 @@ test('a site that never saved a plan setting shows the shipped three levels, 28 
   assert.equal(res.status, 200);
   assert.match(res.headers.get('cache-control') ?? '', /max-age=\d+/);
   const body = await res.json();
-  assert.equal(body.trialDays, 28);
+  assert.equal(body.trialDays, 14, 'the shipped trial is two weeks');
   assert.equal(body.pricesVisible, false);
   assert.deepEqual(
     body.levels.map((level) => level.plan),
@@ -111,7 +111,7 @@ test('only an administrator can read the panel copy or save a change', async () 
   assert.equal((await call(live, J, 'PATCH', '/platform-admin/manage/plan-settings', { trialDays: 10 })).status, 401);
   const byOwner = await call(live, ctx.ownerH, 'PATCH', '/platform-admin/manage/plan-settings', { trialDays: 10 });
   assert.ok([401, 403].includes(byOwner.status), 'a clinic owner is not an administrator: ' + byOwner.status);
-  assert.equal((await publicRead()).trialDays, 28, 'a refused write changed nothing');
+  assert.equal((await publicRead()).trialDays, 14, 'a refused write changed nothing');
 });
 
 test('he moves the trial, the site follows, and the levels tab writes no price', async () => {
@@ -127,7 +127,7 @@ test('he moves the trial, the site follows, and the levels tab writes no price',
   const rows = await auditRows('PlanSettings');
   const trial = rows.find((row) => row.metadata.field === 'trialDays');
   assert.ok(trial, 'the field that moved has its own row');
-  assert.deepEqual([trial.metadata.from, trial.metadata.to], [28, 21]);
+  assert.deepEqual([trial.metadata.from, trial.metadata.to], [14, 21]);
   assert.equal(trial.actorType, 'ADMIN');
 
   // The monthly price of a package and the one switch that publishes prices are written in «المراحل والميزات». This
@@ -194,19 +194,20 @@ test('a value that makes no sense is refused, and the saved settings are untouch
   assert.deepEqual(await publicRead(), before, 'nothing moved after any of the refusals');
 });
 
-test('clearing the trial puts it back on the shipped 28 days', async () => {
+test('clearing the trial puts it back on the shipped two weeks', async () => {
   const res = await adminCall('PATCH', '/platform-admin/manage/plan-settings', { trialDays: null });
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.equal(body.trialDays, 28);
-  assert.equal(body.trialDaysIsDefault, true);
-  assert.equal((await publicRead()).trialDays, 28);
+  assert.equal(body.trialDays, 14, 'the shipped trial is two weeks');
+  assert.equal(body.trialDaysIsDefault, true, 'the column is cleared, so the shipped fallback answers again');
+  assert.equal((await publicRead()).trialDays, 14);
 });
 
 test('a save that changes nothing writes no row and says so', async () => {
   const countBefore = (await auditRows('ClinicPlanSettings')).length;
+  // The same values the row already carries, so nothing moves: the trial the migration wrote and the level as it stands.
   const res = await adminCall('PATCH', '/platform-admin/manage/plan-settings', {
-    trialDays: 28,
+    trialDays: 14,
     levels: [{ plan: 'TIER_1', nameAr: 'الباقة الأولى', featuresAr: 'تقارير الشهر كله.' }],
   });
   assert.equal(res.status, 200);

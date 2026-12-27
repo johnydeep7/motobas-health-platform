@@ -25,6 +25,13 @@ enum OrganizationType {
   MEDICAL_SUPPLIES
 }
 
+/// «وحدات العيادة»: what kind of clinic this is. It decides which extra modules the clinic can be given, and it is
+/// set by the owner in the admin panel. Null means nobody said, and then no module opens.
+enum ClinicKind {
+  DENTAL
+  PHYSIO
+}
+
 enum VerificationStatus {
   UNVERIFIED
   PENDING
@@ -491,6 +498,20 @@ model Organization {
   /// The reports the owner closed for this clinic alone, from «تحكم الموقع» with «يطبّق على: منشأة معينة». The global
   /// list is the floor for everyone; this one is the same idea aimed at one clinic. Null means none closed for it.
   reportLocked       Json?                    @map("report_locked")
+  /// The kind of clinic, which is what makes the dental or the physiotherapy module available to it. Null until the
+  /// owner says, and a module is never opened for a clinic whose kind does not match it.
+  clinicKind         ClinicKind?              @map("clinic_kind")
+  /// «وحدة الأسنان»: consumables, procedure templates and the money on each case. Off until the owner opens it here,
+  /// and the platform switch MODULE_DENTAL still sits above it.
+  moduleDental       Boolean                  @default(false) @map("module_dental")
+  /// «وحدة العلاج الطبيعي»: treatment plans, sessions and packages. Off until the owner opens it here, and the
+  /// platform switch MODULE_PHYSIO still sits above it.
+  modulePhysio       Boolean                  @default(false) @map("module_physio")
+  dentalMaterials    DentalMaterial[]
+  dentalTemplates    DentalProcedureTemplate[]
+  dentalCases        DentalCase[]
+  physioPackages     PhysioPackage[]
+  physioPlans        PhysioPlan[]
   /// The owner's booking policy for the whole facility: AUTO (instant confirmation) or CONFIRM (a request the clinic
   /// confirms). Null means no policy was ever stated, and the services themselves say what happens; a policy is a
   /// default for new services and a record of what the organisation switch was last set to, never a second truth about
@@ -1666,17 +1687,23 @@ model PlatformRule {
   @@map("platform_rules")
 }
 
-/// «خطط العيادة»: how long a clinic's trial runs, and whether its prices may show on the site. One row with a fixed id,
-/// written by the owner in the panel. A null column reads as the default in the code — 28 days and prices hidden — so a
-/// fresh database, a rollback and a row nobody saved all behave the same way, and this changes nothing on the live site
-/// on the day it ships.
+/// «خطط العيادة»: how long a clinic's trial runs, whether its prices may show on the site, the one-time setup fee and
+/// how many of the first clinics take the top package free. One row with a fixed id, written by the owner in the panel.
+/// A null column reads as the default in the code — 14 days, no setup fee set, no pilot count set, and prices hidden — so
+/// a fresh database, a rollback and a row nobody saved all behave the same way.
 model PlanSettings {
   id               String   @id @default("plans") @db.VarChar(20)
-  /// How many days a clinic's trial runs. Null means the shipped 28.
+  /// How many days a clinic's trial runs. Null means the shipped 14.
   trialDays        Int?     @map("trial_days")
-  /// Whether the monthly prices may appear on the site. Null means no: the prices are not final yet, so the site says
-  /// nothing about them until he turns this on.
+  /// Whether the prices may appear on the site. Null means no: a price the owner has not published yet is not a price a
+  /// visitor is shown.
   showPricesOnSite Boolean? @map("show_prices_on_site")
+  /// What a clinic pays once, when it joins, in whole Egyptian pounds. Zero is «بدون رسوم تأسيس» — a decided answer, not
+  /// an empty field — and null is «غير محدد», which the site never turns into a number.
+  setupFeeEgp      Int?     @map("setup_fee_egp")
+  /// «أول … عيادة مجانًا»: how many of the first clinics take the top package at no charge. A rule about who pays, not a
+  /// price, so it is written here beside the trial length instead of in the code.
+  freePilotClinics Int?     @map("free_pilot_clinics")
   updatedAt        DateTime @updatedAt @map("updated_at")
   updatedBy        String?  @map("updated_by") @db.Uuid
 
@@ -1721,6 +1748,9 @@ model PlanStage {
   position        Int
   /// The monthly price in whole Egyptian pounds. Null is «غير محدد» and never a number nobody agreed to.
   monthlyPriceEgp Int?        @map("monthly_price_egp")
+  /// The same package paid for a year, in whole Egyptian pounds. Null is «غير محدد»: a card then shows the monthly price
+  /// alone instead of inventing a yearly one, and the panel never multiplies a number he did not type.
+  yearlyPriceEgp  Int?        @map("yearly_price_egp")
   /// The clinic level a place on this stage carries, so an account that existed before stages still reads a stage name.
   plan            ClinicPlan?
   /// The free trial stage: its card reads «مجاني لمدة …» from the trial length in `plan_settings`.
@@ -1836,6 +1866,10 @@ model HomepageSettings {
   /// no price is set, and the panel says so rather than inventing one.
   featuredSlotPriceEgp    Int?     @map("featured_slot_price_egp")
   bannerPriceEgp          Int?     @map("banner_price_egp")
+  /// The same two placements paid for a year. Null is «غير محدد» and the panel says so instead of multiplying the
+  /// monthly figure; these two never reach a visitor's page, because a placement price is between the owner and a clinic.
+  featuredSlotYearlyPriceEgp Int? @map("featured_slot_yearly_price_egp")
+  bannerYearlyPriceEgp    Int?     @map("banner_yearly_price_egp")
   bookingFeeEgp           Int?     @map("booking_fee_egp")
   bookingFeeCapEgp        Int?     @map("booking_fee_cap_egp")
   /// Direct booking stays free until this many clinics take online bookings: a rule, not a price, so he can move it.
@@ -2075,4 +2109,139 @@ model SeoPageSettings {
   updatedBy String?  @map("updated_by") @db.Uuid
 
   @@map("seo_page_settings")
+}
+
+/// «مخزون المستهلكات»: what a dental clinic uses up per procedure — gloves, composite, anaesthetic. Counted in the
+/// clinic's own unit, with a low mark the panel warns on. Nothing here is patient data.
+model DentalMaterial {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  nameAr         String       @map("name_ar") @db.VarChar(160)
+  unitAr         String       @default("علبة") @map("unit_ar") @db.VarChar(40)
+  quantity       Int          @default(0)
+  minQuantity    Int          @default(0) @map("min_quantity")
+  unitCost       Decimal?     @map("unit_cost") @db.Decimal(10, 2)
+  isActive       Boolean      @default(true) @map("is_active")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, isActive])
+  @@map("dental_materials")
+}
+
+/// «قالب إجراء»: a procedure the clinic does often, with its own price and what it usually uses, so a case can be
+/// opened in a few taps instead of typed from scratch.
+model DentalProcedureTemplate {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  nameAr         String       @map("name_ar") @db.VarChar(160)
+  defaultPrice   Decimal?     @map("default_price") @db.Decimal(10, 2)
+  materialCost   Decimal?     @map("material_cost") @db.Decimal(10, 2)
+  notesAr        String?      @map("notes_ar") @db.VarChar(500)
+  isActive       Boolean      @default(true) @map("is_active")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  cases          DentalCase[]
+
+  @@index([organizationId, isActive])
+  @@map("dental_procedure_templates")
+}
+
+enum DentalCaseStatus {
+  OPEN
+  CLOSED
+}
+
+/// «حساب الحالة»: the money on one visit — what the patient paid, what the materials and the lab cost, and what is
+/// left. Written by the clinic itself; the patient label is the clinic's own word for the case, never a full record.
+model DentalCase {
+  id             String                  @id @default(uuid()) @db.Uuid
+  organizationId String                  @map("organization_id") @db.Uuid
+  branchId       String                  @map("branch_id") @db.Uuid
+  /// The booking the case belongs to, when it was opened from one. Optional: a walk-in case is still a case.
+  bookingId      String?                 @map("booking_id") @db.Uuid
+  templateId     String?                 @map("template_id") @db.Uuid
+  procedureAr    String                  @map("procedure_ar") @db.VarChar(160)
+  patientLabel   String?                 @map("patient_label") @db.VarChar(120)
+  price          Decimal                 @default(0) @db.Decimal(10, 2)
+  materialCost   Decimal                 @default(0) @map("material_cost") @db.Decimal(10, 2)
+  labCost        Decimal                 @default(0) @map("lab_cost") @db.Decimal(10, 2)
+  otherCost      Decimal                 @default(0) @map("other_cost") @db.Decimal(10, 2)
+  status         DentalCaseStatus        @default(OPEN)
+  notesAr        String?                 @map("notes_ar") @db.VarChar(500)
+  createdAt      DateTime                @default(now()) @map("created_at")
+  updatedAt      DateTime                @updatedAt @map("updated_at")
+  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  template       DentalProcedureTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([branchId, createdAt])
+  @@map("dental_cases")
+}
+
+/// «باكدج العلاج الطبيعي»: a number of sessions sold together at one price. The catalogue only; the plan is what a
+/// patient is actually given.
+model PhysioPackage {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  nameAr         String       @map("name_ar") @db.VarChar(160)
+  sessionsCount  Int          @map("sessions_count")
+  price          Decimal?     @db.Decimal(10, 2)
+  isActive       Boolean      @default(true) @map("is_active")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plans          PhysioPlan[]
+
+  @@index([organizationId, isActive])
+  @@map("physio_packages")
+}
+
+enum PhysioPlanStatus {
+  ACTIVE
+  DONE
+  STOPPED
+}
+
+/// «خطة العلاج»: one patient's course of sessions, from a package or written by hand. The plan carries how many
+/// sessions were agreed, so the clinic can see at a glance who is behind.
+model PhysioPlan {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  branchId       String           @map("branch_id") @db.Uuid
+  packageId      String?          @map("package_id") @db.Uuid
+  bookingId      String?          @map("booking_id") @db.Uuid
+  patientLabel   String           @map("patient_label") @db.VarChar(120)
+  diagnosisAr    String?          @map("diagnosis_ar") @db.VarChar(200)
+  totalSessions  Int              @map("total_sessions")
+  price          Decimal?         @db.Decimal(10, 2)
+  status         PhysioPlanStatus @default(ACTIVE)
+  notesAr        String?          @map("notes_ar") @db.VarChar(800)
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  package        PhysioPackage?   @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  sessions       PhysioSession[]
+
+  @@index([organizationId, status, createdAt])
+  @@index([branchId, createdAt])
+  @@map("physio_plans")
+}
+
+/// «جلسة»: one session on a plan, and whether the patient came. The number is the plan's own count, so a plan never
+/// has two «third sessions».
+model PhysioSession {
+  id          String     @id @default(uuid()) @db.Uuid
+  planId      String     @map("plan_id") @db.Uuid
+  number      Int
+  scheduledAt DateTime?  @map("scheduled_at") @db.Timestamptz(3)
+  attendedAt  DateTime?  @map("attended_at") @db.Timestamptz(3)
+  noteAr      String?    @map("note_ar") @db.VarChar(500)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  plan        PhysioPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, number])
+  @@map("physio_sessions")
 }
