@@ -41,7 +41,7 @@ function makeDispatcher({ canDeliver = false, source = 'WEBSITE' } = {}) {
         publicReference: 'MTB-1',
         patientPhoneSnapshot: '+201200000000',
         confirmedStartAt: null,
-        branchService: { doctor: null, branch: { organizationId: 'org-1' } },
+        branchService: { doctor: null, branch: { organizationId: 'org-1', organization: { name: 'عيادة النور' } } },
       }),
     },
     organizationMembership: { findMany: async () => [{ userId: 'user-1' }] },
