@@ -212,10 +212,10 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
       )}
 
       <section aria-labelledby="awaiting-codes-title">
-        <h3 id="awaiting-codes-title">أكواد مستنية من العملاء ({settings?.awaiting?.length ?? 0})</h3>
+        <h3 id="awaiting-codes-title">أكواد تحقق مستنية من العملاء ({settings?.awaiting?.length ?? 0})</h3>
         <p className="note">
-          كل حجز مستني كود من غير ما تفتح شاشة اليوم. التأكيد نفسه بيتم من «أكواد واتساب مستنية» في شاشة اليوم — الكتابة هنا للعلم والمتابعة
-          بس، والأرقام مش متخزنة عندنا عشان تتعرض.
+          كل حجز مستني كود تحقق من غير ما تفتح شاشة اليوم. التحقق نفسه بيتم من «أكواد تحقق من المريض» في شاشة اليوم — الكتابة هنا للعلم
+          والمتابعة بس، والأرقام مش متخزنة عندنا عشان تتعرض.
         </p>
         {settings?.awaiting?.length ? (
           <table className="review-table">
@@ -252,7 +252,7 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
           </table>
         ) : (
           <p className="manage-message" role="status">
-            مفيش أكواد مستنية دلوقتي.
+            مفيش أكواد تحقق مستنية دلوقتي.
           </p>
         )}
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void load()}>
