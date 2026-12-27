@@ -9,6 +9,7 @@ import { relativeDayLabel } from '../_lib/cairo';
 import DateField from './DateField';
 import QRCode from 'qrcode';
 import { doctorName } from '../_lib/names';
+import VisitAttachmentsPanel from './VisitAttachmentsPanel';
 
 /**
  * «شاشة اليوم»: the first thing reception sees when the panel opens.
@@ -70,6 +71,7 @@ export default function TodayPanel({
   clinicName,
   canConfirm = false,
   factsOpen = false,
+  attachmentsOpen = false,
   onChanged,
 }: {
   call: Call;
@@ -85,6 +87,12 @@ export default function TodayPanel({
    * same way the public booking page hides it.
    */
   factsOpen?: boolean;
+  /**
+   * «مرفقات الزيارة»: whether the platform's switch is open. The clinic's own switch is decided by the server when the
+   * panel asks for the visit's files, so a clinic that has not been opened sees one clear line instead of a button that
+   * would fail.
+   */
+  attachmentsOpen?: boolean;
   /** The list behind the day screen reloads from the same event, so both views agree after an action. */
   onChanged?: () => void;
 }) {
@@ -100,6 +108,8 @@ export default function TodayPanel({
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [busyId, setBusyId] = useState('');
+  /** «مرفقات الزيارة»: the visit whose files are open under the list, and nothing else. */
+  const [attachFor, setAttachFor] = useState('');
   const [picker, setPicker] = useState<{ booking: DayBooking; date: string; slots: Slot[]; loading: boolean } | null>(null);
   // out or written down: the server keeps only its hash.
   // The six digits reception shows for the booking in front of it, and the QR the patient can scan instead of typing.
@@ -415,6 +425,11 @@ export default function TodayPanel({
           تأكيد حساب المريض
         </button>
       )}
+      {attachmentsOpen && ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(b.status) && (
+        <button type="button" onClick={() => setAttachFor(attachFor === b.id ? '' : b.id)}>
+          {attachFor === b.id ? 'إغلاق المرفقات' : 'المرفقات'}
+        </button>
+      )}
       {canConfirm && (
         <button type="button" disabled={busyId === b.id} onClick={() => void issuePatientCode(b)}>
           كود للمريض
@@ -583,6 +598,13 @@ export default function TodayPanel({
                       {b.patientPhoneSnapshot} · {b.publicReference}
                     </p>
                     {actions(b, false)}
+                    {attachFor === b.id ? (
+                      <VisitAttachmentsPanel
+                        call={call}
+                        base={`/organizations/${organizationId}/branches/${branchId}/bookings/${b.id}/attachments`}
+                        onClose={() => setAttachFor('')}
+                      />
+                    ) : null}
                   </article>
                 );
               })}
