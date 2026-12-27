@@ -52,7 +52,13 @@ function panel(
     if (method !== 'GET') return onWrite?.(path, method, JSON.parse(String(init?.body ?? '{}'))) ?? { body: {} };
     if (path === '/manage/doctors') return { body: doctors };
     if (path === '/manage/organizations') return { body: [ORG] };
-    if (path === '/manage/specialties') return { body: [] };
+    if (path === '/manage/specialties')
+      return {
+        body: [
+          { id: 's1', key: 'pediatrics', nameAr: 'أطفال', nameEn: null, aliases: [], kind: 'SPECIALITY', sortOrder: 1, isActive: true },
+          { id: 's2', key: 'internal', nameAr: 'باطنة', nameEn: null, aliases: [], kind: 'SPECIALITY', sortOrder: 2, isActive: true },
+        ],
+      };
     return { body: {} };
   });
 }
@@ -82,6 +88,22 @@ describe('«الأطباء» - adding one', () => {
     expect(setMsg.mock.calls[0][0]).toContain('mona@example.com');
     expect(setMsg.mock.calls[0][0]).toContain(TEMP_PW);
     expect((screen.getByLabelText('اسم الطبيب') as HTMLInputElement).value).toBe('');
+  });
+
+  it('sends the specialty the admin picked, so a doctor added here is never added bare', async () => {
+    const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+    panel([], (path, _m, body) => {
+      writes.push({ path, body: body as Record<string, unknown> });
+      return { body: {} };
+    });
+    render(<DoctorsTab setMsg={() => {}} />);
+
+    fireEvent.change(screen.getByLabelText('اسم الطبيب'), { target: { value: 'مني حسن سعد' } });
+    fireEvent.change(await screen.findByLabelText('تخصصات الطبيب: أضف تخصص'), { target: { value: 's1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0].body).toMatchObject({ fullName: 'مني حسن سعد', specialtyIds: ['s1'] });
   });
 
   it('says the doctor was linked to an existing login when no password was created', async () => {
@@ -134,6 +156,23 @@ describe('«الأطباء» - the list and its decisions', () => {
     expect(screen.getByText(/أطفال · الفروع: عيادة النور - الفرع الرئيسي · من غير حساب دخول/)).toBeInTheDocument();
     expect(screen.getByText(/نسبة 35٪ من إيراد كشوفه/)).toBeInTheDocument();
     expect(screen.getByText(/بدون تخصص · الفروع: لا يوجد · حساب دخول: khaled@example.com/)).toBeInTheDocument();
+  });
+
+  it('sets a specialty on an existing doctor from his own row, not only when he is created', async () => {
+    const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+    panel([doctor({ specialties: [] })], (path, _m, body) => {
+      writes.push({ path, body: body as Record<string, unknown> });
+      return { body: {} };
+    });
+    render(<DoctorsTab setMsg={() => {}} />);
+    await screen.findByRole('heading', { name: /الأطباء \(1\)/ });
+    expect(screen.getAllByText('لسه مش محدد').length).toBeGreaterThan(0);
+
+    // Two pickers carry the same label: the add form at the top, then the doctor's own row.
+    fireEvent.change(screen.getAllByLabelText('تخصصات الطبيب: أضف تخصص')[1], { target: { value: 's2' } });
+
+    await waitFor(() => expect(writes.some((w) => w.path === '/manage/doctors/d1')).toBe(true));
+    expect(writes.find((w) => w.path === '/manage/doctors/d1')!.body).toEqual({ specialtyIds: ['s2'] });
   });
 
   it('verifies a doctor and takes the verification back, each with a reason the log keeps', async () => {

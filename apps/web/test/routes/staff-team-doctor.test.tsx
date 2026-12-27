@@ -383,6 +383,19 @@ describe('team page - adding a member, and the doors out', () => {
     expect(calls.filter((c) => (c.init?.method ?? 'GET') === 'POST').length).toBe(0);
   });
 
+  it("asks for the doctor's section before adding him, so his file never reaches patients as «بدون تخصص»", async () => {
+    const { calls } = team();
+    render(<TeamPage />);
+    await screen.findByRole('heading', { name: 'فريق العمل - عيادة النور' });
+
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), { target: { value: 'karim@example.com' } });
+    fireEvent.change(screen.getByLabelText('الدور'), { target: { value: 'DOCTOR' } });
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة للفريق' }));
+
+    expect(await screen.findByText(/اختار تخصص الدكتور\. من غيره/)).toBeInTheDocument();
+    expect(calls.filter((c) => (c.init?.method ?? 'GET') === 'POST').length).toBe(0);
+  });
+
   it('adds a doctor with the section he practises and his picture, and says a new account was made', async () => {
     const writes: Array<{ url: string; body: Record<string, unknown> }> = [];
     team((url, _m, body) => {

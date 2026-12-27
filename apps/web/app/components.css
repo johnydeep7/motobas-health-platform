@@ -448,6 +448,44 @@ body.has-install-prompt {
   min-height: var(--tap-min);
   justify-self: start;
 }
+/* A doctor's specialties: chips for what is set, one select to add another, in the add form and on every row. */
+.admin-specialties {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  grid-column: 1/-1;
+  padding: var(--sp-2) 0;
+}
+.admin-specialties .chip {
+  min-height: 34px;
+  padding: 4px 12px;
+  gap: var(--sp-1);
+  font-size: var(--fs-small);
+}
+.admin-specialties .chip button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.admin-specialties select {
+  min-height: var(--tap-min);
+  padding: 8px 10px;
+  border: 1.5px solid var(--c-line-strong);
+  border-radius: var(--r-field);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-small);
+}
+.admin-specialties-none {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--c-warn);
+}
 /* The doctor's free slots: one collapsible day each, so fourteen days stay a short list instead of a column of chips. */
 .slot-days {
   display: grid;
