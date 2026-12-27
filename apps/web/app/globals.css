@@ -567,9 +567,15 @@ html{font-size:var(--fs-body)}
 .staff-segmented{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;min-width:0}
 
 /* «شاشة اليوم»: the patient's name and the badge beside it, never over the time underneath. */
-.today-head{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:0 0 var(--sp-1)}
+.today-head{display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap;margin:0 0 var(--sp-1)}
 .today-head h2{margin:0;min-width:0}
-.today-head .result-type{flex:0 0 auto}
+/* The time sits beside the name, never on it. On a phone the row is too narrow for both, and the name was sliding under
+   the pill, so below 560px the time takes its own line under the name instead of sharing one. */
+.today-head .result-type{flex:0 0 auto;padding-inline-start:4px}
+@media(max-width:560px){
+  .today-head{flex-direction:column;align-items:flex-start;gap:2px}
+  .today-head .result-type{padding-inline-start:0}
+}
 .today-picker{display:grid;gap:var(--sp-2);justify-items:start;margin-bottom:var(--sp-3)}
 .today-picker-slots{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
 .today-picker-slots .chip{min-width:88px}
@@ -977,7 +983,8 @@ html{font-size:var(--fs-body)}
  * tile carried an empty count looked like an empty tile: the figure is set large enough that both read as numbers, and
  * tabular figures keep a row of tiles aligned whatever the digits are.
  */
-.stat-tile .stat-figure{font-size:var(--fs-display);line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+/* A big figure needs room above its baseline: at 1.05 the top of Arabic-Indic digits is cut by the tile. */
+.stat-tile .stat-figure{font-size:var(--fs-display);line-height:1.3;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em;padding-top:2px}
 @media(max-width:700px){.stat-tile .stat-figure{font-size:var(--fs-display)}}
 
 /* «إحداثيات تقريبية»: said next to the place's own details and inside the map popup, before any directions. */
