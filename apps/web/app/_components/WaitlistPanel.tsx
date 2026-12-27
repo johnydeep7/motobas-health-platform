@@ -82,8 +82,8 @@ export default function WaitlistPanel({
     <section className="staff-panel" aria-labelledby="wl-panel-h" data-staff-waitlist>
       <h2 id="wl-panel-h">قايمة الانتظار</h2>
       <p className="hint">
-        اللي سجلوا إنهم عايزين أقرب ميعاد. أول ما حجز يتلغي، أول واحد في الدور بيوصله إشعار على المتصفح، والميعاد بيتثبت له
-        لمدة قصيرة. لو المريض رد على التليفون بدل المتصفح، احجزهوله من هنا.
+        اللي سجلوا إنهم عايزين أقرب ميعاد. أول ما حجز يتلغي، أول واحد في الدور بيوصله إشعار على المتصفح، والميعاد بيتثبت له لمدة قصيرة. لو
+        المريض رد على التليفون بدل المتصفح، احجزهوله من هنا.
       </p>
       <label className="consent-agree" htmlFor="wl-show-closed">
         <input id="wl-show-closed" type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />
@@ -98,32 +98,46 @@ export default function WaitlistPanel({
         <p className="manage-message">مفيش حد في القايمة دلوقتي.</p>
       ) : (
         <ul className="staff-list">
-          {rows.map((row) => (
-            <li key={row.id} className="staff-row" data-waitlist-row>
-              <div>
-                <strong>{row.patientName}</strong> · {row.serviceName}
-                {row.doctorName ? ` · ${row.doctorName}` : ''} · يوم {row.dayKey}
-                <br />
-                <span className="hint">
-                  {statusAr[row.status] ?? row.status}
-                  {row.offer ? ` · الميعاد ${timeOnly.format(new Date(row.offer.startsAt))} محجوز له لحد ${timeOnly.format(new Date(row.offer.expiresAt))}` : ''}
-                </span>
-              </div>
-              <div className="staff-row-actions">
-                <a href={`tel:${phoneTel(row.patientPhone)}`} dir="ltr">
-                  {row.patientPhone}
-                </a>{' '}
-                <a href={whatsappTo(row.patientPhone)} target="_blank" rel="noreferrer">
-                  واتساب
-                </a>
-                {row.offer ? (
-                  <button type="button" className="chip" disabled={busy === row.offer.id} onClick={() => void claim(row.offer.id)}>
-                    {busy === row.offer.id ? 'بنحجز…' : 'خد الميعاد للمريض'}
-                  </button>
-                ) : null}
-              </div>
-            </li>
-          ))}
+          {rows.map((row) => {
+            // Read once: a reload can replace the row while a click is on its way, and the two reads in the button below
+            // have to be the same offer.
+            const offer = row.offer;
+            return (
+              <li key={row.id} className="staff-row" data-waitlist-row>
+                <div>
+                  <strong>{row.patientName}</strong> · {row.serviceName}
+                  {row.doctorName ? ` · ${row.doctorName}` : ''} · يوم {row.dayKey}
+                  <br />
+                  <span className="hint">
+                    {statusAr[row.status] ?? row.status}
+                    {offer
+                      ? ` · الميعاد ${timeOnly.format(new Date(offer.startsAt))} محجوز له لحد ${timeOnly.format(new Date(offer.expiresAt))}`
+                      : ''}
+                  </span>
+                </div>
+                <div className="staff-row-actions">
+                  <a href={`tel:${phoneTel(row.patientPhone)}`} dir="ltr">
+                    {row.patientPhone}
+                  </a>{' '}
+                  <a
+                    href={whatsappTo(
+                      row.patientPhone,
+                      `مرحبًا ${row.patientName}، في ميعاد فتح في ${row.clinicName} يوم ${row.dayKey}. لو تحبه كلمنا.`,
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    واتساب
+                  </a>
+                  {offer ? (
+                    <button type="button" className="chip" disabled={busy === offer.id} onClick={() => void claim(offer.id)}>
+                      {busy === offer.id ? 'بنحجز…' : 'خد الميعاد للمريض'}
+                    </button>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
       <p className="hint">حالة الحجز بعد ما ياخده: {BOOKING_STATUS_AR.PENDING ?? 'طلب جديد'} — بيتأكد من شاشة اليوم زي أي طلب.</p>

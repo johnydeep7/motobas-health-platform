@@ -19,13 +19,6 @@ const prisma = new PrismaClient({
 const tag = `wl${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ctx = {};
-/** The desk, signed in the way a browser is. */
-const staff = (s, method, p, body) =>
-  fetch(API + p, {
-    method,
-    headers: { ...J, cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' },
-    body: body ? JSON.stringify(body) : undefined,
-  });
 /** What a patient's booking page reads for a day. */
 const dayList = async (date) => {
   const r = await fetch(`${API}/directory/services/${ctx.service.id}/slots?date=${date}`);
@@ -152,6 +145,13 @@ test('a second patient queues behind the first, and a day key that is not a day 
 });
 
 test('when the slot is cancelled the first in line is offered it, and the time is kept for them', async () => {
+  // One freed time, one person told about it: the round is held at one here so the second in line is what this test
+  // says it is. The platform's own default is three, and the next test covers the round that is wider than one.
+  await prisma.waitlistSettings.upsert({
+    where: { id: 'waitlist' },
+    create: { id: 'waitlist', notifyCount: 1 },
+    update: { notifyCount: 1 },
+  });
   const cancel = await fetch(`${API}/bookings/manage/cancel`, {
     method: 'POST',
     headers: J,

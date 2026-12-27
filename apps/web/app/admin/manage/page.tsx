@@ -540,7 +540,14 @@ export default function ManagePage() {
           {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'rules' && <PlatformRulesPanel call={(path, method, body) => api(path, method, body)} />}
-          {tab === 'waitlist' && <WaitlistTab call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'waitlist' && (
+            <WaitlistTab
+              call={async (path, method, body) => {
+                const r = await api(path, method, body);
+                return { ok: r.ok, data: r.data as Record<string, unknown> };
+              }}
+            />
+          )}
           {tab === 'texts' && <SiteTextsPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'legal' && <LegalPublishPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}
