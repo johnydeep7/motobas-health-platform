@@ -59,7 +59,12 @@ type Slot = {
   holdBookingId?: string | null;
 };
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
 
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 const dayKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d);
@@ -131,10 +136,11 @@ export default function TodayPanel({
   const selected = days.find((d) => d.offset === offset) ?? days[1];
 
   const load = useCallback(
-    async (date: string) => {
+    async (date: string, signal?: AbortSignal) => {
       setLoading(true);
       try {
-        const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/day?date=${date}`);
+        const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/day?date=${date}`, 'GET', undefined, signal);
+        if (signal?.aborted) return;
         if (r.ok) setReport(r.data as unknown as DayReport);
         else {
           setReport(null);
@@ -152,8 +158,11 @@ export default function TodayPanel({
     [branchId, call, organizationId],
   );
 
+  // The desk leaves this panel for another all day: the day it was reading is not worth an answer once it is gone.
   useEffect(() => {
-    void load(selected.key);
+    const controller = new AbortController();
+    void load(selected.key, controller.signal);
+    return () => controller.abort();
   }, [load, selected.key]);
 
   const act = async (b: DayBooking, action: 'check-in' | 'no-show' | 'complete') => {

@@ -4,7 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { UndoToast, useDeferredDelete } from './UndoToast';
 import { doctorName } from '../_lib/names';
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; durationMinutes: number | null };
 type Rule = { id: string; weekday: number; startTime: string; endTime: string; isActive: boolean };
 type Branch = { id: string; name: string };
@@ -53,20 +58,25 @@ export default function SchedulePanel({
   const [msg, setMsg] = useState('');
   const base = `/organizations/${organizationId}/branches/${branch}`;
   const loadRules = useCallback(
-    async (at: string, id: string) => {
+    async (at: string, id: string, signal?: AbortSignal) => {
       if (!id) return;
-      const r = await call(`/organizations/${organizationId}/branches/${at}/services/${id}/schedule/rules`);
+      const r = await call(`/organizations/${organizationId}/branches/${at}/services/${id}/schedule/rules`, 'GET', undefined, signal);
+      if (signal?.aborted) return;
       if (r.ok) setRules((r.data as Rule[]).filter((x) => x.isActive));
     },
     [call, organizationId],
   );
+  // The panel opens with three reads of its own; the desk can be gone before the last one answers, so they all carry
+  // one controller and nothing is written once it is aborted.
   useEffect(() => {
+    const controller = new AbortController();
     void (async () => {
       const read = async (at: string): Promise<{ ok: boolean; svcs: Svc[] }> => {
-        const r = await call(`/organizations/${organizationId}/branches/${at}/services`);
+        const r = await call(`/organizations/${organizationId}/branches/${at}/services`, 'GET', undefined, controller.signal);
         return { ok: r.ok, svcs: r.ok ? (r.data as Svc[]) : [] };
       };
-      const branchesReply = await call(`/organizations/${organizationId}/branches`);
+      const branchesReply = await call(`/organizations/${organizationId}/branches`, 'GET', undefined, controller.signal);
+      if (controller.signal.aborted) return;
       const listed = branchesReply.ok ? branchesReply.data : null;
       const branches = Array.isArray(listed) ? (listed as Branch[]) : [];
       // A place with one branch, or a call that could not list them, is read exactly as it always was.
@@ -91,9 +101,10 @@ export default function SchedulePanel({
       const mine = flat.filter((row) => row.branchId === at);
       if (mine[0]) {
         setSid(mine[0].svc.id);
-        void loadRules(at, mine[0].svc.id);
+        void loadRules(at, mine[0].svc.id, controller.signal);
       }
     })();
+    return () => controller.abort();
   }, [call, organizationId, branchId, loadRules]);
   const mine = all.filter((row) => row.branchId === branch);
   const svc = mine.find((row) => row.svc.id === sid)?.svc;

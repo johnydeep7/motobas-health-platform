@@ -4,7 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { BOOKING_MODE_AR } from '../_lib/labels';
 import { doctorName } from '../_lib/names';
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Svc = {
   id: string;
   name: string;
@@ -29,13 +34,20 @@ export default function ServicesPanel({ call, organizationId, branchId }: { call
   const [f, setF] = useState({ name: '', mode: 'REQUEST', duration: '30', price: '' });
   const [edit, setEdit] = useState<Record<string, { duration: string; price: string; mode: string }>>({});
   const base = `/organizations/${organizationId}/branches/${branchId}/services`;
-  const load = useCallback(async () => {
-    const r = await call(base);
-    if (r.ok) setList(r.data as Svc[]);
-    else setMsg('مقدرناش نحمّل الخدمات.');
-  }, [call, base]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const r = await call(base, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      if (r.ok) setList(r.data as Svc[]);
+      else setMsg('مقدرناش نحمّل الخدمات.');
+    },
+    [call, base],
+  );
+  // The desk moves between panels all day, so this one is unmounted often and its read can still be in flight.
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   async function add() {

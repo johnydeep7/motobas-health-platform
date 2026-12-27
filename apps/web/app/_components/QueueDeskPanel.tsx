@@ -31,7 +31,12 @@ type DeskQueue = {
   updatedAt: string;
 };
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
 
 const clock = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 const timeOf = (iso: string | null) => (iso ? clock.format(new Date(iso)) : '');
@@ -66,20 +71,29 @@ export default function QueueDeskPanel({
   // A tap must not be undone by a refresh that started before it: the newest read wins, and an old one is dropped.
   const readSeq = useRef(0);
 
-  const load = useCallback(async () => {
-    const seq = ++readSeq.current;
-    const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/queue`);
-    if (seq !== readSeq.current) return;
-    if (r.ok) {
-      setData(r.data as unknown as DeskQueue);
-      setError('');
-    } else setError('مقدرناش نقرا الطابور دلوقتي. بنحاول تاني.');
-  }, [branchId, call, organizationId]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const seq = ++readSeq.current;
+      const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/queue`, 'GET', undefined, signal);
+      if (signal?.aborted || seq !== readSeq.current) return;
+      if (r.ok) {
+        setData(r.data as unknown as DeskQueue);
+        setError('');
+      } else setError('مقدرناش نقرا الطابور دلوقتي. بنحاول تاني.');
+    },
+    [branchId, call, organizationId],
+  );
 
+  // The desk polls this queue, so the timer and the read both belong to the mount: leaving the panel stops the poll
+  // and cancels whatever it had in flight.
   useEffect(() => {
-    void load();
-    const timer = setInterval(() => void load(), REFRESH_MS);
-    return () => clearInterval(timer);
+    const controller = new AbortController();
+    void load(controller.signal);
+    const timer = setInterval(() => void load(controller.signal), REFRESH_MS);
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+    };
   }, [load]);
 
   const act = async (row: DeskRow, action: 'check-in' | 'complete' | 'no-show') => {
