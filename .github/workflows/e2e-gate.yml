@@ -12,10 +12,16 @@
 # a ten-minute gradle build and a ten-minute emulator in front of every change, and an emulator flake would then block
 # merges. This gate asks the cheaper question - "is main's newest app-e2e run green?" - in seconds.
 #
-# THE EXCEPTION IS NOT A BUG. A pull request that touches quality/e2e/** or .github/workflows/** is allowed through even
-# when main is red, because that is the pull request that repairs the suite. Without the exception the gate would block
-# the fix for the red it exists to report, and the only way out would be an admin override. Do not remove it; if it ever
-# needs narrowing, narrow it, but keep a path that lets a repair merge while main is red.
+# apps/mobile/** is in the exception because the app suite can only go green *after* the fix that repairs it has
+# merged: on 26 December 2026 react-native 0.89 broke the generated MainActivity (an unresolved
+# BuildConfig.fabricEnabled), and the fix that pinned it back was itself blocked by this gate, which whitelisted
+# only the suite and its workflows. A repair path has to cover whatever repairs the suite, not only the suite's own
+# files.
+# THE EXCEPTION IS NOT A BUG. A pull request that touches quality/e2e/**, apps/mobile/** or .github/workflows/** is
+# allowed through even when main is red, because that is the pull request that repairs the suite. Without the
+# exception the gate would block the fix for the red it exists to report, and the only way out would be an admin
+# override. Do not remove it; if it ever needs narrowing, narrow it, but keep a path that lets a repair merge while
+# main is red.
 #
 # On reading old results: 9-10 December was a day of flow development, where most reds were followed by a flow fix in
 # the next commit. 11-13 December was one cause plus a stale build cache, not an unstable emulator: every failure in
@@ -55,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           files=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files" --jq '.[].filename')
-          if grep -qE '^(quality/e2e/|\.github/workflows/)' <<<"$files"; then
+          if grep -qE '^(quality/e2e/|apps/mobile/|\.github/workflows/)' <<<"$files"; then
             echo "repair=true" >> "$GITHUB_OUTPUT"
             echo "This pull request touches the suite or its workflows, so it is the repair path: it is not blocked by a"
             echo "red suite. The files it touches that made it a repair:"
@@ -76,7 +82,7 @@ jobs:
             run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow app-e2e.yml --branch main --limit 1 \
                     --json databaseId,status,conclusion,url,displayTitle,createdAt)
             if [ "$(jq 'length' <<<"$run")" -eq 0 ]; then
-              echo "::error::app-e2e has never run on main, so there is no evidence the UI suite works. Dispatch it once (Actions -> app-e2e -> Run workflow, ref main) and merge after it is green. If this pull request repairs the suite, touch quality/e2e/** or .github/workflows/** and it is allowed through."
+              echo "::error::app-e2e has never run on main, so there is no evidence the UI suite works. Dispatch it once (Actions -> app-e2e -> Run workflow, ref main) and merge after it is green. If this pull request repairs the suite, touch quality/e2e/**, apps/mobile/** or .github/workflows/** and it is allowed through."
               exit 1
             fi
             status=$(jq -r '.[0].status' <<<"$run")
@@ -93,7 +99,7 @@ jobs:
           title=$(jq -r '.[0].displayTitle' <<<"$run")
           created=$(jq -r '.[0].createdAt' <<<"$run")
           if [ "$conclusion" != "success" ]; then
-            echo "::error::main's newest app-e2e run finished $conclusion ($created, \"$title\"): $url. A red UI suite blocks merges until it is green again. If this pull request repairs the suite, touch quality/e2e/** or .github/workflows/** and it is allowed through."
+            echo "::error::main's newest app-e2e run finished $conclusion ($created, \"$title\"): $url. A red UI suite blocks merges until it is green again. If this pull request repairs the suite, touch quality/e2e/**, apps/mobile/** or .github/workflows/** and it is allowed through."
             exit 1
           fi
           echo "main's newest app-e2e run is green ($created, \"$title\"): $url"
