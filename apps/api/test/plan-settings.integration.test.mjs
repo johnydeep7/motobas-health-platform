@@ -127,7 +127,7 @@ test('he moves the trial, the site follows, and the levels tab writes no price',
   const rows = await auditRows('PlanSettings');
   const trial = rows.find((row) => row.metadata.field === 'trialDays');
   assert.ok(trial, 'the field that moved has its own row');
-  assert.deepEqual([trial.metadata.from, trial.metadata.to], [28, 21]);
+  assert.deepEqual([trial.metadata.from, trial.metadata.to], [14, 21]);
   assert.equal(trial.actorType, 'ADMIN');
 
   // The monthly price of a package and the one switch that publishes prices are written in «المراحل والميزات». This
@@ -205,8 +205,9 @@ test('clearing the trial puts it back on the shipped two weeks', async () => {
 
 test('a save that changes nothing writes no row and says so', async () => {
   const countBefore = (await auditRows('ClinicPlanSettings')).length;
+  // The same values the row already carries, so nothing moves: the trial the migration wrote and the level as it stands.
   const res = await adminCall('PATCH', '/platform-admin/manage/plan-settings', {
-    trialDays: 28,
+    trialDays: 14,
     levels: [{ plan: 'TIER_1', nameAr: 'الباقة الأولى', featuresAr: 'تقارير الشهر كله.' }],
   });
   assert.equal(res.status, 200);

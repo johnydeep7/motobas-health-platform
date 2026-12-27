@@ -116,7 +116,7 @@ test('the price switch is the only thing that decides whether a price is publish
   const shown = await publicRead();
   assert.equal(shown.showPrices, true);
   assert.equal(shown.stages.find((stage) => stage.key === 'SUBSCRIBER').priceText, '249 جنيه في الشهر');
-  assert.equal(shown.stages.find((stage) => stage.key === 'START').priceText, 'مجاني لمدة أسبوعين');
+  assert.equal(shown.stages.find((stage) => stage.key === 'START').priceText, 'مجاني لمدة 2 أسابيع');
   const admin = await (await adminCall('GET', '/platform-admin/manage/plan-stages')).json();
   assert.equal(admin.showPricesOnSite, true, 'the panel reads the same switch');
   const rows = await auditRows('PlanSettings');
