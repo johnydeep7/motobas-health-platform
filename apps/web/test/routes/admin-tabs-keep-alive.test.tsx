@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
+import { inVisiblePanel } from '../helpers/admin-tab';
 
 /**
  * The panel has forty-one sections, and until now every visit to one of them threw the previous one away and read its rows
@@ -85,5 +86,66 @@ describe('a section of the admin panel that was opened once', () => {
     // The one he is on is never the one dropped, and the oldest one is.
     expect(shownPanels().length).toBe(1);
     expect(screen.queryByText('المنشآت (1)')).toBeNull();
+  });
+});
+
+describe('where the panel puts the page when a section is opened', () => {
+  // jsdom has no scroll position of its own, and the panel reads it to remember where a section was left.
+  const setScrollY = (value: number) => Object.defineProperty(window, 'scrollY', { value, writable: true, configurable: true });
+
+  it('takes a section opened for the first time to the panel top while its rows arrive', async () => {
+    adminPanelFetch({ organizations: [org], bookings: { count: 0, bookings: [] } });
+    render(<ManagePage />);
+    await screen.findByText('المنشآت (1)');
+    const scrolled = window.scrollTo as unknown as { mock: { calls: Array<[{ top?: number }]> }; mockClear: () => void };
+    scrolled.mockClear();
+
+    await openSection('الحجوزات');
+
+    // Never visited, so there is no place to go back to: the panel is put at its own top.
+    expect(scrolled.mock.calls.length).toBeGreaterThan(0);
+    expect(Number.isFinite(scrolled.mock.calls[0][0].top)).toBe(true);
+  });
+
+  it('goes back to the place a section was left at instead of the top', async () => {
+    adminPanelFetch({ organizations: [org], bookings: { count: 0, bookings: [] } });
+    render(<ManagePage />);
+    await screen.findByText('المنشآت (1)');
+    const scrolled = window.scrollTo as unknown as { mock: { calls: Array<[{ top?: number }]> }; mockClear: () => void };
+
+    // Read the facilities section 700 pixels down, then leave it.
+    setScrollY(700);
+    await openSection('الحجوزات');
+    scrolled.mockClear();
+
+    setScrollY(0);
+    await openSection('المنشآت والفروع');
+
+    const last = scrolled.mock.calls.at(-1);
+    expect(last?.[0].top).toBe(700);
+  });
+});
+
+describe('the order sections are dropped in', () => {
+  it('drops the oldest one first, and never the one on screen', async () => {
+    adminPanelFetch({ organizations: [org], bookings: { count: 0, bookings: [] } });
+    render(<ManagePage />);
+    await screen.findByText('المنشآت (1)');
+
+    for (const name of ['الحجوزات', 'الأماكن', 'القرى والمراكز', 'الأطباء', 'التخصصات', 'المستخدمين', 'الزيارات', 'سجل الإدارة']) {
+      await openSection(name);
+    }
+
+    // Nine opened, eight kept: the first one to be opened is the first one to go.
+    expect(keptPanels().length).toBe(8);
+    expect(screen.queryByText('المنشآت (1)')).toBeNull();
+
+    await openSection('المدفوعات');
+
+    // The next oldest goes, not another one and not the one on screen.
+    expect(keptPanels().length).toBe(8);
+    expect(screen.queryByText('الحجوزات (0)')).toBeNull();
+    expect(shownPanels().length).toBe(1);
+    expect(inVisiblePanel().getByText('المدفوعات والفواتير (0)')).toBeInTheDocument();
   });
 });
