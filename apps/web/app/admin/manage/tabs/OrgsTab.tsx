@@ -529,7 +529,7 @@ const CLINIC_PLAN_FEATURES_AR: Record<string, string> = {
   TIER_1: 'تقارير العيادة وبياناتها، وسجل الزيارات.',
   TIER_2: 'كل اللي في المستوى الأول، وكمان اللي بييجي بعد ما المكان يكبر.',
 };
-type PlanLevelView = { plan: string; nameAr: string; featuresAr: string };
+type PlanLevelView = { plan: string; nameAr: string; featuresAr: string; priceText?: string | null };
 const defaultLevels = (): PlanLevelView[] =>
   CLINIC_PLANS.map((plan) => ({
     plan,
@@ -553,13 +553,23 @@ export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () =
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [levels, setLevels] = useState<PlanLevelView[]>(defaultLevels);
+  // The price of each level's package, read from the stage that sells it: the level carries the words, the stage carries
+  // the number, and this screen shows them together so no package is named here without what it costs.
+  const [stagePrices, setStagePrices] = useState<Record<string, string>>({});
   useEffect(() => setPlan(current), [current]);
   useEffect(() => {
     void (async () => {
-      const r = await api('/manage/plan-settings');
-      if (!r.ok) return;
-      const rows = (r.data as { levels?: PlanLevelView[] }).levels;
-      if (Array.isArray(rows) && rows.length) setLevels(rows);
+      const [r, stageRows] = await Promise.all([api('/manage/plan-settings'), api('/manage/plan-stages')]);
+      if (r.ok) {
+        const rows = (r.data as { levels?: PlanLevelView[] }).levels;
+        if (Array.isArray(rows) && rows.length) setLevels(rows);
+      }
+      if (stageRows.ok) {
+        const rows = (stageRows.data as { stages?: { plan: string | null; priceText?: string }[] }).stages ?? [];
+        setStagePrices(
+          Object.fromEntries(rows.filter((row) => row.plan && row.priceText).map((row) => [row.plan as string, row.priceText as string])),
+        );
+      }
     })();
   }, []);
   const levelOf = (key: string) => levels.find((level) => level.plan === key) ?? defaultLevels().find((level) => level.plan === key)!;
@@ -592,6 +602,7 @@ export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () =
           {levels.map((level) => (
             <option key={level.plan} value={level.plan}>
               {level.nameAr} — {level.featuresAr}
+              {stagePrices[level.plan] ? ` — ${stagePrices[level.plan]}` : ''}
             </option>
           ))}
         </select>

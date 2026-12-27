@@ -2,13 +2,16 @@ import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
 import {
   CLINIC_PLANS,
+  FREE_PILOT_CLINICS_MAX,
   PLAN_FEATURES_MAX,
   PLAN_NAME_MAX,
   PLAN_REASON_MAX,
+  SETUP_FEE_MAX_EGP,
   TRIAL_DAYS_MAX,
   TRIAL_DAYS_MIN,
   type ClinicPlanKey,
 } from './plan-settings.defaults';
+import { EgpField, WholeCountField } from '../common/price-field.decorators';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -41,13 +44,23 @@ export class PlanLevelUpdateDto {
  * three rows the panel shows rather than a free-form list.
  */
 export class UpdatePlanSettingsDto {
-  /** Null puts the trial back on the shipped 28 days. */
+  /** Null puts the trial back on the shipped 14 days. */
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsInt({ message: 'مدة التجربة لازم تكون عدد أيام صحيح.' })
   @Min(TRIAL_DAYS_MIN, { message: `أقل مدة تجربة ${TRIAL_DAYS_MIN} يوم.` })
   @Max(TRIAL_DAYS_MAX, { message: `أطول مدة تجربة ${TRIAL_DAYS_MAX} يوم.` })
   trialDays?: number | null;
+
+  /** What a clinic pays once when it joins. Zero is a decided «بدون رسوم تأسيس», and null is «غير محدد». */
+  @Type(() => Number)
+  @EgpField('رسوم التأسيس', SETUP_FEE_MAX_EGP)
+  setupFeeEgp?: number | null;
+
+  /** How many of the first clinics take the top package free. Null or zero means no pilot count is promised. */
+  @Type(() => Number)
+  @WholeCountField('عدد العيادات المجانية', FREE_PILOT_CLINICS_MAX)
+  freePilotClinics?: number | null;
 
   @IsOptional()
   @IsArray()

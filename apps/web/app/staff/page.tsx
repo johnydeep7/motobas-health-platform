@@ -485,8 +485,15 @@ export default function StaffPage() {
       try {
         const r = await api('/plan-stages/mine');
         if (!alive || !r.ok) return;
-        const list = (r.data as { stages?: Array<{ organizationId: string; stageNameAr: string }> }).stages ?? [];
-        setPackageNames(Object.fromEntries(list.map((row) => [row.organizationId, row.stageNameAr])));
+        const list =
+          (r.data as { stages?: Array<{ organizationId: string; stageNameAr: string; priceText?: string | null }> }).stages ?? [];
+        // The package name and its price come from the same read, so the line on the account cannot say one thing while
+        // the signup page says another. A price the owner has not published arrives as null, and the line stops at the name.
+        setPackageNames(
+          Object.fromEntries(
+            list.map((row) => [row.organizationId, row.priceText ? `${row.stageNameAr} · ${row.priceText}` : row.stageNameAr]),
+          ),
+        );
       } catch {
         /* offline: the line simply does not show */
       }
