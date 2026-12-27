@@ -140,6 +140,11 @@ export default function TeamPage() {
   async function addMember() {
     setMsg('');
     // The branch is what a reception account is tied to: without it the account signs in to «الحساب مش مربوط بأي مكان».
+    // A doctor is what patients search by, so his section is part of adding him, not a detail for later.
+    if (form.role === 'DOCTOR' && !form.specialtyId) {
+      setMsg('اختار تخصص الدكتور. من غيره ملفه بيطلع للمرضى «بدون تخصص مسجل» ومش بيتلاقى في البحث بالقسم اللي بيشتغل فيه.');
+      return;
+    }
     if (form.role === 'RECEPTION' && !form.branchId) {
       setMsg('اختار الفرع اللي الاستقبال بيشتغل فيه. من غير فرع، الحساب مش هيشوف حجوزات ولا طابور.');
       return;
@@ -313,7 +318,7 @@ export default function TeamPage() {
                   value={form.specialtyId}
                   onChange={(e) => setForm({ ...form, specialtyId: e.target.value })}
                 >
-                  <option value="">تخصص الدكتور (اختياري)</option>
+                  <option value="">اختار تخصص الدكتور</option>
                   {specialties.map((sp) => (
                     <option key={sp.id} value={sp.id}>
                       {sp.nameAr}
