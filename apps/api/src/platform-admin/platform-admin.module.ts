@@ -18,7 +18,8 @@ import { DoctorVideosModule } from '../doctor-profiles/doctor-videos.module';
 import { PlatformRulesModule } from '../platform-rules/platform-rules.module';
 
 @Module({
-  imports: [ClinicLimitsModule,
+  imports: [
+    ClinicLimitsModule,
     BookingModule,
     PaymentsModule,
     AnalyticsModule,
