@@ -103,7 +103,14 @@ describe('staff page, who is at the desk', () => {
         return { body: { csrfToken: 'csrf', user: { memberships: [{ ...membership, branchId: null, branchName: null }] } } };
       }
       if (url.endsWith('/organizations/org1')) {
-        return { body: { branches: [{ id: 'br1', name: 'الفرع الرئيسي' }, { id: 'br2', name: 'فرع تاني' }] } };
+        return {
+          body: {
+            branches: [
+              { id: 'br1', name: 'الفرع الرئيسي' },
+              { id: 'br2', name: 'فرع تاني' },
+            ],
+          },
+        };
       }
       return undefined;
     });
