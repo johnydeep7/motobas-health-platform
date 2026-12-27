@@ -4,7 +4,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MessagingProvider } from '../messaging/messaging.provider';
 import { PushProvider } from '../messaging/push.provider';
 import { JobHeartbeatService } from '../common/job-heartbeat';
-import { MAX_ATTEMPTS, NO_CHANNEL } from '../messaging/outbox-state';
+import { MAX_ATTEMPTS, NO_CHANNEL, WHATSAPP_HELD } from '../messaging/outbox-state';
+import { WhatsAppService } from '../messaging/whatsapp/whatsapp.service';
 import { sqlTable } from '../common/db-schema';
 
 export { NO_CHANNEL };
@@ -28,7 +29,7 @@ export interface DailyDigest {
   newPlaces: number;
   newOrganizations: number;
   newPatients: number;
-  notifications: { remindersSent: number; failed: number; noChannel: number; queued: number };
+  notifications: { remindersSent: number; failed: number; noChannel: number; held: number; queued: number };
   topClinics: Array<{ name: string; bookings: number }>;
   today: { upcoming: number };
 }
@@ -55,6 +56,7 @@ export class AutomationService {
     private readonly messaging: MessagingProvider,
     private readonly push: PushProvider,
     private readonly heartbeat: JobHeartbeatService,
+    private readonly whatsapp: WhatsAppService,
   ) {}
 
   /** What the platform can actually deliver today: a channel that is switched on is not the same as one that works. */
@@ -68,9 +70,11 @@ export class AutomationService {
         canDeliver,
         note: canDeliver
           ? 'رسائل المرضى شغالة على القناة دي.'
-          : provider === 'telegram'
-            ? 'قناة تليجرام متظبطة بس محتاجة بوت مربوط (توكن البوت من BotFather).'
-            : 'مفيش قناة رسائل مفعّلة، فتأكيد الحجز وتذكير الميعاد مش بيوصلوا للمريض.',
+          : this.whatsapp.ready
+            ? 'رسائل المرضى بتخرج على واتساب.'
+            : provider === 'telegram'
+              ? 'قناة تليجرام متظبطة بس محتاجة بوت مربوط (توكن البوت من BotFather).'
+              : 'مفيش قناة رسائل مفعّلة، فتأكيد الحجز وتذكير الميعاد مش بيوصلوا للمريض.',
       },
       push: {
         provider: this.push.name,
@@ -79,6 +83,7 @@ export class AutomationService {
           ? 'إشعارات الموبايل للعيادات شغالة على أجهزة التطبيق المسجلة.'
           : 'إشعارات الموبايل متوقفة، فالعيادة مش هتعرف بالحجز غير لو فاتحة اللوحة أو التطبيق.',
       },
+      whatsapp: this.whatsapp.status(),
     };
   }
 
@@ -96,9 +101,12 @@ export class AutomationService {
     }
     const databaseLatencyMs = Date.now() - started;
 
-    const [queued, dead, retrying, sent24h, failed24h, noChannel24h, lastErrors, remindersDue24h, devices, digestToday] = await Promise.all(
-      [
-        this.prisma.notificationOutbox.count({ where: { processedAt: null, attemptCount: { lt: MAX_ATTEMPTS } } }),
+    const [queued, held, dead, retrying, sent24h, failed24h, noChannel24h, lastErrors, remindersDue24h, devices, digestToday] =
+      await Promise.all([
+        this.prisma.notificationOutbox.count({
+          where: { processedAt: null, attemptCount: { lt: MAX_ATTEMPTS }, NOT: { lastError: WHATSAPP_HELD } },
+        }),
+        this.prisma.notificationOutbox.count({ where: { processedAt: null, lastError: WHATSAPP_HELD } }),
         this.prisma.notificationOutbox.count({ where: { processedAt: null, attemptCount: { gte: MAX_ATTEMPTS } } }),
         this.prisma.notificationOutbox.count({ where: { processedAt: null, attemptCount: { gt: 0 } } }),
         this.prisma.notificationOutbox.count({ where: { processedAt: { gte: since }, lastError: null } }),
@@ -118,8 +126,7 @@ export class AutomationService {
           orderBy: { createdAt: 'desc' },
           select: { entityId: true, createdAt: true },
         }),
-      ],
-    );
+      ]);
 
     const channels = this.channels();
     const beats = this.heartbeat.snapshot();
@@ -139,6 +146,22 @@ export class AutomationService {
         severity: 'WARNING',
         title: `${remindersDue24h} تذكير مستحق مش هيتابعت`,
         detail: 'مفيش قناة رسائل مفعّلة. المرضى هيفضلوا محتاجين مكالمة من العيادة لحد ما تليجرام أو واتساب يتظبط.',
+      });
+    }
+    if (channels.whatsapp.enabled && !channels.whatsapp.ready) {
+      alerts.push({
+        code: 'WHATSAPP_NOT_CONFIGURED',
+        severity: 'ERROR',
+        title: 'واتساب مفعّل بس ناقصه إعدادات',
+        detail: `ناقص: ${channels.whatsapp.missing.join('، ')}. مفيش رسالة هتخرج لحد ما يتظبطوا، والرسايل بتتخزن مشتبكة.`,
+      });
+    }
+    if (held > 0 && !channels.whatsapp.enabled) {
+      alerts.push({
+        code: 'WHATSAPP_HELD',
+        severity: 'INFO',
+        title: `${held} رسالة مستنية واتساب (مشتبكة)`,
+        detail: 'واتساب مقفول، فالرسايل دي محفوظة في الطابور ومش بتتبعت. العيادة بتتقالها تكلم المريض.',
       });
     }
     if (failed24h > 0) {
@@ -178,7 +201,7 @@ export class AutomationService {
       generatedAt: now.toISOString(),
       database: { ok: databaseOk, latencyMs: databaseLatencyMs },
       channels,
-      outbox: { queued, dead, retrying, sent24h, failed24h, noChannel24h, lastErrors },
+      outbox: { queued, held, dead, retrying, sent24h, failed24h, noChannel24h, lastErrors },
       reminders: {
         due24h: remindersDue24h,
         createdLessThan3hAgo: await this.prisma.booking.count({
@@ -219,11 +242,12 @@ export class AutomationService {
         SELECT count(*)::int AS n FROM ${Prisma.raw(sqlTable('organizations'))} WHERE ((created_at AT TIME ZONE 'UTC') AT TIME ZONE ${CAIRO})::date = ${date}::date`),
       this.prisma.$queryRaw<Array<{ n: number }>>(Prisma.sql`
         SELECT count(*)::int AS n FROM ${Prisma.raw(sqlTable('patient_profiles'))} WHERE ((created_at AT TIME ZONE 'UTC') AT TIME ZONE ${CAIRO})::date = ${date}::date`),
-      this.prisma.$queryRaw<Array<{ reminders_sent: number; failed: number; no_channel: number; queued: number }>>(Prisma.sql`
+      this.prisma.$queryRaw<Array<{ reminders_sent: number; failed: number; no_channel: number; held: number; queued: number }>>(Prisma.sql`
         SELECT
           count(*) FILTER (WHERE processed_at IS NOT NULL AND last_error IS NULL AND event_type = 'BOOKING_REMINDER')::int AS reminders_sent,
           count(*) FILTER (WHERE last_error IS NOT NULL AND last_error <> ${NO_CHANNEL})::int AS failed,
           count(*) FILTER (WHERE last_error = ${NO_CHANNEL})::int AS no_channel,
+          count(*) FILTER (WHERE last_error = ${WHATSAPP_HELD})::int AS held,
           count(*) FILTER (WHERE processed_at IS NULL)::int AS queued
         FROM ${Prisma.raw(sqlTable('notification_outbox'))} WHERE ((created_at AT TIME ZONE 'UTC') AT TIME ZONE ${CAIRO})::date = ${date}::date`),
       this.prisma.$queryRaw<Array<{ name: string; bookings: number }>>(Prisma.sql`
@@ -266,6 +290,7 @@ export class AutomationService {
         remindersSent: notes[0]?.reminders_sent ?? 0,
         failed: notes[0]?.failed ?? 0,
         noChannel: notes[0]?.no_channel ?? 0,
+        held: notes[0]?.held ?? 0,
         queued: notes[0]?.queued ?? 0,
       },
       topClinics: top,

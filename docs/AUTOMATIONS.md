@@ -47,6 +47,7 @@ WhatsApp with the reminder already written, which is how most local clinics alre
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `MESSAGING_PROVIDER` | `none` in production | `none`, `console` (dev only), `telegram`, `webhook`. |
+| `WHATSAPP_ENABLED` | `false` | `true` sends patient messages on WhatsApp instead. Off means every patient message is held in the queue as «مشتبك», with no network call. See `docs/WHATSAPP.md`. |
 | `PUSH_PROVIDER` | `expo` | `expo` (free), `none`, `console` (dev only). |
 | `EXPO_ACCESS_TOKEN` | unset | Optional, only if Expo push security is enabled. |
 | `REMINDER_HOURS` | `24` | How far ahead a reminder is queued. |
