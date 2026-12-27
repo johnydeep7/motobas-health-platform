@@ -567,7 +567,7 @@ html{font-size:var(--fs-body)}
 .staff-segmented{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;min-width:0}
 
 /* «شاشة اليوم»: the patient's name and the badge beside it, never over the time underneath. */
-.today-head{display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap;margin:0 0 var(--sp-1)}
+.today-head{display:flex;align-items:baseline;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap;margin:0 0 var(--sp-1)}
 .today-head h2{margin:0;min-width:0}
 /* The time sits beside the name, never on it. On a phone the row is too narrow for both, and the name was sliding under
    the pill, so below 560px the time takes its own line under the name instead of sharing one. */
