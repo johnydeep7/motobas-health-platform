@@ -704,7 +704,7 @@ export class HomepageService {
     if (!section.enabled) return null;
     const metric: ChallengeMetric = (CHALLENGE_METRICS as readonly string[]).includes(String(section.metric))
       ? (section.metric as ChallengeMetric)
-      : 'PLACES';
+      : 'BOOKINGS_MONTH';
     const shipped = CHALLENGE_METRIC_DEFAULTS[metric];
     const target = Math.max(0, Math.floor(section.target ?? shipped.target));
     const minValue = Math.max(0, Math.floor(section.minValue ?? shipped.minValue));
