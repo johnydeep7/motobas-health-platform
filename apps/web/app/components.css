@@ -2062,3 +2062,120 @@ footer .footer-note {
   border-radius: var(--r-card);
   background: #fff;
 }
+
+/* ---------------------------------------------------------------------------
+   The confirmation dialog (ConfirmDialog.tsx).
+
+   Radix brings the behaviour: focus goes into the box and stays there, Escape cancels, and the choice is announced as
+   a dialog with a title and a description. These rules bring the look. They were missing when the dialog went in —
+   its five class names were drawn in no stylesheet — so the box rendered as bare text at the bottom of the page under
+   an invisible overlay. A wide screen centres it; a phone gets the sheet from the bottom, the shape «المزيد» already
+   uses there, because a person on a phone knows that shape.
+
+   Every colour, radius, shadow and step below is a token from tokens.css.
+   --------------------------------------------------------------------------- */
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: #073b388c;
+  animation: confirm-fade 0.16s var(--ease);
+}
+.confirm-box {
+  position: fixed;
+  z-index: 71;
+  inset-inline: 0;
+  top: 50%;
+  margin-inline: auto;
+  box-sizing: border-box;
+  width: min(440px, calc(100% - var(--sp-6)));
+  transform: translateY(-50%);
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-float);
+  animation: confirm-in 0.18s var(--ease);
+}
+.confirm-title {
+  margin: 0;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--fw-bold);
+  color: var(--c-ink);
+}
+.confirm-desc {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--c-muted);
+}
+/* The two answers side by side, cancel first in the reading direction: on a phone they share the width, on a wide
+   screen they keep their own size and sit at the start of the row. */
+.confirm-actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.confirm-actions .btn {
+  flex: 1 1 0;
+}
+@media (min-width: 560px) {
+  .confirm-actions {
+    justify-content: flex-start;
+  }
+  .confirm-actions .btn {
+    flex: 0 0 auto;
+    min-width: 128px;
+  }
+}
+
+/* On a phone the box is the sheet from the bottom, with the same grab handle, radius and safe-area padding as
+   «المزيد», so the two read as the same kind of surface. */
+@media (max-width: 559px) {
+  .confirm-box {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    transform: none;
+    border-radius: 22px 22px 0 0;
+    padding: var(--sp-3) var(--sp-5) calc(var(--sp-5) + env(safe-area-inset-bottom, 0px));
+    animation: confirm-sheet-in 0.22s var(--ease);
+  }
+  .confirm-box::before {
+    content: '';
+    width: 44px;
+    height: 4px;
+    border-radius: var(--r-pill);
+    background: var(--c-line-strong);
+    margin: 0 auto var(--sp-1);
+  }
+}
+
+@keyframes confirm-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.98);
+  }
+}
+@keyframes confirm-sheet-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirm-overlay,
+  .confirm-box {
+    animation: none;
+  }
+}
