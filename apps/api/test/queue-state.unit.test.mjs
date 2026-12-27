@@ -61,13 +61,16 @@ test('a finished visit and a no-show keep their place in the day, and are not in
 
 test('a booking that is not on the board has no place, and one that is has the people before it counted', () => {
   const view = buildQueue([entry('a', 9, 'CONFIRMED'), entry('b', 10, 'CONFIRMED'), entry('c', 11, 'CONFIRMED')], now);
-  assert.deepEqual(view.placeOf('c'), { position: 3, ahead: 2, state: 'WAITING' });
+  // The latest booking whose time has passed is the one being seen, so «c» is «الآن» and the two before it wait.
+  assert.deepEqual(view.placeOf('c'), { position: 3, ahead: 2, state: 'NOW' });
+  assert.deepEqual(view.placeOf('b'), { position: 2, ahead: 1, state: 'WAITING' });
   assert.deepEqual(view.placeOf('a'), { position: 1, ahead: 0, state: 'WAITING' });
   assert.equal(view.placeOf('gone'), null);
 });
 
 test('the board only carries the statuses a day can hold, and every state has one Arabic word', () => {
   assert.deepEqual([...ON_BOARD], ['CONFIRMED', 'CHECKED_IN', 'COMPLETED', 'NO_SHOW']);
-  assert.deepEqual(Object.keys(QUEUE_STATE_AR).sort(), ['DONE', 'NO_SHOW', 'NOW', 'WAITING']);
+  // Compared as sets: the order of an object's keys is not a promise the map makes.
+  assert.deepEqual(Object.keys(QUEUE_STATE_AR).sort(), ['DONE', 'NO_SHOW', 'NOW', 'WAITING'].sort());
   assert.equal(QUEUE_STATE_AR.WAITING, 'منتظر');
 });
