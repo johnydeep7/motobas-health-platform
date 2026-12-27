@@ -2255,6 +2255,8 @@ model FollowUpSettings {
   updatedBy          String?  @map("updated_by") @db.Uuid
 
   @@map("follow_up_settings")
+}
+
 /// «مخزون المستهلكات»: what a dental clinic uses up per procedure — gloves, composite, anaesthetic. Counted in the
 /// clinic's own unit, with a low mark the panel warns on. Nothing here is patient data.
 model DentalMaterial {
