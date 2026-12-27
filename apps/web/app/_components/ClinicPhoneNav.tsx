@@ -90,7 +90,29 @@ export default function ClinicPhoneNav({
       ...(isOwner ? [{ key: 'payments', label: 'الدفع الأونلاين', icon: 'card' as const, onSelect: () => onView('payments') }] : []),
       ...(hasDoctor ? [{ key: 'me', label: 'صفحتي', icon: 'person' as const, href: '/staff/me' }] : []),
       { key: 'password', label: 'كلمة المرور', icon: 'lock' as const, onSelect: () => onView('password') },
-      { key: 'logout', label: 'خروج', danger: true, onSelect: onLogout },
+      {
+        key: 'logout',
+        label: 'خروج',
+        danger: true,
+        // The way out is the one row here that cannot be undone by coming back, so it asks inside the sheet instead of
+        // ending the session the moment a thumb lands on the last row.
+        detail: {
+          title: 'خروج من الحساب',
+          body: (close) => (
+            <div className="m-sheet-confirm">
+              <p>هترجع لشاشة الدخول، وهتحتاج تكتب كلمة المرور تاني لما تدخل.</p>
+              <div className="m-sheet-confirm-actions">
+                <button type="button" className="btn btn-ghost" onClick={close}>
+                  سيبها
+                </button>
+                <button type="button" className="btn btn-danger" onClick={onLogout}>
+                  خروج
+                </button>
+              </div>
+            </div>
+          ),
+        },
+      },
     ],
   });
 
