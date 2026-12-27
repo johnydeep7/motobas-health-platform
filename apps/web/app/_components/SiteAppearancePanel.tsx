@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 
 /**
  * «تحكم الموقع»: the site's colours and its logo, written by him.
@@ -16,7 +17,12 @@ import { useCallback, useEffect, useState } from 'react';
 type AppearanceKey = 'brandColor' | 'brandDarkColor' | 'accentColor' | 'pageColor' | 'bandColor' | 'gradientStart' | 'gradientEnd';
 type Appearance = Record<AppearanceKey, string> & { logoUrl: string | null };
 type Ratio = { key: AppearanceKey; against: string; ratio: number; min: number };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const KEYS: AppearanceKey[] = ['brandColor', 'brandDarkColor', 'accentColor', 'pageColor', 'bandColor', 'gradientStart', 'gradientEnd'];
 const HINTS: Record<AppearanceKey, string> = {
@@ -38,24 +44,26 @@ export default function SiteAppearancePanel({ call }: { call: Call }) {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/site-appearance');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب ألوان الموقع. جرّب تحديث الصفحة.');
-      return;
-    }
-    const data = r.data as Appearance & { defaults?: Appearance; contrast?: Ratio[] };
-    setLook({ ...data, logoUrl: data.logoUrl ?? null });
-    setDefaults(data.defaults ?? null);
-    setRatios(Array.isArray(data.contrast) ? data.contrast : []);
-  }, [call]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      const r = await call('/manage/site-appearance', 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!r.ok) {
+        setErr('مقدرتش أجيب ألوان الموقع. جرّب تحديث الصفحة.');
+        return;
+      }
+      const data = r.data as Appearance & { defaults?: Appearance; contrast?: Ratio[] };
+      setLook({ ...data, logoUrl: data.logoUrl ?? null });
+      setDefaults(data.defaults ?? null);
+      setRatios(Array.isArray(data.contrast) ? data.contrast : []);
+    },
+    [call],
+  );
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useCancelledRead(load);
 
   async function save() {
     if (!look) return;

@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import { SEO_TEMPLATE_TOKENS } from '@motobas/contracts';
 import { serverErrorText } from '../_lib/server-error';
 
@@ -17,7 +18,12 @@ import { serverErrorText } from '../_lib/server-error';
 type Item = { key: string; label: string; defaultAr: string; textAr: string; isOverridden: boolean };
 type Group = { group: string; labelAr: string; items: Item[] };
 type Data = { groups: Group[]; totals?: { keys: number; overridden: number } };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const errOf = (data: unknown): string => serverErrorText(data, 'الحفظ فشل. جرّب تاني.');
 
@@ -37,25 +43,27 @@ export default function SiteTextsPanel({ call }: { call: Call }) {
     setDrafts(Object.fromEntries(next.groups.flatMap((row) => row.items.map((item) => [item.key, item.textAr]))));
   }, []);
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/texts');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب النصوص. جرّب تحديث الصفحة.');
-      return;
-    }
-    apply(r.data as Data);
-  }, [call, apply]);
-
   /** Read once, when the tab opens: a read on every render would wipe the confirmation and what he typed. */
   const read = useRef(false);
-  useEffect(() => {
-    if (read.current) return;
-    read.current = true;
-    void load();
-  }, [load]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      if (read.current) return;
+      read.current = true;
+      setBusy(true);
+      setErr('');
+      const r = await call('/manage/texts', 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!r.ok) {
+        setErr('مقدرتش أجيب النصوص. جرّب تحديث الصفحة.');
+        return;
+      }
+      apply(r.data as Data);
+    },
+    [call, apply],
+  );
+
+  useCancelledRead(load);
 
   const items = useMemo(() => {
     if (!data) return [] as Item[];
