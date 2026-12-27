@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { arabicDigits } from '../_lib/digits';
 import { serverErrorText } from '../_lib/server-error';
 import { phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
@@ -466,7 +465,7 @@ export default function TodayPanel({
       )}
       {awaitingCode.length > 0 && (
         <div className="manage-message today-codes" aria-label="أكواد التحقق">
-          <strong>أكواد تحقق من المريض ({arabicDigits(awaitingCode.length)})</strong>
+          <strong>أكواد تحقق من المريض ({awaitingCode.length})</strong>
           <p>
             الكود هنا بيتأكد إن الرقم بتاع المريض صح، مش بيأكد الحجز نفسه. الحجز المؤكد مؤكد بالفعل من أول ما اتحجز، والطلب بيفضل طلب لحد ما
             تقبله. اكتب الكود اللي وصل، أو ارفض لو مفيش رسالة.
@@ -558,11 +557,11 @@ export default function TodayPanel({
           <p className="today-totals" role="status">
             {(report?.totals?.activeBookings ?? 0) === 0
               ? 'مفيش حجوزات النهارده'
-              : `${arabicDigits(report?.totals?.activeBookings ?? 0)} حجز في اليوم ده`}
-            {byStatus.CHECKED_IN ? ` · وصل ${arabicDigits(byStatus.CHECKED_IN)}` : ''}
-            {byStatus.PENDING ? ` · مستني تأكيد ${arabicDigits(byStatus.PENDING)}` : ''}
-            {byStatus.COMPLETED ? ` · خلصوا ${arabicDigits(byStatus.COMPLETED)}` : ''}
-            {byStatus.NO_SHOW ? ` · ماجوش ${arabicDigits(byStatus.NO_SHOW)}` : ''}
+              : `${report?.totals?.activeBookings ?? 0} حجز في اليوم ده`}
+            {byStatus.CHECKED_IN ? ` · وصل ${byStatus.CHECKED_IN}` : ''}
+            {byStatus.PENDING ? ` · مستني تأكيد ${byStatus.PENDING}` : ''}
+            {byStatus.COMPLETED ? ` · خلصوا ${byStatus.COMPLETED}` : ''}
+            {byStatus.NO_SHOW ? ` · ماجوش ${byStatus.NO_SHOW}` : ''}
           </p>
           {next && (
             <article className="result-card result-card-focus" data-booking={next.id}>
