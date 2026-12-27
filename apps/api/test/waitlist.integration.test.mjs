@@ -324,8 +324,12 @@ test('an offer whose window ran out is refused, and no visit is written', async 
   const view = await status.json();
   assert.equal(view.offer.id, offer.id);
 
-  // The window ends the way the clock ends it: the offer's own deadline is now in the past.
-  await prisma.waitlistOffer.update({ where: { id: offer.id }, data: { expiresAt: new Date(Date.now() - 60_000) } });
+  // The window ends the way the clock ends it: both ends of it move back, so the offer keeps the shape the table
+  // demands (an offer always expires after it was made) and its deadline is now in the past.
+  await prisma.waitlistOffer.update({
+    where: { id: offer.id },
+    data: { createdAt: new Date(Date.now() - 3_600_000), expiresAt: new Date(Date.now() - 60_000) },
+  });
 
   const visitsBefore = await prisma.booking.count({ where: { branchServiceId: ctx.service.id } });
   const late = await fetch(`${API}/public/waitlist/offers/${offer.id}/accept`, {
