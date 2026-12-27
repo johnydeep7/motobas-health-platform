@@ -970,9 +970,12 @@ html{font-size:var(--fs-body)}
 .bookings-table .row-actions button{min-height:34px;font-size:var(--fs-micro);padding:4px 10px;border-radius:var(--r-badge);margin-top:0}
 .bookings-table .row-actions > div{display:contents}
 .bookings-table .skeleton-row td{padding:14px 10px}
-.skeleton-line{display:block;height:12px;border-radius:var(--r-badge);background:linear-gradient(90deg,var(--c-line) 25%,var(--c-surface-2) 37%,var(--c-line) 63%);background-size:400% 100%;animation:skeleton-sweep 1.4s ease infinite}
-@keyframes skeleton-sweep{0%{background-position:100% 0}100%{background-position:0 0}}
-@media(prefers-reduced-motion:reduce){.skeleton-line{animation:none}}
+/* A skeleton holds the shape of the row that is coming, so nothing jumps when the data lands. It is a flat tint,
+   not a sweep: a moving gradient across a table of rows is the busiest thing on a screen whose only job is waiting,
+   and it costs a paint on every frame of every line. */
+.skeleton-line{display:block;height:12px;border-radius:var(--r-badge);background:var(--c-line)}
+.skeleton-line.is-short{width:52%}
+.skeleton-line.is-mid{width:74%}
 .date-range-box{min-width:180px}
 
 /* The owner's online switch beside a place in the admin panel. On is green and says «ظاهر أونلاين», off is grey and
@@ -1054,3 +1057,12 @@ html{font-size:var(--fs-body)}
    on the band with the word inside it, and a chip that starts a booking is a 48px target like every other action. */
 .facility-page .clinic-hero .open-now{background:color-mix(in srgb,var(--c-on-grad) 14%,transparent);color:var(--c-on-grad);border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-3)}
 .facility-page .chip{min-height:var(--tap-min)}
+
+/* A row on its way out: it fades where it is, then the list is read again without it. The fade is short enough to read
+   as the row leaving rather than the list reloading, and it is off when the person asked for less motion. */
+.result-card.is-leaving{opacity:0;transform:scale(.985);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.result-card.is-leaving{transition:none}}
+.facility-admin-row.is-leaving{opacity:0;transform:scale(.985);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.facility-admin-row.is-leaving{transition:none}}
+.ad-admin-row.is-leaving{opacity:0;transform:scale(.985);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.ad-admin-row.is-leaving{transition:none}}

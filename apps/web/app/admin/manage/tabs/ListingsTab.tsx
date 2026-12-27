@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { filterListings, hoursSummary, sourceLabel } from '../../../_lib/directory-admin';
 import { KINDS, LISTING_STATUS, LISTING_STATUS_FILTERS, LISTING_VISIBILITY_FILTERS } from '../labels';
 import { DeleteBtn, ReasonBtn, EditBtn, HoursBtn, parseMapLink, withLocation, errOf } from '../shared';
@@ -35,6 +35,10 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [bulkNote, setBulkNote] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
   const [toggling, setToggling] = useState<Record<string, boolean>>({});
+  // A place that was just deleted stays in the list for the length of one fade, so the row leaves instead of the whole
+  // list blinking away under the hand that deleted it.
+  const [leaving, setLeaving] = useState<string[]>([]);
+  const nameRef = useRef<HTMLInputElement | null>(null);
   const load = useCallback(async () => {
     setLoading(true);
     const [r, o] = await Promise.all([api('/manage/directory-listings'), api('/manage/organizations')]);
@@ -131,6 +135,7 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
         <input
           aria-label="الاسم"
           placeholder="الاسم"
+          ref={nameRef}
           value={f.nameAr}
           onChange={(e) => setF({ ...f, nameAr: e.target.value })}
           style={{ padding: 8 }}
@@ -227,6 +232,18 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
         </button>
       </div>
       <h2>{loading || err ? 'الأماكن' : `الأماكن (${items.length})`}</h2>
+      {/* An empty directory is the one state where the next step is a single button, so the section offers it here
+          instead of leaving him to find the form above. It only appears when the read succeeded: a failed read says
+          so in its own line and must not look like an empty list. */}
+      {!loading && !err && items.length === 0 && (
+        <div className="empty-state" data-listings-empty>
+          <h3>مفيش أماكن لسه</h3>
+          <p>أول مكان تضيفه بيبدأ غير موثق، وبيظهر للناس بعد المراجعة.</p>
+          <button type="button" onClick={() => nameRef.current?.focus()}>
+            ضيف أول مكان
+          </button>
+        </div>
+      )}
       {/* Skeleton rows: the section used to show one line of text and then jump to a full list. */}
       {loading && (
         <div className="results-list" aria-busy="true" role="status" aria-label="جاري تحميل الأماكن">
@@ -307,7 +324,11 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
           )}
           <div className="results-list">
             {shown.map((l) => (
-              <article className="result-card" key={l.id} style={l.isPublished === false ? { opacity: 0.6 } : undefined}>
+              <article
+                className={`result-card${leaving.includes(l.id) ? ' is-leaving' : ''}`}
+                key={l.id}
+                style={l.isPublished === false && !leaving.includes(l.id) ? { opacity: 0.6 } : undefined}
+              >
                 <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   {l.nameAr}
                   <span className="result-type">
@@ -464,7 +485,10 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                       const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr });
                       if (!r.ok) return errOf(r.data as Json);
                       setMsg('اتحذف المكان.');
-                      void load();
+                      setLeaving((prev) => [...prev, l.id]);
+                      // The row fades first, then the list is read again; deleting on top of the fade would take the
+                      // row away before the eye had caught which row it was.
+                      window.setTimeout(() => void load(), 180);
                       return '';
                     }}
                   />

@@ -158,6 +158,8 @@ export function AdRowView({
   const [form, setForm] = useState({ titleAr: ad.titleAr, linkUrl: ad.linkUrl, startsOn: ad.startsOn ?? '', endsOn: ad.endsOn ?? '' });
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  // The row fades where it is before the list is read again, so the ad leaves instead of the block blinking.
+  const [leaving, setLeaving] = useState(false);
 
   async function save(patch: Record<string, unknown>, note?: string) {
     setBusy(true);
@@ -185,12 +187,14 @@ export function AdRowView({
       setMsg('مقدرناش نحذف.');
       return;
     }
+    setLeaving(true);
+    await new Promise((done) => window.setTimeout(done, 180));
     await onChanged();
     setMsg('اتحذف الإعلان.');
   }
 
   return (
-    <article className="ad-admin-row">
+    <article className={`ad-admin-row${leaving ? ' is-leaving' : ''}`}>
       <img src={`${mediaBase}${ad.smallUrl ?? ad.imageUrl}`} alt={ad.titleAr} width={160} height={90} loading="lazy" />
       <div className="ad-admin-body">
         <strong>{ad.titleAr}</strong>

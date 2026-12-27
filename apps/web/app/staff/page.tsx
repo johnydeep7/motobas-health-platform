@@ -225,6 +225,9 @@ export default function StaffPage() {
   const [unlinked, setUnlinked] = useState(false);
   const [scope, setScope] = useState('');
   const [bookings, setBookings] = useState<Booking[]>([]);
+  // The list has no data on its first render, which used to draw «مفيش حجوزات لسه» for a moment before the bookings
+  // landed. This flag lets the list show the shape of what is coming instead of an answer that is not true yet.
+  const [bookingsLoading, setBookingsLoading] = useState(false);
   // The doctors who work in the branch on screen: the list reception hands a visit to.
   const [doctors, setDoctors] = useState<BranchDoctor[]>([]);
   const [status, setStatus] = useState('');
@@ -303,9 +306,11 @@ export default function StaffPage() {
       if (!pwPromptRef.current) setView('reports');
       return;
     }
+    setBookingsLoading(true);
     const r = await api(`/bookings/organizations/${org}/branches/${branch}${st ? `?status=${st}` : ''}`);
     if (r.ok) setBookings((r.data as { bookings: Booking[] }).bookings);
     else setMsg('مقدرناش نحمّل الحجوزات.');
+    setBookingsLoading(false);
     const d = await api(`/organizations/${org}/branches/${branch}/doctors`);
     if (d.ok) setDoctors(d.data as BranchDoctor[]);
   }, []);
@@ -1068,7 +1073,17 @@ export default function StaffPage() {
               ) : null}
               {view === 'list' && (
                 <div className="results-list bookings-list">
-                  {bookings.length ? (
+                  {bookingsLoading && bookings.length === 0 ? (
+                    <div aria-busy="true" role="status" aria-label="جاري تحميل الحجوزات" data-skeleton="staff-bookings">
+                      {[0, 1, 2].map((i) => (
+                        <article className="card booking-card" key={i}>
+                          <span className="skeleton-line is-mid" />
+                          <span className="skeleton-line is-short" style={{ marginTop: 10 }} />
+                          <span className="skeleton-line" style={{ marginTop: 6 }} />
+                        </article>
+                      ))}
+                    </div>
+                  ) : bookings.length ? (
                     bookings.map((b) => (
                       <article
                         className={`card booking-card${focusBooking === b.id ? ' result-card-focus' : ''}`}
