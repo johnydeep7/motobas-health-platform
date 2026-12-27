@@ -1,5 +1,6 @@
 import { ReactNode, useState } from 'react';
 import { formatPrice } from './facility';
+export { ratingWords } from './ratings';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 
 /**
@@ -281,15 +282,6 @@ export const Notice = ({ text }: { text: string }) =>
   ) : null;
 /** Latin digits inside an Arabic line break bidi order, so counts read in Arabic-Indic digits like the rest of the app. */
 export const arNum = (n: number | string) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
-/**
- * A rating average as the figure on its card: Western digits, because «٥» in Arabic-Indic is a circle and read back as
- * a zero. Same rule as the web app's ratingFigure; the scale stays spelled beside it.
- */
-export const ratingWords = (average: number | null): string => {
-  if (average === null || Number.isNaN(average)) return '—';
-  return String(Math.round(average * 10) / 10);
-};
-
 /** A price in the same digits as the rest of the app: formatPrice owns the wording, this owns the numerals. */
 export const priceAr = (price: number | string | null | undefined, currency?: string | null) => arNum(formatPrice(price, currency));
 
