@@ -233,27 +233,22 @@ export class PlanSettingsService {
 
     // «حدود الباقة المجانية»: the two caps belong beside the trial length and the pilot count, because they are rules
     // about what a clinic gets for free, not the price of a package.
-    if (dto.freeBranchCap !== undefined && dto.freeBranchCap !== before.freeBranchCap) {
-      platform.freeBranchCap = dto.freeBranchCap;
-      platformCreate.freeBranchCap = dto.freeBranchCap;
+    // One list for both caps, so the two can never drift apart: the same read, the same guard, the same audit row.
+    const capFields = [
+      { field: 'freeBranchCap', fallback: FREE_BRANCH_CAP_DEFAULT },
+      { field: 'freeStaffCap', fallback: FREE_STAFF_CAP_DEFAULT },
+    ] as const;
+    for (const { field, fallback } of capFields) {
+      const next = dto[field];
+      if (next === undefined || next === before[field]) continue;
+      Object.assign(platform, { [field]: next });
+      Object.assign(platformCreate, { [field]: next });
       changes.push({
         entityType: 'PlanSettings',
         entityId: PLAN_SETTINGS_ID,
-        field: 'freeBranchCap',
-        from: before.freeBranchCap,
-        to: dto.freeBranchCap ?? FREE_BRANCH_CAP_DEFAULT,
-      });
-    }
-
-    if (dto.freeStaffCap !== undefined && dto.freeStaffCap !== before.freeStaffCap) {
-      platform.freeStaffCap = dto.freeStaffCap;
-      platformCreate.freeStaffCap = dto.freeStaffCap;
-      changes.push({
-        entityType: 'PlanSettings',
-        entityId: PLAN_SETTINGS_ID,
-        field: 'freeStaffCap',
-        from: before.freeStaffCap,
-        to: dto.freeStaffCap ?? FREE_STAFF_CAP_DEFAULT,
+        field,
+        from: before[field],
+        to: next ?? fallback,
       });
     }
 
