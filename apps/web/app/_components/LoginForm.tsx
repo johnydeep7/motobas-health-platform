@@ -100,6 +100,11 @@ export default function LoginForm({ title, idLabel, idKind, submit, submitTotp, 
       if (r.totpChallenge && submitTotp) {
         setChallenge(r.totpChallenge);
         setPw('');
+      } else if (r.totpChallenge) {
+        // A door with no code step that is handed a challenge has to say so. Saying nothing looks like a button that
+        // did not work, and the person is left on a form that will never take their password.
+        setError('الحساب ده عليه تحقق بخطوتين، والشاشة دي مش بتسأل على الكود. كلم إدارة ميعاد عشان تدخل.');
+        setPw('');
       } else if (!r.ok) {
         setError(loginErrorText(r));
         setPw('');

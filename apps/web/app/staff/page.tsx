@@ -33,6 +33,7 @@ import QueueCodePanel from '../_components/QueueCodePanel';
 import QueueDeskPanel from '../_components/QueueDeskPanel';
 import ClinicModulesPanel from '../_components/ClinicModulesPanel';
 import { staffPageTitle } from './page-title';
+import { checkSession } from '../_lib/session-check';
 
 type Membership = {
   organizationId: string;
@@ -390,22 +391,25 @@ export default function StaffPage() {
   }, [focusBooking, bookings]);
 
   // Reload or reopen the page: pick the session up again instead of asking for the password.
+  //
+  // The check runs under a deadline (see _lib/session-check): a request that never answers must not leave a person on
+  // «لحظة، بنشوف لو إنت داخل بالفعل...» for ever, so at the deadline the door opens and the form is usable. A late
+  // answer still signs them in — the deadline ends the waiting, not the session.
   useEffect(() => {
     let alive = true;
-    void (async () => {
-      try {
-        const r = await api('/auth/me');
-        if (alive && r.ok) {
-          setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
-          enter((r.data as { user: { memberships: Membership[] } }).user);
-        }
-      } catch {
-        /* not signed in */
-      }
-      if (alive) setChecking(false);
-    })();
+    const stop = checkSession(api('/auth/me'), {
+      onAnswer: (r) => {
+        if (!alive || !r.ok) return;
+        setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
+        enter((r.data as { user: { memberships: Membership[] } }).user);
+      },
+      onSettled: () => {
+        if (alive) setChecking(false);
+      },
+    });
     return () => {
       alive = false;
+      stop();
     };
   }, [enter]);
 

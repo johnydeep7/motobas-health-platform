@@ -5,6 +5,7 @@ import LoginForm from '../../_components/LoginForm';
 import type { LoginResult } from '../../_components/LoginForm';
 import { STAFF_RECOVERY } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
+import { checkSession } from '../../_lib/session-check';
 import { BOOKING_MODE_AR, BOOKING_STATUS_AR } from '../../_lib/labels';
 import { arabicDigits, arabicDateTime } from '../../_lib/digits';
 import { RATING_SCALE, stars } from '../../_lib/ratings';
@@ -200,23 +201,24 @@ export default function DoctorMePage() {
     setPast(p.ok ? ((p.data as { bookings?: PastVisit[] }).bookings ?? []).filter((b) => b.status === 'COMPLETED').slice(0, 20) : []);
   }, []);
 
+  // The same deadline the staff door runs under: a session check that never answers opens the door instead of holding
+  // the doctor on a waiting line. A late answer still signs him in.
   useEffect(() => {
     let alive = true;
-    void (async () => {
-      try {
-        const r = await api('/auth/me');
-        if (alive && r.ok) {
-          setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
-          setSignedIn(true);
-          await load();
-        }
-      } catch {
-        /* not signed in */
-      }
-      if (alive) setChecking(false);
-    })();
+    const stop = checkSession(api('/auth/me'), {
+      onAnswer: (r) => {
+        if (!alive || !r.ok) return;
+        setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
+        setSignedIn(true);
+        void load();
+      },
+      onSettled: () => {
+        if (alive) setChecking(false);
+      },
+    });
     return () => {
       alive = false;
+      stop();
     };
   }, [load]);
 
