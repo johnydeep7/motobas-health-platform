@@ -11,6 +11,7 @@ import {
   TRIAL_DAYS_MIN,
   type ClinicPlanKey,
 } from './plan-settings.defaults';
+import { EgpField, WholeCountField } from '../common/price-field.decorators';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -52,21 +53,13 @@ export class UpdatePlanSettingsDto {
   trialDays?: number | null;
 
   /** What a clinic pays once when it joins. Zero is a decided «بدون رسوم تأسيس», and null is «غير محدد». */
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
   @Type(() => Number)
-  @IsInt({ message: 'رسوم التأسيس لازم تكون رقم صحيح بالجنيه.' })
-  @Min(0, { message: 'رسوم التأسيس ما ينفعش تكون أقل من صفر.' })
-  @Max(SETUP_FEE_MAX_EGP, { message: 'رسوم التأسيس أكبر من أي رقم معقول. راجع الرقم.' })
+  @EgpField('رسوم التأسيس', SETUP_FEE_MAX_EGP)
   setupFeeEgp?: number | null;
 
   /** How many of the first clinics take the top package free. Null or zero means no pilot count is promised. */
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
   @Type(() => Number)
-  @IsInt({ message: 'عدد العيادات المجانية لازم يكون رقم صحيح.' })
-  @Min(0, { message: 'عدد العيادات المجانية ما ينفعش يكون أقل من صفر.' })
-  @Max(FREE_PILOT_CLINICS_MAX, { message: `عدد العيادات المجانية أكبر من ${FREE_PILOT_CLINICS_MAX}.` })
+  @WholeCountField('عدد العيادات المجانية', FREE_PILOT_CLINICS_MAX)
   freePilotClinics?: number | null;
 
   @IsOptional()
