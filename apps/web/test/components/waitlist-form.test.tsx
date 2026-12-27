@@ -76,3 +76,25 @@ describe('the waiting list form on a full day', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('مقدرناش نسجلك');
   });
 });
+
+describe('the patient own link after joining', () => {
+  it('hands out the page where they can take a time that opens, without any notification', async () => {
+    reply = { ok: true, data: { position: 2, id: 'entry-1', token: 'tok-1234567890abcdef' } };
+    render(<WaitlistForm branchServiceId="svc-1" dayKey="2026-12-24" dayLabel="الخميس" consentVersion="2026-12-11" />);
+    fill('منى', '01000000002');
+    fireEvent.click(screen.getByLabelText(/موافق على شروط الحجز/));
+    fireEvent.click(screen.getByRole('button', { name: 'سجّلني في قايمة الانتظار' }));
+    const link = await screen.findByRole('link', { name: 'صفحة دوري في القايمة' });
+    expect(link).toHaveAttribute('href', '/waitlist/status?e=entry-1&t=tok-1234567890abcdef');
+  });
+
+  it('sends the doctor the patient picked with the rest of the request', async () => {
+    reply = { ok: true, data: { position: 1 } };
+    render(<WaitlistForm branchServiceId="svc-1" dayKey="2026-12-24" dayLabel="الخميس" consentVersion="2026-12-11" doctorId="doc-9" />);
+    fill('منى', '01000000002');
+    fireEvent.click(screen.getByLabelText(/موافق على شروط الحجز/));
+    fireEvent.click(screen.getByRole('button', { name: 'سجّلني في قايمة الانتظار' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toMatchObject({ doctorId: 'doc-9' });
+  });
+});
