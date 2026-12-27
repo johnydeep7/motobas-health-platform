@@ -314,3 +314,117 @@ test('the panel lists the form it just wrote, and says the master switch is on',
   assert.ok(row.form.sections.length >= 1);
   await switchTo(false);
 });
+
+test('a form, a section, a field or an order the panel does not have is not found', async () => {
+  const gone = randomUUID();
+  const del = { reason: 'اختبار مسار مش موجود', confirmName: 'أي اسم' };
+  assert.equal((await admin('DELETE', `/platform-admin/manage/specialty-forms/${gone}`, del)).status, 404);
+  assert.equal((await admin('PATCH', `/platform-admin/manage/specialty-forms/sections/${gone}`, { titleAr: 'قسم مش موجود' })).status, 404);
+  assert.equal((await admin('DELETE', `/platform-admin/manage/specialty-forms/sections/${gone}`, del)).status, 404);
+  assert.equal((await admin('PATCH', `/platform-admin/manage/specialty-forms/fields/${gone}`, { labelAr: 'حقل مش موجود' })).status, 404);
+  assert.equal((await admin('DELETE', `/platform-admin/manage/specialty-forms/fields/${gone}`, del)).status, 404);
+
+  const straySection = await admin('POST', `/platform-admin/manage/specialty-forms/${ctx.form.id}/sections/reorder`, {
+    ids: [gone],
+  });
+  assert.equal(straySection.status, 404, 'a section id that is not in this form cannot be put in its order');
+  assert.equal((await straySection.json()).code, 'SPECIALTY_FORM_SECTION_GONE');
+
+  const strayField = await admin('POST', `/platform-admin/manage/specialty-forms/sections/${ctx.section.id}/fields/reorder`, {
+    ids: [gone],
+  });
+  assert.equal(strayField.status, 404, 'a field id that is not in this section cannot be put in its order');
+  assert.equal((await strayField.json()).code, 'SPECIALTY_FORM_FIELD_GONE');
+});
+
+test('a required field is not skipped, and a closed form takes no answers', async () => {
+  const made = await admin('POST', `/platform-admin/manage/specialty-forms/sections/${ctx.section.id}/fields`, {
+    labelAr: 'ملاحظة الطبيب',
+    type: 'TEXT',
+    isRequired: true,
+  });
+  assert.equal(made.status, 201);
+  ctx.required = await made.json();
+
+  const skipped = await asDoctor('PUT', `/me/doctor/bookings/${ctx.done.id}/visit-form`, {
+    answers: { [ctx.weight.fieldKey]: 13 },
+  });
+  assert.equal(skipped.status, 400, 'a visit with a required field left empty is not written');
+  assert.equal((await skipped.json()).code, 'SPECIALTY_FORM_REQUIRED');
+
+  const filled = await asDoctor('PUT', `/me/doctor/bookings/${ctx.done.id}/visit-form`, {
+    answers: { [ctx.weight.fieldKey]: 13, [ctx.required.fieldKey]: 'متابعة بعد أسبوع' },
+  });
+  assert.equal(filled.status, 200);
+
+  const closed = await admin('PATCH', `/platform-admin/manage/specialty-forms/${ctx.form.id}`, {
+    isEnabled: false,
+    reason: 'اختبار الإغلاق',
+  });
+  assert.equal(closed.status, 200);
+  const refused = await asDoctor('PUT', `/me/doctor/bookings/${ctx.done.id}/visit-form`, {
+    answers: { [ctx.required.fieldKey]: 'متابعة بعد أسبوع' },
+  });
+  assert.equal(refused.status, 404, 'a closed specialty form takes no answers even on a finished visit');
+  assert.equal((await refused.json()).code, 'SPECIALTY_FORM_OFF');
+  await admin('PATCH', `/platform-admin/manage/specialty-forms/${ctx.form.id}`, { isEnabled: true });
+});
+
+test('an answer that does not fit its field is refused with that field own name', async () => {
+  const add = async (body) =>
+    (await admin('POST', `/platform-admin/manage/specialty-forms/sections/${ctx.section.id}/fields`, body)).json();
+  const bool = await add({ labelAr: 'حالة الوعي', type: 'BOOLEAN' });
+  const date = await add({ labelAr: 'تاريخ الدخول', type: 'DATE' });
+  const select = await add({ labelAr: 'نوع الحضور', type: 'SELECT', options: ['أولى', 'متابعة'] });
+  const teeth = await add({ labelAr: 'خريطة الأسنان', type: 'TOOTH_MAP', options: ['سليم', 'تسوس'] });
+
+  const put = (answers) =>
+    asDoctor('PUT', `/me/doctor/bookings/${ctx.done.id}/visit-form`, {
+      answers: { [ctx.required.fieldKey]: 'متابعة بعد أسبوع', ...answers },
+    });
+
+  const notYesNo = await put({ [bool.fieldKey]: 'يمكن' });
+  assert.equal(notYesNo.status, 400);
+  assert.match((await notYesNo.json()).message, /حالة الوعي/);
+
+  const notDate = await put({ [date.fieldKey]: '01/02/2026' });
+  assert.equal(notDate.status, 400);
+  assert.match((await notDate.json()).message, /تاريخ الدخول/);
+
+  const notOnList = await put({ [select.fieldKey]: 'ثالثة' });
+  assert.equal(notOnList.status, 400);
+  assert.match((await notOnList.json()).message, /نوع الحضور/);
+
+  const notAState = await put({ [teeth.fieldKey]: { 11: 'مكسور' } });
+  assert.equal(notAState.status, 400);
+  assert.match((await notAState.json()).message, /خريطة الأسنان/);
+
+  const good = await put({
+    [bool.fieldKey]: true,
+    [date.fieldKey]: '2026-02-01',
+    [select.fieldKey]: 'متابعة',
+    [teeth.fieldKey]: { 11: 'تسوس' },
+  });
+  assert.equal(good.status, 200, JSON.stringify(await good.clone().json()));
+  const saved = await good.json();
+  assert.equal(saved.answers[bool.fieldKey], true);
+  assert.deepEqual(saved.answers[teeth.fieldKey], { 11: 'تسوس' });
+});
+
+test('a form stops at forty sections, and the forty-first is refused', async () => {
+  const list = await (await admin('GET', '/platform-admin/manage/specialty-forms')).json();
+  const row = list.items.find((i) => i.specialtyId === ctx.children.id);
+  let count = row.form.sections.length;
+  while (count < 40) {
+    const made = await admin('POST', `/platform-admin/manage/specialty-forms/${ctx.form.id}/sections`, {
+      titleAr: `قسم ${count + 1}`,
+    });
+    assert.equal(made.status, 201);
+    count += 1;
+  }
+  const tooMany = await admin('POST', `/platform-admin/manage/specialty-forms/${ctx.form.id}/sections`, {
+    titleAr: 'قسم واحد زيادة',
+  });
+  assert.equal(tooMany.status, 400);
+  assert.equal((await tooMany.json()).code, 'SPECIALTY_FORM_TOO_MANY_SECTIONS');
+});
