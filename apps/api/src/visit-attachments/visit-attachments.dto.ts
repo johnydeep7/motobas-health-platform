@@ -7,7 +7,10 @@ const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? 
 /** One file as the clinic's screen sends it: base64 of the bytes, the type the browser claimed, and the name it had. */
 export class UploadVisitAttachmentDto {
   @Transform(trimmed) @IsString() @MinLength(100) @MaxLength(MAX_ATTACHMENT_BASE64) data!: string;
-  @Transform(trimmed) @IsString() @Matches(/^(image\/jpeg|image\/png|image\/webp|application\/pdf)$/, { message: 'نوع الملف مش مسموح.' }) mimeType!: string;
+  @Transform(trimmed)
+  @IsString()
+  @Matches(/^(image\/jpeg|image\/png|image\/webp|application\/pdf)$/, { message: 'نوع الملف مش مسموح.' })
+  mimeType!: string;
   @Transform(trimmed) @IsString() @Length(1, 180) fileName!: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(120) titleAr?: string | null;
   @IsOptional() @IsIn(ATTACHMENT_KINDS as unknown as string[]) kind?: AttachmentKindValue;

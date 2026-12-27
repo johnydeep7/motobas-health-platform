@@ -151,17 +151,12 @@ export default function VisitAttachmentsPanel({
                 ))}
               </ul>
               <label className="field-inline">
-                <input type="checkbox" checked={consented} onChange={(e) => setConsented(e.target.checked)} /> المريض وافق على حفظ
-                المرفقات
+                <input type="checkbox" checked={consented} onChange={(e) => setConsented(e.target.checked)} /> المريض وافق على حفظ المرفقات
               </label>
               <p className="note">لو المريض لسه ما وافقش، خليه يوافق من صفحة حجزه، أو خد موافقته هنا وسجّلها.</p>
             </div>
           )}
-          {panel.storeConsent && (
-            <p className="note">
-              موافقة المريض على الحفظ مسجلة (نسخة {panel.storeConsent.version}).
-            </p>
-          )}
+          {panel.storeConsent && <p className="note">موافقة المريض على الحفظ مسجلة (نسخة {panel.storeConsent.version}).</p>}
 
           <label className="field-inline">
             <span>نوع المرفق</span>
@@ -183,7 +178,7 @@ export default function VisitAttachmentsPanel({
             accept="image/jpeg,image/png,image/webp,application/pdf"
             multiple
             aria-label="اختار ملف"
-            disabled={busy || !panel.storeConsent && !consented}
+            disabled={busy || (!panel.storeConsent && !consented)}
             onChange={(e) => void upload(e.target.files)}
           />
           <p className="note">

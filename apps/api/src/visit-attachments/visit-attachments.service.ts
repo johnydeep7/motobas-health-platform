@@ -262,7 +262,13 @@ export class VisitAttachmentsService {
     if (!found) throw new NotFoundException('المرفق مش موجود.');
     await this.prisma.visitAttachment.update({
       where: { id: found.id },
-      data: { data: Buffer.alloc(0), byteSize: 0, deletedAt: new Date(), deletedByUserId: userId, deleteReason: reason?.slice(0, 300) ?? null },
+      data: {
+        data: Buffer.alloc(0),
+        byteSize: 0,
+        deletedAt: new Date(),
+        deletedByUserId: userId,
+        deleteReason: reason?.slice(0, 300) ?? null,
+      },
     });
     await this.prisma.auditLog.create({
       data: {
@@ -328,7 +334,12 @@ export class VisitAttachmentsService {
       storeConsent: store ? { version: store.version, acceptedAt: store.acceptedAt } : null,
       storeText: { version: STORE_CONSENT.version, title: STORE_CONSENT.title, points: STORE_CONSENT.points, text: STORE_CONSENT.text },
       shareText: { version: SHARE_CONSENT.version, title: SHARE_CONSENT.title, points: SHARE_CONSENT.points, text: SHARE_CONSENT.text },
-      shares: shares.map((s) => ({ id: s.id, organizationId: s.targetOrganizationId, clinicName: s.targetOrganization?.name ?? '', acceptedAt: s.acceptedAt })),
+      shares: shares.map((s) => ({
+        id: s.id,
+        organizationId: s.targetOrganizationId,
+        clinicName: s.targetOrganization?.name ?? '',
+        acceptedAt: s.acceptedAt,
+      })),
       items: items.map((row) => this.shape(row, 'OWN')),
     };
   }
@@ -371,8 +382,7 @@ export class VisitAttachmentsService {
     await this.open();
     const booking = await this.managed(reference, token);
     if (!organizationId) throw new BadRequestException('اختار العيادة الأول.');
-    if (organizationId === booking.branch.organizationId)
-      throw new BadRequestException('العيادة اللي رفعت المرفقات شايفاها بالفعل.');
+    if (organizationId === booking.branch.organizationId) throw new BadRequestException('العيادة اللي رفعت المرفقات شايفاها بالفعل.');
     if (accept) {
       const clinic = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true } });
       if (!clinic) throw new NotFoundException('العيادة مش موجودة.');

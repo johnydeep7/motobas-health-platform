@@ -671,10 +671,20 @@ export default function DoctorMePage() {
                                     value={followUpDays}
                                     onChange={(e) => setFollowUpDays(e.target.value)}
                                   />
-                                  <button type="button" className="btn btn-brand btn-sm" disabled={busy} onClick={() => void saveFollowUp(v.id, Number(followUpDays))}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-brand btn-sm"
+                                    disabled={busy}
+                                    onClick={() => void saveFollowUp(v.id, Number(followUpDays))}
+                                  >
                                     حفظ المتابعة
                                   </button>
-                                  <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void saveFollowUp(v.id, null)}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm"
+                                    disabled={busy}
+                                    onClick={() => void saveFollowUp(v.id, null)}
+                                  >
                                     شيلها
                                   </button>
                                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFollowUpFor('')}>

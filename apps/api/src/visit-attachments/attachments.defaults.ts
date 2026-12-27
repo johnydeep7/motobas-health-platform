@@ -135,7 +135,10 @@ export const SHARE_CONSENT = build('موافقة على مشاركة مرفقا�
 
 /** The name a download lands with: the clinic's own title when it wrote one, and the extension the bytes deserve. */
 export function downloadName(titleAr: string | null, fileName: string, mimeType: string): string {
-  const base = (titleAr?.trim() || fileName.replace(/\.[^.]+$/, '') || 'مرفق').replace(/[\\/:*?"<>|\n\r]/g, ' ').slice(0, 120).trim();
+  const base = (titleAr?.trim() || fileName.replace(/\.[^.]+$/, '') || 'مرفق')
+    .replace(/[\\/:*?"<>|\n\r]/g, ' ')
+    .slice(0, 120)
+    .trim();
   const ext = mimeType === 'application/pdf' ? 'pdf' : mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
   return `${base}.${ext}`;
 }

@@ -956,6 +956,8 @@ model Booking {
   code                 BookingCode?
   /// «مرفقات الزيارة» and «تذكير المتابعة» on this visit, both behind their own switch.
   attachments          VisitAttachment[]
+  /// The patient's consents on this visit: what they agreed to, in which wording, and when they took it back.
+  attachmentConsents   VisitAttachmentConsent[]
   followUp             VisitFollowUp?
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
