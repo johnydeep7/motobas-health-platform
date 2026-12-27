@@ -1238,6 +1238,13 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     label: 'الأرقام — سطر الحجوزات',
     defaultAr: '{count} حجزًا مؤكدًا هذا الشهر. الرقم يُعرض بعد أن يتجاوز {min} حجوزات، ولا يُعرض أصغر من ذلك.',
   },
+  {
+    key: 'home.challenge.progress',
+    group: 'home',
+    label: 'تحدي الشهر — سطر الرقم',
+    defaultAr: '{value} من {target} {unit}',
+  },
+  { key: 'home.challenge.done', group: 'home', label: 'تحدي الشهر — كلمة الوصول إلى الهدف', defaultAr: 'تم الهدف' },
   // ——— مسار الحجز
   { key: 'book.empty.title', group: 'book', label: 'مفيش خدمة — العنوان', defaultAr: 'اختر الخدمة أولًا' },
   {
