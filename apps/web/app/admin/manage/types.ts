@@ -45,6 +45,10 @@ export type Org = {
   paymentAccount: { id: string } | null;
   /** The clinic's own cancel window in hours; null means it never chose one and the platform default (2) applies. */
   cancelCutoffHours?: number | null;
+  /** «وحدات العيادة»: what kind of clinic this is, and which modules the owner opened for it. */
+  clinicKind?: 'DENTAL' | 'PHYSIO' | null;
+  moduleDental?: boolean;
+  modulePhysio?: boolean;
   branches: Branch[];
   _count: { memberships: number };
   isFeatured?: boolean;

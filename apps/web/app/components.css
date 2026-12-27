@@ -1140,6 +1140,55 @@ footer .footer-note {
   font-size: 2rem;
 }
 
+/* وحدات العيادة: قايمة قصيرة لكل حاجة، وفورم صغير تحتها يضيف سطر جديد. */
+.module-section {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--c-line, #e5e1d8);
+}
+.module-section h3 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+.module-section h4 {
+  margin: 16px 0 6px;
+  font-size: 0.95rem;
+  color: var(--c-muted, #52616b);
+}
+.module-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.module-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--c-line, #e5e1d8);
+  border-radius: 10px;
+  background: #fff;
+}
+.module-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.module-form input,
+.module-form select {
+  min-width: 120px;
+  flex: 1 1 120px;
+  padding: 8px 10px;
+  border: 1px solid var(--c-line, #cbd5d4);
+  border-radius: 8px;
+  font: inherit;
+}
+
 /* كارت التأكيد: رقم الحجز كبير وكود يفتحه، يتعرض على الاستقبال بدل البحث في رسالة. */
 .booking-pass {
   margin: 16px 0;

@@ -159,6 +159,18 @@ export class CancelCutoffDto {
   @IsOptional() @IsString() @MaxLength(500) reason?: string;
 }
 
+/** «وحدات العيادة»: the clinic's kind, and each module's own switch. */
+export class ClinicKindDto {
+  @IsOptional() @IsIn(['DENTAL', 'PHYSIO', null]) kind?: 'DENTAL' | 'PHYSIO' | null;
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
+}
+
+export class ClinicModuleDto {
+  @IsIn(['DENTAL', 'PHYSIO']) module!: 'DENTAL' | 'PHYSIO';
+  @IsBoolean() enabled!: boolean;
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
+}
+
 export class BranchServiceCreateDto {
   @IsUUID() medicalServiceId!: string;
   @IsOptional() @IsUUID() doctorId?: string;

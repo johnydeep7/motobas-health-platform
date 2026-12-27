@@ -30,6 +30,7 @@ import { arabicDateTime } from '../_lib/digits';
 import { doctorName } from '../_lib/names';
 import DateField from '../_components/DateField';
 import QueueCodePanel from '../_components/QueueCodePanel';
+import ClinicModulesPanel from '../_components/ClinicModulesPanel';
 import { staffPageTitle } from './page-title';
 
 type Membership = {
@@ -689,6 +690,11 @@ export default function StaffPage() {
               </button>
             )}
             {canManage && (
+              <button type="button" onClick={() => setView(view === 'modules' ? 'list' : 'modules')}>
+                {view === 'modules' ? 'رجوع' : 'وحدات العيادة'}
+              </button>
+            )}
+            {canManage && (
               <button type="button" onClick={() => setView(view === 'reviews' ? 'list' : 'reviews')}>
                 {view === 'reviews' ? 'رجوع' : 'تقييمات المرضى'}
               </button>
@@ -809,6 +815,9 @@ export default function StaffPage() {
           ) : null}
           {view === 'reportSettings' && canManage ? (
             <ReportVisibilityPanel organizationId={scope.split('|')[0]} canEdit={canManage} />
+          ) : null}
+          {view === 'modules' && canManage && panelBranchId ? (
+            <ClinicModulesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
           ) : null}
           {view === 'queue' && canManage && queueBranchId ? <QueueCodePanel branchId={queueBranchId} /> : null}
           {view === 'patientReports' && canManage ? (
