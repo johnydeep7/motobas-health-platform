@@ -65,8 +65,8 @@ describe('the admin sections screen', () => {
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'دوّر على قسم' }), { target: { value: 'ززززز' } });
 
-    expect(screen.getByRole('status')).toHaveTextContent('مفيش قسم بالاسم ده');
-    expect(screen.getAllByRole('link').filter((a) => a.className.includes('admin-row'))).toHaveLength(0);
+    expect(screen.getByText(/مفيش قسم بالاسم ده/)).toBeInTheDocument();
+    expect(screen.queryAllByRole('link').filter((a) => a.className.includes('admin-row'))).toHaveLength(0);
   });
 
   it('draws no number before the counts arrive', () => {

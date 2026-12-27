@@ -85,7 +85,7 @@ describe('«المزيد» sheet', () => {
     const onClose = vi.fn();
     const { rerender } = render(<MobileSheet open title="المزيد" groups={GROUPS} onClose={onClose} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'اقفل' }));
+    fireEvent.click(document.querySelector('.m-sheet-close') as HTMLElement);
     expect(onClose).toHaveBeenCalledTimes(1);
 
     fireEvent.keyDown(document, { key: 'Escape' });

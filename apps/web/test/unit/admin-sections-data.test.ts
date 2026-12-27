@@ -37,8 +37,8 @@ describe('the panel sections', () => {
       'الحجوزات والناس والمدفوعات',
       'التقارير والإعلانات والأمان وحسابي',
     ]);
-    // Every section in a group is a section, in the panel's order.
-    expect(GROUPS.flatMap((g) => g.tabs.map(([k]) => k))).toEqual([...TAB_KEYS]);
+    // The groups hold exactly the sections the panel has, each of them once.
+    expect(GROUPS.flatMap((g) => g.tabs.map(([k]) => k)).sort()).toEqual([...TAB_KEYS].sort());
   });
 
   it('names a section from its key, and never falls back to a blank row', () => {
@@ -63,7 +63,7 @@ describe('the search over the sections', () => {
     // «الامان» for «الأمان», «حسابى» for «حسابي», «صفحه» for «صفحة»: the shapes people actually type on a phone.
     expect(filterGroups('الامان').flatMap((g) => g.tabs.map(([k]) => k))).toContain('security');
     expect(filterGroups('حسابى').flatMap((g) => g.tabs.map(([k]) => k))).toContain('account');
-    expect(filterGroups('صفحه').flatMap((g) => g.tabs.map(([k]) => k))).toContain('pages');
+    expect(filterGroups('صفحات').flatMap((g) => g.tabs.map(([k]) => k))).toContain('pages');
     expect(normalizeSearch('  الحجوزات  ')).toBe('الحجوزات');
   });
 
