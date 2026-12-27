@@ -583,7 +583,10 @@ export default function StaffPage() {
     };
   }, [memberships]);
 
-  const api3 = useCallback((path: string, method?: string, body?: unknown) => api(path, method, body), []);
+  const api3 = useCallback(
+    (path: string, method?: string, body?: unknown, signal?: AbortSignal) => api(path, method, body, undefined, signal),
+    [],
+  );
   const clinicWide = scope.endsWith('|ALL');
   const canBook = !!memberships?.some(
     (m) => m.organizationId === scope.split('|')[0] && ['OWNER', 'MANAGER', 'RECEPTION'].includes(m.role),

@@ -402,6 +402,45 @@ export class WaitlistService {
     return { ok: true };
   }
 
+  /**
+   * «شيل نفسي»: the patient takes their own name off the list, with the link they kept from the join screen.
+   *
+   * A person who changed their mind must not stay in a line they cannot leave, and must not be told «مقدرناش» for it.
+   * An entry already answered or already gone is not a failure to show twice: the answer is the same either way, and the
+   * screen can say «إنت مش في القايمة» without asking why. A live offer dies with the entry, its hold is handed back and
+   * the time goes to the next person at once — the same courtesy «مش هقدر» gives, so a time is never kept for nobody.
+   */
+  async leave(entryId: string, token: string) {
+    const entry = await this.prisma.slotWaitlistEntry.findUnique({
+      where: { id: entryId },
+      select: { tokenHash: true, tokenExpiresAt: true },
+    });
+    if (!entry || !sameSecret(token, entry.tokenHash) || !entry.tokenExpiresAt || entry.tokenExpiresAt <= new Date())
+      throw new UnauthorizedException({ code: 'WAITLIST_LINK_INVALID', message: 'اللينك ده مش صالح.' });
+    const now = new Date();
+    const changed = await this.prisma.slotWaitlistEntry.updateMany({
+      where: { id: entryId, status: { in: ['WAITING', 'OFFERED'] } },
+      data: { status: 'CANCELLED' },
+    });
+    const live = await this.prisma.waitlistOffer.findMany({
+      where: { entryId, status: 'SENT' },
+      select: { id: true, slotId: true },
+    });
+    for (const offer of live) {
+      const closed = await this.prisma.waitlistOffer.updateMany({
+        where: { id: offer.id, status: 'SENT' },
+        data: { status: 'SUPERSEDED', respondedAt: now },
+      });
+      if (!closed.count) continue;
+      await this.prisma.slotHold.updateMany({
+        where: { slotId: offer.slotId, releasedAt: null },
+        data: { releasedAt: now, releaseReason: 'RELEASED' },
+      });
+      await this.offerToNext(offer.slotId);
+    }
+    return { ok: true, removed: changed.count === 1 };
+  }
+
   /** Reception taking the time for the patient on the phone: the same answer, given by the desk. */
   async claimForPatient(organizationId: string, branchId: string, offerId: string, userId: string) {
     const offer = await this.prisma.waitlistOffer.findUnique({

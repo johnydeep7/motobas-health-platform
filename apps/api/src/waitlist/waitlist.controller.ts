@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { SessionAuthGuard, type AuthenticatedRequest } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
@@ -34,6 +34,13 @@ export class WaitlistPublicController {
   @Header('Cache-Control', 'no-store')
   status(@Body() body: WaitlistLinkDto) {
     return this.waitlist.status(body.entryId, body.token);
+  }
+
+  /** «شيل نفسي»: the patient takes their own name off the list, with the link they kept. */
+  @Delete('bookings/waitlist/leave')
+  @Header('Cache-Control', 'no-store')
+  leave(@Body() body: WaitlistLinkDto) {
+    return this.waitlist.leave(body.entryId, body.token);
   }
 
   /** One offer, as the page that opens from the notification shows it. */
