@@ -96,6 +96,41 @@ describe('staff page, who is at the desk', () => {
     expect(screen.queryByText('مقدرناش نحمّل الحجوزات.')).toBeNull();
   });
 
+  it('opens the clinic for a receptionist who works across all its branches', async () => {
+    resetNav();
+    const api = staffApi((url) => {
+      if (url.endsWith('/auth/me')) {
+        return { body: { csrfToken: 'csrf', user: { memberships: [{ ...membership, branchId: null, branchName: null }] } } };
+      }
+      if (url.endsWith('/organizations/org1')) {
+        return { body: { branches: [{ id: 'br1', name: 'الفرع الرئيسي' }, { id: 'br2', name: 'فرع تاني' }] } };
+      }
+      return undefined;
+    });
+    render(<StaffPage />);
+
+    // A membership with no branch is the whole clinic, not an account that was never linked.
+    await waitFor(() => expect(api.calls.some((c) => c.url.includes('/bookings/organizations/org1/branches/br1'))).toBe(true));
+    expect(screen.queryByRole('heading', { name: 'الحساب مش مربوط بأي مكان' })).toBeNull();
+    // The clinic's branches are in the picker, so the desk can move between them.
+    await waitFor(() => expect(screen.getByRole('option', { name: /فرع تاني/ })).toBeInTheDocument());
+  });
+
+  it('still says the account is not linked when the clinic it belongs to has no branch to open', async () => {
+    resetNav();
+    const api = staffApi((url) => {
+      if (url.endsWith('/auth/me')) {
+        return { body: { csrfToken: 'csrf', user: { memberships: [{ ...membership, branchId: null, branchName: null }] } } };
+      }
+      if (url.endsWith('/organizations/org1')) return { body: { branches: [] } };
+      return undefined;
+    });
+    render(<StaffPage />);
+
+    expect(await screen.findByRole('heading', { name: 'الحساب مش مربوط بأي مكان' })).toBeInTheDocument();
+    expect(api.calls.some((c) => c.url.includes('/bookings/organizations/'))).toBe(false);
+  });
+
   it('sends a doctor to his own screen instead of the desk’s booking list', async () => {
     resetNav();
     const assign = vi.fn();
