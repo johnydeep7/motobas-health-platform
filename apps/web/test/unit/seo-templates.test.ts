@@ -141,7 +141,8 @@ describe('the owner changes the sentence once, and every page follows', () => {
 
   it('falls back to the code sentence for a field he left blank', () => {
     const mine = { ...shipped, title: '   ' };
-    expect(specialtyCopy(fullWithVillages, undefined, mine).title).toBe('دكاترة أسنان في مطوبس وقُراها');
+    // The code sentence is the same one the table ships, tail and all: a blank field must not quietly say less.
+    expect(specialtyCopy(fullWithVillages, undefined, mine).title).toBe('دكاترة أسنان في مطوبس وقُراها · أرقام ومواعيد وحجز');
   });
 });
 
