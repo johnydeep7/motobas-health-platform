@@ -611,4 +611,11 @@
   .book-submit-bar button {
     width: 100%;
   }
+  /* The bar is 88px of the viewport's bottom, so anything that scrolls itself into view — a focused field, the day
+     picker, a test runner's scrollUntilVisible — has to land above it instead of behind it. Measured on 2026-12-28 at
+     412x915: the day chip sat at 845-897 behind a bar that starts at 827, and a tap there hit «أرسل طلب الحجز».
+     The padding is the bar plus the safe-area strip it already carries, so the two never share a pixel. */
+  html:has(.book-submit-bar) {
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
 }
