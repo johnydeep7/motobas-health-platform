@@ -109,7 +109,8 @@ describe('«كود للمريض» — a button that can only work when the platf
     fireEvent.click(await screen.findByRole('button', { name: 'كود للمريض' }));
     fireEvent.click(await screen.findByRole('button', { name: 'أيوة، اطلع الكود' }));
     expect(await screen.findByText(/ميزة «كود المريض» مقفولة دلوقتي/)).toBeInTheDocument();
-    expect(screen.queryByText(/جرّب تاني/)).toBeNull();
+    // The old wording asked the desk to retry a call that can never succeed.
+    expect(screen.queryByText('مقدرناش نطلع الكود دلوقتي. جرّب تاني.')).toBeNull();
   });
 });
 
@@ -367,7 +368,7 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
 
   it('opens the six-digit code and its QR for the patient in front of the desk, and closes them again', async () => {
     const { call, asks } = stub();
-    const { container } = render(panel({ call, canConfirm: true }));
+    const { container } = render(panel({ call, canConfirm: true, patientCodesOpen: true }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'كود للمريض' }));
     fireEvent.click(await screen.findByRole('button', { name: 'أيوة، اطلع الكود' }));
@@ -385,7 +386,7 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
 
   it('says the code could not be issued rather than leaving the desk waiting', async () => {
     const { call } = stub({ code: fail(500) });
-    render(panel({ call, canConfirm: true }));
+    render(panel({ call, canConfirm: true, patientCodesOpen: true }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'كود للمريض' }));
     fireEvent.click(await screen.findByRole('button', { name: 'أيوة، اطلع الكود' }));
