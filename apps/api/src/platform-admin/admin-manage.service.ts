@@ -19,6 +19,7 @@ import { generateStrongPassword, passwordProblem, passwordRuleText } from '../au
 import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
 import { looksLikeCode } from '../common/name-guard';
+import { specialtyClaiming } from '../common/specialty-groups';
 import { decodeImagePayload } from '../common/image-payload';
 import { DoctorPublicProfileDto, MAX_DOCTOR_PHOTO_BYTES } from '../doctor-profiles/doctor-profile.dto';
 import { invalidatePublicCache } from '../common/public-cache';
@@ -1540,6 +1541,10 @@ export class AdminManageService {
     // A key saved as a name reaches a patient as «تخصص am7b78d7aa», so it is refused here where it is typed.
     if (looksLikeCode(nameAr))
       throw new BadRequestException({ code: 'SPECIALTY_NAME_LOOKS_LIKE_CODE', message: 'A specialty name must be a name, not a code' });
+    // The words are the section: a word another section already answers to would give a patient two sections for one
+    // thing, one of them empty. The panel is told which section has the word so he can add it there instead.
+    const aliases = (dto.aliases ?? [nameAr]).map((alias) => alias.trim()).filter(Boolean);
+    await this.assertNoSpecialtyClaims([nameAr, ...aliases]);
     const key = dto.key?.trim() || `s-${randomUUID().slice(0, 8)}`;
     // A new section lands at the end of the list, so adding one never moves the sections a patient already knows.
     const last = await this.prisma.specialty.aggregate({ _max: { sortOrder: true } });
@@ -1549,7 +1554,7 @@ export class AdminManageService {
           nameAr,
           key,
           nameEn: dto.nameEn ?? null,
-          aliases: (dto.aliases ?? [nameAr]).map((alias) => alias.trim()).filter(Boolean),
+          aliases,
           kind: dto.kind ?? 'SPECIALITY',
           sortOrder: dto.sortOrder ?? (last._max.sortOrder ?? 0) + 10,
           isActive: dto.isActive ?? true,
@@ -1568,10 +1573,14 @@ export class AdminManageService {
    * break a link a patient saved. Everything else is his to change, including hiding the section from every surface.
    */
   async updateSpecialty(adminId: string, id: string, dto: SpecialtyDto) {
-    const current = await this.prisma.specialty.findUnique({ where: { id }, select: { id: true } });
+    const current = await this.prisma.specialty.findUnique({ where: { id }, select: { id: true, aliases: true } });
     if (!current) throw new NotFoundException({ code: 'ADMIN_SPECIALTY_NOT_FOUND', message: 'Specialty not found' });
     if (looksLikeCode(dto.nameAr))
       throw new BadRequestException({ code: 'SPECIALTY_NAME_LOOKS_LIKE_CODE', message: 'A specialty name must be a name, not a code' });
+    // The same check as adding one, against the words this section would carry after the edit, so a rename cannot
+    // recreate the duplicate that adding one is refused for.
+    const aliases = (dto.aliases ?? current.aliases).map((alias) => alias.trim()).filter(Boolean);
+    await this.assertNoSpecialtyClaims([dto.nameAr.trim(), ...aliases], id);
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.specialty.update({
         where: { id },
@@ -1590,6 +1599,23 @@ export class AdminManageService {
       });
       return updated;
     });
+  }
+
+  /**
+   * Refuses a section whose words another section already answers to, naming the one that has them.
+   *
+   * The site carried two sections for one thing: «أشعة» beside «الأشعة», the second empty and reading «مفيش دلوقتي».
+   * Nothing in the panel stopped that, so the stop is here, where a section is written: the words are what a section is.
+   */
+  private async assertNoSpecialtyClaims(words: string[], exceptId?: string): Promise<void> {
+    const rows = await this.prisma.specialty.findMany({ select: { id: true, nameAr: true, aliases: true }, take: 500 });
+    const claimed = specialtyClaiming(rows, words, exceptId);
+    if (claimed)
+      throw new BadRequestException({
+        code: 'SPECIALTY_ALREADY_EXISTS',
+        message: `A section already answers to that word: ${claimed.nameAr}`,
+        name: claimed.nameAr,
+      });
   }
 
   /** The order he dragged the sections into, written in one step so no half-reordered list is ever visible. */

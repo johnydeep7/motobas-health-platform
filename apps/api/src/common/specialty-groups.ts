@@ -242,3 +242,34 @@ export function buildSpecialtyMatcher(groups: SpecialtyGroup[]): (specialtyAr: s
 
 /** The section a place's own label belongs to, against the seed list. An unknown label belongs to none. */
 export const specialtyGroupOf = buildSpecialtyMatcher(SPECIALTY_GROUPS);
+
+/** One row of the owner's list, as the duplicate check reads it. */
+export type SpecialtyWords = { id: string; nameAr: string; aliases: string[] };
+
+/**
+ * The section that already answers to one of these words, if any does.
+ *
+ * The live site carried two sections for one thing: «أشعة», a speciality created by hand, and «الأشعة», the kind of place
+ * whose words already included «أشعة». Both were offered to a patient, and the one with nothing in it read «مفيش
+ * دلوقتي». The words are what a section is, so a second section claiming a word the first one already answers to is the
+ * same section written twice: this is asked before a section is created or renamed, and the panel is told which section
+ * already has the word instead of being given a duplicate.
+ *
+ * Folded the same way the matcher folds, so «انف واذن» and «أنف وأذن» are one word here too. A word the first section
+ * has and this one wants belongs to whoever holds it; the caller passes the section being edited as `exceptId` so it
+ * never clashes with itself.
+ */
+export function specialtyClaiming(
+  rows: SpecialtyWords[],
+  words: (string | null | undefined)[],
+  exceptId?: string,
+): { id: string; nameAr: string } | null {
+  const wanted = new Set(words.map((word) => foldSpecialty((word ?? '').trim())).filter(Boolean));
+  if (!wanted.size) return null;
+  for (const row of rows) {
+    if (row.id === exceptId) continue;
+    const held = [row.nameAr, ...(row.aliases ?? [])].map((word) => foldSpecialty((word ?? '').trim()));
+    if (held.some((word) => wanted.has(word))) return { id: row.id, nameAr: row.nameAr };
+  }
+  return null;
+}

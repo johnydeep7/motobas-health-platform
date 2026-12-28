@@ -223,6 +223,24 @@ test('doctors, specialties, places, listings, users, payments and analytics', as
   const H = ctx.H;
   // Specialty + doctor
   const sp = await (await call(H, 'POST', '/platform-admin/manage/specialties', { nameAr: `تخصص ${tag}` })).json();
+  // A second section claiming the same word is the same section: refused, and it says which section has the word.
+  const duplicate = await call(H, 'POST', '/platform-admin/manage/specialties', {
+    nameAr: `قسم ${tag}`,
+    aliases: [`تخصص ${tag}`],
+  });
+  assert.equal(duplicate.status, 400, 'a word another section already answers to is refused');
+  assert.equal((await duplicate.json()).code, 'SPECIALTY_ALREADY_EXISTS');
+  // The same refusal on a rename, so a section cannot be edited into a duplicate either.
+  const other = await (await call(H, 'POST', '/platform-admin/manage/specialties', { nameAr: `قسم ب ${tag}` })).json();
+  assert.equal(
+    (await call(H, 'PATCH', `/platform-admin/manage/specialties/${other.id}`, { nameAr: `تخصص ${tag}` })).status,
+    400,
+    'renaming a section onto another section’s word is refused',
+  );
+  assert.ok(
+    (await call(H, 'DELETE', `/platform-admin/manage/specialties/${other.id}`, { reason: 'تنضيف التجربة', confirmName: `قسم ب ${tag}` }))
+      .ok,
+  );
   const doc = await (
     await call(H, 'POST', '/platform-admin/manage/doctors', { fullName: `د ${tag}`, verification: 'VERIFIED', specialtyIds: [sp.id] })
   ).json();
