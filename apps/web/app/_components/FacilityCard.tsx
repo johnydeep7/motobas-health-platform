@@ -1,4 +1,5 @@
-'use client';
+import { PAID_LABEL_FEATURED, PAID_REASON_FEATURED } from '../_lib/paid-labels';
+('use client');
 
 import { useState } from 'react';
 import TrackLink from './TrackLink';
@@ -131,7 +132,9 @@ export default function FacilityCard({
       )}
       <div className="facility-card-body">
         <div className="facility-card-tags">
-          {place.isFeatured && <span className="ad-mark">إعلان</span>}
+          {/* A featured place bought a position in the order, not an ad: the label says so, and the line under the
+              card says why it is up here. The words come from one file so no page can drop them. */}
+          {place.isFeatured && <span className="ad-mark">{PAID_LABEL_FEATURED}</span>}
           <span className="result-type">{kind}</span>
           {/* The speciality is worth its own chip only when it says something the kind does not: «صيدلية · صيدلية» reads as a mistake. */}
           {place.specialtyAr && place.specialtyAr !== kind && <span className="facility-card-specialty">{place.specialtyAr}</span>}
@@ -152,6 +155,13 @@ export default function FacilityCard({
           {place.villageNameAr}
           {place.addressText ? ` · ${place.addressText}` : ''}
         </p>
+        {/* Why this card is above the others: the visitor reads the reason next to the thing it explains, not in a
+            footer he may never reach. */}
+        {place.isFeatured && (
+          <p className="paid-reason" data-paid-reason>
+            {PAID_REASON_FEATURED}
+          </p>
+        )}
         {place.nextSlotAt && (
           <p className="facility-card-slot">
             أقرب موعد:{' '}
