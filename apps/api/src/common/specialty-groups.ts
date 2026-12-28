@@ -264,11 +264,7 @@ export function specialtyClaiming(
   words: (string | null | undefined)[],
   exceptId?: string,
 ): { id: string; nameAr: string } | null {
-  const wanted = new Set(
-    words
-      .map((word) => foldSpecialty((word ?? '').trim()))
-      .filter(Boolean),
-  );
+  const wanted = new Set(words.map((word) => foldSpecialty((word ?? '').trim())).filter(Boolean));
   if (!wanted.size) return null;
   for (const row of rows) {
     if (row.id === exceptId) continue;

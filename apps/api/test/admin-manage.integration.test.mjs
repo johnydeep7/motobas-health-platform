@@ -237,7 +237,10 @@ test('doctors, specialties, places, listings, users, payments and analytics', as
     400,
     'renaming a section onto another section’s word is refused',
   );
-  assert.ok((await call(H, 'DELETE', `/platform-admin/manage/specialties/${other.id}`, { reason: 'تنضيف التجربة', confirmName: `قسم ب ${tag}` })).ok);
+  assert.ok(
+    (await call(H, 'DELETE', `/platform-admin/manage/specialties/${other.id}`, { reason: 'تنضيف التجربة', confirmName: `قسم ب ${tag}` }))
+      .ok,
+  );
   const doc = await (
     await call(H, 'POST', '/platform-admin/manage/doctors', { fullName: `د ${tag}`, verification: 'VERIFIED', specialtyIds: [sp.id] })
   ).json();
