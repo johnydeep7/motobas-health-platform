@@ -48,7 +48,9 @@ test('an awake database answers on the first attempt with the release, unchanged
 });
 
 test('a refused database is a 503 with the same body as before', async () => {
-  const controller = new HealthController(prismaThat(Promise.reject(new Error('refused'))));
+  // A fresh rejection per call: one promise made once and rejected before anything awaits it is an unhandled
+  // rejection, and node --test fails the run for it.
+  const controller = new HealthController({ $queryRaw: () => Promise.reject(new Error('refused')) });
   await assert.rejects(controller.check, (error) => {
     assert.equal(error.getStatus(), 503);
     assert.deepEqual(error.getResponse(), { status: 'error', database: 'unreachable' });
