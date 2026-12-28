@@ -11,6 +11,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { resolveWhatsappNumber } from '@motobas/contracts';
 import { AuditActorType, BookingMode, BookingSource, BookingStatus, Prisma } from '../generated/prisma/client';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -875,7 +876,16 @@ export class BookingService {
         priceVerifiedAt: true,
         currency: true,
         medicalService: { select: { nameAr: true } },
-        branch: { select: { name: true, phone: true, addressLine: true } },
+        branch: {
+          select: {
+            name: true,
+            phone: true,
+            addressLine: true,
+            whatsappNumber: true,
+            whatsappEnabled: true,
+            organization: { select: { name: true } },
+          },
+        },
         doctor: { select: { fullName: true } },
       },
     });
@@ -924,7 +934,15 @@ export class BookingService {
         name: svc.medicalService.nameAr,
         doctorName: doctor?.fullName ?? svc.doctor?.fullName ?? null,
         clinicName: svc.branch.name,
+        // The clinic's own name, beside the branch's: a patient confirming a booking says the clinic, not the branch.
+        clinicOrganization: svc.branch.organization.name,
         clinicPhone: svc.branch.phone,
+        // «واتساب»: the number the tracking page's confirmation button opens, from the branch's own record.
+        clinicWhatsapp: resolveWhatsappNumber({
+          whatsappNumber: svc.branch.whatsappNumber,
+          whatsappEnabled: svc.branch.whatsappEnabled,
+          phone: svc.branch.phone,
+        }),
         address: svc.branch.addressLine,
         price: priceForPatient(svc),
         priceUnverified: priceIsUnverified(svc),

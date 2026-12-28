@@ -8,7 +8,7 @@ import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/sched
 import { publicBookingState } from './booking-state';
 import { toPublicHours } from './listing-hours';
 import { openStateNow } from './open-now';
-import { hoursToShow } from '@motobas/contracts';
+import { hoursToShow, resolveWhatsappNumber } from '@motobas/contracts';
 import { serviceIsBookable } from '../common/bookable-service';
 import { sqlTable } from '../common/db-schema';
 import { PublicDoctorProfilesService } from '../doctor-profiles/public-doctor-profiles.service';
@@ -391,6 +391,8 @@ export class DirectoryServicesService {
             name: true,
             addressLine: true,
             phone: true,
+            whatsappNumber: true,
+            whatsappEnabled: true,
             directions: true,
             organizationId: true,
             latitude: true,
@@ -428,9 +430,12 @@ export class DirectoryServicesService {
     );
     // The rule's own fields decided whether this page exists, so they are not part of what it says: the offering's
     // switch, the service's switch, the branch's switch and the doctor's verification are dropped here.
-    const { isActive: _branchActive, organization, ...branchRest } = branchRow;
+    const { isActive: _branchActive, organization, whatsappNumber, whatsappEnabled, ...branchRest } = branchRow;
     const branch = {
       ...branchRest,
+      // «واتساب»: the number a one-tap message opens, from the branch's own record. Null means the branch has none to
+      // offer (a landline, or the switch off), and the page then draws no WhatsApp button at all.
+      whatsapp: resolveWhatsappNumber({ whatsappNumber, whatsappEnabled, phone: branchRow.phone }),
       organization: {
         name: organization.name,
         type: organization.type,
@@ -469,6 +474,8 @@ export class DirectoryServicesService {
         name: true,
         addressLine: true,
         phone: true,
+        whatsappNumber: true,
+        whatsappEnabled: true,
         directions: true,
         latitude: true,
         longitude: true,
@@ -578,6 +585,9 @@ export class DirectoryServicesService {
       name: branch.name,
       addressLine: branch.addressLine,
       phone: branch.phone,
+      // «واتساب»: the number the page's WhatsApp button opens, resolved once here so the page and the phone cannot
+      // disagree about it. Null means there is no number WhatsApp can open, and no button is drawn.
+      whatsapp: resolveWhatsappNumber({ whatsappNumber: branch.whatsappNumber, whatsappEnabled: branch.whatsappEnabled, phone: branch.phone }),
       directions: branch.directions,
       latitude: branch.latitude === null ? null : Number(branch.latitude),
       longitude: branch.longitude === null ? null : Number(branch.longitude),

@@ -58,6 +58,7 @@ export const SECTION_GROUPS = [
     tabs: [
       ['bookings', 'الحجوزات'],
       ['bookingcodes', 'كود واتساب للحجز'],
+      ['whatsapp', 'واتساب مباشر'],
       ['followups', 'متابعة المرضى'],
       ['reviews', 'تقييمات المرضى'],
       ['inbox', 'الرسائل والطلبات'],

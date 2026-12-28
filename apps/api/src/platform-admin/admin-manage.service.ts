@@ -165,6 +165,8 @@ export class AdminManageService {
             addressLine: true,
             isActive: true,
             phone: true,
+            whatsappNumber: true,
+            whatsappEnabled: true,
             directions: true,
             village: { select: { id: true, nameAr: true, district: { select: { id: true, nameAr: true } } } },
             services: {
@@ -960,7 +962,7 @@ export class AdminManageService {
       if (!village) throw new BadRequestException({ code: 'SIGNUP_UNKNOWN_VILLAGE', message: 'Unknown village' });
     }
     const data: Record<string, unknown> = {};
-    for (const key of ['villageId', 'directions', 'phone', 'latitude', 'longitude'] as const)
+    for (const key of ['villageId', 'directions', 'phone', 'whatsappNumber', 'whatsappEnabled', 'latitude', 'longitude'] as const)
       if (dto[key] !== undefined) data[key] = dto[key];
     if (dto.name !== undefined) data.name = dto.name.trim();
     if (dto.addressLine !== undefined) data.addressLine = dto.addressLine.trim();

@@ -27,6 +27,8 @@ import SiteHeader from './SiteHeader';
 import { PlaceName } from '../_lib/place-name';
 import { doctorName } from '../_lib/names';
 import { textReader, type SiteTexts } from '../_lib/texts';
+import { renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
+import type { WhatsappTemplates } from '../_lib/whatsapp';
 
 type HoursWindow = PlaceHourWindow;
 
@@ -57,11 +59,14 @@ export default function PlaceView({
   booking,
   pageUrl,
   texts = {},
+  whatsapp,
 }: {
   listing: SeoPlace;
   booking: PlaceBooking | null;
   pageUrl: string;
   texts?: SiteTexts;
+  /** «واتساب مباشر»: the words the WhatsApp button opens with, from the panel. */
+  whatsapp?: WhatsappTemplates;
 }) {
   const t = textReader(texts);
   const fill = (sentence: string, vars: Record<string, string>) => sentence.replace(/\{(\w+)\}/g, (_, key: string) => vars[key] ?? '');
@@ -92,6 +97,14 @@ export default function PlaceView({
   const specialty = (l.specialtyAr ?? '').trim();
   const eyebrow = !specialty || specialty === kindLabel ? kindLabel : `${kindLabel} · ${specialty}`;
   const shareText = `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${pageUrl}`;
+  // «واتساب»: the message a visitor sends is already written — the place's own name, section and village, so the clinic
+  // knows who is asking before the patient types a word. A place with no words for it keeps the plain chat.
+  const introMessage = renderWhatsappMessage(whatsapp?.clinicIntro ?? '', {
+    clinic: l.nameAr,
+    specialty: l.specialtyAr,
+    village: l.villageNameAr,
+    link: pageUrl,
+  });
 
   return (
     <main className="shell search-page facility-page">
@@ -145,7 +158,7 @@ export default function PlaceView({
           {l.phone && isMobile(l.phone) && (
             <a
               className="btn btn-ghost"
-              href={waHref(l.phone)}
+              href={introMessage ? whatsappLink(l.phone, introMessage) : waHref(l.phone)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id })}

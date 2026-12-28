@@ -375,7 +375,10 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
     const reminder = screen.getByRole('link', { name: 'تذكير' });
     const href = reminder.getAttribute('href') ?? '';
     expect(href.startsWith('https://wa.me/201012345678?text=')).toBe(true);
-    expect(decodeURIComponent(href)).toContain('تذكير بميعادك في عيادة النور. رقم الحجز: REF-1. الميعاد: ');
+    const text = decodeURIComponent(href);
+    expect(text).toContain('تذكير بميعادك في عيادة النور.');
+    expect(text).toContain('رقم الحجز: REF-1');
+    expect(text).toContain('الميعاد: ');
   });
 
   it('offers no reminder to a landline or to a visit that is already done', async () => {

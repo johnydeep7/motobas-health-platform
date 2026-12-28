@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { serverErrorText } from '../_lib/server-error';
-import { phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
+import { phoneDisplay, phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
+import { renderWhatsappMessage, WHATSAPP_TEMPLATE_DEFAULTS } from '@motobas/contracts';
+import type { WhatsappTemplates } from '../_lib/whatsapp-client';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
 import { relativeDayLabel } from '../_lib/cairo';
 import DateField from './DateField';
@@ -75,6 +77,8 @@ export default function TodayPanel({
   organizationId,
   branchId,
   clinicName,
+  clinicPhone = null,
+  whatsapp = WHATSAPP_TEMPLATE_DEFAULTS,
   canConfirm = false,
   factsOpen = false,
   followUpsOpen = false,
@@ -85,6 +89,10 @@ export default function TodayPanel({
   organizationId: string;
   branchId: string;
   clinicName: string;
+  /** «واتساب»: the clinic's own phone, printed in the message when the patient needs to call back. */
+  clinicPhone?: string | null;
+  /** «واتساب»: the four messages the panel writes. The shipped ones show until the read lands. */
+  whatsapp?: WhatsappTemplates;
   /** Confirming a request is a desk action: owner, manager and reception hold it, a doctor does not. */
   canConfirm?: boolean;
   /**
@@ -234,14 +242,30 @@ export default function TodayPanel({
     onChanged?.();
   };
 
-  const reminder = (b: DayBooking) => {
+  /**
+   * «واتساب»: the words the desk sends, from the panel's templates rather than typed into this file.
+   *
+   * The confirmation and the reminder are one tap each: WhatsApp opens on the clinic's own phone with the message
+   * written, and the desk presses send. Nothing is sent by the platform, so there is no account, no credit and no
+   * message that can arrive from a number the patient does not know.
+   */
+  const messageFor = (b: DayBooking, key: 'deskConfirm' | 'deskReminder') => {
     const when = b.confirmedStartAt
-      ? timeOnly.format(new Date(b.confirmedStartAt))
+      ? `${dayLabel(selected.key, offset)} · ${timeOnly.format(new Date(b.confirmedStartAt))}`
       : b.preferredStartAt
         ? timeOnly.format(new Date(b.preferredStartAt))
         : '';
-    return `تذكير بميعادك في ${clinicName}. رقم الحجز: ${b.publicReference}.${when ? ` الميعاد: ${when}.` : ''}`;
+    return renderWhatsappMessage(whatsapp[key], {
+      clinic: clinicName,
+      name: b.patientNameSnapshot,
+      reference: b.publicReference,
+      when,
+      service: b.service ?? '',
+      phone: clinicPhone ? phoneDisplay(clinicPhone) : '',
+    });
   };
+  const reminder = (b: DayBooking) => messageFor(b, 'deskReminder');
+  const confirmation = (b: DayBooking) => messageFor(b, 'deskConfirm');
 
   /**
    * «حساب المريض»: the desk confirms that the number on this visit belongs to the person in front of it. The visit is
@@ -454,8 +478,21 @@ export default function TodayPanel({
       <a className="chip" href={phoneTel(b.patientPhoneSnapshot)}>
         اتصل
       </a>
+      {/* «ابعت تأكيد واتساب»: the confirmation a patient is waiting for, written and ready to send. It sits on a
+          booking that is actually confirmed, so the desk never confirms a request by WhatsApp before confirming it. */}
+      {phoneIsMobile(b.patientPhoneSnapshot) && b.status === 'CONFIRMED' && (
+        <a
+          className="chip"
+          href={whatsappTo(b.patientPhoneSnapshot, confirmation(b))}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-wa-confirm
+        >
+          ابعت تأكيد واتساب
+        </a>
+      )}
       {phoneIsMobile(b.patientPhoneSnapshot) && (primary || ['PENDING', 'CONFIRMED'].includes(b.status)) && (
-        <a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminder(b))} target="_blank" rel="noopener noreferrer">
+        <a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminder(b))} target="_blank" rel="noopener noreferrer" data-wa-remind>
           تذكير
         </a>
       )}

@@ -16,6 +16,9 @@ import { addressMapLink, phoneDisplay } from '../_lib/clinic';
 import { formatPrice, PRICE_UNVERIFIED_AR } from '../_lib/facility';
 import SiteHeader from '../_components/SiteHeader';
 import { doctorName } from '../_lib/names';
+import BookingPrint from '../_components/BookingPrint';
+import { renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
+import { useWhatsappTemplates } from '../_lib/whatsapp-client';
 
 const api = apiClient();
 
@@ -35,7 +38,11 @@ type ManagedBooking = {
     name: string;
     doctorName: string | null;
     clinicName: string;
+    /** The clinic's own name, beside the branch's, for the confirmation the patient sends. */
+    clinicOrganization?: string | null;
     clinicPhone: string | null;
+    /** «واتساب»: the number the confirmation opens, from the branch's own record; null = no button. */
+    clinicWhatsapp?: string | null;
     address: string;
     price?: number | null;
     priceUnverified?: boolean;
@@ -114,6 +121,8 @@ import BookingCodeCard from '../_components/BookingCodeCard';
 import LiveTurn from '../_components/LiveTurn';
 
 export default function ManageBookingPage() {
+  // «واتساب»: the words the confirmation opens with, read once for the page.
+  const whatsapp = useWhatsappTemplates();
   const [reference, setReference] = useState('');
   const [token, setToken] = useState('');
   const [booking, setBooking] = useState<ManagedBooking | null>(null);
@@ -405,7 +414,19 @@ export default function ManageBookingPage() {
               <strong>رقم الحجز:</strong> <bdi>{booking.publicReference}</bdi>{' '}
               <button className="btn btn-ghost" type="button" onClick={() => void copyLink()}>
                 انسخ رابط المتابعة
-              </button>
+              </button>{' '}
+              {/* «نسخة للطباعة»: the same card on paper, for a patient who wants the number and the code in their hand. */}
+              <BookingPrint
+                reference={booking.publicReference}
+                token={token}
+                clinicName={booking.service?.clinicOrganization ?? booking.service?.clinicName ?? null}
+                branchName={booking.service?.clinicName ?? null}
+                address={booking.service?.address ?? null}
+                when={date(booking.confirmedStartAt ?? booking.preferredStartAt)}
+                status={statusLabels[booking.status] ?? booking.status}
+                serviceName={booking.service?.name ?? null}
+                doctorName={booking.service?.doctorName ?? null}
+              />
             </p>
             <p>
               <strong>الحالة:</strong>{' '}
@@ -460,6 +481,28 @@ export default function ManageBookingPage() {
                     location={booking.service?.address}
                     description={`رقم الحجز: ${booking.publicReference}`}
                   />
+                  {/* «واتساب»: the confirmation the patient sends the clinic, written for them. It only appears when
+                      the clinic has a number WhatsApp can open; otherwise the page does not offer a dead button. */}
+                  {booking.service?.clinicWhatsapp && (
+                    <a
+                      className="chip"
+                      href={whatsappLink(
+                        booking.service.clinicWhatsapp,
+                        renderWhatsappMessage(whatsapp.bookingConfirm, {
+                          clinic: booking.service.clinicOrganization ?? booking.service.clinicName,
+                          branch: booking.service.clinicName,
+                          service: booking.service.name,
+                          reference: booking.publicReference,
+                          when: date(booking.confirmedStartAt),
+                        }),
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-manage-whatsapp
+                    >
+                      ابعت التأكيد للعيادة على واتساب
+                    </a>
+                  )}
                 </>
               )}
             </p>

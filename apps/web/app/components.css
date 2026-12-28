@@ -2416,6 +2416,18 @@ footer .footer-note {
   padding: 4px 6px;
   text-align: right;
 }
+/* The booking number as the paper's own headline: a patient at a desk reads the number before anything else. */
+.print-ref {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-align: center;
+  border: 2px dashed var(--line);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 14px 0;
+  direction: ltr;
+}
 .print-foot {
   margin-top: 16px;
   border-top: 1px solid #d7dfe4;

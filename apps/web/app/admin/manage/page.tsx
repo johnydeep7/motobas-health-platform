@@ -23,6 +23,7 @@ import PlanSettingsPanel from '../../_components/PlanSettingsPanel';
 import PlatformRulesPanel from '../../_components/PlatformRulesPanel';
 import SiteTextsPanel from '../../_components/SiteTextsPanel';
 import BookingCodesPanel from '../../_components/BookingCodesPanel';
+import WhatsappTemplatesPanel from '../../_components/WhatsappTemplatesPanel';
 import LegalPublishPanel from '../../_components/LegalPublishPanel';
 import PlanStagesPanel from '../../_components/PlanStagesPanel';
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
@@ -85,6 +86,7 @@ const SECTION_READS: Record<string, string[]> = {
   places: ['/manage/places'],
   bookings: ['/manage/bookings?', '/manage/organizations'],
   bookingcodes: ['/manage/booking-codes'],
+  whatsapp: ['/manage/whatsapp'],
   users: ['/manage/users'],
   patients: ['/manage/patient-accounts'],
   payments: ['/manage/payments?days=30'],
@@ -436,6 +438,7 @@ export default function ManagePage() {
               {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
               {tab === 'followups' && <FollowUpsTab setMsg={setMsg} />}
               {tab === 'bookingcodes' && <BookingCodesPanel call={(path, method, body) => api(path, method, body)} />}
+              {tab === 'whatsapp' && <WhatsappTemplatesPanel call={(path, method, body) => api(path, method, body)} />}
               {tab === 'users' && <UsersTab setMsg={setMsg} />}
               {tab === 'patients' && <PatientsTab setMsg={setMsg} />}
               {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
