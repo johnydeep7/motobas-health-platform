@@ -464,7 +464,7 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                         setMsg('اختار المنشأة الأول.');
                         return;
                       }
-                      if ((orgs.find((o) => o.id === pick[l.id])?.branches.length ?? 0) > 1 && !pickBranch[l.id]) {
+                      if ((orgs.find((o) => o.id === pick[l.id])?.branches?.length ?? 0) > 1 && !pickBranch[l.id]) {
                         setMsg('المنشأة دي أكتر من فرع: اختار الفرع اللي المكان ده.');
                         return;
                       }
