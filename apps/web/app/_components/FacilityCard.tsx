@@ -1,5 +1,7 @@
 ('use client');
 
+import { PAID_LABEL_FEATURED, PAID_REASON_FEATURED } from '../_lib/paid-labels';
+
 import { useState } from 'react';
 import TrackLink from './TrackLink';
 import BookingSheet, { type BookingSheetSlot } from './BookingSheet';
