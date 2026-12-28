@@ -136,7 +136,7 @@ export default function ClinicProfilePanel({
       else setMsg(`مقدرناش نحمّل بيانات ${placeWord}.`);
       setLoading(false);
     },
-    [call, base, apply, loadSubmission],
+    [call, base, apply, loadSubmission, placeWord],
   );
   // The panel is dropped as the desk moves between sections: both of its reads go with it.
   useEffect(() => {
