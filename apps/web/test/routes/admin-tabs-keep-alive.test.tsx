@@ -299,7 +299,7 @@ describe('every section the panel offers', () => {
       if (url.includes('/security/status'))
         return {
           body: {
-            generatedAt: '',
+            generatedAt: '2026-12-28T10:00:00.000Z',
             windowMinutes: 15,
             thresholds: {},
             counts: {},
