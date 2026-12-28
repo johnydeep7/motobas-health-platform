@@ -529,4 +529,45 @@ test('a doctor whose stored name kept its «د.» title can be deleted with the 
     'a wrong name is still refused',
   );
   await prisma.doctorProfile.delete({ where: { id: wrong.id } });
+test('deleting a facility closes the accounts it strands, and leaves a person who still works elsewhere alone', async () => {
+  const H = ctx.H;
+  const mk = async (name, ownerEmail) =>
+    (
+      await call(H, 'POST', '/platform-admin/manage/organizations', {
+        name,
+        type: 'CLINIC',
+        status: 'VERIFIED',
+        branch: { villageId: ctx.village.id, name: `Br ${name}`, addressLine: 'شارع ٧', phone: '01000000001' },
+        owner: { email: ownerEmail, displayName: 'Owner' },
+      })
+    ).json();
+
+  // One owner, two facilities: deleting one of them must not touch the account.
+  const a = await mk(`Org o ${tag}`, `orph-${tag}@s.test`);
+  const b = await mk(`Org p ${tag}`, `other-${tag}@s.test`);
+  await prisma.organizationMembership.create({
+    data: { userId: a.owner.userId, organizationId: b.organization.id, role: 'RECEPTION', status: 'ACTIVE' },
+  });
+  const first = await call(H, 'DELETE', `/platform-admin/manage/organizations/${a.organization.id}`, {
+    reason: 'حذف منشأة اختبار الحسابات',
+    confirmName: `Org o ${tag}`,
+  });
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).accountsSuspended, 0, 'a person who still works elsewhere is left alone');
+  assert.equal((await prisma.user.findUnique({ where: { id: a.owner.userId } })).status, 'ACTIVE');
+
+  // An owner with no other facility: the account stops being able to sign in to nothing.
+  const c = await mk(`Org q ${tag}`, `lone-${tag}@s.test`);
+  const second = await call(H, 'DELETE', `/platform-admin/manage/organizations/${c.organization.id}`, {
+    reason: 'حذف منشأة اختبار الحسابات',
+    confirmName: `Org q ${tag}`,
+  });
+  assert.equal((await second.json()).accountsSuspended, 1);
+  assert.equal((await prisma.user.findUnique({ where: { id: c.owner.userId } })).status, 'SUSPENDED');
+  const login = await fetch(API + '/auth/login', {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({ identifier: `lone-${tag}@s.test`, password: 'Owner-Default-12' }),
+  });
+  assert.equal(login.status, 401, 'the stranded account can no longer sign in');
 });

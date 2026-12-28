@@ -569,6 +569,12 @@ export class AdminManageService {
     });
     if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
     this.assertConfirm(dto.confirmName, org.name);
+    // Who works here now, read before the delete takes their memberships with it.
+    const members = await this.prisma.organizationMembership.findMany({
+      where: { organizationId: id },
+      select: { userId: true },
+    });
+    const memberUserIds = [...new Set(members.map((m) => m.userId))];
     const bookings = await this.prisma.booking.count({ where: { branchService: { branch: { organizationId: id } } } });
     if (bookings > 0)
       throw new ConflictException({
@@ -584,12 +590,26 @@ export class AdminManageService {
       const listingsHidden = await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason);
       await tx.branch.deleteMany({ where: { organizationId: id } });
       await tx.organization.delete({ where: { id } });
+      // «حساب بلا عيادة»: the facility is gone, and its people's accounts used to stay ACTIVE for ever, able to sign in
+      // to nothing. Suspending is the reversible answer: it closes the door at sign-in and on every live session, keeps
+      // the history and the audit trail they wrote, and reactivating is one switch if the person is hired somewhere else.
+      // Anyone who still belongs to another facility is left exactly as they are.
+      const stranded = memberUserIds.length
+        ? (
+            await tx.user.findMany({
+              where: { id: { in: memberUserIds }, status: 'ACTIVE', memberships: { none: {} } },
+              select: { id: true },
+            })
+          ).map((u) => u.id)
+        : [];
+      if (stranded.length) await tx.user.updateMany({ where: { id: { in: stranded } }, data: { status: 'SUSPENDED' } });
       await this.audit(tx, adminId, 'ORGANIZATION_DELETED', 'Organization', id, dto.reason, {
         name: org.name,
         branchesRemoved: org.branches.length,
         listingsHidden,
+        accountsSuspended: stranded.length,
       });
-      return { deleted: true, listingsHidden };
+      return { deleted: true, listingsHidden, accountsSuspended: stranded.length };
     });
   }
 
