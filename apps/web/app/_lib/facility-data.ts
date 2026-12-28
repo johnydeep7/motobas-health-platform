@@ -134,6 +134,12 @@ export const getVillagePlaces = cache(async (nameAr: string): Promise<SeoPlace[]
 export const listDirectoryPlaces = cache(async (): Promise<SeoPlace[]> => listedPlaces(await readJson<Listings>('/directory/listings')));
 
 /** Every facility with a public page, for the sitemap. */
+/** Every doctor with a public page, for the sitemap. Ids only: the profile table carries no last-modified date. */
+export const listDoctorPages = cache(async (): Promise<Array<{ id: string }>> => {
+  const data = await readJson<{ items?: Array<{ id?: string }> }>('/directory/doctor-pages');
+  return (data?.items ?? []).filter((row): row is { id: string } => !!row && typeof row.id === 'string');
+});
+
 export const listFacilityPages = cache(async (): Promise<Array<{ id: string; updatedAt?: string | null }>> => {
   const data = await readJson<{ items?: Array<{ id: string; updatedAt?: string | null }> }>('/directory/places');
   return data?.items ?? [];
