@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { useCancelledRead } from '../_lib/use-cancelled-read';
+import { useCallback, useMemo, useState } from 'react';
+import { usePanelRead, type PanelCall } from '../_lib/use-panel-read';
 import { SEO_TEMPLATE_TOKENS } from '@motobas/contracts';
 import { serverErrorText } from '../_lib/server-error';
 
@@ -18,12 +18,7 @@ import { serverErrorText } from '../_lib/server-error';
 type Item = { key: string; label: string; defaultAr: string; textAr: string; isOverridden: boolean };
 type Group = { group: string; labelAr: string; items: Item[] };
 type Data = { groups: Group[]; totals?: { keys: number; overridden: number } };
-type Call = (
-  path: string,
-  method?: string,
-  body?: unknown,
-  signal?: AbortSignal,
-) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = PanelCall;
 
 const errOf = (data: unknown): string => serverErrorText(data, 'الحفظ فشل. جرّب تاني.');
 
@@ -33,7 +28,6 @@ export default function SiteTextsPanel({ call }: { call: Call }) {
   const [group, setGroup] = useState<string>('');
   const [query, setQuery] = useState('');
   const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -43,27 +37,7 @@ export default function SiteTextsPanel({ call }: { call: Call }) {
     setDrafts(Object.fromEntries(next.groups.flatMap((row) => row.items.map((item) => [item.key, item.textAr]))));
   }, []);
 
-  /** Read once, when the tab opens: a read on every render would wipe the confirmation and what he typed. */
-  const read = useRef(false);
-  const load = useCallback(
-    async (signal?: AbortSignal) => {
-      if (read.current) return;
-      read.current = true;
-      setBusy(true);
-      setErr('');
-      const r = await call('/manage/texts', 'GET', undefined, signal);
-      if (signal?.aborted) return;
-      setBusy(false);
-      if (!r.ok) {
-        setErr('مقدرتش أجيب النصوص. جرّب تحديث الصفحة.');
-        return;
-      }
-      apply(r.data as Data);
-    },
-    [call, apply],
-  );
-
-  useCancelledRead(load);
+  const { busy } = usePanelRead<Data>(call, '/manage/texts', apply, 'مقدرتش أجيب النصوص. جرّب تحديث الصفحة.', setErr, () => setErr(''));
 
   const items = useMemo(() => {
     if (!data) return [] as Item[];
