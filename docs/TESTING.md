@@ -85,23 +85,31 @@ Two separate lessons from the same week, both about a list that decides somethin
   under that prefix from the CSRF check. The writes are named one by one now (`apps/api/src/common/public-writes.ts`),
   so adding one is a line someone chose.
 
-## The size that looked like a runner hang was the page
+## 412x915 hangs the runner at `tapOn`, and that is not the page
 
-The web e2e job runs the seven Arabic flows at three window sizes. On 2026-12-28 the narrowest, `412x915`, stopped
-answering on every run: two attempts six minutes apart, no JUnit report either time, while `390x844` and `1280x800`
-passed 34/34 in under twenty seconds each. The size was taken out of the loop that morning on the reading that the
-runner could not measure it.
+The web e2e job runs the seven Arabic flows at three window sizes. `412x915` is out of the loop: at that width the
+runner stops on the tap and never comes back. Measured on 2026-12-28 (job 161516754189), both attempts:
 
-That reading was wrong. At `412x915` a first-time visitor gets an announcement bar above the page, and on `/book` it
-pushed the day picker down to 845-897 while the sticky «أرسل طلب الحجز» bar starts at 827. The day chips sat behind
-the submit button, so a tap on a day hit the button instead of the day, and a flow that taps a day and then waits for
-the next screen waits until it is killed. That is why the size wrote no report instead of a failing one. Whether the
-killed run was this exact tap is an inference from the measurement, not something the run's own output proved.
+```
+✓ launchApp (3.0s)
+✓ extendedWaitUntil: visible text=".*احجز ميعادك.*" (11ms)
+✓ assertVisible: text=".*Aman Dental Center.*" (1.1s)
+✓ scrollUntilVisible: text="بكرة" (85ms)
+    <- six minutes of nothing, then "Received terminated"
+```
 
-PR #596 fixed the page: no announcement bar on `/book`, and `scroll-padding-bottom` (96px plus the safe-area strip)
-wherever the sticky bar is on screen. The size is back in the loop, and the retry stays, because a run that writes no
-report is still not a verdict.
+The next step in `quality/e2e/flows/web/web-booking-form.yaml` is `tapOn: text: "بكرة"`. The same flow passes at
+`390x844` in 26s and at `1280x800` in 47s, and the failing attempts write no JUnit report at all.
 
-Two lessons worth keeping: opening the page by hand does not reproduce this, because a signed-in or returning browser
-has already dismissed the bar and will pass; and a size that goes quiet is a signal about the size, not noise to
-remove from the gate.
+A report that says a flow failed is the suite answering, and that is a verdict. No report at all means the runner
+stopped answering, so a size that goes quiet says nothing about the page. Two things were learned the hard way here:
+
+- The page at this width is not the cause. PR #596 fixed a real, measured bug on it (at 412x915 a first-time
+  visitor's announcement bar pushed the day chip to 845-897, behind the sticky submit bar that starts at 827, so a
+  tap on a day hit the submit button), and after that fix a real browser at 412x915 does select the day. A covered
+  chip would also have returned from the tap and failed the next assertion with a report; it would not hang.
+- Opening the page by hand is the right check for the page, and the wrong check for the runner: it passes, so it
+  cannot tell you whether the size will hang in CI.
+
+So the job's verdict is `390x844` and `1280x800`, and the retry stays, because a run that writes no report is still
+not a verdict. Put `412x915` back in the loop when `tapOn` stops hanging there, and delete this section.
