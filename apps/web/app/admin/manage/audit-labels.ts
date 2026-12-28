@@ -45,6 +45,7 @@ const ENTITY_AR: Record<string, string> = {
   // untranslated, so the owner read «تعديل ReportSettings» in the middle of an Arabic sentence.
   ReportSettings: 'تقارير المؤسسة',
   BookingCodeSettings: 'إعدادات كود الحجز',
+  WhatsappMessageSettings: 'نصوص الواتساب',
   BookingCode: 'كود حجز',
   PlanSettings: 'خطط العيادة',
   PlatformRule: 'قواعد المنصة',

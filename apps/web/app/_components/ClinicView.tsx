@@ -35,6 +35,8 @@ import { BOOKING_MODE_AR } from '../_lib/labels';
 import SiteHeader from './SiteHeader';
 import MapOnTap from './MapOnTap';
 import { PlaceName } from '../_lib/place-name';
+import { WHATSAPP_TEMPLATE_DEFAULTS, renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
+import type { WhatsappTemplates } from '../_lib/whatsapp';
 
 const CATEGORY_AR: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
 const slotFmt = new Intl.DateTimeFormat('ar-EG', {
@@ -51,7 +53,16 @@ const slotFmt = new Intl.DateTimeFormat('ar-EG', {
  * for a visitor (and for Google) before any JavaScript runs; this component only adds the live touches:
  * the view counter and the share link.
  */
-export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageData; pageUrl: string }) {
+export default function ClinicView({
+  clinic: c,
+  pageUrl,
+  whatsapp = WHATSAPP_TEMPLATE_DEFAULTS,
+}: {
+  clinic: ClinicPageData;
+  pageUrl: string;
+  /** «واتساب مباشر»: the words the button opens with, from the panel. */
+  whatsapp?: WhatsappTemplates;
+}) {
   const [today] = useState(() => cairoWeekdayToday());
 
   useEffect(() => {
@@ -70,6 +81,17 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
   const items = facility?.items ?? [];
   const offers = facility?.offers ?? [];
   const shareText = `${c.organization.name} - ${c.name}، ${c.village.nameAr}\n${pageUrl}`;
+  // «واتساب»: one tap opens a chat with this clinic, the message already naming the place, its section and its village —
+  // so a clinic that answers WhatsApp gets a patient who does not have to explain where they found it. The number comes
+  // from the branch's own record; a branch that named none, or switched the buttons off, gets no button.
+  const specialtyAr = c.doctors.flatMap((d) => d.specialties)[0] ?? c.services[0]?.medicalService.category ?? '';
+  const introMessage = renderWhatsappMessage(whatsapp.clinicIntro, {
+    clinic: c.organization.name,
+    branch: c.name,
+    specialty: specialtyAr,
+    village: c.village.nameAr,
+    link: pageUrl,
+  });
   const typeLabel = FACILITY_TYPE_AR[c.organization.type] ?? 'منشأة صحية';
 
   const catalog =
@@ -195,6 +217,17 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
           {c.phone && (
             <a className="btn btn-ghost" href={`tel:${c.phone}`}>
               اتصل
+            </a>
+          )}
+          {c.whatsapp && (
+            <a
+              className="btn btn-ghost"
+              href={whatsappLink(c.whatsapp, introMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-clinic-whatsapp
+            >
+              واتساب
             </a>
           )}
           {/* A share sheet with no recipient is "share", not "message this clinic": the call and WhatsApp chips do that. */}

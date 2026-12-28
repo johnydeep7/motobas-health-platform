@@ -8,3 +8,10 @@
  * which understands Egyptian mobile numbers.
  */
 export const PHONE_INPUT = /^[0-9+ ]{6,20}$/;
+
+/**
+ * The same field, where an empty value is a real answer: «clear it and go back to the phone this branch already has».
+ * A WhatsApp number is the one phone field a clinic may want to empty on purpose, and a rule that only accepts digits
+ * would answer a clear with a validation error instead of doing what was asked.
+ */
+export const PHONE_INPUT_OR_EMPTY = /^(?:[0-9+ ]{6,20})?$/;

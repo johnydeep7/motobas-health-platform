@@ -30,6 +30,9 @@ import SiteHeader from './SiteHeader';
 import { PlaceName } from '../_lib/place-name';
 import { textReader, type SiteTexts } from '../_lib/texts';
 import BookingPass from './BookingPass';
+import BookingPrint from './BookingPrint';
+import { WHATSAPP_TEMPLATE_DEFAULTS, renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
+import type { WhatsappTemplates } from '../_lib/whatsapp';
 import BookingCodeCard from './BookingCodeCard';
 import WaitlistForm from './WaitlistForm';
 
@@ -42,6 +45,8 @@ type ServiceDetail = {
     name: string;
     addressLine: string;
     phone: string | null;
+    /** «واتساب»: the number this branch answers on, resolved by the API; null means there is no chat to open. */
+    whatsapp?: string | null;
     organizationId: string;
     organization: { name: string };
     village: { nameAr: string };
@@ -113,7 +118,7 @@ const api = apiClient();
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) => api(path, 'POST', body, headers);
 const get = (path: string) => api(path);
 
-function BookForm({ texts }: { texts: SiteTexts }) {
+function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: SiteTexts; whatsapp?: WhatsappTemplates }) {
   const t = textReader(texts);
   const fill = (sentence: string, vars: Record<string, string>) => sentence.replace(/\{(\w+)\}/g, (_, key: string) => vars[key] ?? '');
   const params = useSearchParams();
@@ -539,14 +544,41 @@ function BookForm({ texts }: { texts: SiteTexts }) {
           </a>
         </p>
         <p className="receipt-line">
+          {/* «واتساب»: one tap opens the clinic's own chat with the confirmation already written. With no number to open,
+              the same button still shares the booking number to whoever the patient chooses. */}
           <a
             className="btn btn-ghost"
-            href={`https://wa.me/?text=${encodeURIComponent(`حجزي في ميعاد. رقم الحجز: ${result.publicReference}`)}`}
+            href={
+              detail?.branch.whatsapp
+                ? whatsappLink(
+                    detail.branch.whatsapp,
+                    renderWhatsappMessage(whatsapp.bookingConfirm, {
+                      clinic: detail.branch.organization.name,
+                      branch: detail.branch.name,
+                      service: detail.medicalService.nameAr,
+                      reference: result.publicReference,
+                      when: mode === 'DIRECT' ? visitDate(receiptWhen) : '',
+                    }),
+                  )
+                : `https://wa.me/?text=${encodeURIComponent(`حجزي في ميعاد. رقم الحجز: ${result.publicReference}`)}`
+            }
             target="_blank"
             rel="noopener noreferrer"
+            data-receipt-whatsapp
           >
-            {t('book.receipt.whatsapp')}
+            {detail?.branch.whatsapp ? 'ابعت التأكيد للعيادة على واتساب' : t('book.receipt.whatsapp')}
           </a>
+          <BookingPrint
+            reference={result.publicReference}
+            token={result.manageToken}
+            patientName={name}
+            clinicName={detail?.branch.organization.name}
+            branchName={detail?.branch.name}
+            address={detail ? `${detail.branch.addressLine}، ${detail.branch.village.nameAr}` : null}
+            when={mode === 'DIRECT' ? visitDate(receiptWhen) : null}
+            status={result.status === 'CONFIRMED' ? 'حجز مؤكد' : 'طلب حجز — في انتظار تأكيد العيادة'}
+            serviceName={detail?.medicalService.nameAr}
+          />
         </p>
         {result.payment && (
           <p className="receipt-line">
@@ -906,7 +938,13 @@ function BookForm({ texts }: { texts: SiteTexts }) {
   );
 }
 
-export default function BookFlow({ texts = {} }: { texts?: SiteTexts }) {
+export default function BookFlow({
+  texts = {},
+  whatsapp = WHATSAPP_TEMPLATE_DEFAULTS,
+}: {
+  texts?: SiteTexts;
+  whatsapp?: WhatsappTemplates;
+}) {
   const t = textReader(texts);
   return (
     <main className="shell manage-page">
@@ -914,7 +952,7 @@ export default function BookFlow({ texts = {} }: { texts?: SiteTexts }) {
       <section className="manage-panel">
         <h1 className="page-title">{t('book.page.title')}</h1>
         <Suspense fallback={<p>{t('book.loading')}</p>}>
-          <BookForm texts={texts} />
+          <BookForm texts={texts} whatsapp={whatsapp} />
         </Suspense>
       </section>
     </main>

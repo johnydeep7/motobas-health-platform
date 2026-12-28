@@ -41,6 +41,7 @@ export function clinicTabFor(view: StaffView | 'clinicHome'): ClinicTabKey {
     case 'schedule':
     case 'profile':
     case 'facility':
+    case 'whatsapp':
     case 'queue':
     case 'modules':
     case 'clinicHome':

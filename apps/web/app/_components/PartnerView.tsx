@@ -43,6 +43,20 @@ export default function PartnerView({ texts, contact }: { texts: SiteTexts; cont
         </div>
       </section>
 
+      {/* «واتساب»: what a clinic actually gets, in its own words, before it fills the form. Every line is a site text
+          the owner can change from the panel, so the promise and the product cannot drift apart. */}
+      <section className="landing" aria-labelledby="whatsapp-title">
+        <div className="section-heading">
+          <h2 id="whatsapp-title">{t('partner.whatsapp.title')}</h2>
+        </div>
+        <p>{t('partner.whatsapp.body')}</p>
+        <ul>
+          <li>{t('partner.whatsapp.line1')}</li>
+          <li>{t('partner.whatsapp.line2')}</li>
+          <li>{t('partner.whatsapp.line3')}</li>
+        </ul>
+      </section>
+
       <InboundForm
         kind="partner"
         submitLabel={t('partner.form.submit')}

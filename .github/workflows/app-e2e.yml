@@ -20,7 +20,8 @@
 # version-controlled copy is quality/e2e/app-e2e.workflow.yml: edit that one, then paste it here.
 name: app-e2e
 
-# Runs itself again: on a push to main that touches the app or these flows, nightly at 04:30 Cairo, and by hand. While
+# Runs itself again: on a push to main that touches the app or these flows, on a pull request that touches the app,
+# nightly at 04:30 Cairo, and by hand. While
 # the repository was private an emulator run cost about 7 of the free Actions minutes and the app build in front of it
 # 15-20 more, so the trigger was temporarily manual only; minutes are free now that the repository is public.
 on:
@@ -40,6 +41,10 @@ on:
       - 'quality/e2e/**'
       - 'apps/mobile/**'
       - '.github/workflows/app-e2e.yml'
+  # A pull request that touches the app builds the APK before it can merge. That is the check that was missing on
+  # 26 December 2026, when a react-native 0.89 bump passed every check a pull request runs, reached main, and broke
+  # the Android build (an unresolved BuildConfig.fabricEnabled in the generated MainActivity) - because nothing on a
+  # pull request had ever built the APK. The gate reads this run: see the app-suite-on-head step in e2e-gate.yml.
   pull_request:
     paths:
       - 'quality/e2e/**'
@@ -221,7 +226,7 @@ jobs:
   web:
     name: Arabic web flows at three sizes (maestro-runner)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -253,13 +258,26 @@ jobs:
           done
 
       - name: Run the seven Arabic flows at phone and desktop sizes
+        # Two things the runner does make its own exit code useless as a verdict, and both are handled here.
+        #
+        # It answers 124 when it cannot shut its browser down after the tests have finished and the report is already
+        # on disk: on 2026-12-28 all seven flows passed at two sizes and the step still failed. And a size that stops
+        # answering used to hold this job for its whole limit and then report "cancelled", which reads like nothing
+        # happened at all. So each size is bounded to six minutes (more than twice the longest it has ever taken), and
+        # the verdict comes from the size's own JUnit report: it passes only when it wrote one and nothing in it failed.
         run: |
           set -uo pipefail
           rc=0
           for size in 412x915 390x844 1280x800; do
             echo "== $size"
-            maestro-runner --platform web test quality/e2e/flows/web --window-size "$size" \
-              --format junit --output "reports/web-$size.xml" --test-output-dir "reports/full-$size" || rc=$?
+            timeout 360 maestro-runner --platform web test quality/e2e/flows/web --window-size "$size" \
+              --format junit --output "reports/web-$size.xml" --test-output-dir "reports/full-$size" || true
+            if grep -q 'failures="0"' "reports/web-$size.xml" 2>/dev/null; then
+              echo "== $size passed"
+            else
+              echo "== $size failed: no report was written, or a flow in it failed"
+              rc=1
+            fi
           done
           find reports -maxdepth 2 -type f | sort | head -40
           exit $rc

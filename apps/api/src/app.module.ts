@@ -6,6 +6,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
 import { BookingModule } from './booking/booking.module';
 import { BookingCodesModule } from './booking-codes/booking-codes.module';
+import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { DirectoryModule } from './directory/directory.module';
 import { HealthModule } from './health/health.module';
 import { MessagingModule } from './messaging/messaging.module';
@@ -50,6 +51,7 @@ import { SpecialtyFormsModule } from './specialty-forms/specialty-forms.module';
     DirectoryModule,
     BookingModule,
     BookingCodesModule,
+    WhatsappModule,
     OrganizationsModule,
     PlatformAdminModule,
     SchedulingModule,
