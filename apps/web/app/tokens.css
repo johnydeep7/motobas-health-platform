@@ -159,12 +159,14 @@
   --c-field-focus:var(--c-brand-700);
   --c-form-hint:#B45309;               /* the amber the «لسه ناقص» line uses */
   --c-scrim:#0B2A3055;                 /* behind the phone's menu sheet */
+  --menu-panel-width:min(86vw,320px);  /* the sheet the hamburger opens */
 
   /* interaction: the lift a card takes, the darkening a pill takes, and how long both take */
   --dur-hover:.18s;
   --lift-card:-2px;
   --shadow-hover:var(--shadow-lg);
   --pill-darken:8%;
+  --pill-darken-ink:#000;              /* what a pill is mixed with to read as pressed */
 
   /* scroll reveal: the entry every section and every card uses, and the stagger between neighbours */
   --dur-reveal:.7s;
