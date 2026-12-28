@@ -848,6 +848,11 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
       <p className="book-mode-line">
         <BookingModeNote mode={mode} />
       </p>
+      {/* The booking page carries the notice the policy's §9 promises: what a visit's notes and attachments are, and
+          who reads them. One line, next to the button that sends the booking, not buried in a footer. */}
+      <p className="note" data-visit-records-notice>
+        ملاحظات الدكتور والمرفقات بتتحفظ على الزيارة، وبتتشوف من العيادة اللي كتبتها وإنت بس.
+      </p>
       <div className="book-submit-bar" data-book-submit-bar>
         <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}>
           {mode === 'DIRECT' ? t('book.submit.confirm') : t('book.submit.request')}
