@@ -8,7 +8,7 @@ import HomePage, { generateMetadata as homeMetadata } from '../../app/page';
 import { metadata as searchMetadata } from '../../app/search/page';
 import robots from '../../app/robots';
 import sitemap from '../../app/sitemap';
-import { metadata as registerClinicMetadata } from '../../app/register-clinic/layout';
+import RegisterClinicLayout, { metadata as registerClinicMetadata } from '../../app/register-clinic/layout';
 import { generateMetadata as trustMetadata } from '../../app/trust/page';
 import { mockFetch } from '../helpers/fetch';
 
@@ -247,6 +247,8 @@ describe('the two pages that had no canonical of their own', () => {
     expect(String(registerClinicMetadata.description)).toContain('سجّل');
     // It used to inherit the site's own description, which is what made it and /trust read the same in a result.
     expect(String(registerClinicMetadata.description)).not.toContain('ابحث عن الأطباء والعيادات');
+    // The layout only exists to carry that head; it wraps the page and changes nothing else.
+    expect(RegisterClinicLayout({ children: null })).toBeNull();
   });
 
   it('gives the trust page a description and a canonical beside its title', async () => {
