@@ -22,6 +22,11 @@ describe('merging the saved templates', () => {
     expect(merged.bookingConfirm).toBe(WHATSAPP_TEMPLATE_DEFAULTS.bookingConfirm);
   });
 
+  it("takes the panel's share sentence, so the words of a share link are not buried in a component", () => {
+    expect(mergeWhatsappTemplates({ templates: { bookingShare: 'حجز {reference}' } }).bookingShare).toBe('حجز {reference}');
+    expect(WHATSAPP_TEMPLATE_DEFAULTS.bookingShare).toContain('{reference}');
+  });
+
   it('ignores an empty or non-text answer instead of blanking a message', () => {
     expect(mergeWhatsappTemplates({ templates: { clinicIntro: '   ' } }).clinicIntro).toBe(WHATSAPP_TEMPLATE_DEFAULTS.clinicIntro);
     expect(mergeWhatsappTemplates({ templates: { clinicIntro: 42 } }).clinicIntro).toBe(WHATSAPP_TEMPLATE_DEFAULTS.clinicIntro);

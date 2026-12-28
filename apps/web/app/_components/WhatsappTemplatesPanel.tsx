@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 /**
- * «واتساب» في لوحة الإدارة: نصوص الرسايل الأربعة اللي الروابط بتفتحها، ومعاينة كل واحدة بالبيانات الحقيقية.
+ * «واتساب» في لوحة الإدارة: نصوص الرسايل الخمسة اللي الروابط بتفتحها، ومعاينة كل واحدة بالبيانات الحقيقية.
  *
  * Nothing here sends anything and nothing here costs anything: a link opens WhatsApp on the sender's own phone with the
  * message written. What the panel decides is the words, so a line can change without a deploy, and a template left

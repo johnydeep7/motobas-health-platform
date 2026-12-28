@@ -19,7 +19,7 @@ export class WhatsappPublicController {
 }
 
 /**
- * «واتساب» in the owner's panel: the four messages the site and the desk open WhatsApp with.
+ * «واتساب» in the owner's panel: the five messages the site and the desk open WhatsApp with.
  *
  * Nothing here sends a message and nothing here charges anyone: the panel decides the words, and the patient's or the
  * clinic's own WhatsApp does the sending. The numbers themselves belong to the branch, in «المنشآت والفروع».
