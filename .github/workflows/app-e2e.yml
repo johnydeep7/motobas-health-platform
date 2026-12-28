@@ -20,7 +20,8 @@
 # version-controlled copy is quality/e2e/app-e2e.workflow.yml: edit that one, then paste it here.
 name: app-e2e
 
-# Runs itself again: on a push to main that touches the app or these flows, nightly at 04:30 Cairo, and by hand. While
+# Runs itself again: on a push to main that touches the app or these flows, on a pull request that touches the app,
+# nightly at 04:30 Cairo, and by hand. While
 # the repository was private an emulator run cost about 7 of the free Actions minutes and the app build in front of it
 # 15-20 more, so the trigger was temporarily manual only; minutes are free now that the repository is public.
 on:
@@ -40,6 +41,10 @@ on:
       - 'quality/e2e/**'
       - 'apps/mobile/**'
       - '.github/workflows/app-e2e.yml'
+  # A pull request that touches the app builds the APK before it can merge. That is the check that was missing on
+  # 26 December 2026, when a react-native 0.89 bump passed every check a pull request runs, reached main, and broke
+  # the Android build (an unresolved BuildConfig.fabricEnabled in the generated MainActivity) - because nothing on a
+  # pull request had ever built the APK. The gate reads this run: see the app-suite-on-head step in e2e-gate.yml.
   pull_request:
     paths:
       - 'quality/e2e/**'
@@ -221,7 +226,7 @@ jobs:
   web:
     name: Arabic web flows at three sizes (maestro-runner)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -253,13 +258,17 @@ jobs:
           done
 
       - name: Run the seven Arabic flows at phone and desktop sizes
+        # Each size is bounded: a runner that stops answering used to hold this job for its whole limit and then
+        # report "cancelled", which reads like nothing happened. Six minutes is more than twice the longest size has
+        # ever taken, so a size that reaches it is stuck rather than slow, and it fails here by name.
         run: |
           set -uo pipefail
           rc=0
           for size in 412x915 390x844 1280x800; do
             echo "== $size"
-            maestro-runner --platform web test quality/e2e/flows/web --window-size "$size" \
+            timeout 360 maestro-runner --platform web test quality/e2e/flows/web --window-size "$size" \
               --format junit --output "reports/web-$size.xml" --test-output-dir "reports/full-$size" || rc=$?
+            echo "== $size exit=$rc"
           done
           find reports -maxdepth 2 -type f | sort | head -40
           exit $rc
