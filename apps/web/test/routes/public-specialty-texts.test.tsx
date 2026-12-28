@@ -85,6 +85,6 @@ describe('the specialty page', () => {
     mockFetch((url) => (url.includes('/public/texts') ? { status: 503, body: {} } : undefined));
 
     const metadata = await generateMetadata({ params: Promise.resolve({ name: encodeURIComponent('أسنان') }) });
-    expect(metadata.title).toBe('دكاترة أسنان في مطوبس وقُراها');
+    expect(metadata.title).toBe('دكاترة أسنان في مطوبس وقُراها · أرقام ومواعيد وحجز');
   });
 });

@@ -8,9 +8,10 @@ import { seoTextTemplates, specialtyCopy, specialtyVillageCopy, type SpecialtyFa
 /**
  * «النصوص» now carries the sentences these pages repeat, with holes the page fills from its own data.
  *
- * The first block is the one that matters for Google: with the shipped sentences, every page must read exactly what it
- * read before the sentences moved into the table. A single changed character would change 200+ pages' titles and
- * descriptions at once, so the expected strings below are the output of the code as it was before this change.
+ * The first block is the one that matters for Google: with the shipped sentences, every page must read exactly the
+ * words below. A single changed character here changes 200+ pages' titles and descriptions at once, so this suite is
+ * the lock on those words: the sentences were revised on 28 December 2026 (the title now carries «أرقام ومواعيد وحجز»
+ * and the description says «والحجز من غير حساب»), and the expectations below are the revised ones.
  */
 const shipped = seoTextTemplates(SITE_TEXT_DEFAULTS);
 
@@ -37,8 +38,9 @@ const fullWithVillages = factsOf(
 describe('the pages read the same words as before, from the table instead of the code', () => {
   it('a specialty page with places, villages and an appointment', () => {
     expect(specialtyCopy(fullWithVillages, undefined, shipped)).toEqual({
-      title: 'دكاترة أسنان في مطوبس وقُراها',
-      description: '3 أماكن أسنان في مطوبس وقُراها، في 2 قرية، عناوين وتليفونات ومواعيد عمل، وأقرب ميعاد متاح النهاردة ٦:٣٠ م.',
+      title: 'دكاترة أسنان في مطوبس وقُراها · أرقام ومواعيد وحجز',
+      description:
+        '3 أماكن أسنان في مطوبس وقُراها، في 2 قرية، عناوين وتليفونات ومواعيد عمل، والحجز من غير حساب، وأقرب ميعاد متاح النهاردة ٦:٣٠ م.',
       keywords: 'أسنان مطوبس، دكاترة أسنان في مطوبس، عيادات أسنان مطوبس، أسنان كفر الشيخ، حجز أسنان مطوبس، أسنان برمبال',
       heading: 'دكاترة أسنان في مطوبس وقُراها',
       intro:
@@ -50,8 +52,8 @@ describe('the pages read the same words as before, from the table instead of the
   it('a specialty page with one place and no appointment to name', () => {
     const facts = factsOf(dentistry, 1, [{ nameAr: 'مطوبس', count: 1 }], null);
     expect(specialtyCopy(facts, undefined, shipped)).toEqual({
-      title: 'دكاترة أسنان في مطوبس وقُراها',
-      description: '1 مكان أسنان في مطوبس وقُراها، في 1 قرية، عناوين وتليفونات ومواعيد عمل.',
+      title: 'دكاترة أسنان في مطوبس وقُراها · أرقام ومواعيد وحجز',
+      description: '1 مكان أسنان في مطوبس وقُراها، في 1 قرية، عناوين وتليفونات ومواعيد عمل، والحجز من غير حساب.',
       keywords: 'أسنان مطوبس، دكاترة أسنان في مطوبس، عيادات أسنان مطوبس، أسنان كفر الشيخ، حجز أسنان مطوبس',
       heading: 'دكاترة أسنان في مطوبس وقُراها',
       intro:
@@ -72,8 +74,8 @@ describe('the pages read the same words as before, from the table instead of the
       null,
     );
     expect(specialtyCopy(facts, undefined, shipped)).toEqual({
-      title: 'صيدليات في مطوبس وقُراها',
-      description: '5 أماكن صيدليات في مطوبس وقُراها، في 3 قرى، عناوين وتليفونات ومواعيد عمل.',
+      title: 'صيدليات في مطوبس وقُراها · أرقام ومواعيد وحجز',
+      description: '5 أماكن صيدليات في مطوبس وقُراها، في 3 قرى، عناوين وتليفونات ومواعيد عمل، والحجز من غير حساب.',
       keywords:
         'صيدليات مطوبس، دكاترة صيدليات في مطوبس، عيادات صيدليات مطوبس، صيدليات كفر الشيخ، حجز صيدليات مطوبس، صيدليات برمبال، صيدليات إبشان',
       heading: 'صيدليات في مطوبس وقُراها',
@@ -100,8 +102,8 @@ describe('the pages read the same words as before, from the table instead of the
   it('a specialty inside one village', () => {
     const facts = factsOf(dentistry, 2, [{ nameAr: 'مطوبس', count: 2 }], 'بكرة ١٠:٠٠ ص');
     expect(specialtyVillageCopy(facts, 'مطوبس', undefined, shipped)).toEqual({
-      title: 'دكاترة أسنان في مطوبس',
-      description: '2 مكان أسنان في مطوبس، عناوين وتليفونات ومواعيد عمل، وأقرب ميعاد متاح بكرة ١٠:٠٠ ص.',
+      title: 'دكاترة أسنان في مطوبس · أرقام ومواعيد وحجز',
+      description: '2 مكان أسنان في مطوبس، عناوين وتليفونات ومواعيد عمل، والحجز من غير حساب، وأقرب ميعاد متاح بكرة ١٠:٠٠ ص.',
       keywords: 'أسنان مطوبس، دكاترة أسنان في مطوبس، عيادات أسنان مطوبس، أسنان كفر الشيخ، حجز أسنان مطوبس',
       heading: 'دكاترة أسنان في مطوبس',
       intro:

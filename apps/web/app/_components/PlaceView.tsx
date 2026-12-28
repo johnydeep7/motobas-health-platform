@@ -109,6 +109,12 @@ export default function PlaceView({
   return (
     <main className="shell search-page facility-page">
       <SiteHeader />
+      {/* The trail the structured data carries, drawn for the visitor too: a page three steps from the front page is a
+          page Google can place, and a patient who landed here from a search can climb back to the village or the list. */}
+      <nav className="note" aria-label="مسار الصفحة" data-place-breadcrumb>
+        <a href="/">الرئيسية</a> · <a href="/directory">ميعادك</a> ·{' '}
+        <a href={`/directory/village/${encodeURIComponent(l.villageNameAr)}`}>{l.villageNameAr}</a> · <span>{l.nameAr}</span>
+      </nav>
       <section className="clinic-head place-head clinic-hero">
         <div className="place-head-main">
           <p className="eyebrow">{eyebrow}</p>

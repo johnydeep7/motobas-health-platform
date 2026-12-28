@@ -1688,15 +1688,15 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     defaultAr: 'صفحة طلب حذف الحساب متوقفة مؤقتًا لحد ما نراجعها. لو عايز تحذف حسابك، كلّمنا من صفحة «تواصل معنا».',
   },
   // ——— صفحات التخصص والقرى: الجملة اللي بتتكرر على كل صفحة، والفراغات بتتملى من بيانات الصفحة
-  { key: 'seo.title', group: 'seo', label: 'عنوان صفحة التخصص في جوجل', defaultAr: '{subject} في مطوبس وقُراها' },
+  { key: 'seo.title', group: 'seo', label: 'عنوان صفحة التخصص في جوجل', defaultAr: '{subject} في {place} · أرقام ومواعيد وحجز' },
   { key: 'seo.heading', group: 'seo', label: 'العنوان الكبير أعلى صفحة التخصص', defaultAr: '{subject} في مطوبس وقُراها' },
-  { key: 'seo.village.title', group: 'seo', label: 'عنوان صفحة القرية في جوجل', defaultAr: '{subject} في {village}' },
+  { key: 'seo.village.title', group: 'seo', label: 'عنوان صفحة القرية في جوجل', defaultAr: '{subject} في {village} · أرقام ومواعيد وحجز' },
   { key: 'seo.village.heading', group: 'seo', label: 'العنوان الكبير أعلى صفحة القرية', defaultAr: '{subject} في {village}' },
   {
     key: 'seo.description',
     group: 'seo',
     label: 'وصف صفحة التخصص والقرية في جوجل',
-    defaultAr: '{count} {places} {specialty} في {place}{villagesInPart}، عناوين وتليفونات ومواعيد عمل{nextPart}.',
+    defaultAr: '{count} {places} {specialty} في {place}{villagesInPart}، عناوين وتليفونات ومواعيد عمل، والحجز من غير حساب{nextPart}.',
   },
   {
     key: 'seo.intro',

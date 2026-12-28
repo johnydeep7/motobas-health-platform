@@ -304,7 +304,9 @@ export function specialtyCopy(facts: SpecialtyFacts, override?: SeoPageOverride,
   const hasPlaces = facts.count > 0;
   return merge(
     {
-      title: filled(templates?.title, values, defaultHeading(facts.group)),
+      // A section with nothing in it keeps the plain heading as its title: «أرقام ومواعيد وحجز» over an empty list is a
+      // promise the page cannot keep, even to a crawler that is told not to index it.
+      title: filled(hasPlaces ? templates?.title : undefined, values, defaultHeading(facts.group)),
       heading: filled(templates?.heading, values, defaultHeading(facts.group)),
       description: filled(hasPlaces ? templates?.description : templates?.emptyDescription, values, defaultDescription(facts)),
       intro: filled(hasPlaces ? templates?.intro : templates?.emptyIntro, values, defaultIntro(facts)),
@@ -327,7 +329,7 @@ export function specialtyVillageCopy(
   const hasPlaces = facts.count > 0;
   return merge(
     {
-      title: filled(templates?.villageTitle, values, fallbackHeading),
+      title: filled(hasPlaces ? templates?.villageTitle : undefined, values, fallbackHeading),
       heading: filled(templates?.villageHeading, values, fallbackHeading),
       description: filled(
         hasPlaces ? templates?.description : templates?.emptyDescription,

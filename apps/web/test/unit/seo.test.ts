@@ -255,3 +255,28 @@ describe('the site itself', () => {
     expect(typeLabelOf('SOMETHING_NEW')).toBe('منشأة صحية');
   });
 });
+
+describe('the trail a page hands Google', () => {
+  it('names every step from the front page to one pharmacy in a village', () => {
+    const ld = placeJsonLd(place) as Record<string, any>;
+    expect(ld.breadcrumb['@type']).toBe('BreadcrumbList');
+    expect(ld.breadcrumb.itemListElement.map((step: any) => step.name)).toEqual(['الرئيسية', 'ميعادك', 'مطوبس', 'صيدلية الشفا']);
+    expect(ld.breadcrumb.itemListElement[2].item).toContain(`/directory/village/${encodeURIComponent('مطوبس')}`);
+    // Where the place serves, in the words a person would use, so a result can be placed in a governorate.
+    expect(ld.areaServed.name).toContain('كفر الشيخ');
+    expect(ld.isPartOf['@type']).toBe('WebSite');
+  });
+
+  it('gives a facility page the same trail, ending at the facility', () => {
+    const ld = facilityJsonLd(clinic) as Record<string, any>;
+    expect(ld.breadcrumb['@type']).toBe('BreadcrumbList');
+    expect(ld.breadcrumb.itemListElement.at(-1).name).toBe('عيادة النور');
+    expect(ld.breadcrumb.itemListElement.at(-1).item).toMatch(/\/clinic\/b1$/);
+  });
+
+  it('says a place can be booked only when it really can', () => {
+    const bookable = { services: [{ id: 's1', name: 'كشف', price: 100, currency: 'EGP' }] } as unknown as Parameters<typeof placeDescription>[1];
+    expect(placeDescription(place, bookable)).toContain('تحجز ميعاد');
+    expect(placeDescription(place)).not.toContain('تحجز ميعاد');
+  });
+});
