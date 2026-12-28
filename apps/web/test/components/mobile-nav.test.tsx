@@ -145,6 +145,7 @@ describe('the clinic navigation as one piece', () => {
       'schedule',
       'profile',
       'facility',
+      'whatsapp',
       'queue',
       'modules',
     ]);

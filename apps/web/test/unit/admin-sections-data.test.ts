@@ -23,7 +23,7 @@ describe('the panel sections', () => {
     expect(SECTIONS).toHaveLength(TAB_KEYS.length);
     expect(new Set(SECTIONS.map((s) => s.key)).size).toBe(TAB_KEYS.length);
     // The screen's own headline count: the number he sees beside «كل الأقسام».
-    expect(SECTIONS).toHaveLength(40);
+    expect(SECTIONS).toHaveLength(41);
   });
 
   it('keeps the groups and the order the panel already had', () => {
