@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import { BOOKING_STATUS_AR, PAYMENT_STATUS_AR } from '../_lib/labels';
 import { addDaysToKey as addDaysKey, cairoDayKey } from '../_lib/cairo';
 import { arabicDate, arabicDateTime, arabicDigits } from '../_lib/digits';
@@ -67,7 +68,7 @@ type Stats = {
   };
   insights: string[];
 };
-export type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
+export type Loader = (path: string, method?: string, body?: unknown, signal?: AbortSignal) => Promise<{ ok: boolean; data: unknown }>;
 
 /** A count that is zero reads as a word: Arabic-Indic zero is a dot, and a dot in a big tile says nothing. */
 function Big({ value }: { value: number }) {
@@ -297,37 +298,44 @@ export default function ReportsPanel({
     const n = stats?.rates.bases?.[key];
     return typeof n === 'number' ? <p className="report-note">من أصل {arabicDigits(n)}</p> : null;
   };
-  useEffect(() => {
-    let alive = true;
-    if (typeof fetch !== 'function') return;
-    // The clinic's own list when the caller knows which clinic this is (the owner's list is the ceiling inside it),
-    // and the owner's list alone for a screen that is not tied to one clinic.
-    void fetch(switchesPath ?? '/api/v1/public/report-switches', { credentials: 'include', cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : { hidden: [] }))
-      .then((data: { hidden?: unknown }) => {
-        if (alive && Array.isArray(data.hidden)) setHidden(data.hidden.filter((k): k is string => typeof k === 'string'));
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [switchesPath]);
+  // The clinic's own list when the caller knows which clinic this is (the owner's list is the ceiling inside it), and
+  // the owner's list alone for a screen that is not tied to one clinic.
+  const loadSwitches = useCallback(
+    async (signal?: AbortSignal) => {
+      if (typeof fetch !== 'function') return;
+      try {
+        const r = await fetch(switchesPath ?? '/api/v1/public/report-switches', { credentials: 'include', cache: 'no-store', signal });
+        if (signal?.aborted) return;
+        const data = (r.ok ? await r.json() : { hidden: [] }) as { hidden?: unknown };
+        if (Array.isArray(data.hidden)) setHidden(data.hidden.filter((k): k is string => typeof k === 'string'));
+      } catch {
+        // A switch list that did not arrive leaves every report shown rather than hiding one for no reason.
+      }
+    },
+    [switchesPath],
+  );
+  useCancelledRead(loadSwitches);
   const q = (o: string) => `${base}/${o}${extra ? (o.includes('?') ? '&' : '?') + extra : ''}`;
-  const run = useCallback(async () => {
-    setErr('');
-    const [d, s] = await Promise.all([load(q(`day?date=${date}`)), load(q(`analytics?from=${range.from}&to=${range.to}`))]);
-    if (d.ok) setDay(d.data as Day);
-    else {
-      setDay(null);
-      setErr('مقدرناش نحمّل حجوزات اليوم (أو دورك مش بيسمح).');
-    }
-    if (s.ok) setStats(s.data as Stats);
-    else setStats(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date, range.from, range.to, base, extra, load]);
-  useEffect(() => {
-    void run();
-  }, [run]);
+  const run = useCallback(
+    async (signal?: AbortSignal) => {
+      setErr('');
+      const [d, s] = await Promise.all([
+        load(q(`day?date=${date}`), 'GET', undefined, signal),
+        load(q(`analytics?from=${range.from}&to=${range.to}`), 'GET', undefined, signal),
+      ]);
+      if (signal?.aborted) return;
+      if (d.ok) setDay(d.data as Day);
+      else {
+        setDay(null);
+        setErr('مقدرناش نحمّل حجوزات اليوم (أو دورك مش بيسمح).');
+      }
+      if (s.ok) setStats(s.data as Stats);
+      else setStats(null);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    },
+    [date, range.from, range.to, base, extra, load],
+  );
+  useCancelledRead(run);
 
   return (
     <section aria-label="التقارير" className="report">

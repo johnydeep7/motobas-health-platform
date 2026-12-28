@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 
 /**
  * «فيديوهات الأطباء» — the one editor both surfaces use: the doctor's own screen and the admin panel. The caller
@@ -47,6 +48,7 @@ export default function DoctorVideosPanel({ path, call, onChanged }: { path: str
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
+      if (!open) return;
       setBusy(true);
       setError('');
       try {
@@ -71,10 +73,7 @@ export default function DoctorVideosPanel({ path, call, onChanged }: { path: str
     [call, path, open],
   );
 
-  // The editor reads when he opens it, not when the page loads: the read belongs to that open.
-  useEffect(() => {
-    if (open) void load();
-  }, [open, load]);
+  useCancelledRead(load);
 
   const apply = async (result: Result, okMessage: string, reload = true) => {
     if (!result.ok) {
