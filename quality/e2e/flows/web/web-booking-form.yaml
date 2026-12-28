@@ -14,13 +14,18 @@ tags:
     timeout: 120000
 - assertVisible:
     text: ".*Aman Dental Center.*"
+# «بكرة» is the second day chip, and its word is also the start of every slot chip that belongs to tomorrow
+# («بكرة ١٠:٠٠ ص»). An unanchored tapOn matched both, and the tap stopped answering: the flow sat on it until the job
+# was cancelled, three runs in a row, with every step before it green. The anchors keep the tap on the day chip, whose
+# whole text is the word, and the wait lets the slot skeleton finish before the tap lands.
 - scrollUntilVisible:
     element:
-      text: "بكرة"
+      text: "^بكرة$"
     direction: DOWN
     timeout: 20000
+- waitForAnimationToEnd
 - tapOn:
-    text: "بكرة"
+    text: "^بكرة$"
 # The button is named for the mode the API reports for this service, not for the mode in the URL: this clinic now
 # reviews requests, so the form says «أرسل طلب الحجز». Both names are accepted so the flow keeps proving that the
 # submit button is on the page whichever way the clinic takes bookings.
