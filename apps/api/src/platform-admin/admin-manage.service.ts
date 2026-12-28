@@ -580,6 +580,9 @@ export class AdminManageService {
       throw new ConflictException({
         code: 'ADMIN_CANNOT_DELETE_ORGANIZATION_WITH_BOOKINGS',
         message: `Cannot delete: ${bookings} bookings reference this organization. Suspend it instead.`,
+        // The panel is Arabic. A refusal that only arrives in English is a wall in the middle of the screen, and the
+        // staff delete below it already answered in Arabic, so the language was not even the same across one list.
+        messageAr: `مقدرناش نحذف المنشأة: فيها ${bookings} حجز. أوقفها بدل ما تحذفها.`,
         bookings: bookings,
       });
     return this.prisma.$transaction(async (tx) => {
@@ -1004,6 +1007,7 @@ export class AdminManageService {
       throw new ConflictException({
         code: 'ADMIN_CANNOT_DELETE_BRANCH_WITH_BOOKINGS',
         message: `Cannot delete: ${bookings} bookings reference this branch. Deactivate it instead.`,
+        messageAr: `مقدرناش نحذف الفرع: فيه ${bookings} حجز. عطّله بدل ما تحذفه.`,
         bookings: bookings,
       });
     return this.prisma.$transaction(async (tx) => {
@@ -1071,6 +1075,7 @@ export class AdminManageService {
       throw new ConflictException({
         code: 'ADMIN_CANNOT_DELETE_SERVICE_IN_USE',
         message: `Cannot delete: ${offerings} branch services use it. Deactivate it instead.`,
+        messageAr: `مقدرناش نحذف الخدمة: ${offerings} فرع بيستخدمها. عطّلها بدل ما تحذفها.`,
         offerings: offerings,
       });
     return this.prisma.$transaction(async (tx) => {
@@ -1165,6 +1170,7 @@ export class AdminManageService {
       throw new ConflictException({
         code: 'ADMIN_CANNOT_DELETE_SERVICE_WITH_BOOKINGS',
         message: `Cannot delete: ${bookings} bookings reference this service. Deactivate it instead.`,
+        messageAr: `مقدرناش نحذف الخدمة: عليها ${bookings} حجز. عطّلها بدل ما تحذفها.`,
         bookings: bookings,
       });
     return this.prisma.$transaction(async (tx) => {

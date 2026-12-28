@@ -570,4 +570,61 @@ test('deleting a facility closes the accounts it strands, and leaves a person wh
     body: JSON.stringify({ identifier: `lone-${tag}@s.test`, password: 'Owner-Default-12' }),
   });
   assert.equal(login.status, 401, 'the stranded account can no longer sign in');
+test('a delete refused because of bookings answers in Arabic, not only in English', async () => {
+  const H = ctx.H;
+  const org = await prisma.organization.create({
+    data: { name: `Org ar ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' },
+  });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: ctx.village.id, name: `Br ar ${tag}`, addressLine: 'شارع ٩' },
+  });
+  const medical = await prisma.medicalService.create({ data: { nameAr: `خدمة ${tag}`, category: 'CONSULTATION' } });
+  const offering = await prisma.branchService.create({
+    data: { branchId: branch.id, medicalServiceId: medical.id, bookingMode: 'DIRECT', durationMinutes: 20, price: 100 },
+  });
+  await prisma.booking.create({
+    data: {
+      publicReference: `AR${tag}`.slice(0, 20),
+      patientNameSnapshot: 'مريض عربي',
+      patientPhoneSnapshot: '+201000000009',
+      branchId: branch.id,
+      branchServiceId: offering.id,
+      mode: 'DIRECT',
+      status: 'CONFIRMED',
+      confirmedStartAt: new Date(Date.now() + 86_400_000),
+      idempotencyKey: `ar-${tag}`,
+      manageTokenHash: 'x'.repeat(64),
+      manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
+    },
+  });
+  const refusal = async (res) => {
+    assert.equal(res.status, 409);
+    const body = await res.json();
+    assert.match(body.code, /^ADMIN_CANNOT_DELETE_/, 'still the coded refusal');
+    assert.ok(body.messageAr && /[\u0600-\u06FF]/.test(body.messageAr), 'the refusal carries Arabic: ' + JSON.stringify(body));
+    assert.ok(body.messageAr.includes('حجز') || body.messageAr.includes('بيستخدمها'), 'and says what is holding it');
+    return body;
+  };
+  await refusal(await call(H, 'DELETE', `/platform-admin/manage/organizations/${org.id}`, { reason: 'حذف منشأة عليها حجز', confirmName: org.name }));
+  await refusal(
+    await call(H, 'DELETE', `/platform-admin/manage/organizations/${org.id}/branches/${branch.id}`, {
+      reason: 'حذف فرع عليه حجز',
+      confirmName: branch.name,
+    }),
+  );
+  await refusal(
+    await call(H, 'DELETE', `/platform-admin/manage/branches/${branch.id}/services/${offering.id}`, {
+      reason: 'حذف خدمة عليها حجز',
+      confirmName: medical.nameAr,
+    }),
+  );
+  // The same one still deletes once the booking is gone: the Arabic did not loosen the rule.
+  await prisma.booking.deleteMany({ where: { branchId: branch.id } });
+  assert.equal(
+    (await call(H, 'DELETE', `/platform-admin/manage/branches/${branch.id}/services/${offering.id}`, {
+      reason: 'حذف الخدمة بعد ما فضيت',
+      confirmName: medical.nameAr,
+    })).status,
+    200,
+  );
 });
