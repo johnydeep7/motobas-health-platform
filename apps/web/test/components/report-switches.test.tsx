@@ -128,7 +128,9 @@ describe('the panel that sets the switches', () => {
     render(<ReportSwitchesPanel call={call} />);
     await screen.findByLabelText('توقع الأيام الجاية ظاهر');
     fireEvent.change(screen.getByLabelText('يطبّق على'), { target: { value: 'org-1' } });
-    await waitFor(() => expect(call).toHaveBeenCalledWith('/manage/report-switches/organization/org-1', 'GET', undefined, expect.any(AbortSignal)));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith('/manage/report-switches/organization/org-1', 'GET', undefined, expect.any(AbortSignal)),
+    );
     expect(await screen.findByText(/بتظبط تقارير «عيادة النور»/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'احفظ' }));
     await waitFor(() => expect(call).toHaveBeenCalledWith('/manage/report-switches/organization/org-1', 'PATCH', { hidden: ['peak'] }));
