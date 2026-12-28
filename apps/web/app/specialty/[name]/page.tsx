@@ -132,7 +132,7 @@ export default async function SpecialtyPage({ params }: { params: Params }) {
           <Section className="results-list" labelledBy="specialty-list-title">
             <div aria-live="polite">
               <SectionHeader
-                title={group.nameAr}
+                title="كل الأماكن"
                 titleId="specialty-list-title"
                 meta={
                   <span className="section-head__meta" data-dir-count>
