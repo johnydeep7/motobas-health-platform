@@ -7,7 +7,8 @@ import type { BookingState } from '../../../../packages/contracts/src/facility';
 
 /**
  * The button and the sentence for each state. A booking link exists only where the API would accept the booking:
- * a direct booking needs an open slot, and a contact-only service is a phone call.
+ * a direct booking needs an open slot, and a contact-only service is a phone call. A direct service with no published
+ * time is not a dead end and not a phone call: the patient sends a request for a day and the clinic confirms it.
  */
 export function bookingCta(state: BookingState, serviceId: string): { label: string; href: string | null; note: string } {
   switch (state) {
@@ -22,7 +23,11 @@ export function bookingCta(state: BookingState, serviceId: string): { label: str
     case 'CONTACT_ONLY':
       return { label: 'اتصل بالمكان', href: null, note: 'تُقدَّم هذه الخدمة بالتواصل مع المكان، ولا يوجد حجز إلكتروني.' };
     default:
-      return { label: 'اتصل بالمكان', href: null, note: 'لا توجد مواعيد متاحة للحجز الآن. اتصل بالمكان للحجز.' };
+      return {
+        label: 'اطلب حجز',
+        href: `/book?service=${serviceId}&mode=REQUEST`,
+        note: 'مفيش مواعيد منشورة للحجز المباشر دلوقتي. ابعت طلب حجز واختار اليوم، والمكان هيأكدلك الميعاد.',
+      };
   }
 }
 

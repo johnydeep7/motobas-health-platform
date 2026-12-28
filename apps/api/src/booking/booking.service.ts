@@ -272,7 +272,13 @@ export class BookingService {
               code: 'BOOKING_SERVICE_CONTACT_ONLY',
               message: 'This service does not accept online bookings',
             });
-          if (service.bookingMode !== (input.mode as unknown as BookingMode))
+          // A service whose mode does not match the request is normally refused. The one exception is a direct service
+          // that has nothing to offer: no published time to pick means «اتصل بالعيادة» was the only thing left, and the
+          // owner's rule is that the patient sends a request instead. A direct service that does have a time keeps
+          // requiring a slot, so a crafted link cannot turn an instant booking into a pending request.
+          const requestFallback =
+            service.bookingMode === 'DIRECT' && input.mode === PublicBookingMode.REQUEST && !(await this.hasBookableSlot(tx, service.id));
+          if (service.bookingMode !== (input.mode as unknown as BookingMode) && !requestFallback)
             throw new BadRequestException({
               code: 'BOOKING_SERVICE_MODE_ONLY',
               message: `This service accepts ${service.bookingMode} bookings only`,
@@ -454,6 +460,24 @@ export class BookingService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Does this service have a time a patient could actually take right now?
+   *
+   * The same question the public slot list answers, asked inside the booking transaction: an OPEN future slot with a
+   * free seat, counting the seats a live hold is keeping. It is what tells «this clinic has times and the patient must
+   * pick one» apart from «this clinic has published nothing yet», and only the second one may take a request.
+   */
+  private async hasBookableSlot(tx: Prisma.TransactionClient, branchServiceId: string): Promise<boolean> {
+    const rows = await tx.$queryRaw<Array<{ found: number }>>(Prisma.sql`
+      SELECT 1 AS found FROM ${Prisma.raw(sqlTable('availability_slots'))} s
+      WHERE s.branch_service_id = ${branchServiceId}::uuid
+        AND s.status = 'OPEN'
+        AND s.starts_at > NOW()
+        AND s.booked_count + ${Prisma.raw(liveHoldSeatsSql('s', sqlTable('slot_holds')))} < s.capacity
+      LIMIT 1`);
+    return rows.length > 0;
   }
 
   async confirm(organizationId: string, branchId: string, bookingId: string, slotId: string, actorUserId: string, reason?: string) {

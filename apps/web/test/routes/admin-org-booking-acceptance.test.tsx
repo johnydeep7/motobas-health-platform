@@ -58,7 +58,7 @@ describe('the organisation booking switch', () => {
     const buttons = [...box.querySelectorAll('button')];
     expect(buttons.find((b) => b.textContent === 'تلقائي')?.getAttribute('aria-pressed')).toBe('false');
     expect(buttons.find((b) => b.textContent === 'يحتاج تأكيد من العيادة')?.getAttribute('aria-pressed')).toBe('true');
-    expect(box.textContent).toContain('المريض بيبعت طلب، والاستقبال يأكد الميعاد.');
+    expect(box.textContent).toContain('المريض مش هيشوف ميعاد');
   });
 
   it('shows services that disagree as disagreement, not as one of the two states', async () => {

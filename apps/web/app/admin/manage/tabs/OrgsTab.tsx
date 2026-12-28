@@ -726,9 +726,9 @@ export function BookingAcceptance({ org, reload, setMsg }: { org: Org; reload: (
       </button>
       <span className="hint">
         {auto
-          ? 'المريض بياخد ميعاد مؤكد على طول.'
+          ? 'المريض بياخد ميعاد مؤكد على طول، من المواعيد اللي العيادة نشرتها.'
           : confirm
-            ? 'المريض بيبعت طلب، والاستقبال يأكد الميعاد.'
+            ? 'المريض مش هيشوف ميعاد: هيختار اليوم بس، والاستقبال لازم يأكد الميعاد، ولحد ما يأكده الحجز مش مؤكد.'
             : modes.length
               ? 'الخدمات مختلفة دلوقتي: فيه خدمات بتتأكد فورًا وفيه بتستنى تأكيد. اختار واحد يطبق على كل الخدمات.'
               : 'مفيش خدمة بتستقبل حجز على المنشأة دي.'}
@@ -989,7 +989,7 @@ export function BranchServices({
   reload: () => void;
   setMsg: (m: string) => void;
 }) {
-  const [f, setF] = useState({ medicalServiceId: '', doctorId: '', bookingMode: 'REQUEST', price: '', durationMinutes: '' });
+  const [f, setF] = useState({ medicalServiceId: '', doctorId: '', bookingMode: 'DIRECT', price: '', durationMinutes: '' });
   return (
     <div style={{ marginRight: 8 }}>
       <p>

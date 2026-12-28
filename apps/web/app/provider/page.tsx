@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
 import { track } from '../_lib/track';
 import { addressMapLink, blockLabel, cairoWeekday, hoursForDay, mapLink } from '../_lib/clinic';
-import { servicePrice } from '../_lib/facility';
+import { bookingCta, bookingState, servicePrice } from '../_lib/facility';
 import SiteHeader from '../_components/SiteHeader';
 import { doctorName } from '../_lib/names';
 
@@ -12,6 +12,8 @@ type HourBlock = { weekday: number; opensAt: string; closesAt: string };
 type Detail = {
   id: string;
   bookingMode: string;
+  /** BOOKABLE, REQUEST, CONTACT_ONLY or NO_SLOTS, as the API works it out for the patient. */
+  bookingState?: string;
   durationMinutes: number | null;
   homeCollectionAvailable: boolean;
   preparationInstructions: string | null;
@@ -128,13 +130,17 @@ export default function ProviderPage() {
               </p>
             )}
           </div>
-          {/* Booking is the one action on this page; the phone and WhatsApp sit beside it. */}
+          {/* Booking is the one action on this page; the phone and WhatsApp sit beside it. The button is the shared one:
+              a direct service with no published time sends the patient to a request, not to a phone call. */}
           <div className="place-actions">
-            {d.bookingMode !== 'CONTACT_ONLY' && (
-              <a className="btn btn-accent" href={`/book?service=${d.id}&mode=${d.bookingMode}`}>
-                احجز
-              </a>
-            )}
+            {(() => {
+              const cta = bookingCta(bookingState(d), d.id);
+              return cta.href ? (
+                <a className="btn btn-accent" href={cta.href}>
+                  {cta.label}
+                </a>
+              ) : null;
+            })()}
             {d.branch.phone && (
               <a className="btn btn-ghost" href={`tel:${d.branch.phone}`}>
                 اتصل بالعيادة

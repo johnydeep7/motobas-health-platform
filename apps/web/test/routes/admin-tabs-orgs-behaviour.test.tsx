@@ -348,10 +348,8 @@ describe('«المنشآت» - the facility list and what the owner changes on i
     await waitFor(() => expect(setMsg).toHaveBeenCalledWith('اتضافت الخدمة للفرع.'));
     expect(sent(calls, 'POST', '/manage/branches/b1/services')).toEqual({
       medicalServiceId: 'ms1',
-      doctorId: undefined,
-      bookingMode: 'REQUEST',
+      bookingMode: 'DIRECT',
       price: 150,
-      durationMinutes: undefined,
     });
   });
 

@@ -251,3 +251,39 @@ describe('book page, the receipt and WhatsApp', () => {
     expect(sheet.querySelector('.print-actions')?.className).toContain('no-print');
   });
 });
+
+describe('book page, a direct service with nothing published', () => {
+  const noSlots = { ...serviceDetail, bookingState: 'NO_SLOTS' };
+  const noSlotsApi = () =>
+    bookingApi((url) => {
+      // The slots URL carries the service id too, so it is matched first: the other order answers the slot list with the
+      // service detail and the page has nothing to read.
+      if (url.includes('/slots')) return { body: { items: [] } };
+      if (url.includes('/directory/services/s1')) return { body: noSlots };
+      return undefined;
+    });
+
+  it('opens on the request the patient pressed instead of an empty slot list', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=REQUEST');
+    noSlotsApi();
+    render(<BookPage />);
+
+    expect(await screen.findByText(/طلب حجز: اختر اليوم/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'أرسل طلب الحجز' })).toBeInTheDocument();
+    expect(document.querySelector('[data-no-slots-request]')).toBeNull();
+  });
+
+  it('turns a stale direct link into the request, in place', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    noSlotsApi();
+    render(<BookPage />);
+
+    const notice = await screen.findByText(/مالهاش مواعيد منشورة للحجز المباشر/);
+    expect(notice).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'اطلب حجز' }));
+    expect(await screen.findByRole('button', { name: 'أرسل طلب الحجز' })).toBeInTheDocument();
+    expect(document.querySelector('[data-no-slots-request]')).toBeNull();
+  });
+});
