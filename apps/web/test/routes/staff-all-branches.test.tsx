@@ -47,6 +47,8 @@ function api(user: Record<string, unknown>) {
       return { body: { bookings: [booking('bk1', 'منى حسن', '2026-12-24T10:00:00+02:00')] } };
     if (url.includes('/branches/br2') && url.includes('/bookings/'))
       return { body: { bookings: [booking('bk2', 'أحمد محمود', '2026-12-24T12:00:00+02:00')] } };
+    // The desk also reads the waitlist for the branch it is looking at: an empty page of items, not a bookings body.
+    if (url.includes('/waitlist')) return { body: { items: [] } };
     if (url.includes('/bookings/')) return { body: { bookings: [] } };
     if (url.includes('/doctors')) return { body: [] };
     return { body: {} };
