@@ -83,6 +83,7 @@ export default function TodayPanel({
   factsOpen = false,
   followUpsOpen = false,
   attachmentsOpen = false,
+  patientCodesOpen = false,
   onChanged,
 }: {
   call: Call;
@@ -110,6 +111,11 @@ export default function TodayPanel({
    * would fail.
    */
   attachmentsOpen?: boolean;
+  /**
+   * «كود للمريض» opens only when the platform opened `PATIENT_ACCOUNT`. The server refuses the call either way, and a
+   * button that can only fail is worse than no button: the desk presses it all day.
+   */
+  patientCodesOpen?: boolean;
   /** The list behind the day screen reloads from the same event, so both views agree after an action. */
   onChanged?: () => void;
 }) {
@@ -299,7 +305,12 @@ export default function TodayPanel({
     const r = await call(`/organizations/${organizationId}/branches/${branchId}/patient-code`, 'POST', { bookingId: b.id });
     setBusyId('');
     if (!r.ok) {
-      setMsg('مقدرناش نطلع الكود دلوقتي. جرّب تاني.');
+      // A refused code is either a closed feature or a booking that cannot take one; neither is worth a retry.
+      setMsg(
+        r.status === 403 || r.status === 404
+          ? 'ميزة «كود المريض» مقفولة دلوقتي. مش محتاج تجرّب تاني — كلّم إدارة ميعاد لو محتاجها.'
+          : 'مقدرناش نطلع الكود دلوقتي. جرّب تاني.',
+      );
       return;
     }
     const data = r.data as { code?: string; expiresAt?: string; qrPayload?: string; patientName?: string };
@@ -523,7 +534,7 @@ export default function TodayPanel({
           {attachFor === b.id ? 'إغلاق المرفقات' : 'المرفقات'}
         </button>
       )}
-      {canConfirm && (
+      {canConfirm && patientCodesOpen && (
         <button
           type="button"
           disabled={busyId === b.id}

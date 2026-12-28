@@ -206,18 +206,28 @@ export default function StaffPage() {
   const [followUpsOpen, setFollowUpsOpen] = useState(false);
   // «مرفقات الزيارة»: the platform switch. The clinic's own switch is the server's answer when the panel asks.
   const [attachmentsOpen, setAttachmentsOpen] = useState(false);
+  const [patientCodesOpen, setPatientCodesOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
     void fetch(`${apiBase}/public/features`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean; VISIT_FOLLOW_UP?: boolean; VISIT_ATTACHMENTS?: boolean } } | null) => {
-        if (alive) {
-          setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
-          setFollowUpsOpen(d?.switches?.VISIT_FOLLOW_UP === true);
-          setAttachmentsOpen(d?.switches?.VISIT_ATTACHMENTS === true);
-        }
-      })
+      .then(
+        (
+          d: {
+            switches?: { VISIT_BIRTH_FACTS?: boolean; VISIT_FOLLOW_UP?: boolean; VISIT_ATTACHMENTS?: boolean; PATIENT_ACCOUNT?: boolean };
+          } | null,
+        ) => {
+          if (alive) {
+            setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
+            setFollowUpsOpen(d?.switches?.VISIT_FOLLOW_UP === true);
+            setAttachmentsOpen(d?.switches?.VISIT_ATTACHMENTS === true);
+            // «كود للمريض» writes a code the patient signs in with: with the platform's patient accounts closed the call
+            // is refused every time, so the desk is not offered the button at all.
+            setPatientCodesOpen(d?.switches?.PATIENT_ACCOUNT === true);
+          }
+        },
+      )
       .catch(() => {});
     return () => {
       alive = false;
@@ -602,6 +612,9 @@ export default function StaffPage() {
   // A place that sells products does not book slots: its own tab is the catalogue, and the services tab is the
   // appointment-based side it may or may not use.
   const servicesTabWord = facilityShape(placeType) === 'PRODUCTS' ? 'خدمات بمواعيد' : 'الخدمات والأسعار';
+  // Patient reports are a clinic's work: a pharmacy or a lab opens the tab and the API refuses it, which reads as a
+  // broken screen. The place that sells products or runs tests is not offered it.
+  const patientReportsHere = !['PRODUCTS', 'TESTS'].includes(facilityShape(placeType));
   // The title names the screen you are on. It used to read «الحجوزات» over every screen, including a pharmacy's
   // products page, which is the same kind of untrue label as an empty list on an unlinked account.
   // The heading lives in its own function: a missing case here used to put the password screen's title over the
@@ -820,14 +833,16 @@ export default function StaffPage() {
                     >
                       التقارير والإحصائيات
                     </button>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'patientReports'}
-                      onClick={() => setView(view === 'patientReports' ? 'list' : 'patientReports')}
-                    >
-                      تقارير المرضى
-                    </button>
+                    {patientReportsHere && (
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'patientReports'}
+                        onClick={() => setView(view === 'patientReports' ? 'list' : 'patientReports')}
+                      >
+                        تقارير المرضى
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="chip"
@@ -1045,6 +1060,7 @@ export default function StaffPage() {
                   factsOpen={factsOpen}
                   followUpsOpen={followUpsOpen}
                   attachmentsOpen={attachmentsOpen}
+                  patientCodesOpen={patientCodesOpen}
                   clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''}
                   whatsapp={whatsappTemplates}
                   onChanged={() => void load(scope, status)}
@@ -1115,7 +1131,7 @@ export default function StaffPage() {
                   <QueueCodePanel branchId={queueBranchId} />
                 </>
               ) : null}
-              {view === 'patientReports' && canManage ? (
+              {view === 'patientReports' && canManage && patientReportsHere ? (
                 <PatientReportsPanel
                   load={api2}
                   base={
