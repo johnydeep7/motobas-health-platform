@@ -29,10 +29,11 @@ export default function VillageBlock({
 
   useEffect(() => {
     const followHash = () => {
-      let wanted = '';
+      let wanted: string;
       try {
         wanted = decodeURIComponent(window.location.hash.replace(/^#/, '')).trim();
       } catch {
+        // A hash that is not valid percent-encoding is not a speciality name: nothing to open.
         return;
       }
       if (wanted && wanted === name) setOpen(true);
