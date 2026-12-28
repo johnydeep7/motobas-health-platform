@@ -488,8 +488,20 @@ test('a doctor with a live booking cannot be deleted, even when the service name
   // The doctor is named on the visit, not on the service: this is the shape reception leaves behind after moving a
   // visit to another doctor, and it is the one the old guard did not count.
   const doctor = await prisma.doctorProfile.create({ data: { fullName: `${tag} guard`, verification: 'VERIFIED' } });
+  // A direct visit carries its slot: the database refuses a DIRECT row without one (`bookings_direct_requires_slot`),
+  // and this is the shape the booking service writes when it allocates a time.
+  const slot = await prisma.availabilitySlot.create({
+    data: {
+      branchServiceId: offering.id,
+      doctorId: doctor.id,
+      slotKey: `dg-${tag}`,
+      startsAt: new Date(Date.now() + 86_400_000),
+      endsAt: new Date(Date.now() + 86_400_000 + 20 * 60_000),
+    },
+  });
   await prisma.booking.create({
     data: {
+      slotId: slot.id,
       publicReference: `DG${tag}`.slice(0, 20),
       patientNameSnapshot: 'مريض بكرة',
       patientPhoneSnapshot: '+201000000008',
@@ -600,8 +612,18 @@ test('a delete refused because of bookings answers in Arabic, not only in Englis
   const offering = await prisma.branchService.create({
     data: { branchId: branch.id, medicalServiceId: medical.id, bookingMode: 'DIRECT', durationMinutes: 20, price: 100 },
   });
+  // Same shape as above: a direct visit needs the slot the database insists on.
+  const slot = await prisma.availabilitySlot.create({
+    data: {
+      branchServiceId: offering.id,
+      slotKey: `ar-${tag}`,
+      startsAt: new Date(Date.now() + 86_400_000),
+      endsAt: new Date(Date.now() + 86_400_000 + 20 * 60_000),
+    },
+  });
   await prisma.booking.create({
     data: {
+      slotId: slot.id,
       publicReference: `AR${tag}`.slice(0, 20),
       patientNameSnapshot: 'مريض عربي',
       patientPhoneSnapshot: '+201000000009',
