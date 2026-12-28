@@ -134,6 +134,14 @@ export const getVillagePlaces = cache(async (nameAr: string): Promise<SeoPlace[]
 export const listDirectoryPlaces = cache(async (): Promise<SeoPlace[]> => listedPlaces(await readJson<Listings>('/directory/listings')));
 
 /** Every facility with a public page, for the sitemap. */
+/** Every doctor with a public page, for the sitemap. Ids only: the profile table carries no last-modified date. */
+export const listDoctorPages = cache(async (): Promise<Array<{ id: string }>> => {
+  // Optional on purpose: the sitemap lists the rest of the site whether or not this one read answers. A doctor list that
+  // fails is a few missing addresses, not a sitemap that answers 500 and tells Google nothing about anything.
+  const data = await readOptionalJson<{ items?: Array<{ id?: string }> }>('/directory/doctor-pages');
+  return (data?.items ?? []).filter((row): row is { id: string } => !!row && typeof row.id === 'string');
+});
+
 export const listFacilityPages = cache(async (): Promise<Array<{ id: string; updatedAt?: string | null }>> => {
   const data = await readJson<{ items?: Array<{ id: string; updatedAt?: string | null }> }>('/directory/places');
   return data?.items ?? [];

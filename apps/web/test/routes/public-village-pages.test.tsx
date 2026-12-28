@@ -30,6 +30,8 @@ function api(opts: {
     if (url.includes('/directory/listings'))
       return { body: { bySpecialty: { صيدلية: opts.items }, verified: opts.items.length, unverified: 0 } };
     if (url.includes('/directory/village-pages')) return { body: { count: (opts.villages ?? []).length, items: opts.villages ?? [] } };
+    if (url.includes('/directory/specialties'))
+      return { body: { items: [{ key: 'pharmacy', nameAr: 'صيدلية', count: opts.items.length, kind: 'PLACE_TYPE' }] } };
     if (url.includes('/public/features')) return { body: { switches: opts.switches ?? {} } };
     return undefined;
   });
@@ -52,10 +54,13 @@ describe('a village page in the directory', () => {
     const net = api({ items: [place('a', 'صيدلية النور', 'صيدلية')], villages });
     const { container } = render(await VillagePage({ params: Promise.resolve({ name: encodeURIComponent('إبيانة') }) }));
 
-    expect(container.querySelector('h1')?.textContent).toBe('دكاترة وعيادات إبيانة');
+    expect(container.querySelector('h1')?.textContent).toBe('دكاترة وعيادات وصيدليات ومعامل إبيانة');
     expect(container.querySelector('[data-village-summary]')?.textContent).toContain('1 مكان');
     expect(container.querySelectorAll('[data-dir-card]')).toHaveLength(1);
     expect(container.querySelector('[data-village-breadcrumb] a')?.getAttribute('href')).toBe('/directory');
+    // Each section links to its own page for this village, so a crawler walks from a village to «صيدلية في إبيانة».
+    const sections = [...container.querySelectorAll('[data-village-specialties] a')].map((a) => a.getAttribute('href'));
+    expect(sections).toContain('/specialty/%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9/' + encodeURIComponent('إبيانة'));
     // The other villages are doors into the rest of the directory, never a dead end.
     const others = [...container.querySelectorAll('[data-village-others] a')].map((a) => a.getAttribute('href'));
     expect(others).toContain(`/directory/village/${encodeURIComponent('مطوبس')}`);
@@ -68,7 +73,7 @@ describe('a village page in the directory', () => {
     api({ items: [place('a', 'صيدلية النور', 'صيدلية')], villages });
     const meta = await generateMetadata({ params: Promise.resolve({ name: encodeURIComponent('إبيانة') }) });
     expect(meta.title).toContain('إبيانة');
-    expect(meta.description).toContain('1 دكتور وعيادة');
+    expect(meta.description).toContain('1 مكان طبي في إبيانة');
     expect(meta.alternates?.canonical).toContain(`/directory/village/${encodeURIComponent('إبيانة')}`);
     expect(meta.robots).toEqual({ index: true, follow: true });
   });

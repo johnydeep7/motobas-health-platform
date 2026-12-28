@@ -182,6 +182,10 @@ export default function ClinicView({
   return (
     <main className="shell search-page facility-page">
       <SiteHeader />
+      <nav className="note" aria-label="مسار الصفحة" data-clinic-breadcrumb>
+        <a href="/">الرئيسية</a> · <a href="/directory">ميعادك</a> ·{' '}
+        <a href={`/directory/village/${encodeURIComponent(c.village.nameAr)}`}>{c.village.nameAr}</a> · <span>{c.organization.name}</span>
+      </nav>
       <section className="clinic-head clinic-hero">
         {c.organization.logoUrl ? (
           <img className="clinic-logo" src={c.organization.logoUrl} alt={`شعار ${c.organization.name}`} width={76} height={76} />
