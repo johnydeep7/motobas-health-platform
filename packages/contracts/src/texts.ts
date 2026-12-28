@@ -1399,7 +1399,12 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     label: 'خطأ — المواعيد اتفتحت والطلب مش مطلوب',
     defaultAr: 'المكان فتح مواعيد للحجز المباشر. اختار ميعاد من الأوقات المتاحة تحت، ومش محتاج تبعت طلب.',
   },
-  { key: 'book.noslots.title', group: 'book', label: 'مفيش مواعيد — العنوان', defaultAr: 'الخدمة دي مالهاش مواعيد منشورة للحجز المباشر دلوقتي.' },
+  {
+    key: 'book.noslots.title',
+    group: 'book',
+    label: 'مفيش مواعيد — العنوان',
+    defaultAr: 'الخدمة دي مالهاش مواعيد منشورة للحجز المباشر دلوقتي.',
+  },
   {
     key: 'book.noslots.body',
     group: 'book',

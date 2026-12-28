@@ -51,7 +51,9 @@ before(async () => {
   const org = await prisma.organization.create({
     data: { name: `عيادة ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED', bookingAcceptance: 'AUTO' },
   });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع ١' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع ١' },
+  });
   const ms = await prisma.medicalService.create({ data: { nameAr: `كشف ${tag}`, category: 'CONSULTATION' } });
   ctx.service = await prisma.branchService.create({
     data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', durationMinutes: 20, isActive: true },

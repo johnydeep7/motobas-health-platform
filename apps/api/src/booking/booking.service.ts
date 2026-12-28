@@ -277,9 +277,7 @@ export class BookingService {
           // owner's rule is that the patient sends a request instead. A direct service that does have a time keeps
           // requiring a slot, so a crafted link cannot turn an instant booking into a pending request.
           const requestFallback =
-            service.bookingMode === 'DIRECT' &&
-            input.mode === PublicBookingMode.REQUEST &&
-            !(await this.hasBookableSlot(tx, service.id));
+            service.bookingMode === 'DIRECT' && input.mode === PublicBookingMode.REQUEST && !(await this.hasBookableSlot(tx, service.id));
           if (service.bookingMode !== (input.mode as unknown as BookingMode) && !requestFallback)
             throw new BadRequestException({
               code: 'BOOKING_SERVICE_MODE_ONLY',
