@@ -295,6 +295,22 @@ describe('doctor page: his day, his patients, his numbers and what they said', (
     });
   }
 
+  it('writes a zero income as «صفر جنيه», because «٠» reads as nothing on the screen', async () => {
+    doctorApi((url) =>
+      url.endsWith('/me/doctor/summary')
+        ? {
+            body: {
+              ...summary,
+              numbers: { ...summary.numbers, income: { ...summary.numbers.income, amount: 0, revenue: 0, completedVisits: 0 } },
+            },
+          }
+        : undefined,
+    );
+    render(<DoctorMePage />);
+    expect(await screen.findByText(/دخلك من الكشوف: صفر جنيه/)).toBeInTheDocument();
+    expect(screen.queryByText(/دخلك من الكشوف: ٠ جنيه/)).toBeNull();
+  });
+
   it('shows his own day, his numbers, the patients who came back and the rating', async () => {
     doctorApi();
     render(<DoctorMePage />);

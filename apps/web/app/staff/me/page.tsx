@@ -552,7 +552,9 @@ export default function DoctorMePage() {
                       {arabicDigits(n!.month.returningPatients)} رجعوا لك تاني.
                     </p>
                     <div className="income-line">
-                      <strong>دخلك من الكشوف: {formatPrice(n!.income.amount, 'EGP')}</strong>
+                      {/* «٠» في الأرقام العربية نقطة صغيرة: على الشاشة بتتقري فراغ، والرقم ده هو اللي الدكتور بيبص
+                          عليه. الصفر بيتكتب كلمة عشان يبان. */}
+                      <strong>دخلك من الكشوف: {n!.income.amount === 0 ? 'صفر جنيه' : formatPrice(n!.income.amount, 'EGP')}</strong>
                       <p className="note">
                         {n!.income.basis === 'SHARE'
                           ? 'طريقة الحساب: نسبة متفق عليها من إيراد الكشوف'
