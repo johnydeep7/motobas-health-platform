@@ -89,6 +89,9 @@ done
 # checked, not just the newest one, because a scheduled run that skipped concludes success too and would otherwise
 # hide the copy that was really taken.
 #
+# The step is matched on "dump" anywhere in its name, case aside: a rename keeps working, and a run that never
+# dumped simply has no such step ("missing"), which is also a refusal.
+#
 # A failure to read any of this refuses the deploy. A gate that cannot tell whether a copy exists must not wave the
 # deploy through: failing closed costs a re-run, failing open costs the database.
 recent_backup() {
@@ -112,7 +115,7 @@ print(" ".join(str(r["id"]) for r in json.load(sys.stdin).get("workflow_runs", [
  fi
  dump=$(printf '%s' "${jobs}" | python3 -c 'import sys, json
 steps = [s for j in json.load(sys.stdin).get("jobs", []) for s in j.get("steps", [])]
-dump = [s for s in steps if s.get("name", "").startswith("Dump the database")]
+dump = [s for s in steps if "dump" in s.get("name", "").lower()]
 print(dump[0].get("conclusion", "") if dump else "missing")')
  if [ "${dump}" = "success" ]; then
  echo "backup: run ${run} dumped the database within the last 24 hours"
