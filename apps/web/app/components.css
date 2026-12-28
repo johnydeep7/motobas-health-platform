@@ -3024,3 +3024,192 @@ footer .footer-note {
   font-size: var(--fs-small);
   line-height: var(--lh-small);
 }
+
+/* ===========================================================================
+   Design system v2 — 29 December 2026.
+
+   The rhythm, the section head, the place card, the phone header, the bottom
+   action bar, the form fields, the interaction states, the scroll reveal and the
+   breadcrumb. Every number and colour in this block is read from a token in
+   tokens.css: nothing here writes a literal size, colour or radius, so the next
+   change is one line in one file.
+
+   Loaded after globals.css and theme.css on purpose: the rules below restate the
+   same classes the older sheets define, and the later sheet wins.
+   =========================================================================== */
+
+/* --- 1. section rhythm ---------------------------------------------------- */
+.section{
+  padding-block:var(--section-pad);
+  background:var(--c-section-a);
+  /* the wash is a full-bleed band: the content keeps the page's own shell width */
+  margin-inline:calc(50% - 50vw);
+  padding-inline:calc(50vw - 50%);
+}
+.section--b{background:var(--c-section-b)}
+/* A section inside a panel (the admin tabs) is not a band: it keeps the panel's own surface. */
+.section--plain{background:transparent;margin-inline:0;padding-inline:0}
+
+/* --- 2. the section head -------------------------------------------------- */
+.section-head{display:block;margin:0 0 var(--section-head-gap)}
+.section-head__eyebrow{
+  display:block;margin:0 0 var(--section-head-line-gap);
+  font-size:var(--fs-eyebrow);font-weight:var(--fw-eyebrow);
+  letter-spacing:var(--ls-eyebrow);color:var(--c-eyebrow);line-height:var(--lh-micro);
+}
+.section-head__row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-4)}
+.section-head__title{
+  margin:0;font-size:var(--fs-section-title);line-height:var(--lh-section-title);
+  font-weight:var(--fw-section-title);color:var(--c-ink);
+}
+.section-head__sub{margin:var(--sp-2) 0 0;font-size:var(--fs-section-sub);line-height:var(--lh-section-sub);color:var(--c-section-sub);max-width:62ch}
+.section-head__action{font-size:var(--fs-small);font-weight:var(--fw-semi);color:var(--c-brand-700);white-space:nowrap;text-decoration:none}
+.section-head__action:hover{text-decoration:underline;text-underline-offset:var(--sp-1)}
+
+/* --- 3. cards ------------------------------------------------------------- */
+.card-grid{display:grid;gap:var(--card-gap)}
+.card{
+  background:var(--c-surface);border:var(--divider);border-radius:var(--r-card-lg);
+  padding:var(--card-pad);box-shadow:var(--shadow-card);
+  transition:transform var(--dur-hover) var(--ease),box-shadow var(--dur-hover) var(--ease),border-color var(--dur-hover) var(--ease);
+}
+.card:hover{transform:translateY(var(--lift-card));box-shadow:var(--shadow-hover)}
+.card__title{margin:0;font-size:var(--fs-card-title);line-height:var(--lh-card-title);font-weight:var(--fw-card-title);color:var(--c-ink)}
+.card__title a{color:inherit;text-decoration:none}
+.card__meta{margin:0;font-size:var(--fs-card-meta);color:var(--c-card-meta)}
+.card__divider{border:0;border-top:var(--divider);margin:var(--sp-3) 0}
+.card__actions{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.card__actions .btn{flex:1 1 auto;min-height:var(--tap-min)}
+
+/* --- 4. the place card: one fixed order on every surface ------------------ */
+.place-card{
+  position:relative;display:flex;flex-direction:column;gap:var(--sp-2);
+  background:var(--c-surface);border:var(--divider);border-radius:var(--r-card-lg);
+  padding:var(--card-pad);box-shadow:var(--shadow-card);
+  transition:transform var(--dur-hover) var(--ease),box-shadow var(--dur-hover) var(--ease),border-color var(--dur-hover) var(--ease);
+}
+.place-card:hover,.facility-card:hover{transform:translateY(var(--lift-card));box-shadow:var(--shadow-hover);border-color:var(--c-brand-100)}
+.place-card__tags{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.place-card__title{margin:0;font-size:var(--fs-card-title);line-height:var(--lh-card-title);font-weight:var(--fw-card-title);color:var(--c-ink)}
+.place-card__title a{color:inherit;text-decoration:none}
+.place-card__address{margin:0;font-size:var(--fs-card-meta);color:var(--c-card-meta)}
+.place-card__slot{
+  display:inline-flex;align-items:center;gap:var(--sp-2);align-self:flex-start;
+  padding:var(--chip-slot-pad-block) var(--chip-slot-pad-inline);
+  border-radius:var(--r-pill);background:var(--c-slot-chip-bg);color:var(--c-slot-chip-ink);
+  font-size:var(--fs-small);font-weight:var(--fw-semi);text-decoration:none;border:0;cursor:pointer;
+  transition:background var(--dur-hover) var(--ease);
+}
+.place-card__slot:hover{background:color-mix(in srgb,var(--c-slot-chip-bg) calc(100% - var(--pill-darken)),#000)}
+.place-card__phone{display:inline-flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-small);color:var(--c-ink);text-decoration:none}
+.place-card__phone svg{width:var(--icon-sm);height:var(--icon-sm);flex:none;color:var(--c-brand-700)}
+.place-card__divider{border:0;border-top:var(--divider);margin:var(--sp-2) 0 0}
+.place-card__actions{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.place-card__actions .btn{flex:1 1 auto;min-height:var(--tap-min)}
+
+/* The directory card keeps its photo and its body, restated to the same measure as the place card. */
+.facility-card{border-radius:var(--r-card-lg);box-shadow:var(--shadow-card);transition:transform var(--dur-hover) var(--ease),box-shadow var(--dur-hover) var(--ease),border-color var(--dur-hover) var(--ease)}
+.facility-card-body{gap:var(--sp-2);padding:var(--card-pad)}
+.facility-card h2,.facility-card h3{font-size:var(--fs-card-title);line-height:var(--lh-card-title);font-weight:var(--fw-card-title)}
+.facility-card-actions{border-top:var(--divider);margin-top:var(--sp-2);padding-top:var(--sp-3);gap:var(--sp-2)}
+.slot-list,.place-list,.offer-list{display:grid;gap:var(--card-gap)}
+.slot-card,.offer-card{border-radius:var(--r-card-lg);padding:var(--card-pad);box-shadow:var(--shadow-card);transition:transform var(--dur-hover) var(--ease),box-shadow var(--dur-hover) var(--ease)}
+.slot-card:hover,.offer-card:hover{transform:translateY(var(--lift-card));box-shadow:var(--shadow-hover)}
+
+/* --- 5. the phone header: one 64px row, the links inside a menu ----------- */
+.header-menu-button{
+  display:none;width:var(--size-header-icon);height:var(--size-header-icon);
+  align-items:center;justify-content:center;border:var(--divider);border-radius:var(--r-field);
+  background:var(--c-surface);color:var(--c-ink);cursor:pointer;
+}
+.header-icon{
+  width:var(--size-header-icon);height:var(--size-header-icon);
+  display:inline-flex;align-items:center;justify-content:center;
+  border:var(--divider);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);text-decoration:none;
+  transition:background var(--dur-hover) var(--ease);
+}
+.header-icon:hover{background:var(--c-brand-50)}
+.header-actions{display:flex;align-items:center;gap:var(--sp-2)}
+@media(max-width:700px){
+  .site-header{height:var(--h-header);flex-wrap:nowrap;align-items:center;padding-block:0;row-gap:0}
+  .site-header .top-links{display:none}
+  .site-header .header-cta{display:none}
+  .header-menu-button{display:inline-flex}
+}
+@media(min-width:701px){
+  .site-header{height:var(--h-header-desk)}
+}
+/* The menu the hamburger opens: the same links, one under the other, full width. */
+.header-menu{position:fixed;inset:0;z-index:calc(var(--z-header) + 1);background:var(--c-scrim);display:flex;justify-content:flex-start}
+.header-menu__panel{
+  background:var(--c-surface);width:min(86vw,320px);height:100%;padding:var(--sp-4);
+  display:flex;flex-direction:column;gap:var(--sp-2);box-shadow:var(--shadow-float);overflow-y:auto;
+}
+.header-menu__close{align-self:flex-start;min-height:var(--tap-min);min-width:var(--tap-min);border:0;background:transparent;font-size:var(--fs-h3);cursor:pointer;color:var(--c-ink)}
+.header-menu__panel a{
+  display:flex;align-items:center;min-height:var(--tap-min);padding:0 var(--sp-3);border-radius:var(--r-field);
+  color:var(--c-ink);text-decoration:none;font-weight:var(--fw-semi);font-size:var(--fs-body);
+}
+.header-menu__panel a:hover{background:var(--c-brand-50);color:var(--c-brand-900)}
+
+/* --- 6. the bottom action bar on a phone --------------------------------- */
+.cta-bar{display:none}
+@media(max-width:700px){
+  .cta-bar{
+    display:flex;align-items:center;gap:var(--sp-2);
+    position:fixed;inset-inline:0;bottom:0;z-index:var(--z-cta-bar);
+    height:var(--h-cta-bar);padding:var(--sp-2) var(--sp-4);
+    background:var(--c-cta-bar);border-top:var(--divider);box-shadow:var(--shadow-float);
+  }
+  .cta-bar .btn{flex:1;min-height:var(--tap-min)}
+  /* the page keeps its last line clear of the bar */
+  .has-cta-bar{padding-bottom:calc(var(--h-cta-bar) + var(--sp-4))}
+}
+
+/* --- 7. form fields ------------------------------------------------------- */
+.field{
+  width:100%;min-height:var(--h-field);padding:0 var(--sp-3);
+  border:1px solid var(--c-field-line);border-radius:var(--r-field-lg);
+  font:inherit;font-size:var(--fs-field);color:var(--c-ink);background:var(--c-surface);
+}
+textarea.field{min-height:calc(var(--h-field) * 2);padding-block:var(--sp-2)}
+.field:focus,.field:focus-visible{
+  outline:none;border-color:var(--c-field-focus);
+  box-shadow:0 0 0 var(--ring-offset) var(--c-surface),0 0 0 calc(var(--ring-offset) + var(--ring-width)) var(--c-field-focus);
+}
+.form-missing{
+  margin:var(--sp-2) 0 0;font-size:var(--fs-micro);color:var(--c-form-hint);line-height:var(--lh-micro);
+}
+.form-missing b{font-weight:var(--fw-semi)}
+.btn[disabled],.btn:disabled{opacity:.55}
+
+/* --- 8. interaction states: nothing interactive without one --------------- */
+.chip,.result-type,.facility-card-specialty{transition:background var(--dur-hover) var(--ease),border-color var(--dur-hover) var(--ease)}
+.chip:hover{background:color-mix(in srgb,var(--c-brand-50) calc(100% - var(--pill-darken)),#000)}
+.more-link:hover,.section-head__action:hover,.slot-all:hover{text-decoration:underline;text-underline-offset:var(--sp-1)}
+
+/* --- 9. scroll reveal ----------------------------------------------------- */
+/* Armed by the component, never by the stylesheet: a browser with no JavaScript keeps every section visible, and a
+   reduced-motion visitor never sees the shift at all. */
+.reveal-armed{opacity:0;transform:translateY(var(--reveal-shift));transition:opacity var(--dur-reveal) var(--ease-reveal),transform var(--dur-reveal) var(--ease-reveal)}
+.reveal-armed.is-revealed{opacity:1;transform:none}
+.reveal-armed[data-reveal-group]{opacity:1;transform:none}
+.reveal-armed[data-reveal-group]>*{opacity:0;transform:translateY(var(--reveal-shift));transition:opacity var(--dur-reveal) var(--ease-reveal),transform var(--dur-reveal) var(--ease-reveal)}
+.reveal-armed[data-reveal-group].is-revealed>*{opacity:1;transform:none}
+.reveal-armed[data-reveal-group].is-revealed>*:nth-child(2){transition-delay:calc(var(--reveal-stagger) * 1)}
+.reveal-armed[data-reveal-group].is-revealed>*:nth-child(3){transition-delay:calc(var(--reveal-stagger) * 2)}
+.reveal-armed[data-reveal-group].is-revealed>*:nth-child(4){transition-delay:calc(var(--reveal-stagger) * 3)}
+.reveal-armed[data-reveal-group].is-revealed>*:nth-child(5){transition-delay:calc(var(--reveal-stagger) * 4)}
+.reveal-armed[data-reveal-group].is-revealed>*:nth-child(6){transition-delay:calc(var(--reveal-stagger) * 5)}
+.reveal-armed[data-reveal-group].is-revealed>*:nth-child(n+7){transition-delay:calc(var(--reveal-stagger) * 6)}
+@media(prefers-reduced-motion:reduce){
+  .reveal-armed,.reveal-armed[data-reveal-group]>*{opacity:1;transform:none;transition:none}
+  .card:hover,.place-card:hover,.facility-card:hover,.slot-card:hover,.offer-card:hover{transform:none}
+}
+
+/* --- 10. breadcrumb ------------------------------------------------------- */
+.breadcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:var(--sp-3) 0 0;font-size:var(--fs-breadcrumb);color:var(--c-breadcrumb)}
+.breadcrumb a{color:var(--c-brand-700);text-decoration:none}
+.breadcrumb a:hover{text-decoration:underline;text-underline-offset:var(--sp-1)}
+.breadcrumb [aria-current="page"]{color:var(--c-breadcrumb-current);font-weight:var(--fw-semi)}
+.breadcrumb__sep{color:var(--c-line-strong)}

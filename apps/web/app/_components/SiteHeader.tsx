@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import BrandLockup from './BrandLockup';
 import BackButton from './BackButton';
 import ContactMenu from './ContactMenu';
@@ -46,6 +47,7 @@ export default function SiteHeader({
 }) {
   const { nav: items, channels, logoUrl } = useSiteChrome();
   const links = nav === 'public' ? items : [];
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <>
       <header className="topbar site-header">
@@ -74,8 +76,68 @@ export default function SiteHeader({
             احجز موعدًا
           </a>
         )}
+        {/* The phone's row: two 40x40 doors and the menu. They are hidden on the desk by the stylesheet, where the
+            same links already sit in the row above. */}
+        <div className="header-actions">
+          <a className="header-icon" href="/search" aria-label="ابحث">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+              <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="2" />
+              <path d="m16 16 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </a>
+          <a className="header-icon" href="/contact" aria-label="تواصل معنا">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+              <path
+                d="M6.5 3.5h2.2l1.4 3.6-1.8 1.3a11.5 11.5 0 0 0 5.3 5.3l1.3-1.8 3.6 1.4v2.2a2.5 2.5 0 0 1-2.7 2.5A15.5 15.5 0 0 1 4 6.2 2.5 2.5 0 0 1 6.5 3.5Z"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </a>
+          {links.length > 0 && (
+            <button
+              type="button"
+              className="header-menu-button"
+              aria-label="القائمة"
+              aria-expanded={menuOpen}
+              aria-controls="site-menu"
+              onClick={() => setMenuOpen(true)}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
+        </div>
         {children}
       </header>
+      {menuOpen && links.length > 0 && (
+        <div className="header-menu" role="dialog" aria-modal="true" aria-label="روابط الموقع" id="site-menu">
+          <div className="header-menu__panel">
+            <button type="button" className="header-menu__close" aria-label="إغلاق" onClick={() => setMenuOpen(false)}>
+              ✕
+            </button>
+            {links.map((item) =>
+              item.id === CONTACT_ITEM_ID ? (
+                <ContactMenu key={item.id} label={item.label} channels={channels} />
+              ) : (
+                <a key={item.id} href={item.href} onClick={() => setMenuOpen(false)}>
+                  {item.label}
+                </a>
+              ),
+            )}
+            {extra.map((link) => (
+              <a key={`menu-${link.href}-${link.label}`} href={link.href} onClick={() => setMenuOpen(false)}>
+                {link.label}
+              </a>
+            ))}
+            <a href="/search" onClick={() => setMenuOpen(false)}>
+              احجز موعدًا
+            </a>
+          </div>
+        </div>
+      )}
       {back && <BackButton />}
     </>
   );
