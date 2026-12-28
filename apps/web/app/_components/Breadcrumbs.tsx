@@ -20,11 +20,7 @@ export default function Breadcrumbs({ items, light = false }: { items: Crumb[]; 
               ›
             </span>
           ) : null}
-          {crumb.href ? (
-            <a href={crumb.href}>{crumb.label}</a>
-          ) : (
-            <span aria-current="page">{crumb.label}</span>
-          )}
+          {crumb.href ? <a href={crumb.href}>{crumb.label}</a> : <span aria-current="page">{crumb.label}</span>}
         </Fragment>
       ))}
     </nav>

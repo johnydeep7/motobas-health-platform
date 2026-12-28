@@ -102,13 +102,7 @@ export default async function VillagePage({ params }: { params: Params }) {
       {header}
       <section className="results-head page-head">
         <div data-village-breadcrumb>
-          <Breadcrumbs
-            items={[
-              { label: 'الرئيسية', href: '/' },
-              { label: 'ميعادك', href: '/directory' },
-              { label: nameAr },
-            ]}
-          />
+          <Breadcrumbs items={[{ label: 'الرئيسية', href: '/' }, { label: 'ميعادك', href: '/directory' }, { label: nameAr }]} />
         </div>
         <p className="eyebrow">مطوبس وقراها</p>
         <h1 className="page-title">دكاترة وعيادات وصيدليات ومعامل {nameAr}</h1>

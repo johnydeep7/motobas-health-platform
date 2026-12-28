@@ -57,9 +57,8 @@ describe('a village page in the directory', () => {
     expect(container.querySelector('h1')?.textContent).toBe('دكاترة وعيادات وصيدليات ومعامل إبيانة');
     expect(container.querySelector('[data-village-summary]')?.textContent).toContain('1 مكان');
     expect(container.querySelectorAll('[data-dir-card]')).toHaveLength(1);
-    const crumbs = [...container.querySelectorAll('[data-village-breadcrumb] a')].map((a) => a.getAttribute('href'));
     // The breadcrumb is the whole path now: home, then the directory, then this village.
-    expect(crumbs).toEqual(['/', '/directory']);
+    expect([...container.querySelectorAll('[data-village-breadcrumb] a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/directory']);
     // Each section links to its own page for this village, so a crawler walks from a village to «صيدلية في إبيانة».
     const sections = [...container.querySelectorAll('[data-village-specialties] a')].map((a) => a.getAttribute('href'));
     expect(sections).toContain('/specialty/%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9/' + encodeURIComponent('إبيانة'));

@@ -1,7 +1,15 @@
 import AdBanner from './AdBanner';
 import Section from './Section';
 import SectionHeader from './SectionHeader';
-import { PlaceCardActions, PlaceCardAddress, PlaceCardDivider, PlaceCardPhone, PlaceCardSlot, PlaceCardTags, PlaceCardTitle } from './PlaceCard';
+import {
+  PlaceCardActions,
+  PlaceCardAddress,
+  PlaceCardDivider,
+  PlaceCardPhone,
+  PlaceCardSlot,
+  PlaceCardTags,
+  PlaceCardTitle,
+} from './PlaceCard';
 import { PAID_LABEL_FEATURED, PAID_REASON_FEATURED } from '../_lib/paid-labels';
 import HomeQueueWidget from './HomeQueueWidget';
 import SpecialtyIcon from './SpecialtyIcon';
@@ -243,7 +251,9 @@ export function HomeOpenNow({ openNow, texts }: { openNow: HomepagePayload['open
       <SectionHeader
         eyebrow={t('home.openNow.eyebrow')}
         title={open ? t('home.openNow.title.open') : t('home.openNow.title.later')}
-        sub={open ? fill(t('home.openNow.sub.open'), { count: openNow.publishedHours.toLocaleString('ar-EG') }) : t('home.openNow.sub.later')}
+        sub={
+          open ? fill(t('home.openNow.sub.open'), { count: openNow.publishedHours.toLocaleString('ar-EG') }) : t('home.openNow.sub.later')
+        }
         titleId="open-now-title"
       />
       <div className="place-list">
@@ -296,12 +306,7 @@ export function HomeOffers({ offers, texts }: { offers: OfferCard[]; texts?: Sit
   if (!offers.length) return null;
   return (
     <Section id="offers" labelledBy="offers-title">
-      <SectionHeader
-        eyebrow={t('home.offers.eyebrow')}
-        title={t('home.offers.title')}
-        sub={t('home.offers.sub')}
-        titleId="offers-title"
-      />
+      <SectionHeader eyebrow={t('home.offers.eyebrow')} title={t('home.offers.title')} sub={t('home.offers.sub')} titleId="offers-title" />
       <div className="offer-list">
         {offers.map((offer) => (
           <OfferCardView key={offer.id} offer={offer} texts={texts} />
