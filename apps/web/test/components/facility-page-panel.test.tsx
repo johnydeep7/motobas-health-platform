@@ -463,7 +463,7 @@ describe('«صفحة المكان» - the admin view', () => {
     render(<FacilityPagePanel call={call} branchId={BRANCH} organizationId={ORG} admin title="صفحة المكان - إدارة" />);
 
     expect(await screen.findByRole('heading', { name: 'صفحة المكان - إدارة' })).toBeInTheDocument();
-    expect(call).toHaveBeenCalledWith(`/branches/${BRANCH}/page`);
+    expect(call).toHaveBeenCalledWith(`/branches/${BRANCH}/page`, 'GET', undefined, expect.any(AbortSignal));
 
     fireEvent.change(screen.getByLabelText('لينك الموقع على الخريطة'), { target: { value: '31.5204, 30.9500' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ بيانات جوجل' }));

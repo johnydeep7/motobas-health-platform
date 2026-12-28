@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 
 /**
  * The clinic's own switches over its reports.
@@ -32,28 +33,30 @@ export default function ReportVisibilityPanel({ organizationId, canEdit }: { org
   const [err, setErr] = useState('');
   const path = `/api/v1/bookings/organizations/${organizationId}/report-switches`;
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    try {
-      const r = await fetch(path, { credentials: 'include', cache: 'no-store' });
-      if (!r.ok) {
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      try {
+        const r = await fetch(path, { credentials: 'include', cache: 'no-store', signal });
+        if (signal?.aborted) return;
+        if (!r.ok) {
+          setErr('مقدرتش أجيب إعدادات التقارير. جرّب تحديث الصفحة.');
+          return;
+        }
+        const data = (await r.json()) as Reply;
+        setHidden(Array.isArray(data.hidden) ? data.hidden : []);
+        setLocked(Array.isArray(data.locked) ? data.locked : []);
+      } catch {
         setErr('مقدرتش أجيب إعدادات التقارير. جرّب تحديث الصفحة.');
-        return;
+      } finally {
+        if (!signal?.aborted) setBusy(false);
       }
-      const data = (await r.json()) as Reply;
-      setHidden(Array.isArray(data.hidden) ? data.hidden : []);
-      setLocked(Array.isArray(data.locked) ? data.locked : []);
-    } catch {
-      setErr('مقدرتش أجيب إعدادات التقارير. جرّب تحديث الصفحة.');
-    } finally {
-      setBusy(false);
-    }
-  }, [path]);
+    },
+    [path],
+  );
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useCancelledRead(load);
 
   async function save() {
     setMsg('');
