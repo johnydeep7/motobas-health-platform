@@ -215,30 +215,103 @@ describe('a section opened from its address', () => {
 
 describe('every section the panel offers', () => {
   // «الحجز بقائمة انتظار» reads the limits a save is checked against and draws them as the floor and the ceiling of a
-  // number field: `settings.limits.offerMinutesMin`. It throws while drawing if the answer is an empty body, which is
-  // what this stub answers with for a route it does not know. The answer below is the one the panel really gets, from
-  // `waitlist.service.ts` `readForAdmin` and the numbers in `waitlist.settings.ts`.
+  // number field: `settings.limits.offerMinutesMin`. It throws while drawing if the answer is an empty body. The answer
+  // below is the one the panel really gets, from `waitlist.service.ts` `readForAdmin` and the numbers in
+  // `waitlist.settings.ts`.
   const waitlistSettings = {
     enabled: true,
     notifyCount: 3,
     pushTitleAr: 'الميعاد اللي كنت مستنيه فتح',
     pushBodyAr: '{clinic} · {service}\n{when}\nعندك {minutes} دقيقة تحجزه من هنا.',
     offerMinutes: 15,
-    defaults: {
-      enabled: true,
-      notifyCount: 3,
-      pushTitleAr: 'الميعاد اللي كنت مستنيه فتح',
-      pushBodyAr: '{clinic} · {service}\n{when}',
-      offerMinutes: 15,
-    },
+    defaults: { enabled: true, notifyCount: 3, pushTitleAr: '', pushBodyAr: '', offerMinutes: 15 },
     limits: { notifyCountMin: 1, notifyCountMax: 5, titleMax: 120, bodyMax: 300, offerMinutesMin: 5, offerMinutesMax: 120 },
     updatedAt: null,
   };
 
+  // What a section gets from a route this stub does not know. An empty body is not a quiet answer for a section that
+  // reads a list straight off it - `settings.awaiting.map`, `settings.messages.map`, `next.groups.flatMap`,
+  // `next.stages.map`, `data.revenue.perStage.map` - it is a throw while drawing. So every key the panel's own sections
+  // read is here, each in the shape the section expects: a list where it maps, an object where it reads a field of one.
+  const emptyPanelBody = {
+    items: [],
+    rows: [],
+    list: [],
+    entries: [],
+    values: [],
+    fields: [],
+    options: [],
+    levels: [],
+    keys: [],
+    hidden: [],
+    rules: [],
+    pages: [],
+    groups: [],
+    stages: [],
+    features: [],
+    clinics: [],
+    aliases: [],
+    villages: [],
+    specialties: [],
+    channels: [],
+    topSearches: [],
+    perOrganization: [],
+    perListing: [],
+    bookingsPerOrganization: [],
+    awaiting: [],
+    messages: [],
+    templates: {},
+    counts: {},
+    totals: {},
+    filters: {},
+    revenue: { perStage: [], missingPrice: [] },
+    limits: waitlistSettings.limits,
+    defaults: waitlistSettings.defaults,
+  };
+
+  // The routes the shared stub answers itself, with rows these tests read. Everything else gets the empty shape above.
+  const stubRoutes = [
+    '/platform-admin/health',
+    '/manage/organizations',
+    '/manage/places',
+    '/manage/medical-services',
+    '/manage/doctors',
+    '/manage/specialties',
+    '/manage/directory-listings',
+    '/manage/payments',
+    '/manage/bookings',
+    '/manage/analytics',
+    '/audit-log',
+    '/manage/users',
+    '/manage/section-counts',
+  ];
+
   const panelApi = () =>
-    adminPanelFetch({ organizations: [org], bookings: { count: 0, bookings: [] } }, (url) =>
-      url.includes('/manage/waitlist/settings') ? { body: waitlistSettings } : undefined,
-    );
+    adminPanelFetch({ organizations: [org], bookings: { count: 0, bookings: [] } }, (url) => {
+      if (url.includes('/manage/waitlist/settings')) return { body: waitlistSettings };
+      // Five sections read an answer whose shape is their own rather than a list under a key: two read the body as the
+      // list itself (`setItems(r.data as AdminReview[])`), one reads two lists by name, one counts its rows by status and
+      // kind, and the security section reads what tripped and what the second factor is doing.
+      if (url.includes('/manage/reviews')) return { body: [] };
+      if (url.includes('/manage/diagnosis-tags')) return { body: [] };
+      if (url.includes('/manage/home-blocks')) return { body: { highlights: [], testimonials: [] } };
+      if (url.includes('/manage/inbox')) return { body: { items: [], counts: { byStatus: {}, byKind: {}, new: 0 } } };
+      if (url.includes('/security/status'))
+        return {
+          body: {
+            generatedAt: '',
+            windowMinutes: 15,
+            thresholds: {},
+            counts: {},
+            last24h: {},
+            topRoutes: [],
+            tripped: [],
+            totp: { enabled: false, enabledAt: null, pending: false, recoveryCodesLeft: 0 },
+          },
+        };
+      if (stubRoutes.some((route) => url.includes(route))) return undefined;
+      return { body: emptyPanelBody };
+    });
 
   // One test per section rather than one loop over all of them: a section that throws while drawing takes its own test
   // down and names itself, instead of hiding the ones after it. The list is `sections.ts` - the file the strip is built
