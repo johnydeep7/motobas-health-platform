@@ -85,10 +85,12 @@ Two separate lessons from the same week, both about a list that decides somethin
   under that prefix from the CSRF check. The writes are named one by one now (`apps/api/src/common/public-writes.ts`),
   so adding one is a line someone chose.
 
-## 412x915 hangs the runner at `tapOn`, and that is not the page
+## 412x915: the page bug and the runner question are two separate things
 
-The web e2e job runs the seven Arabic flows at three window sizes. `412x915` is out of the loop: at that width the
-runner stops on the tap and never comes back. Measured on 2026-12-28 (job 161516754189), both attempts:
+The web e2e job runs the seven Arabic flows at three window sizes. `412x915` is back in the loop, and this section
+exists because it was taken out twice for the wrong reason.
+
+What the runner did on 2026-12-28 (job 161516754189), on both attempts:
 
 ```
 ✓ launchApp (3.0s)
@@ -98,18 +100,20 @@ runner stops on the tap and never comes back. Measured on 2026-12-28 (job 161516
     <- six minutes of nothing, then "Received terminated"
 ```
 
-The next step in `quality/e2e/flows/web/web-booking-form.yaml` is `tapOn: text: "بكرة"`. The same flow passes at
-`390x844` in 26s and at `1280x800` in 47s, and the failing attempts write no JUnit report at all.
+The next step in `quality/e2e/flows/web/web-booking-form.yaml` is `tapOn: text: "بكرة"`, and the failing attempts
+write no JUnit report at all. The same flow passed at `390x844` in 26s and at `1280x800` in 47s in that run.
 
-A report that says a flow failed is the suite answering, and that is a verdict. No report at all means the runner
-stopped answering, so a size that goes quiet says nothing about the page. Two things were learned the hard way here:
+**The page was broken at this width, and #596 fixed it.** A first-time visitor's announcement bar pushed the day
+chip on `/book` down to 845-897 while the sticky «أرسل طلب الحجز» bar starts at 827, so the chips sat behind the
+submit button and a tap on a day hit the button. That was measured A/B at 412x915, and after the fix a real browser
+at that width selects the day.
 
-- The page at this width is not the cause. PR #596 fixed a real, measured bug on it (at 412x915 a first-time
-  visitor's announcement bar pushed the day chip to 845-897, behind the sticky submit bar that starts at 827, so a
-  tap on a day hit the submit button), and after that fix a real browser at 412x915 does select the day. A covered
-  chip would also have returned from the tap and failed the next assertion with a report; it would not hang.
-- Opening the page by hand is the right check for the page, and the wrong check for the runner: it passes, so it
-  cannot tell you whether the size will hang in CI.
+**Whether the hang is the runner is still open.** The run that hung was testing the deployed site, which was still
+the release before #596, so it says nothing about the fix in either direction. An element that never receives the
+pointer can leave an actionability wait spinning with no timeout, which would explain six silent minutes and would
+make the covered chip the cause; a runner-side hang would look exactly the same from here. The run at this size
+against the deployed fix is what tells the two apart.
 
-So the job's verdict is `390x844` and `1280x800`, and the retry stays, because a run that writes no report is still
-not a verdict. Put `412x915` back in the loop when `tapOn` stops hanging there, and delete this section.
+What the log does settle: a report that says a flow failed is the verdict, and a run that writes no report is not
+one. A size that goes quiet is a question to answer, never noise to remove from the gate. And opening the page by
+hand answers the page, not the runner: it passes, so it cannot tell you whether the size will hang in CI.
