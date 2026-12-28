@@ -426,15 +426,23 @@ export default function PlaceView({
 
       {/* The phone's one action, always in reach: call the place, or book it when it takes bookings. A desk draws nothing
           here, because the same action is already on the screen beside the name. */}
+      {/* The bar carries the same action the page already shows beside the name, so it is named apart for a screen
+          reader and for anything counting taps: one action, two places, never two different actions. */}
       <StickyCtaBar>
         {l.phone ? (
-          <a className="btn btn-accent" href={telHref(l.phone)} onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id })}>
+          <a
+            className="btn btn-accent"
+            href={telHref(l.phone)}
+            aria-label={`${t('place.call')} — شريط سفلي`}
+            onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id })}
+          >
             {t('place.call')}
           </a>
         ) : (
           <a
             className="btn btn-accent"
             href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)}
+            aria-label={`${approximate ? t('place.directionsApprox') : t('place.directions')} — شريط سفلي`}
             target="_blank"
             rel="noopener noreferrer"
           >
