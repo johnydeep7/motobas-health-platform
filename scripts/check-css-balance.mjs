@@ -75,6 +75,19 @@ function inspect(source) {
       quote = ch;
       continue;
     }
+    // url(...) may be written without quotes and a data: URI can carry braces: skip the whole call.
+    if ((ch === 'u' || ch === 'U') && source.slice(i, i + 4).toLowerCase() === 'url(') {
+      let depth = 0;
+      for (i += 3; i < source.length; i++) {
+        if (source[i] === '\n') line++;
+        if (source[i] === '(') depth++;
+        else if (source[i] === ')') {
+          depth--;
+          if (depth === 0) break;
+        }
+      }
+      continue;
+    }
     if (ch === '{') open.push(line);
     else if (ch === '}') {
       if (open.length === 0) problems.push({ line, text: 'closes a block that was never opened' });
