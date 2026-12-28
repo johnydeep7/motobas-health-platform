@@ -81,6 +81,32 @@ describe('the clinic WhatsApp screen', () => {
     expect(await screen.findByText('اتحفظ. الأزرار على الموقع هتظهر بالرقم ده.')).toBeInTheDocument();
   });
 
+  it('refuses a landline before it is sent, and says why in the clinic words', async () => {
+    const { call, asks } = clinicCall();
+    render(<ClinicWhatsappPanel call={call} organizationId="o1" branchId="b1" />);
+
+    const input = await screen.findByLabelText('رقم الواتساب');
+    fireEvent.change(input, { target: { value: '0472721221' } });
+    fireEvent.click(screen.getByRole('button', { name: 'احفظ' }));
+
+    expect(await screen.findByText(/ده رقم أرضي/)).toBeInTheDocument();
+    // Nothing was sent: the button cannot be saved as a dead link.
+    expect(asks.some((a) => a.method === 'PATCH')).toBe(false);
+  });
+
+  it('shows the server’s own reason when the save is refused there', async () => {
+    const { call } = clinicCall();
+    const refusing = vi.fn(async (path: string, method?: string): Promise<Reply> => {
+      if (method === 'PATCH') return { ok: false, status: 400, data: { message: 'ده رقم أرضي. واتساب بيفتح على أرقام الموبايل بس.' } };
+      return call(path, method);
+    });
+    render(<ClinicWhatsappPanel call={refusing} organizationId="o1" branchId="b1" />);
+
+    fireEvent.change(await screen.findByLabelText('رقم الواتساب'), { target: { value: '01001234567' } });
+    fireEvent.click(screen.getByRole('button', { name: 'احفظ' }));
+    expect(await screen.findByText(/ده رقم أرضي/)).toBeInTheDocument();
+  });
+
   it('says plainly that no button shows when there is no number to open', async () => {
     const { call } = clinicCall({ resolved: null, phone: '0472721221' });
     render(<ClinicWhatsappPanel call={call} organizationId="o1" branchId="b1" />);
