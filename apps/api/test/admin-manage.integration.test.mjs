@@ -390,11 +390,26 @@ test('doctors, specialties, places, listings, users, payments and analytics', as
 });
 
 test('admin-created owner logs in with the platform default password and can change it', async () => {
-  // The admin created this owner without a temporary password in the lifecycle test, so the STAFF_INITIAL_PASSWORD default applies.
+  // Its own facility and its own owner: the lifecycle test deletes the organization it creates, and since #fix5 a
+  // facility's people are suspended when it goes. This test is about the platform default password, not about that,
+  // so it starts from an owner who is still working somewhere.
+  const H0 = ctx.H;
+  const own = await (
+    await call(H0, 'POST', '/platform-admin/manage/organizations', {
+      name: `Org pw ${tag}`,
+      type: 'CLINIC',
+      status: 'VERIFIED',
+      branch: { villageId: ctx.village.id, name: `Br pw ${tag}`, addressLine: 'شارع ٧', phone: '01000000007' },
+      owner: { email: `owner-pw-${tag}@s.test`, displayName: 'Owner PW' },
+    })
+  ).json();
+  assert.ok(own.owner.userId, 'the admin created an owner for this test');
+  const ownerEmail = own.owner.email;
+  // The admin created this owner without a temporary password, so the STAFF_INITIAL_PASSWORD default applies.
   const login = await fetch(API + '/auth/login', {
     method: 'POST',
     headers: { ...J, 'x-client-type': 'mobile' },
-    body: JSON.stringify({ identifier: ctx.ownerEmail, password: 'Owner-Default-12' }),
+    body: JSON.stringify({ identifier: ownerEmail, password: 'Owner-Default-12' }),
   });
   assert.ok(login.ok, 'owner logs in with the platform default password, got ' + login.status);
   const session = await login.json();
@@ -406,13 +421,13 @@ test('admin-created owner logs in with the platform default password and can cha
   const oldLogin = await fetch(API + '/auth/login', {
     method: 'POST',
     headers: { ...J, 'x-client-type': 'mobile' },
-    body: JSON.stringify({ identifier: ctx.ownerEmail, password: 'Owner-Default-12' }),
+    body: JSON.stringify({ identifier: ownerEmail, password: 'Owner-Default-12' }),
   });
   assert.equal(oldLogin.status, 401, 'old password no longer works');
   const newLogin = await fetch(API + '/auth/login', {
     method: 'POST',
     headers: { ...J, 'x-client-type': 'mobile' },
-    body: JSON.stringify({ identifier: ctx.ownerEmail, password: 'Owner-New-Password-21' }),
+    body: JSON.stringify({ identifier: ownerEmail, password: 'Owner-New-Password-21' }),
   });
   assert.ok(newLogin.ok, 'login with the new password');
 });
