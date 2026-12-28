@@ -545,11 +545,7 @@ export function directoryPageMetadata(page: number): Metadata {
  * «التخصصات المتاحة في البلد» to every village alike: two villages are two different pages to a person reading the
  * result, and Google reads the same difference.
  */
-export function villageMetadata(
-  nameAr: string,
-  count: number,
-  facts?: { specialties?: string[]; nextSlot?: string | null },
-): Metadata {
+export function villageMetadata(nameAr: string, count: number, facts?: { specialties?: string[]; nextSlot?: string | null }): Metadata {
   const title = `دكاترة وعيادات وصيدليات ${nameAr} (مطوبس)`;
   const sections = (facts?.specialties ?? []).filter(Boolean).slice(0, 4);
   const parts = count

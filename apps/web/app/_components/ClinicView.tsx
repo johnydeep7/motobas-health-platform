@@ -155,7 +155,9 @@ export default function ClinicView({
                   <p className="note">{cta.note}</p>
                 )}
                 <div className="result-meta">
-                  <span>{s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع نقدًا أو إلكترونيًا' : 'الحجز مجاني، والدفع نقدًا في العيادة'}</span>
+                  <span>
+                    {s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع نقدًا أو إلكترونيًا' : 'الحجز مجاني، والدفع نقدًا في العيادة'}
+                  </span>
                   <div className="result-links">
                     {cta.href ? <a href={cta.href}>{cta.label}</a> : c.phone ? <a href={`tel:${c.phone}`}>{cta.label}</a> : null}
                     <a href={`/provider?id=${s.id}`}>تفاصيل الخدمة</a>
@@ -184,8 +186,7 @@ export default function ClinicView({
       <SiteHeader />
       <nav className="note" aria-label="مسار الصفحة" data-clinic-breadcrumb>
         <a href="/">الرئيسية</a> · <a href="/directory">ميعادك</a> ·{' '}
-        <a href={`/directory/village/${encodeURIComponent(c.village.nameAr)}`}>{c.village.nameAr}</a> ·{' '}
-        <span>{c.organization.name}</span>
+        <a href={`/directory/village/${encodeURIComponent(c.village.nameAr)}`}>{c.village.nameAr}</a> · <span>{c.organization.name}</span>
       </nav>
       <section className="clinic-head clinic-hero">
         {c.organization.logoUrl ? (

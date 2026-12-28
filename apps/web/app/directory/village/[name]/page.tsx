@@ -107,8 +107,8 @@ export default async function VillagePage({ params }: { params: Params }) {
         <h1 className="page-title">دكاترة وعيادات وصيدليات ومعامل {nameAr}</h1>
         <p data-village-summary>
           {items.length} مكان في {nameAr}
-          {sections.size ? `: ${[...sections.keys()].slice(0, 6).join('، ')}` : ''}، بعناوينهم وتليفوناتهم ومواعيد العمل
-          والتخصصات المتاحة في البلد.
+          {sections.size ? `: ${[...sections.keys()].slice(0, 6).join('، ')}` : ''}، بعناوينهم وتليفوناتهم ومواعيد العمل والتخصصات المتاحة
+          في البلد.
         </p>
         <DirectoryFilters items={filterItems} kindLabels={KIND_AR} initial={{ village: nameAr }} hideSpecialty />
       </section>

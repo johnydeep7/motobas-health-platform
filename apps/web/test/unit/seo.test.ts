@@ -278,7 +278,9 @@ describe('the trail a page hands Google', () => {
   });
 
   it('says a place can be booked only when it really can', () => {
-    const bookable = { services: [{ id: 's1', name: 'كشف', price: 100, currency: 'EGP' }] } as unknown as Parameters<typeof placeDescription>[1];
+    const bookable = { services: [{ id: 's1', name: 'كشف', price: 100, currency: 'EGP' }] } as unknown as Parameters<
+      typeof placeDescription
+    >[1];
     expect(placeDescription(place, bookable)).toContain('تحجز ميعاد');
     expect(placeDescription(place)).not.toContain('تحجز ميعاد');
   });

@@ -1441,7 +1441,12 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   { key: 'book.hint.preparing', group: 'book', label: 'تلميح — بنجهّز الحجز', defaultAr: 'بنجهّز الحجز…' },
   { key: 'book.hint.fillAndVerify', group: 'book', label: 'تلميح — اكتب وتحقق', defaultAr: 'اكتب اسمك ورقمك وتحقق منه لإكمال الحجز.' },
   { key: 'book.hint.pickSlot', group: 'book', label: 'تلميح — اختر ميعاد', defaultAr: 'اختر ميعادًا.' },
-  { key: 'book.hint.consentNotLoaded', group: 'book', label: 'تلميح — نص الموافقة مش محمّل', defaultAr: 'نص الموافقة مش محمّل. حدّث الصفحة.' },
+  {
+    key: 'book.hint.consentNotLoaded',
+    group: 'book',
+    label: 'تلميح — نص الموافقة مش محمّل',
+    defaultAr: 'نص الموافقة مش محمّل. حدّث الصفحة.',
+  },
   { key: 'book.consent.title', group: 'book', label: 'الموافقة — العنوان الافتراضي', defaultAr: 'قبل تأكيد الحجز' },
   { key: 'book.consent.loading', group: 'book', label: 'الموافقة — جاري التحميل', defaultAr: 'جارٍ تحميل نص الموافقة...' },
   {
