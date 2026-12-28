@@ -76,6 +76,35 @@ describe('«سجّل عيادتك» - the packages', () => {
     expect(document.body.textContent).not.toMatch(/%|٪/);
   });
 
+  // One line above the form, so a place knows what it starts at before it types anything. The number is the cheapest
+  // package on sale — the free trial stage is not a starting price — and it comes from the server, never typed here.
+  it('says what the packages start at, above the form', async () => {
+    site();
+    render(<RegisterClinicPage />);
+
+    // The line carries a <strong>, so it is read by its own marker rather than by a text match across elements.
+    await screen.findByRole('heading', { name: 'بداية ميعاد' });
+    const line = document.querySelector('[data-plan-from-price]');
+    expect(line).not.toBeNull();
+    expect(line!.textContent).toContain('الأسعار بتبدأ من');
+    expect(line!.textContent).toContain('٢٠٠');
+    expect(line!.textContent).toContain('جنيه في الشهر');
+    // The trial's own length comes from the same answer.
+    expect(line!.textContent).toContain('٢٨');
+  });
+
+  it('says nothing about a starting price while the price switch is off', async () => {
+    mockFetch((url) => {
+      const path = new URL(url, 'http://x').pathname.replace(/^\/api\/v1/, '');
+      if (path === '/public/plan-stages') return { body: { ...STAGES, showPrices: false } };
+      if (path === '/directory/areas') return { body: { items: [{ id: 'v1', nameAr: 'مطوبس' }] } };
+      return { body: {} };
+    });
+    render(<RegisterClinicPage />);
+    await screen.findByLabelText('اسمك');
+    expect(document.querySelector('[data-plan-from-price]')).toBeNull();
+  });
+
   it('draws no packages at all when the server sends none', async () => {
     mockFetch((url) => {
       const path = new URL(url, 'http://x').pathname.replace(/^\/api\/v1/, '');
