@@ -5,7 +5,7 @@ import { WHATSAPP_TEMPLATE_DEFAULTS, whatsappTemplatesFrom, type WhatsappMessage
 import { apiBase } from './api-base';
 
 /**
- * The four WhatsApp messages, for a screen that runs in the browser and cannot read the server's copy.
+ * The five WhatsApp messages, for a screen that runs in the browser and cannot read the server's copy.
  *
  * One request per page load, shared by every screen that asks in the same tab, and the shipped sentence is what shows
  * until it answers: a patient who presses «واتساب» before the read lands still gets a written message, never an empty

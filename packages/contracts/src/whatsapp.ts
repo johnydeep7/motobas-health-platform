@@ -10,10 +10,16 @@
  * change a line without a deploy.
  */
 
-/** The four messages the site and the panel open WhatsApp with. */
-export type WhatsappMessageKey = 'clinicIntro' | 'bookingConfirm' | 'deskConfirm' | 'deskReminder';
+/** The five messages the site and the panel open WhatsApp with. */
+export type WhatsappMessageKey = 'clinicIntro' | 'bookingConfirm' | 'bookingShare' | 'deskConfirm' | 'deskReminder';
 
-export const WHATSAPP_MESSAGE_KEYS: readonly WhatsappMessageKey[] = ['clinicIntro', 'bookingConfirm', 'deskConfirm', 'deskReminder'];
+export const WHATSAPP_MESSAGE_KEYS: readonly WhatsappMessageKey[] = [
+  'clinicIntro',
+  'bookingConfirm',
+  'bookingShare',
+  'deskConfirm',
+  'deskReminder',
+];
 
 /**
  * One message: who sends it, where it is opened from, and the holes its words may use.
@@ -71,6 +77,15 @@ export const WHATSAPP_MESSAGES: Record<WhatsappMessageKey, WhatsappMessageTempla
     template: ['تأكيد حجز في {clinic}', 'رقم الحجز: {reference}', 'الخدمة: {service}', 'الميعاد: {when}'].join('\n'),
     tokens: PATIENT_TOKENS,
   },
+  bookingShare: {
+    key: 'bookingShare',
+    labelAr: 'مشاركة رقم الحجز من غير رقم العيادة',
+    descriptionAr:
+      'بتتكتب جاهزة على صفحة تأكيد الحجز لما الفرع ميكونش مسجّل رقم واتساب. الزرار بيبقى «شارك رقم الحجز»: المريض بيختار هو يبعتها لمين، فالرسالة فيها رقم الحجز بس ومفيش فيها اسم العيادة ولا الميعاد.',
+    sender: 'patient',
+    template: 'حجزي في ميعاد. رقم الحجز: {reference}',
+    tokens: PATIENT_TOKENS,
+  },
   deskConfirm: {
     key: 'deskConfirm',
     labelAr: 'تأكيد الحجز من الاستقبال للمريض',
@@ -94,6 +109,7 @@ export const WHATSAPP_MESSAGES: Record<WhatsappMessageKey, WhatsappMessageTempla
 export const WHATSAPP_TEMPLATE_DEFAULTS: Record<WhatsappMessageKey, string> = {
   clinicIntro: WHATSAPP_MESSAGES.clinicIntro.template,
   bookingConfirm: WHATSAPP_MESSAGES.bookingConfirm.template,
+  bookingShare: WHATSAPP_MESSAGES.bookingShare.template,
   deskConfirm: WHATSAPP_MESSAGES.deskConfirm.template,
   deskReminder: WHATSAPP_MESSAGES.deskReminder.template,
 };
@@ -138,7 +154,10 @@ export function whatsappTemplateProblem(key: WhatsappMessageKey, template: strin
   const text = template.trim();
   if (!text) return 'الرسالة فاضية. اكتب نص أو ارجع للافتراضي.';
   if (text.length > 900) return 'الرسالة طويلة. خليها أقل من ٩٠٠ حرف عشان توصل كرسالة واحدة.';
-  if ((key === 'bookingConfirm' || key === 'deskConfirm' || key === 'deskReminder') && !text.includes('{reference}')) {
+  if (
+    (key === 'bookingConfirm' || key === 'bookingShare' || key === 'deskConfirm' || key === 'deskReminder') &&
+    !text.includes('{reference}')
+  ) {
     return 'لازم يكون فيها {reference}، وإلا العيادة مش هتعرف الرسالة بتاعة أنهي حجز.';
   }
   return null;

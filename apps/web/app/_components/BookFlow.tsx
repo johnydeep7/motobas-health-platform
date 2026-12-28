@@ -20,7 +20,7 @@ import { saveBookingHere } from '../_lib/saved-booking';
 import AddToCalendar from './AddToCalendar';
 import PatientReminders from './PatientReminders';
 import TurnstileGate from './TurnstileGate';
-import { addressMapLink } from '../_lib/clinic';
+import { addressMapLink, whatsappShareLink } from '../_lib/clinic';
 import { formatPrice } from '../_lib/facility';
 import { BOOKED_EVENT } from './InstallPrompt';
 import { track } from '../_lib/track';
@@ -560,7 +560,9 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
         </p>
         <p className="receipt-line">
           {/* «واتساب»: one tap opens the clinic's own chat with the confirmation already written. With no number to open,
-              the same button still shares the booking number to whoever the patient chooses. */}
+              the button says «شارك» and shares the booking number to whoever the patient chooses — the words come from
+              the panel's templates like every other WhatsApp message, so the label and the sentence never promise a chat
+              that does not exist. */}
           <a
             className="btn btn-ghost"
             href={
@@ -575,7 +577,7 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
                       when: mode === 'DIRECT' ? visitDate(receiptWhen) : '',
                     }),
                   )
-                : `https://wa.me/?text=${encodeURIComponent(`حجزي في ميعاد. رقم الحجز: ${result.publicReference}`)}`
+                : whatsappShareLink(renderWhatsappMessage(whatsapp.bookingShare, { reference: result.publicReference }))
             }
             target="_blank"
             rel="noopener noreferrer"

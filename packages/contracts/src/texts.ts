@@ -1322,7 +1322,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     label: 'إيصال الحجز — زرار إدارة الحجز',
     defaultAr: 'افتح صفحة إدارة الحجز (لتغيير الميعاد أو الإلغاء)',
   },
-  { key: 'book.receipt.whatsapp', group: 'book', label: 'إيصال الحجز — زرار واتساب', defaultAr: 'أرسل رقم الحجز على واتساب' },
+  { key: 'book.receipt.whatsapp', group: 'book', label: 'إيصال الحجز — زرار مشاركة رقم الحجز', defaultAr: 'شارك رقم الحجز على واتساب' },
   { key: 'book.receipt.pay', group: 'book', label: 'إيصال الحجز — زرار الدفع', defaultAr: 'ادفع {amount} جنيه الآن' },
   {
     key: 'book.receipt.payWindow',

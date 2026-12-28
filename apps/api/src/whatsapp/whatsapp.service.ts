@@ -124,7 +124,7 @@ export class WhatsappService {
     return this.prisma.whatsappMessageSettings.findUnique({ where: { id: WHATSAPP_SETTINGS_ID } });
   }
 
-  /** A Json column read as the four keys, ignoring anything that is not a string. */
+  /** A Json column read as the five keys, ignoring anything that is not a string. */
   private savedOf(value: Prisma.JsonValue | undefined): Partial<Record<WhatsappMessageKey, string>> {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
     const out: Partial<Record<WhatsappMessageKey, string>> = {};

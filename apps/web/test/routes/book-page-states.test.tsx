@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { WHATSAPP_TEMPLATE_DEFAULTS } from '@motobas/contracts';
 import BookPage from '../../app/_components/BookFlow';
 import { nav, resetNav } from '../helpers/nav';
 import { mockFetch } from '../helpers/fetch';
@@ -214,6 +215,37 @@ describe('book page, coming back after a booking', () => {
 });
 
 describe('book page, the receipt and WhatsApp', () => {
+  it('shares the booking number instead of opening a chat when the branch has no number, and the words come from the panel', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    bookingApi((url, init) => {
+      if (init?.method === 'POST' && url.endsWith('/bookings')) {
+        return { body: { status: 'CONFIRMED', publicReference: 'MTB-5566778899', manageToken: 'tok-share' } };
+      }
+      // The branch named no number WhatsApp can open.
+      if (url.endsWith('/directory/services/s1')) {
+        return { body: { ...serviceDetail, branch: { ...serviceDetail.branch, whatsapp: null } } };
+      }
+      return undefined;
+    });
+    render(<BookPage whatsapp={{ ...WHATSAPP_TEMPLATE_DEFAULTS, bookingShare: 'حجز {reference} — عيادة النور' }} />);
+
+    await screen.findByText('كشف باطنة');
+    fillPatient();
+    await agreeToNotice();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+
+    expect(await screen.findByRole('heading', { name: 'تم تأكيد الحجز' })).toBeInTheDocument();
+    // No number to open: the button says «شارك», and the link has no recipient at all.
+    expect(screen.queryByRole('link', { name: 'ابعت التأكيد للعيادة على واتساب' })).toBeNull();
+    const share = screen.getByRole('link', { name: 'شارك رقم الحجز على واتساب' });
+    const href = share.getAttribute('href') ?? '';
+    expect(href.startsWith('https://wa.me/?text=')).toBe(true);
+    // The sentence the panel wrote, not a string buried in the component.
+    expect(decodeURIComponent(href.split('?text=')[1])).toBe('حجز MTB-5566778899 — عيادة النور');
+  });
+
   it('sends the confirmation to the clinic number, and prints the number, the code and the appointment', async () => {
     resetNav();
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');

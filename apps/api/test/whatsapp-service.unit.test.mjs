@@ -35,10 +35,14 @@ test('a saved row wins for its own key, and a key it never wrote keeps the shipp
   assert.equal(templates.bookingConfirm, WHATSAPP_TEMPLATE_DEFAULTS.bookingConfirm);
 });
 
-test('the panel reads the four messages with the holes each one can fill', async () => {
+test('the panel reads the five messages with the holes each one can fill', async () => {
   const { prisma } = fakePrisma();
   const view = await service(prisma).readForAdmin();
-  assert.equal(view.messages.length, 4);
+  assert.equal(view.messages.length, 5);
+  // «شارك رقم الحجز»: the message a page opens when the branch named no number — a share, not a chat with the clinic.
+  const share = view.messages.find((m) => m.key === 'bookingShare');
+  assert.equal(share.sender, 'patient');
+  assert.ok(share.tokens.some((t) => t.token === '{reference}'));
   const confirm = view.messages.find((m) => m.key === 'deskConfirm');
   assert.equal(confirm.sender, 'clinic');
   assert.ok(confirm.tokens.some((t) => t.token === '{reference}'));

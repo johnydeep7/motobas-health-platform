@@ -4,7 +4,7 @@ import { apiBase } from './api-base';
 import { memoRead } from './ttl-cache';
 
 /**
- * «واتساب مباشر»: the four messages a WhatsApp link carries, read once a minute for the whole process.
+ * «واتساب مباشر»: the five messages a WhatsApp link carries, read once a minute for the whole process.
  *
  * The shipped sentence lives in the code (`@motobas/contracts`), so a page never depends on this read to have something
  * to write in the link: if the API is down, or answers with nothing for a key, the link carries the sentence the code
