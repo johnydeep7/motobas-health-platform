@@ -22,7 +22,7 @@ export type DoctorVideoItem = {
 };
 
 type Result = { ok: boolean; data: unknown };
-type Call = (path: string, method?: string, body?: unknown) => Promise<Result>;
+type Call = (path: string, method?: string, body?: unknown, signal?: AbortSignal) => Promise<Result>;
 
 const messageOf = (data: unknown, fallback: string) => {
   const raw = (data ?? {}) as { messageAr?: unknown; message?: unknown };
@@ -45,28 +45,33 @@ export default function DoctorVideosPanel({ path, call, onChanged }: { path: str
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setError('');
-    try {
-      const result = await call(path);
-      if (!result.ok) {
-        setError(messageOf(result.data, 'تعذّر تحميل الفيديوهات. جرّب مرة تانية.'));
-        return;
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setError('');
+      try {
+        const result = await call(path, 'GET', undefined, signal);
+        if (signal?.aborted) return;
+        if (!result.ok) {
+          setError(messageOf(result.data, 'تعذّر تحميل الفيديوهات. جرّب مرة تانية.'));
+          return;
+        }
+        const data = result.data as { enabled?: boolean; max?: number; items?: DoctorVideoItem[] };
+        const rows = data.items ?? [];
+        setItems(rows);
+        setEnabled(data.enabled !== false);
+        setMax(data.max ?? 6);
+        setTitles(Object.fromEntries(rows.map((row) => [row.id, row.titleAr ?? ''])));
+      } catch {
+        setError('تعذّر تحميل الفيديوهات. جرّب مرة تانية.');
+      } finally {
+        if (!signal?.aborted) setBusy(false);
       }
-      const data = result.data as { enabled?: boolean; max?: number; items?: DoctorVideoItem[] };
-      const rows = data.items ?? [];
-      setItems(rows);
-      setEnabled(data.enabled !== false);
-      setMax(data.max ?? 6);
-      setTitles(Object.fromEntries(rows.map((row) => [row.id, row.titleAr ?? ''])));
-    } catch {
-      setError('تعذّر تحميل الفيديوهات. جرّب مرة تانية.');
-    } finally {
-      setBusy(false);
-    }
-  }, [call, path]);
+    },
+    [call, path, open],
+  );
 
+  // The editor reads when he opens it, not when the page loads: the read belongs to that open.
   useEffect(() => {
     if (open) void load();
   }, [open, load]);

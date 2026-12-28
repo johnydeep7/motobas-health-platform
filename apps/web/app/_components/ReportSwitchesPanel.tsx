@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 
 /**
  * «تقارير المؤسسة»: which reports a clinic's own screen shows, and for whom.
@@ -11,7 +12,12 @@ import { useCallback, useEffect, useState } from 'react';
  */
 type Key = { key: string; label: string };
 type Org = { id: string; name: string };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 export default function ReportSwitchesPanel({ call }: { call: Call }) {
   const [keys, setKeys] = useState<Key[]>([]);
@@ -25,31 +31,36 @@ export default function ReportSwitchesPanel({ call }: { call: Call }) {
 
   const path = target ? `/manage/report-switches/organization/${target}` : '/manage/report-switches';
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    setMsg('');
-    const r = await call(path);
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب قايمة التقارير. جرّب تحديث الصفحة.');
-      return;
-    }
-    const data = r.data as { keys?: Key[]; hidden?: string[] };
-    if (Array.isArray(data.keys) && data.keys.length) setKeys(data.keys);
-    setHidden(Array.isArray(data.hidden) ? data.hidden : []);
-  }, [path, call]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      setMsg('');
+      const r = await call(path, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!r.ok) {
+        setErr('مقدرتش أجيب قايمة التقارير. جرّب تحديث الصفحة.');
+        return;
+      }
+      const data = r.data as { keys?: Key[]; hidden?: string[] };
+      if (Array.isArray(data.keys) && data.keys.length) setKeys(data.keys);
+      setHidden(Array.isArray(data.hidden) ? data.hidden : []);
+    },
+    [path, call],
+  );
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useCancelledRead(load);
 
-  useEffect(() => {
-    void (async () => {
-      const r = await call('/manage/organizations');
+  const loadOrgs = useCallback(
+    async (signal?: AbortSignal) => {
+      const r = await call('/manage/organizations', 'GET', undefined, signal);
+      if (signal?.aborted) return;
       if (r.ok && Array.isArray(r.data)) setOrgs((r.data as { id: string; name: string }[]).map((o) => ({ id: o.id, name: o.name })));
-    })();
-  }, [call]);
+    },
+    [call],
+  );
+  useCancelledRead(loadOrgs);
 
   const toggle = (key: string) => setHidden((rows) => (rows.includes(key) ? rows.filter((k) => k !== key) : [...rows, key]));
 

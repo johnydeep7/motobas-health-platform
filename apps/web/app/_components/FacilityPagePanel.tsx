@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import PhotoUploader from './PhotoUploader';
 import { UndoToast, useDeferredDelete } from './UndoToast';
 import type { UploadedPhoto } from './PhotoUploader';
@@ -9,7 +10,12 @@ import { clinicPath } from '../_lib/safe-links';
 import { formatPrice, offerValidity } from '../_lib/facility';
 import DatePicker from './DatePicker';
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Item = {
   id: string;
   nameAr: string;
@@ -63,27 +69,29 @@ export default function FacilityPagePanel({
   const [edit, setEdit] = useState<{ id: string; nameAr: string; categoryAr: string; price: string; description: string } | null>(null);
   const [seoForm, setSeoForm] = useState({ about: '', address: '', phone: '', mapLink: '' });
 
-  const load = useCallback(async () => {
-    const r = await call(`${paths}/page`);
-    if (r.ok) {
-      const data = r.data as Page;
-      setPage(data);
-      if (data.seo) {
-        setSeoForm({
-          about: data.seo.values.about,
-          address: data.seo.values.address,
-          phone: data.seo.values.phone,
-          mapLink:
-            data.seo.values.latitude !== null && data.seo.values.longitude !== null
-              ? `${data.seo.values.latitude}, ${data.seo.values.longitude}`
-              : '',
-        });
-      }
-    } else setMsg('مقدرناش نحمّل بيانات صفحة المكان.');
-  }, [call, paths]);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const r = await call(`${paths}/page`, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      if (r.ok) {
+        const data = r.data as Page;
+        setPage(data);
+        if (data.seo) {
+          setSeoForm({
+            about: data.seo.values.about,
+            address: data.seo.values.address,
+            phone: data.seo.values.phone,
+            mapLink:
+              data.seo.values.latitude !== null && data.seo.values.longitude !== null
+                ? `${data.seo.values.latitude}, ${data.seo.values.longitude}`
+                : '',
+          });
+        }
+      } else setMsg('مقدرناش نحمّل بيانات صفحة المكان.');
+    },
+    [call, paths],
+  );
+  useCancelledRead(load);
 
   async function addItem() {
     setMsg('');

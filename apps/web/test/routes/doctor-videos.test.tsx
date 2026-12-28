@@ -71,7 +71,7 @@ it('the editor adds, hides, moves and removes a video through the paths it is gi
     { ...video, id: '22222222-2222-4222-8222-222222222222', videoId: 'aaaaaaaaaaa', titleAr: null, position: 1, isVisible: true },
   ];
   const { calls } = mockFetch((url, init) => {
-    if (url.endsWith('/videos') && !init?.method) return { body: { enabled: true, max: 6, items: rows } };
+    if (url.endsWith('/videos') && (!init?.method || init.method === 'GET')) return { body: { enabled: true, max: 6, items: rows } };
     if (url.endsWith('/videos') && init?.method === 'POST') return { status: 201, body: { item: rows[0] } };
     return { body: { ok: true } };
   });

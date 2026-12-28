@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import DatePicker from './DatePicker';
 
 type Alert = { code: string; severity: 'INFO' | 'WARNING' | 'ERROR'; title: string; detail: string };
@@ -70,7 +71,7 @@ const JOB_AR: Record<string, string> = {
 export default function AutomationPanel({
   call,
 }: {
-  call: (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; data: unknown }>;
+  call: (path: string, method?: string, body?: unknown, signal?: AbortSignal) => Promise<{ ok: boolean; data: unknown }>;
 }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [digest, setDigest] = useState<Digest | null>(null);
@@ -79,10 +80,14 @@ export default function AutomationPanel({
   const [msg, setMsg] = useState('');
 
   const load = useCallback(
-    async (day?: string) => {
+    async (signal?: AbortSignal, day?: string) => {
       setBusy(true);
       setMsg('');
-      const [s, g] = await Promise.all([call('/automation/status'), call(`/automation/digest${day ? `?date=${day}` : ''}`)]);
+      const [s, g] = await Promise.all([
+        call('/automation/status', 'GET', undefined, signal),
+        call(`/automation/digest${day ? `?date=${day}` : ''}`, 'GET', undefined, signal),
+      ]);
+      if (signal?.aborted) return;
       if (s.ok) setStatus(s.data as Status);
       else setMsg('مقدرناش نحمّل حالة الأتمتة.');
       if (g.ok) {
@@ -95,20 +100,18 @@ export default function AutomationPanel({
     [call],
   );
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useCancelledRead(load);
 
   return (
     <div className="manage-message" style={{ textAlign: 'start' }}>
       <div className="result-meta" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <strong>حالة الأتمتة</strong>
-        <button type="button" disabled={busy} onClick={() => void load(date)}>
+        <button type="button" disabled={busy} onClick={() => void load(undefined, date)}>
           {busy ? 'بيحدّث…' : 'تحديث'}
         </button>
         <label htmlFor="digest-date">يوم التقرير</label>
         <DatePicker id="digest-date" ariaLabel="تاريخ التقرير اليومي" value={date} onChange={setDate} />
-        <button type="button" disabled={busy || !date} onClick={() => void load(date)}>
+        <button type="button" disabled={busy || !date} onClick={() => void load(undefined, date)}>
           اعرض اليوم
         </button>
       </div>
