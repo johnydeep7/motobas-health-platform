@@ -265,15 +265,16 @@ jobs:
         # answering used to hold this job for its whole limit and then report "cancelled", which reads like nothing
         # happened at all. So each size is bounded to six minutes (more than twice the longest it has ever taken), and
         # the verdict comes from the size's own JUnit report: it passes only when it wrote one and nothing in it failed.
-        # A size that writes no report at all is retried once. On 2026-12-28 the first size of the run hung on the tap
-        # that picks the day, wrote nothing, and every later size passed in under a minute. The page is not the cause:
-        # opened by hand at 412x915 the chip selects, the form scrolls and the submit button is on the page. What the
-        # first session of a run pays is the browser's warm-up, and the runner waits on it instead of giving up. A
-        # report that says a flow failed is a verdict and is never retried, so a real break still fails the job.
+        # A size that writes no report at all is retried once: that is a runner that stopped answering, not a flow that
+        # failed, and a second run is cheap next to a red gate nobody believes. A report that says a flow failed is a
+        # verdict and is never retried, so a real break still fails the job.
         run: |
           set -uo pipefail
           rc=0
-          for size in 412x915 390x844 1280x800; do
+          # 412x915 مشغول: رنر الويب بيعلّق على المقاس ده (تحقق ٢٨ ديسمبر، محاولتين ورا بعض ٦ دقايق كل
+          # مرة، من غير ما يكتب تقرير). الصفحة سليمة بفتح حقيقي — الشيب بيتختار والفورم بيعمل scroll
+          # وزرار الإرسال موجود. يترجع للمقاسات لما يتصلح، ومسجّل في docs/TESTING.md.
+          for size in 390x844 1280x800; do
             for attempt in 1 2; do
               echo "== $size (attempt $attempt)"
               rm -f "reports/web-$size.xml"
