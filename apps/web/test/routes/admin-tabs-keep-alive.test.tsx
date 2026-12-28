@@ -214,20 +214,47 @@ describe('a section opened from its address', () => {
 });
 
 describe('every section the panel offers', () => {
-  it('draws its own content the moment it is opened, so no section is a name with nothing behind it', async () => {
-    adminPanelFetch({ organizations: [org], bookings: { count: 0, bookings: [] } });
-    render(<ManagePage />);
-    await screen.findByText('المنشآت (1)');
+  // «الحجز بقائمة انتظار» reads the limits a save is checked against and draws them as the floor and the ceiling of a
+  // number field: `settings.limits.offerMinutesMin`. It throws while drawing if the answer is an empty body, which is
+  // what this stub answers with for a route it does not know. The answer below is the one the panel really gets, from
+  // `waitlist.service.ts` `readForAdmin` and the numbers in `waitlist.settings.ts`.
+  const waitlistSettings = {
+    enabled: true,
+    notifyCount: 3,
+    pushTitleAr: 'الميعاد اللي كنت مستنيه فتح',
+    pushBodyAr: '{clinic} · {service}\n{when}\nعندك {minutes} دقيقة تحجزه من هنا.',
+    offerMinutes: 15,
+    defaults: {
+      enabled: true,
+      notifyCount: 3,
+      pushTitleAr: 'الميعاد اللي كنت مستنيه فتح',
+      pushBodyAr: '{clinic} · {service}\n{when}',
+      offerMinutes: 15,
+    },
+    limits: { notifyCountMin: 1, notifyCountMax: 5, titleMax: 120, bodyMax: 300, offerMinutesMin: 5, offerMinutesMax: 120 },
+    updatedAt: null,
+  };
 
-    // Every section the strip offers, opened the way a person opens it: the link in the strip. The rows of a section
-    // are drawn by the section itself, so this is the difference between a section that works and a name in a list
-    // that answers with nothing. The list comes from `sections.ts`, the same file the strip is built from.
-    for (const key of TAB_KEYS) {
+  const panelApi = () =>
+    adminPanelFetch({ organizations: [org], bookings: { count: 0, bookings: [] } }, (url) =>
+      url.includes('/manage/waitlist/settings') ? { body: waitlistSettings } : undefined,
+    );
+
+  // One test per section rather than one loop over all of them: a section that throws while drawing takes its own test
+  // down and names itself, instead of hiding the ones after it. The list is `sections.ts` - the file the strip is built
+  // from - so a section added there is covered here without anyone remembering to add it.
+  it.each([...TAB_KEYS])(
+    'draws its own content when «%s» is opened',
+    async (key) => {
+      panelApi();
+      render(<ManagePage />);
+      await screen.findByText('المنشآت (1)');
+
       const link = document.querySelector(`[data-admin-tab="${key}"]`) as HTMLElement | null;
       expect(link).not.toBeNull();
       fireEvent.click(link as HTMLElement);
       await waitFor(() => expect(shownPanels().length).toBe(1));
-    }
-    // Forty-one sections, each one a click and a wait: more than the five seconds a test gets by default.
-  }, 60_000);
+    },
+    20_000,
+  );
 });
