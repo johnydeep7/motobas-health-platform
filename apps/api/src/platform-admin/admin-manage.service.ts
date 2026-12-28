@@ -1498,9 +1498,15 @@ export class AdminManageService {
     this.assertConfirm(cleanDoctorName(dto.confirmName), doctor.fullName);
     const upcoming = await this.prisma.booking.count({
       where: {
-        branchService: { doctorId: id },
-        status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] },
-        OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null }],
+        // A booking names its doctor twice: on the visit itself (booking.doctorId, set when the patient books and moved
+        // by reception when the visit goes to someone else) and through the service it was booked on. Counting only the
+        // service's doctor let a doctor with a live booking be deleted: the visit stayed CONFIRMED and lost its doctor
+        // without a word to anyone. Both routes are counted here.
+        AND: [
+          { OR: [{ doctorId: id }, { branchService: { doctorId: id } }] },
+          { status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] } },
+          { OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null }] },
+        ],
       },
     });
     if (upcoming > 0)

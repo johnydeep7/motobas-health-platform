@@ -459,3 +459,48 @@ test('the sections screen is told how much is waiting, in four numbers and no ro
   });
   for (const [name, count] of Object.entries(body)) assert.ok(Number.isInteger(count) && count >= 0, `${name} is a count`);
 });
+
+test('a doctor with a live booking cannot be deleted, even when the service names no doctor', async () => {
+  const H = ctx.H;
+  const org = await prisma.organization.create({ data: { name: `Org dg ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: ctx.village.id, name: `Br dg ${tag}`, addressLine: 'شارع ٣' },
+  });
+  const medical = await prisma.medicalService.create({ data: { nameAr: `خدمة د ${tag}`, category: 'CONSULTATION' } });
+  const offering = await prisma.branchService.create({
+    data: { branchId: branch.id, medicalServiceId: medical.id, bookingMode: 'DIRECT', durationMinutes: 20, price: 50 },
+  });
+  // The doctor is named on the visit, not on the service: this is the shape reception leaves behind after moving a
+  // visit to another doctor, and it is the one the old guard did not count.
+  const doctor = await prisma.doctorProfile.create({ data: { fullName: `${tag} guard`, verification: 'VERIFIED' } });
+  await prisma.booking.create({
+    data: {
+      publicReference: `DG${tag}`.slice(0, 20),
+      patientNameSnapshot: 'مريض بكرة',
+      patientPhoneSnapshot: '+201000000008',
+      branchId: branch.id,
+      branchServiceId: offering.id,
+      doctorId: doctor.id,
+      mode: 'DIRECT',
+      status: 'CONFIRMED',
+      confirmedStartAt: new Date(Date.now() + 86_400_000),
+      idempotencyKey: `dg-${tag}`,
+      manageTokenHash: 'y'.repeat(64),
+      manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
+    },
+  });
+  const refused = await call(H, 'DELETE', `/platform-admin/manage/doctors/${doctor.id}`, {
+    reason: 'حذف طبيب عنده حجز بكرة',
+    confirmName: `${tag} guard`,
+  });
+  assert.equal(refused.status, 409, 'a doctor on tomorrow’s visit is not deleted');
+  assert.equal(await prisma.doctorProfile.count({ where: { id: doctor.id } }), 1);
+
+  // Once the visit is gone the same delete goes through: the guard blocks, it does not disable the button.
+  await prisma.booking.deleteMany({ where: { doctorId: doctor.id } });
+  assert.equal(
+    (await call(H, 'DELETE', `/platform-admin/manage/doctors/${doctor.id}`, { reason: 'حذف بعد ما فضى', confirmName: `${tag} guard` }))
+      .status,
+    200,
+  );
+});
