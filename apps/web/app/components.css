@@ -2238,6 +2238,7 @@ footer .footer-note {
   .confirm-box {
     animation: none;
   }
+}
 /* «نموذج التخصص»: the fields the owner wrote for a specialty, on one visit. Drawn from the same tokens as the rest of
    the site, so a specialty he adds tomorrow looks like the ones that shipped today. */
 .visit-form {
@@ -2467,7 +2468,6 @@ footer .footer-note {
     margin: 14mm;
   }
 }
-
 
 /* ---------------------------------------------------------------------------
    «التقارير»: the three blocks a report is built from (ReportBlocks.tsx).
@@ -2753,3 +2753,66 @@ footer .footer-note {
   font-size: var(--fs-micro);
   font-weight: 600;
   line-height: 1.7;
+}
+
+/* «مسار الحجز»: four rows, one story. The label, the bar, the count and the share sit on one line each, so the drop
+   from one row to the next is read vertically without counting anything. */
+.rep-funnel__list {
+  list-style: none;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.rep-funnel__row {
+  display: grid;
+  grid-template-columns: minmax(72px, 24%) 1fr auto auto;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.rep-funnel__label {
+  color: var(--c-ink);
+  font-weight: var(--fw-semi);
+}
+.rep-funnel__track {
+  display: block;
+  block-size: 12px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-line);
+  overflow: hidden;
+}
+.rep-funnel__fill {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--r-pill);
+  background: var(--c-brand-700);
+  transition: width 180ms var(--ease);
+}
+.rep-funnel__row.is-loss .rep-funnel__fill {
+  background: var(--c-danger);
+}
+.rep-funnel__count {
+  min-width: 4ch;
+  text-align: end;
+  color: var(--c-ink);
+  font-weight: var(--fw-semi);
+}
+.rep-funnel__pct {
+  min-width: 4ch;
+  text-align: end;
+  color: var(--c-muted);
+}
+.rep-funnel__base {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  color: var(--c-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rep-funnel__fill {
+    transition: none;
+  }
+}

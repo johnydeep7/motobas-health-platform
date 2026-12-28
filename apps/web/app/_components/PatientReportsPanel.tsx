@@ -5,7 +5,7 @@ import { useCancelledRead } from '../_lib/use-cancelled-read';
 import { arabicDigits, figure } from '../_lib/digits';
 import { cairoDayKey } from '../_lib/cairo';
 import { downloadCsv } from '../_lib/csv';
-import { ReportBars, ReportCard, ReportSkeleton, ReportStat, ReportStats } from './ReportBlocks';
+import { ReportBars, ReportCard, ReportFunnel, ReportSkeleton, ReportStat, ReportStats } from './ReportBlocks';
 import { downloadXlsx, XLSX_FAILED_AR, xlsxDay, type XlsxCell } from '../_lib/xlsx';
 
 type Loader = (path: string, method?: string, body?: unknown, signal?: AbortSignal) => Promise<{ ok: boolean; data: unknown }>;
@@ -40,6 +40,20 @@ type Report = {
   topDoctors: NamedCount[];
   byTag: NamedCount[];
   rows: PatientRow[];
+  /**
+   * The same filters over the window before this one. Absent or null when there is nothing honest to compare against:
+   * the API sends it only when that window held enough visits for a percentage to mean something.
+   */
+  /** Where the bookings of this window ended up. Absent or null when nothing started in it. */
+  funnel?: {
+    started: number;
+    steps: Array<{ key: 'started' | 'confirmed' | 'attended' | 'noShow'; labelAr: string; count: number; pct: number }>;
+  } | null;
+  comparison?: {
+    window: { from: string; to: string };
+    visits: { pct: number; direction: 'up' | 'down' | 'flat'; text: string };
+    patients: { pct: number; direction: 'up' | 'down' | 'flat'; text: string };
+  } | null;
 };
 const keyAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const clock = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
@@ -296,8 +310,18 @@ export default function PatientReportsPanel({
       ) : (
         <>
           <ReportStats>
-            <ReportStat label="الزيارات" value={figure(report.totals.visits)} hint={`${arabicDigits(report.totals.patients)} مريض`} />
-            <ReportStat label="المرضى" value={figure(report.totals.patients)} hint="باسم ورقم مختلفين" />
+            <ReportStat
+              label="الزيارات"
+              value={figure(report.totals.visits)}
+              hint={`${arabicDigits(report.totals.patients)} مريض`}
+              delta={report.comparison?.visits}
+            />
+            <ReportStat
+              label="المرضى"
+              value={figure(report.totals.patients)}
+              hint="باسم ورقم مختلفين"
+              delta={report.comparison?.patients}
+            />
             <ReportStat
               label="ذكور / إناث"
               value={`${figure(report.byGender.male)} / ${figure(report.byGender.female)}`}
@@ -309,6 +333,11 @@ export default function PatientReportsPanel({
               hint={report.topServices[0]?.name ?? 'مفيش زيارات'}
             />
           </ReportStats>
+          {report.comparison ? (
+            <p className="note" data-reports-comparison-window>
+              المقارنة مع {report.comparison.window.from} — {report.comparison.window.to}، نفس الفلاتر ونفس عدد الأيام.
+            </p>
+          ) : null}
           <p data-reports-totals>
             {arabicDigits(report.totals.visits)} زيارة · {arabicDigits(report.totals.patients)} مريض · ذكور{' '}
             {arabicDigits(report.byGender.male)} · إناث {arabicDigits(report.byGender.female)} · غير محدد{' '}
@@ -329,6 +358,28 @@ export default function PatientReportsPanel({
           )}
           {report.truncated && (
             <p className="note">الزيارات في المدة دي أكتر من اللي التقرير بيقراه في مرة واحدة، فالأرقام مش كاملة. قلّل المدة.</p>
+          )}
+
+          {report.funnel ? (
+            <ReportCard
+              title="مسار الحجز"
+              subtitle="كل حجز في المدة، ووصَل لفين"
+              footer="الحجز اللي لسه مااتأكدش، أو اتلغى أو انتهت صلاحيته، داخل في «حجز بدأ» ومش داخل في «اتأكد»."
+            >
+              <ReportFunnel
+                rows={report.funnel.steps.map((step) => ({
+                  key: step.key,
+                  label: step.labelAr,
+                  count: step.count,
+                  pct: step.pct,
+                }))}
+                started={report.funnel.started}
+              />
+            </ReportCard>
+          ) : (
+            <ReportCard title="مسار الحجز" subtitle="كل حجز في المدة، ووصَل لفين">
+              <p className="rep-empty-inline">مفيش حجوزات في المدة دي.</p>
+            </ReportCard>
           )}
 
           <ReportCard title="فئات السن" subtitle="الزيارات بحسب سن المريض في آخر يوم في المدة">

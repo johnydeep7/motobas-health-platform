@@ -5,7 +5,7 @@ import { FeaturesService } from '../growth/features.service';
 import { PlanStagesService } from '../plan-stages/plan-stages.service';
 import { localDateTimeToUtc } from '../scheduling/scheduling.time';
 import { HOURLY_ROW_LIMIT, buildHourlyReport, clampWindow } from './hourly-report';
-import { buildPatientReport, type PatientReportRow } from './patient-reports';
+import { buildBookingFunnel, buildPatientReport, buildPeriodComparison, previousWindow, type PatientReportRow } from './patient-reports';
 import { cairoDayKey } from '../booking/booking-analytics';
 
 /** What the reports page asks for: a window, a search, an age range and a diagnosis tag. */
@@ -100,35 +100,9 @@ export class ReportsService {
     // The age range as a birth-date range: born on or before (today - minAge), and after (today - (maxAge + 1)).
     const bornOnOrBefore = minAge === null ? null : this.yearsBefore(todayKey, minAge);
     const bornAfter = maxAge === null ? null : this.yearsBefore(todayKey, maxAge + 1);
+    const filtersWhere = this.patientWhere(scope, query, range, { q, digits, bornOnOrBefore, bornAfter });
     const rows = await this.prisma.booking.findMany({
-      where: {
-        status: 'COMPLETED',
-        ...(scope.branchId ? { branchId: scope.branchId } : {}),
-        ...(scope.organizationId ? { branchService: { branch: { organizationId: scope.organizationId } } } : {}),
-        ...this.inRange(range),
-        ...(q
-          ? {
-              AND: [
-                {
-                  OR: [
-                    { patientNameSnapshot: { contains: q, mode: 'insensitive' as const } },
-                    ...(digits.length >= 3 ? [{ patientPhoneSnapshot: { contains: digits } }] : []),
-                  ],
-                },
-              ],
-            }
-          : {}),
-        ...(bornOnOrBefore || bornAfter
-          ? {
-              patientBirthDate: {
-                not: null,
-                ...(bornOnOrBefore ? { lte: bornOnOrBefore } : {}),
-                ...(bornAfter ? { gt: bornAfter } : {}),
-              },
-            }
-          : {}),
-        ...(query.tagId ? { visitNote: { is: { diagnosisTagId: query.tagId } } } : {}),
-      },
+      where: { ...filtersWhere, status: 'COMPLETED' },
       orderBy: [{ confirmedStartAt: 'desc' }, { preferredStartAt: 'desc' }],
       take: PATIENT_REPORT_ROW_LIMIT + 1,
       select: {
@@ -173,13 +147,88 @@ export class ReportsService {
       rows.length,
       truncated,
     );
+    // «مسار الحجز»: one grouped read over the same window and the same filters, whatever the status. The database
+    // counts, nothing is pulled into memory, and a booking that is still pending or was cancelled is in the first row
+    // and out of the second - which is exactly the drop the owner is looking for.
+    const statusCounts = await this.prisma.booking.groupBy({
+      by: ['status'],
+      where: filtersWhere,
+      _count: { _all: true },
+    });
+    const funnel = buildBookingFunnel(Object.fromEntries(statusCounts.map((row) => [row.status, row._count._all])));
+
+    // «عن الفترة اللي قبلها»: the same filters over the window immediately before this one, counted the same way. A
+    // second read rather than a second page: the earlier figures are only ever compared, never drawn.
+    const before = previousWindow(window);
+    const previousRows = await this.prisma.booking.findMany({
+      where: {
+        ...this.patientWhere(scope, query, this.range(before.from, before.to), { q, digits, bornOnOrBefore, bornAfter }),
+        status: 'COMPLETED',
+      },
+      take: PATIENT_REPORT_ROW_LIMIT + 1,
+      select: { patientNameSnapshot: true, patientPhoneSnapshot: true },
+    });
+    const previousPatients = new Set(
+      previousRows.slice(0, PATIENT_REPORT_ROW_LIMIT).map((r) => `${r.patientNameSnapshot.trim()}|${r.patientPhoneSnapshot.slice(-3)}`),
+    );
+    const comparison = buildPeriodComparison(
+      { visits: report.totals.visits, patients: report.totals.patients },
+      {
+        window: before,
+        // A truncated earlier period would understate itself, so it is not compared at all rather than compared short.
+        visits: previousRows.length > PATIENT_REPORT_ROW_LIMIT ? 0 : previousRows.length,
+        patients: previousPatients.size,
+      },
+    );
     await this.auditRead('PATIENT_REPORT_VIEWED', scope, actor, {
       from: window.from,
       to: window.to,
       visits: visits.length,
       filtered: Boolean(q || minAge !== null || maxAge !== null || query.tagId),
     });
-    return report;
+    return { ...report, comparison, funnel };
+  }
+
+  /**
+   * The filters a patient report reads by, written once so the window and the window before it cannot drift apart.
+   *
+   * The status is not in here on purpose: this page counts visits (COMPLETED), and the funnel asks the same question
+   * over every status, so the caller adds the status it wants.
+   */
+  private patientWhere(
+    scope: ReportScope,
+    query: PatientReportQuery,
+    range: { from: Date; to: Date },
+    narrowed: { q: string; digits: string; bornOnOrBefore: Date | null; bornAfter: Date | null },
+  ) {
+    const { q, digits, bornOnOrBefore, bornAfter } = narrowed;
+    return {
+      ...(scope.branchId ? { branchId: scope.branchId } : {}),
+      ...(scope.organizationId ? { branchService: { branch: { organizationId: scope.organizationId } } } : {}),
+      ...this.inRange(range),
+      ...(q
+        ? {
+            AND: [
+              {
+                OR: [
+                  { patientNameSnapshot: { contains: q, mode: 'insensitive' as const } },
+                  ...(digits.length >= 3 ? [{ patientPhoneSnapshot: { contains: digits } }] : []),
+                ],
+              },
+            ],
+          }
+        : {}),
+      ...(bornOnOrBefore || bornAfter
+        ? {
+            patientBirthDate: {
+              not: null,
+              ...(bornOnOrBefore ? { lte: bornOnOrBefore } : {}),
+              ...(bornAfter ? { gt: bornAfter } : {}),
+            },
+          }
+        : {}),
+      ...(query.tagId ? { visitNote: { is: { diagnosisTagId: query.tagId } } } : {}),
+    };
   }
 
   /** The window the page asked for: never longer than a year, and the last month when nobody dated it. */

@@ -129,6 +129,35 @@ export function ReportBars({
   );
 }
 
+export type FunnelRow = { key: string; label: string; count: number; pct: number };
+
+/**
+ * «مسار الحجز»: four rows that read as one story, from «حجز بدأ» to «ما جاش».
+ *
+ * Every row carries its own count and its share of the bookings that started, so the reader sees the drop without
+ * doing the division. The last row is drawn in the danger colour because it is a loss, not a stage, and the label says
+ * so in words as well.
+ */
+export function ReportFunnel({ rows, started }: { rows: FunnelRow[]; started: number }) {
+  return (
+    <div className="rep-funnel">
+      <ul className="rep-funnel__list">
+        {rows.map((row) => (
+          <li className={`rep-funnel__row${row.key === 'noShow' ? ' is-loss' : ''}`} key={row.key}>
+            <span className="rep-funnel__label">{row.label}</span>
+            <span className="rep-funnel__track">
+              <span className="rep-funnel__fill" style={{ width: `${Math.min(100, Math.max(row.pct, row.count > 0 ? 2 : 0))}%` }} />
+            </span>
+            <span className="rep-funnel__count tnum">{figure(row.count)}</span>
+            <span className="rep-funnel__pct tnum">{figure(row.pct)}%</span>
+          </li>
+        ))}
+      </ul>
+      <p className="rep-funnel__base">من {figure(started)} حجز في نفس المدة ونفس الفلاتر.</p>
+    </div>
+  );
+}
+
 /** A block that is still loading: the shape of what is coming, not a spinner that hides it. */
 export function ReportSkeleton({ blocks = 2 }: { blocks?: number }) {
   return (
