@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import SiteFooter from '../../../_components/SiteFooter';
 import SiteHeader from '../../../_components/SiteHeader';
+import Section from '../../../_components/Section';
+import SectionHeader from '../../../_components/SectionHeader';
+import Breadcrumbs from '../../../_components/Breadcrumbs';
 import FacilityCard from '../../../_components/FacilityCard';
 import ResultCard from '../../../_components/ResultCard';
 import { getSiteContact } from '../../../_lib/site-contact';
@@ -134,37 +137,42 @@ export default async function SpecialtyVillagePage({ params }: { params: Params 
           ),
         }}
       />
-      <SiteHeader />
+      <SiteHeader back={false} />
       <section className="results-head page-head">
-        <nav className="note" aria-label="مسار الصفحة" data-specialty-village-breadcrumb>
-          {crumbs.map((crumb, index) => (
-            <span key={crumb.path}>
-              {index > 0 && ' · '}
-              {index === crumbs.length - 1 ? <span>{crumb.name}</span> : <a href={crumb.path}>{crumb.name}</a>}
-            </span>
-          ))}
-        </nav>
+        <div data-specialty-village-breadcrumb>
+          <Breadcrumbs
+            items={crumbs.map((crumb, index) => ({
+              label: crumb.name,
+              href: index === crumbs.length - 1 ? undefined : crumb.path,
+            }))}
+          />
+        </div>
         <p className="eyebrow">{villageNameAr}</p>
         <h1 className="page-title">{copy.heading}</h1>
         <p data-specialty-village-intro>{copy.intro}</p>
       </section>
-      <section className="results-list" aria-live="polite">
-        <div className="section-heading">
-          <h2>{group.nameAr}</h2>
-          <span data-dir-count>
-            {items.length} {placeWord(items.length)}
-          </span>
+      <Section className="results-list" labelledBy="specialty-list-title">
+        <div aria-live="polite">
+          <SectionHeader
+            title={group.nameAr}
+            titleId="specialty-list-title"
+            meta={
+              <span className="section-head__meta" data-dir-count>
+                {items.length} {placeWord(items.length)}
+              </span>
+            }
+          />
+          <div className="directory-grid">
+            {items.map((l) =>
+              cards ? (
+                <FacilityCard key={l.id} place={l} showPhoto={features.FACILITY_CARD_PHOTO} />
+              ) : (
+                <ResultCard key={l.id} place={l} kindLabel={KIND_AR[l.kind] ?? l.kind} search={search(l)} />
+              ),
+            )}
+          </div>
         </div>
-        <div className="directory-grid">
-          {items.map((l) =>
-            cards ? (
-              <FacilityCard key={l.id} place={l} showPhoto={features.FACILITY_CARD_PHOTO} />
-            ) : (
-              <ResultCard key={l.id} place={l} kindLabel={KIND_AR[l.kind] ?? l.kind} search={search(l)} />
-            ),
-          )}
-        </div>
-      </section>
+      </Section>
       <section className="manage-panel" aria-label="روابط تانية" data-specialty-village-links>
         <p className="note">
           <a href={specialtyPath(group)}>كل {group.nameAr} في مطوبس وقُراها</a> ·{' '}

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 /**
  * The head of a section, the same on every page: a small eyebrow line, the title, a sentence of description, then the
  * gap before the content.
@@ -11,12 +13,15 @@ export default function SectionHeader({
   title,
   sub,
   action,
+  meta,
   titleId,
 }: {
   eyebrow?: string;
   title: string;
   sub?: string;
   action?: { label: string; href: string };
+  /** A figure that belongs beside the title rather than after it, such as «١٩ مكان». */
+  meta?: ReactNode;
   titleId?: string;
 }) {
   return (
@@ -26,6 +31,7 @@ export default function SectionHeader({
         <h2 className="section-head__title" id={titleId}>
           {title}
         </h2>
+        {meta}
         {action ? (
           <a className="section-head__action" href={action.href}>
             {action.label}

@@ -3039,16 +3039,17 @@ footer .footer-note {
    =========================================================================== */
 
 /* --- 1. section rhythm ---------------------------------------------------- */
+/* Rhythm only, no colour: the page stays the warm cream it has always been and the cards are the white that sits on it.
+   The owner chose that over alternating bands on 29 December. */
 .section{
   padding-block:var(--section-pad);
-  background:var(--c-section-a);
-  /* the wash is a full-bleed band: the content keeps the page's own shell width */
+  background:transparent;
+  /* the band is full-bleed so its padding is measured from the screen edge: the content keeps the page's shell width */
   margin-inline:calc(50% - 50vw);
   padding-inline:calc(50vw - 50%);
 }
-.section--b{background:var(--c-section-b)}
 /* A section inside a panel (the admin tabs) is not a band: it keeps the panel's own surface. */
-.section--plain{background:transparent;margin-inline:0;padding-inline:0}
+.section--plain{margin-inline:0;padding-inline:0}
 
 /* --- 2. the section head -------------------------------------------------- */
 .section-head{display:block;margin:0 0 var(--section-head-gap)}
@@ -3063,6 +3064,7 @@ footer .footer-note {
   font-weight:var(--fw-section-title);color:var(--c-ink);
 }
 .section-head__sub{margin:var(--sp-2) 0 0;font-size:var(--fs-section-sub);line-height:var(--lh-section-sub);color:var(--c-section-sub);max-width:62ch}
+.section-head__meta{background:var(--c-brand-50);color:var(--c-brand-700);border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-3);font-size:var(--fs-small);font-weight:var(--fw-semi);white-space:nowrap}
 .section-head__action{font-size:var(--fs-small);font-weight:var(--fw-semi);color:var(--c-brand-700);white-space:nowrap;text-decoration:none}
 .section-head__action:hover{text-decoration:underline;text-underline-offset:var(--sp-1)}
 
@@ -3226,11 +3228,6 @@ textarea.field{min-height:calc(var(--h-field) * 2);padding-block:var(--sp-2)}
 .reveal-armed.is-revealed :is(.card-grid,.slot-list,.place-list,.offer-list,.specialty-grid,.featured-strip,.best-grid,.testimonial-strip)>*:nth-child(6){animation-delay:calc(var(--reveal-stagger) * 5)}
 .reveal-armed.is-revealed :is(.card-grid,.slot-list,.place-list,.offer-list,.specialty-grid,.featured-strip,.best-grid,.testimonial-strip)>*:nth-child(n+7){animation-delay:calc(var(--reveal-stagger) * 6)}
 @keyframes reveal-card{from{opacity:0;transform:translateY(var(--reveal-shift))}to{opacity:1;transform:none}}
-/* the two surfaces alternate down the page, so two neighbouring sections never read as one block */
-main>.section:nth-of-type(even){background:var(--c-section-b)}
-main>.section--plain{background:transparent}
-/* an explicit tone wins over the automatic alternation */
-main>.section--a{background:var(--c-section-a)}
 @media(prefers-reduced-motion:reduce){
   .section.reveal-armed,.reveal-armed.is-revealed :is(.card-grid,.slot-list,.place-list,.offer-list,.specialty-grid,.featured-strip,.best-grid,.testimonial-strip)>*{opacity:1;transform:none;transition:none;animation:none}
   .reveal-armed :is(.card-grid,.slot-list,.place-list,.offer-list,.specialty-grid,.featured-strip,.best-grid,.testimonial-strip)>*{opacity:1}

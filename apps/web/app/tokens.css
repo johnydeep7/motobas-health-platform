@@ -107,8 +107,8 @@
      alternates between so two neighbours never read as one block */
   --section-pad:var(--sp-8);            /* 64px, desk */
   --section-pad-sm:40px;                /* phone */
-  --c-section-a:var(--c-surface);       /* #FFFFFF */
-  --c-section-b:#F7FBFD;                /* the cool wash the study alternates with white */
+  /* No section surfaces: on 29 December the owner settled the page on the warm cream it already had, with white cards
+     laid on it. A section is rhythm only, and the colour comes from the page behind it. */
 
   /* section head: eyebrow line, title, description, then the gap before the content */
   --fs-eyebrow:var(--fs-micro);         /* 13px */
