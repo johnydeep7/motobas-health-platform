@@ -84,6 +84,28 @@ describe('«الحجوزات» in the panel', () => {
     expect(within(table).getAllByText('٢٥٠ جنيه')).toHaveLength(2);
   });
 
+  // On a phone the row becomes a card: the patient leads it, every other cell says which column it is, and the
+  // actions keep their full height. The markup is what carries the labels; the stylesheet turns it into cards.
+  it('labels every cell of a row for the phone, with the patient leading the card', async () => {
+    panel([booking()]);
+    render(<BookingsTab setMsg={() => {}} />);
+
+    await screen.findByRole('heading', { name: /الحجوزات \(1\)/ });
+    const table = screen.getByRole('table');
+    expect(table).toHaveClass('table-cards');
+    expect(table.parentElement).toHaveClass('table-cards-wrap');
+
+    const row = within(table)
+      .getAllByRole('row')
+      .find((r) => within(r).queryByText('منى حسن'))!;
+    const cells = within(row).getAllByRole('cell');
+    // Seven columns, seven cells: the patient's own cell is the card's title and carries no label.
+    expect(cells).toHaveLength(7);
+    expect(cells[0]).toHaveAttribute('data-card-title');
+    expect(cells[0]).not.toHaveAttribute('data-label');
+    expect(cells.map((c) => c.getAttribute('data-label'))).toEqual([null, 'العيادة', 'الخدمة', 'الميعاد', 'الحالة', 'المبلغ', 'إجراءات']);
+  });
+
   it('says a booking has no fixed appointment and no price instead of inventing either', async () => {
     panel([
       booking({

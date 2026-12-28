@@ -126,28 +126,31 @@ export function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
         <>
           <h2>الزيارات بتيجي منين</h2>
           <div className="manage-panel">
-            <table className="clinic-hours">
-              <thead>
-                <tr>
-                  <th>المصدر</th>
-                  <th>بحث</th>
-                  <th>صفحة مكان</th>
-                  <th>بدأ حجز</th>
-                  <th>حجز اتأكد</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.channels.map((c) => (
-                  <tr key={c.channel}>
-                    <th scope="row">{CHANNEL_AR[c.channel] ?? c.channel}</th>
-                    <td>{c.searches}</td>
-                    <td>{c.placeViews}</td>
-                    <td>{c.bookingStarted}</td>
-                    <td>{c.bookingConfirmed}</td>
+            <p className="table-hint">اسحب لعرض باقي الأعمدة</p>
+            <div className="table-scroll">
+              <table className="clinic-hours">
+                <thead>
+                  <tr>
+                    <th>المصدر</th>
+                    <th>بحث</th>
+                    <th>صفحة مكان</th>
+                    <th>بدأ حجز</th>
+                    <th>حجز اتأكد</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.channels.map((c) => (
+                    <tr key={c.channel}>
+                      <th scope="row">{CHANNEL_AR[c.channel] ?? c.channel}</th>
+                      <td>{c.searches}</td>
+                      <td>{c.placeViews}</td>
+                      <td>{c.bookingStarted}</td>
+                      <td>{c.bookingConfirmed}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <p className="note">
               المصدر بيتسجل من لينك عليه <code dir="ltr">?src=whatsapp</code> أو <code dir="ltr">?src=facebook</code> أو من الصفحة اللي
               الزائر جاي منها (جوجل، فيسبوك، واتساب). «مش متسجل» يعني العدادات القديمة اللي اتسجلت قبل ما المصدر يتسجل.

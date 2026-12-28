@@ -229,38 +229,42 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
           والمتابعة بس، والأرقام مش متخزنة عندنا عشان تتعرض.
         </p>
         {settings?.awaiting?.length ? (
-          <table className="review-table">
-            <thead>
-              <tr>
-                <th>الحجز</th>
-                <th>المريض</th>
-                <th>التليفون</th>
-                <th>العيادة</th>
-                <th>الميعاد</th>
-                <th>الكود بيخلص</th>
-                <th>الحالة</th>
-              </tr>
-            </thead>
-            <tbody>
-              {settings.awaiting.map((row) => (
-                <tr key={row.bookingId}>
-                  <td>
-                    <bdi>{row.reference}</bdi>
-                  </td>
-                  <td>{row.patientName}</td>
-                  <td dir="ltr">{row.patientPhone}</td>
-                  <td>
-                    {row.clinic}
-                    <br />
-                    <span className="note">{row.service}</span>
-                  </td>
-                  <td>{whenAr(row.when, true)}</td>
-                  <td>{whenAr(row.expiresAt)}</td>
-                  <td>{leftAr(row)}</td>
+          <div className="table-scroll table-cards-wrap">
+            <table className="review-table table-cards">
+              <thead>
+                <tr>
+                  <th>الحجز</th>
+                  <th>المريض</th>
+                  <th>التليفون</th>
+                  <th>العيادة</th>
+                  <th>الميعاد</th>
+                  <th>الكود بيخلص</th>
+                  <th>الحالة</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {settings.awaiting.map((row) => (
+                  <tr key={row.bookingId}>
+                    <td data-card-title>
+                      <bdi>{row.reference}</bdi>
+                    </td>
+                    <td data-label="المريض">{row.patientName}</td>
+                    <td data-label="التليفون" dir="ltr">
+                      {row.patientPhone}
+                    </td>
+                    <td data-label="العيادة">
+                      {row.clinic}
+                      <br />
+                      <span className="note">{row.service}</span>
+                    </td>
+                    <td data-label="الميعاد">{whenAr(row.when, true)}</td>
+                    <td data-label="الكود بيخلص">{whenAr(row.expiresAt)}</td>
+                    <td data-label="الحالة">{leftAr(row)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <p className="manage-message" role="status">
             مفيش أكواد تحقق مستنية دلوقتي.

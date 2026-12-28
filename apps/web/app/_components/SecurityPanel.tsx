@@ -198,28 +198,31 @@ export default function SecurityPanel({ call }: { call: Call }) {
           ) : (
             <p className="report-line">مفيش تنبيه دلوقتي. الأرقام تحت في آخر {n(status.windowMinutes)} دقيقة.</p>
           )}
-          <table className="report-table">
-            <thead>
-              <tr>
-                <th className="cell-start">النوع</th>
-                <th>آخر {n(status.windowMinutes)} دقيقة</th>
-                <th>آخر 24 ساعة</th>
-                <th>حد التنبيه</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.keys(KIND_AR).map((kind) => (
-                <tr key={kind}>
-                  <td>{KIND_AR[kind]}</td>
-                  <td className={`cell-center${(status.counts[kind] ?? 0) >= (status.thresholds[kind] ?? Infinity) ? ' over' : ''}`}>
-                    {n(status.counts[kind])}
-                  </td>
-                  <td className="cell-center">{n(status.last24h[kind])}</td>
-                  <td className="cell-center">{status.thresholds[kind] ? n(status.thresholds[kind]) : '—'}</td>
+          <p className="table-hint">اسحب لعرض باقي الأعمدة</p>
+          <div className="table-scroll">
+            <table className="report-table">
+              <thead>
+                <tr>
+                  <th className="cell-start">النوع</th>
+                  <th>آخر {n(status.windowMinutes)} دقيقة</th>
+                  <th>آخر 24 ساعة</th>
+                  <th>حد التنبيه</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {Object.keys(KIND_AR).map((kind) => (
+                  <tr key={kind}>
+                    <td>{KIND_AR[kind]}</td>
+                    <td className={`cell-center${(status.counts[kind] ?? 0) >= (status.thresholds[kind] ?? Infinity) ? ' over' : ''}`}>
+                      {n(status.counts[kind])}
+                    </td>
+                    <td className="cell-center">{n(status.last24h[kind])}</td>
+                    <td className="cell-center">{status.thresholds[kind] ? n(status.thresholds[kind]) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {status.topRoutes.length > 0 && (
             <p className="report-line">
               أكتر مسارات اترفضت في آخر 24 ساعة: {status.topRoutes.map((r) => `${r.route} (${n(r.count)})`).join(' · ')}
