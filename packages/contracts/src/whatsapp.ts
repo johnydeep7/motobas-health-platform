@@ -163,37 +163,44 @@ export const isEgyptianMobile = (phone: string): boolean =>
   /^01[0125]\d{8}$/.test(phone.replace(/\D/g, '').replace(/^0020/, '0').replace(/^20/, '0'));
 
 /**
- * The number the clinic's WhatsApp buttons open, from the branch's own record.
+ * The number the clinic's WhatsApp buttons open, from the branch's own record — and only that number.
  *
- * A branch can name the number it uses for WhatsApp; when it does not, its published phone is used if it is a mobile,
- * because that is the number the clinic already answers. A landline never becomes a WhatsApp link: the chat would not
- * open, and a button that cannot work is worse than no button. A branch that switched WhatsApp off has none at all.
+ * There is no guess: a branch shows a WhatsApp button only when it named the number to open. Falling back to the phone
+ * on the record looked helpful and was not: a landline is a valid phone number and an impossible WhatsApp chat, so a
+ * patient pressed a button that could not work. A number that is not one WhatsApp can open is refused here rather than
+ * drawn as a button, and the panel says why in words the clinic can act on.
+ *
+ * An Egyptian landline (20 + an area code) never passes. An Egyptian mobile does, in either form the clinic types. A
+ * number with a country code other than Egypt is taken as given: a clinic outside Egypt is a real future, and nothing
+ * here can know its mobile ranges.
  */
-export function resolveWhatsappNumber(input: {
-  whatsappNumber?: string | null;
-  whatsappEnabled?: boolean | null;
-  phone?: string | null;
-}): string | null {
+export function resolveWhatsappNumber(input: { whatsappNumber?: string | null; whatsappEnabled?: boolean | null }): string | null {
   if (input.whatsappEnabled === false) return null;
-  const explicit = (input.whatsappNumber ?? '').trim();
-  if (explicit) {
-    const digits = whatsappInternational(explicit);
-    // Anything with a country code is taken as given: a clinic outside Egypt is a real future, and its number is valid
-    // as long as it is digits. A local number that is not a mobile cannot open a chat, so it is not offered.
-    if (
-      digits.length >= 10 &&
-      (explicit.trim().startsWith('+') ||
-        explicit.trim().startsWith('00') ||
-        isEgyptianMobile(explicit) ||
-        !explicit.trim().startsWith('0'))
-    ) {
-      return digits;
-    }
+  const typed = (input.whatsappNumber ?? '').trim();
+  if (!typed) return null;
+  if (whatsappNumberProblem(typed)) return null;
+  return whatsappInternational(typed);
+}
+
+/**
+ * Why a number cannot open a WhatsApp chat, in the clinic's words — or null when it can.
+ *
+ * The panel shows this beside the field, so a clinic that typed its landline is told what to type instead of saving a
+ * button that does nothing.
+ */
+export function whatsappNumberProblem(value: string): string | null {
+  const typed = (value ?? '').trim();
+  if (!typed) return null;
+  if (!/^[0-9+ ]{6,20}$/.test(typed)) return 'الرقم لازم يكون أرقام بس، من غير حروف.';
+  const digits = whatsappInternational(typed);
+  if (digits.startsWith('20')) {
+    // Egyptian: only a mobile can open a WhatsApp chat. «20 1[0125]» and eight more digits is a mobile; anything else
+    // under Egypt's country code is a landline or a short code, and neither can be messaged.
+    if (!/^201[0125]\d{8}$/.test(digits)) return 'ده رقم أرضي. واتساب بيفتح على أرقام الموبايل بس (010، 011، 012، 015).';
     return null;
   }
-  const phone = (input.phone ?? '').trim();
-  if (phone && isEgyptianMobile(phone)) return whatsappInternational(phone);
-  return null;
+  if (digits.length >= 10) return null;
+  return 'الرقم قصير. اكتبه كامل مع كود الدولة، أو كموبايل مصري زي 01012345678.';
 }
 
 /** The link that opens WhatsApp on this number with the words already typed. */

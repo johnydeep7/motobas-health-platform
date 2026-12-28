@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import * as argon2 from 'argon2';
-import { resolveWhatsappNumber } from '@motobas/contracts';
+import { resolveWhatsappNumber, whatsappNumberProblem } from '@motobas/contracts';
 import { AuditActorType, MembershipRole, MembershipStatus, Prisma, UserStatus } from '../generated/prisma/client';
 import { CreateMemberDto } from './dto/create-member.dto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -168,15 +168,14 @@ export class OrganizationsService {
       phone: branch.phone,
       whatsappNumber: branch.whatsappNumber,
       whatsappEnabled: branch.whatsappEnabled,
-      resolved: resolveWhatsappNumber({
-        whatsappNumber: branch.whatsappNumber,
-        whatsappEnabled: branch.whatsappEnabled,
-        phone: branch.phone,
-      }),
+      resolved: resolveWhatsappNumber({ whatsappNumber: branch.whatsappNumber, whatsappEnabled: branch.whatsappEnabled }),
     };
   }
 
-  /** The clinic writes its WhatsApp number and switch. An empty number falls back to the branch's own mobile phone. */
+  /**
+   * The clinic writes its WhatsApp number and switch. An empty number means «no WhatsApp button», not «use the phone on
+   * the record»: a landline is a valid phone and an impossible chat, and a button that cannot work is worse than none.
+   */
   async updateBranchWhatsapp(
     userId: string,
     organizationId: string,
@@ -191,6 +190,10 @@ export class OrganizationsService {
     const data: Prisma.BranchUpdateInput = {};
     if (dto.whatsappNumber !== undefined) {
       const cleaned = dto.whatsappNumber === null ? '' : dto.whatsappNumber.trim();
+      // A landline is a real phone number and an impossible WhatsApp chat. Saving it would draw a button that cannot
+      // work, so it is refused here with the words the clinic can act on.
+      const problem = cleaned ? whatsappNumberProblem(cleaned) : null;
+      if (problem) throw new BadRequestException({ code: 'BRANCH_WHATSAPP_INVALID', message: problem });
       data.whatsappNumber = cleaned === '' ? null : cleaned;
     }
     if (dto.whatsappEnabled !== undefined) data.whatsappEnabled = dto.whatsappEnabled;

@@ -57,15 +57,34 @@ after(async () => {
 
 const waUrl = (branchId = ctx.branch.id, orgId = ctx.org.id) => `/organizations/${orgId}/branches/${branchId}/whatsapp`;
 
-test('a branch that never named a number falls back to its own mobile, and says so', async () => {
+test('a branch that named no number shows no WhatsApp button, even when its phone is a mobile', async () => {
   const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
   const r = await staff(s, 'GET', waUrl());
   assert.equal(r.status, 200);
   const body = await r.json();
   assert.equal(body.whatsappNumber, null);
   assert.equal(body.whatsappEnabled, true);
-  // The phone is a mobile, so the buttons open it without the clinic typing the number twice.
-  assert.equal(body.resolved, '201000000009');
+  // No guessing from the phone on the record: the button exists because the clinic named the number, not because a
+  // number happened to be there.
+  assert.equal(body.resolved, null);
+  const clinic = await (await fetch(API + `/directory/clinics/${ctx.branch.id}`)).json();
+  assert.equal(clinic.whatsapp, null, 'the public page draws no WhatsApp button');
+  assert.equal(clinic.phone, '01000000009', 'the published phone is untouched');
+});
+
+test('a branch whose only number is a landline never gets a WhatsApp button', async () => {
+  // A real shape from the directory: a radiology centre on a Mutubas landline.
+  await prisma.branch.update({ where: { id: ctx.otherBranch.id }, data: { phone: '0472712838' } });
+  const clinic = await (await fetch(API + `/directory/clinics/${ctx.otherBranch.id}`)).json();
+  assert.equal(clinic.whatsapp, null);
+  assert.equal(clinic.phone, '0472712838');
+  // And typing that landline into the field is refused with a sentence the clinic can act on, not saved as a button.
+  const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.otherMgr.id } })).email);
+  const refused = await staff(s, 'PATCH', waUrl(ctx.otherBranch.id, ctx.other.id), { whatsappNumber: '0472712838' });
+  assert.equal(refused.status, 400);
+  assert.match((await refused.json()).message, /أرضي/);
+  const still = await (await fetch(API + `/directory/clinics/${ctx.otherBranch.id}`)).json();
+  assert.equal(still.whatsapp, null);
 });
 
 test('the clinic saves a number and closes the switch, and the public page follows', async () => {
@@ -87,16 +106,20 @@ test('the clinic saves a number and closes the switch, and the public page follo
   assert.equal(clinic.whatsapp, '201001234567');
 });
 
-test('an empty number puts the branch back on its own phone, and a landline offers nothing', async () => {
+test('clearing the number takes the button away, and a landline typed in is refused', async () => {
   const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
   const cleared = await staff(s, 'PATCH', waUrl(), { whatsappNumber: '' });
   assert.equal(cleared.status, 200);
-  assert.equal((await cleared.json()).whatsappNumber, null);
+  const afterClear = await cleared.json();
+  assert.equal(afterClear.whatsappNumber, null);
+  assert.equal(afterClear.resolved, null, 'clearing the number takes the button away');
 
-  // A landline cannot open a WhatsApp chat, so it is not offered as one.
+  // A landline cannot open a WhatsApp chat, so saving it is refused with a reason instead of drawing a dead button.
   const landline = await staff(s, 'PATCH', waUrl(), { whatsappNumber: '0472721221' });
-  assert.equal((await landline.json()).resolved, null);
-  await staff(s, 'PATCH', waUrl(), { whatsappNumber: '' });
+  assert.equal(landline.status, 400);
+  assert.match((await landline.json()).message, /أرضي/);
+  const clinic = await (await fetch(API + `/directory/clinics/${ctx.branch.id}`)).json();
+  assert.equal(clinic.whatsapp, null);
 });
 
 test('a manager of another clinic cannot read or write this branch', async () => {

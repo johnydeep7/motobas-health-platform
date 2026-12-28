@@ -8,6 +8,7 @@ import {
   resolveWhatsappNumber,
   whatsappInternational,
   whatsappLink,
+  whatsappNumberProblem,
   whatsappTemplateProblem,
   whatsappTemplatesFrom,
 } from '@motobas/contracts';
@@ -34,17 +35,31 @@ test('a confirmation without the booking number is refused, because the clinic c
   assert.match(whatsappTemplateProblem('clinicIntro', '   ') ?? '', /فاضية/);
 });
 
-test('the number is the branch record, then its mobile phone, and never a landline', () => {
-  assert.equal(resolveWhatsappNumber({ whatsappNumber: '01001234567', phone: '0472721221' }), '201001234567');
+test('only a number the clinic named opens a button, and never a landline', () => {
+  assert.equal(resolveWhatsappNumber({ whatsappNumber: '01001234567' }), '201001234567');
   assert.equal(resolveWhatsappNumber({ whatsappNumber: '+20 100 123 4567' }), '201001234567');
-  assert.equal(resolveWhatsappNumber({ whatsappNumber: null, phone: '01004419520' }), '201004419520');
-  // A landline cannot open a WhatsApp chat, so no button is offered rather than a button that cannot work.
-  assert.equal(resolveWhatsappNumber({ whatsappNumber: null, phone: '0472721221' }), null);
-  assert.equal(resolveWhatsappNumber({ whatsappNumber: '0472721221', phone: null }), null);
-  // The branch's switch closes the door on both.
-  assert.equal(resolveWhatsappNumber({ whatsappNumber: '01001234567', phone: null, whatsappEnabled: false }), null);
-  assert.equal(resolveWhatsappNumber({ whatsappNumber: '', phone: '01001234567' }), '201001234567');
+  // No guessing: an empty field is «no WhatsApp button», not «use the phone on the record». A branch whose published
+  // number is a landline used to get a button that could not work.
+  assert.equal(resolveWhatsappNumber({ whatsappNumber: null }), null);
+  assert.equal(resolveWhatsappNumber({ whatsappNumber: '' }), null);
   assert.equal(resolveWhatsappNumber({}), null);
+  // A landline is refused in every form the clinic could type it: local, international, or with 00.
+  assert.equal(resolveWhatsappNumber({ whatsappNumber: '0472721221' }), null);
+  assert.equal(resolveWhatsappNumber({ whatsappNumber: '+20 47 271 9991' }), null);
+  assert.equal(resolveWhatsappNumber({ whatsappNumber: '0020472719991' }), null);
+  // The branch's switch closes the door on a number that is otherwise fine.
+  assert.equal(resolveWhatsappNumber({ whatsappNumber: '01001234567', whatsappEnabled: false }), null);
+});
+
+test('a landline is explained to the clinic in its own words, not saved as a dead button', () => {
+  assert.match(whatsappNumberProblem('0472721221') ?? '', /أرضي/);
+  assert.match(whatsappNumberProblem('+20 47 271 9991') ?? '', /أرضي/);
+  assert.equal(whatsappNumberProblem('01001234567'), null);
+  assert.equal(whatsappNumberProblem('+20 100 123 4567'), null);
+  // A number outside Egypt is taken as given: nothing here can know its mobile ranges.
+  assert.equal(whatsappNumberProblem('+44 7700 900123'), null);
+  assert.match(whatsappNumberProblem('0100abc') ?? '', /أرقام/);
+  assert.match(whatsappNumberProblem('1234567') ?? '', /قصير/);
 });
 
 test('the link is wa.me with digits only and the words already written', () => {
