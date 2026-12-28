@@ -244,6 +244,10 @@ export const API_ERRORS: Record<string, Entry> = {
     ar: 'اسم التخصص لازم يكون كلام واضح، مش كود. اكتب الاسم اللي المريض يقراه.',
     en: 'A specialty name must be readable words, not a code.',
   },
+  SPECIALTY_ALREADY_EXISTS: {
+    ar: 'فيه قسم بياخد الكلمة دي بالفعل: «{name}». ضيف الكلمات اللي عايزها على القسم ده بدل ما تعمل قسم جديد.',
+    en: 'A section already answers to that word: {name}. Add the words to it instead of creating a new one.',
+  },
 
   // ---- the patient's own account ----
   PATIENT_ACCOUNTS_OFF: {
