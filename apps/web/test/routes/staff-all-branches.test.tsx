@@ -33,7 +33,7 @@ const booking = (id: string, name: string, start: string) => ({
 function api(user: Record<string, unknown>) {
   return mockFetch((url) => {
     if (url.endsWith('/public/features')) return { body: { switches: {} } };
-    if (url.endsWith('/auth/me')) return { body: { csrfToken: 'csrf', user } };
+    if (url.endsWith('/auth/me')) return { body: { csrfToken: 'csrf', user: { memberships: [user] } } };
     if (url.endsWith('/organizations/org1'))
       return {
         body: {

@@ -414,7 +414,6 @@ export default function StaffPage() {
             // The desk's list is the screen that can hold several branches' rows: the day panels below belong to one
             // branch and stay closed while the scope covers them all.
             if (!pwPromptRef.current) setView('list');
-            void load(start, '');
             return;
           }
           const landed = `${start.split('|')[0]}|${extra[0].branchId}`;
@@ -644,7 +643,12 @@ export default function StaffPage() {
     const [org, branch] = value.split('|');
     if (branch === 'ALL') {
       setPanelBranch(branches.find((b) => b.organizationId === org)?.id ?? '');
-      setView('list');
+      // The desk that works every branch reads the bookings list; an owner or a manager picking the whole clinic is
+      // after the clinic-wide reports, which is where this choice has always landed them.
+      const deskCoversEveryBranch = !!memberships?.some(
+        (m) => m.organizationId === org && !m.branchId && ['RECEPTION', 'DOCTOR'].includes(m.role),
+      );
+      setView(deskCoversEveryBranch ? 'list' : 'reports');
     }
     void load(value, status);
   }
