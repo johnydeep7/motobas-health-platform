@@ -333,7 +333,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                         : state === 'REQUEST'
                           ? 'طلب حجز تؤكده المنشأة'
                           : state === 'NO_SLOTS'
-                            ? 'لا توجد مواعيد متاحة للحجز الآن'
+                            ? 'مفيش مواعيد منشورة — اطلب حجز'
                             : 'اتصل بالمكان'}
                     </span>
                     {state === 'BOOKABLE' && item.nextSlotAt && <span>{`أقرب موعد: ${nextFmt.format(new Date(item.nextSlotAt))}`}</span>}

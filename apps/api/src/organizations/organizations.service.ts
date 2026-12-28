@@ -20,9 +20,10 @@ export class OrganizationsService {
 
   async createOrganization(userId: string, dto: CreateOrganizationDto) {
     return this.prisma.$transaction(async (tx) => {
-      // Same default as the public sign-up: a facility created here has not been verified, so it starts on
-      // «يحتاج تأكيد من العيادة» and its services inherit that policy.
-      const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type, bookingAcceptance: 'CONFIRM' } });
+      // Same default as the public sign-up: a new facility books directly, so a service it adds without choosing a
+      // mode takes an appointment on a published time rather than a request (see the sign-up controller for the date
+      // the owner reversed the old default).
+      const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type, bookingAcceptance: 'AUTO' } });
       // A brand-new organisation has no stage yet, so the cap passes; the check is here so the owner membership is
       // created through the same rule as every other membership.
       await this.limits.assertStaffAllowed(organization.id, tx);

@@ -1,10 +1,12 @@
-// A clinic that registers itself opens on «يحتاج تأكيد من العيادة», never on «تلقائي».
+// A clinic that registers itself opens on «تلقائي», and a service it adds without choosing a mode books directly.
 //
-// The owner approved this on 18 December 2026: a place nobody at the platform has reviewed yet must not take
-// instantly confirmed appointments from its first minute. What this suite proves:
-//   - the organisation a self sign-up creates carries the CONFIRM policy;
-//   - a service the owner adds without choosing a mode lands as a request (REQUEST), not an instant booking;
-//   - the owner can still choose «حجز مباشر» for one service when that is what the clinic wants;
+// The owner reversed the old default on 28 December 2026. From 18 December a self-registered clinic opened on
+// «يحتاج تأكيد من العيادة», so a patient chose a day and waited for a confirmation; that is the opposite of the
+// product's promise (a real appointment on a published time), so a new facility now books directly. What this
+// suite proves:
+//   - the organisation a self sign-up creates carries the AUTO policy;
+//   - a service the owner adds without choosing a mode lands as a direct booking, not a request;
+//   - the owner can still choose «طلب حجز» for one service when that is what the clinic wants;
 //   - the admin's «قبول الحجز» switch still works on a self-registered clinic, and a service added afterwards
 //     follows the facility, exactly as it did before this default changed;
 //   - a facility that never stated a policy is not touched by any of it.
@@ -85,16 +87,16 @@ after(async () => {
   await prisma.$disconnect();
 });
 
-test('a self-registered clinic starts on «يحتاج تأكيد من العيادة»', async () => {
+test('a self-registered clinic starts on «تلقائي»', async () => {
   const org = await prisma.organization.findUnique({
     where: { id: ctx.clinic.organizationId },
     select: { bookingAcceptance: true, verificationStatus: true },
   });
   assert.equal(org.verificationStatus, 'PENDING', 'it is still waiting for review');
-  assert.equal(org.bookingAcceptance, 'CONFIRM', 'the facility carries the confirm policy from the first second');
+  assert.equal(org.bookingAcceptance, 'AUTO', 'the facility books directly from the first second');
 });
 
-test('a service the owner adds without choosing a mode waits for the clinic to confirm', async () => {
+test('a service the owner adds without choosing a mode books directly', async () => {
   const res = await call(
     'POST',
     `/organizations/${ctx.clinic.organizationId}/branches/${ctx.clinic.branchId}/services`,
@@ -108,37 +110,37 @@ test('a service the owner adds without choosing a mode waits for the clinic to c
   const text = await res.text();
   assert.equal(res.status, 201, text);
   const created = JSON.parse(text);
-  assert.equal(created.bookingMode, 'REQUEST', 'no mode sent means the facility policy, which is confirm');
+  assert.equal(created.bookingMode, 'DIRECT', 'no mode sent means the facility policy, which is now direct');
   assert.equal(created.isActive, false, 'it still waits for the admin to switch it on');
   ctx.firstServiceId = created.id;
 });
 
-test('the owner can still choose an instant booking for one service', async () => {
+test('the owner can still choose a request for one service', async () => {
   const res = await call(
     'POST',
     `/organizations/${ctx.clinic.organizationId}/branches/${ctx.clinic.branchId}/services`,
     {
       serviceName: `كشف أطفال ${tag}`,
-      bookingMode: 'DIRECT',
+      bookingMode: 'REQUEST',
       durationMinutes: 15,
     },
     ctx.clinic.token,
   );
   assert.equal(res.status, 201);
-  assert.equal((await res.json()).bookingMode, 'DIRECT', 'an explicit choice is respected');
+  assert.equal((await res.json()).bookingMode, 'REQUEST', 'an explicit choice is respected');
 });
 
 test('the admin switch still flips a self-registered clinic, and new services follow the facility', async () => {
-  const toAuto = await call(
+  const toConfirm = await call(
     'PATCH',
     `/platform-admin/manage/organizations/${ctx.clinic.organizationId}/booking-acceptance`,
-    { acceptance: 'AUTO' },
+    { acceptance: 'CONFIRM' },
     ctx.adminToken,
   );
-  assert.equal(toAuto.status, 200, JSON.stringify(await toAuto.clone().json()));
-  assert.equal((await toAuto.json()).servicesChanged, 2, 'both bookable services move');
+  assert.equal(toConfirm.status, 200, JSON.stringify(await toConfirm.clone().json()));
+  assert.equal((await toConfirm.json()).servicesChanged, 2, 'both bookable services move');
   const first = await prisma.branchService.findUnique({ where: { id: ctx.firstServiceId }, select: { bookingMode: true } });
-  assert.equal(first.bookingMode, 'DIRECT', 'the switch still works');
+  assert.equal(first.bookingMode, 'REQUEST', 'the switch still works');
 
   const follows = await call(
     'POST',
@@ -150,15 +152,16 @@ test('the admin switch still flips a self-registered clinic, and new services fo
     ctx.clinic.token,
   );
   assert.equal(follows.status, 201);
-  assert.equal((await follows.json()).bookingMode, 'DIRECT', 'a service added after the switch follows the facility');
+  assert.equal((await follows.json()).bookingMode, 'REQUEST', 'a service added after the switch follows the facility');
 
-  const toConfirm = await call(
+  const toAuto = await call(
     'PATCH',
     `/platform-admin/manage/organizations/${ctx.clinic.organizationId}/booking-acceptance`,
-    { acceptance: 'CONFIRM' },
+    { acceptance: 'AUTO' },
     ctx.adminToken,
   );
-  assert.equal(toConfirm.status, 200);
+  assert.equal(toAuto.status, 200);
+  assert.equal((await toAuto.json()).servicesChanged, 3, 'all three bookable services move back');
   const again = await call(
     'POST',
     `/organizations/${ctx.clinic.organizationId}/branches/${ctx.clinic.branchId}/services`,
@@ -169,7 +172,7 @@ test('the admin switch still flips a self-registered clinic, and new services fo
     ctx.clinic.token,
   );
   assert.equal(again.status, 201);
-  assert.equal((await again.json()).bookingMode, 'REQUEST', 'and follows it back');
+  assert.equal((await again.json()).bookingMode, 'DIRECT', 'and follows it back');
 });
 
 test('a facility that never stated a policy keeps its own services as they are', async () => {

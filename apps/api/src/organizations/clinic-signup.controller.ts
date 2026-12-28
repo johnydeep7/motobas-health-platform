@@ -123,11 +123,14 @@ export class ClinicSignupController {
     try {
       const result = await this.prisma.$transaction(async (tx) => {
         const user = await tx.user.create({ data: { email, phone, passwordHash, displayName: dto.ownerName.trim(), status: 'ACTIVE' } });
-        // A place that registers itself opens on «يحتاج تأكيد من العيادة»: nobody at the platform has looked at it yet,
-        // so a booking is a request the clinic confirms rather than an appointment confirmed on its behalf. The owner
-        // can choose otherwise per service, and the platform admin can flip the whole facility with «قبول الحجز».
+        // A place that registers itself opens on «تلقائي»: a booking is a real appointment on a published time, which is
+        // the promise «ميعاد» makes. The owner was on «يحتاج تأكيد» from 18 December until 28 December 2026, and he
+        // reversed it: a new facility that makes patients wait for a confirmation is the opposite of the product.
+        // Until the clinic publishes working hours its services have no time to offer, and the patient gets «اطلب حجز»
+        // instead of a phone number, so nothing is lost in the first hour either. The owner can still choose a mode per
+        // service, and the platform admin can flip the whole facility to «يحتاج تأكيد من العيادة» with «قبول الحجز».
         const org = await tx.organization.create({
-          data: { name: dto.clinicName.trim(), type: dto.type, verificationStatus: 'PENDING', specialtyAr, bookingAcceptance: 'CONFIRM' },
+          data: { name: dto.clinicName.trim(), type: dto.type, verificationStatus: 'PENDING', specialtyAr, bookingAcceptance: 'AUTO' },
         });
         // «حدود الباقة»: the first branch of a brand-new clinic. A new row has no stage, so this passes; it is here so
         // the signup path is guarded by the same rule as every other path rather than by a promise that it is safe.

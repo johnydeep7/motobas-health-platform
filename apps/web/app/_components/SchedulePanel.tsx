@@ -157,7 +157,12 @@ export default function SchedulePanel({
   });
   /** A direct service with no hours cannot be booked at all; turning it into a request is the one-click fix. */
   async function makeRequest() {
-    if (!svc || !window.confirm('نحوّل الخدمة دي لـ«طلب حجز»؟ المريض هيختار اليوم، والاستقبال هيأكد الميعاد. المواعيد المنشورة هتتشال.'))
+    if (
+      !svc ||
+      !window.confirm(
+        'نحوّل الخدمة دي لـ«طلب حجز»؟ المريض مش هيشوف ميعاد: هيختار اليوم، والاستقبال لازم يأكد الميعاد. ولحد ما يتأكد، الحجز مش مؤكد. المواعيد المنشورة هتتشال.',
+      )
+    )
       return;
     setMsg('');
     const r = await call(`${base}/services/${svc.id}`, 'PATCH', { bookingMode: 'REQUEST' });
@@ -173,10 +178,16 @@ export default function SchedulePanel({
   const stateLine = !svc ? null : svc.bookingMode === 'CONTACT_ONLY' ? (
     <p className="hint">الخدمة دي «تواصل بس»، مش بتظهر للحجز خالص. لو عايز تستقبل حجوزات عليها، غيّر طريقة الحجز من «الخدمات والأسعار».</p>
   ) : svc.bookingMode === 'REQUEST' ? (
-    <p className="hint">
-      الخدمة دي «طلب حجز»: المريض بيختار اليوم، والاستقبال بيأكد الميعاد. مش محتاجة مواعيد عمل، والمرضى بيقدروا يبعتوا طلب من دلوقتي. لو
-      عايز تفتح مواعيد مباشرة، ضيف أيام العمل تحت.
-    </p>
+    <div className="hint">
+      <p>
+        الخدمة دي «طلب حجز»: المريض بيختار اليوم، والاستقبال بيأكد الميعاد. مش محتاجة مواعيد عمل، والمرضى بيقدروا يبعتوا طلب من
+        دلوقتي. لو عايز تفتح مواعيد مباشرة، ضيف أيام العمل تحت.
+      </p>
+      <p className="mode-warning" data-request-warning="schedule">
+        المريض مش هيشوف ميعاد في الوضع ده، وده معناه إن الحجز مش مؤكد: هيختار يوم بس، والحجز يفضل «قيد المراجعة» لحد ما الاستقبال
+        يأكدله وقت. طلب مش بيتأكد في وقته بينتهي لوحده بعد ٤٨ ساعة.
+      </p>
+    </div>
   ) : rules.length ? (
     <p className="hint">«حجز مباشر»: المرضى بيشوفوا المواعيد المنشورة ويحجزوا واحد منها. أيام العمل تحت هي اللي بتظهر لهم.</p>
   ) : (

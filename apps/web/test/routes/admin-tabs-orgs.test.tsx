@@ -472,7 +472,7 @@ describe('قبول الحجز - the one switch the owner uses', () => {
     );
 
     expect(screen.getByRole('button', { name: 'تلقائي' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('المريض بياخد ميعاد مؤكد على طول.')).toBeInTheDocument();
+    expect(screen.getByText('المريض بياخد ميعاد مؤكد على طول، من المواعيد اللي العيادة نشرتها.')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'يحتاج تأكيد من العيادة' }));
 

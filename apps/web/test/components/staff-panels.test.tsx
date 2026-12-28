@@ -413,21 +413,34 @@ describe('services panel', () => {
     expect(post?.body).toMatchObject({ serviceName: 'كشف أطفال', bookingMode: 'REQUEST', durationMinutes: 20 });
   });
 
-  it('opens a new service on «طلب يحتاج تأكيد», so a clinic nobody has reviewed cannot confirm on its own', async () => {
+  it('opens a new service on «حجز مباشر», the same default a new facility is created with', async () => {
     const { call, calls } = fakeCall({ [`GET ${base}`]: { data: [] }, [`POST ${base}`]: { data: {} } });
     render(<ServicesPanel call={call} organizationId="o1" branchId="b1" />);
     await screen.findByText('إضافة خدمة');
 
-    expect((screen.getByLabelText('نوع الحجز') as HTMLSelectElement).value).toBe('REQUEST');
+    expect((screen.getByLabelText('نوع الحجز') as HTMLSelectElement).value).toBe('DIRECT');
 
     fireEvent.change(screen.getByLabelText('اسم الخدمة'), { target: { value: 'كشف أطفال' } });
     fireEvent.change(screen.getByLabelText('مدة الكشف بالدقايق'), { target: { value: '20' } });
     fireEvent.click(screen.getByText('إضافة'));
 
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
-    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ bookingMode: 'REQUEST' });
-    // And the form comes back to the same default, so the next service is not silently an instant booking.
-    expect((screen.getByLabelText('نوع الحجز') as HTMLSelectElement).value).toBe('REQUEST');
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ bookingMode: 'DIRECT' });
+    // And the form comes back to the same default, so the next service is not silently a request.
+    expect((screen.getByLabelText('نوع الحجز') as HTMLSelectElement).value).toBe('DIRECT');
+  });
+
+  it('warns what «طلب حجز» costs before the clinic saves it', async () => {
+    const { call } = fakeCall({ [`GET ${base}`]: { data: list } });
+    render(<ServicesPanel call={call} organizationId="o1" branchId="b1" />);
+    await screen.findByText(/كشف باطنة/);
+
+    // A direct service says nothing: the patient sees a time, so there is nothing to warn about.
+    expect(document.querySelector('[data-request-warning="s1"]')).toBeNull();
+    fireEvent.change(screen.getByLabelText('نوع الحجز كشف باطنة'), { target: { value: 'REQUEST' } });
+    const warning = document.querySelector('[data-request-warning="s1"]');
+    expect(warning?.textContent).toContain('المريض مش هيشوف ميعاد');
+    expect(warning?.textContent).toContain('الحجز مش مؤكد');
   });
 
   it('saves an edited price after checking it', async () => {

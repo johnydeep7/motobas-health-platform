@@ -1393,6 +1393,20 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   },
   { key: 'book.error.verifyExpired', group: 'book', label: 'خطأ — التحقق انتهى', defaultAr: 'انتهت صلاحية التحقق. اطلب رمزًا جديدًا.' },
   { key: 'book.error.generic', group: 'book', label: 'خطأ — الحجز ما تمّ', defaultAr: 'لم نتمكن من إتمام الحجز. راجع البيانات.' },
+  {
+    key: 'book.error.slotsOpened',
+    group: 'book',
+    label: 'خطأ — المواعيد اتفتحت والطلب مش مطلوب',
+    defaultAr: 'المكان فتح مواعيد للحجز المباشر. اختار ميعاد من الأوقات المتاحة تحت، ومش محتاج تبعت طلب.',
+  },
+  { key: 'book.noslots.title', group: 'book', label: 'مفيش مواعيد — العنوان', defaultAr: 'الخدمة دي مالهاش مواعيد منشورة للحجز المباشر دلوقتي.' },
+  {
+    key: 'book.noslots.body',
+    group: 'book',
+    label: 'مفيش مواعيد — الشرح',
+    defaultAr: 'تقدر تبعت طلب حجز: تختار اليوم اللي يناسبك، والمكان يأكدلك الميعاد.',
+  },
+  { key: 'book.noslots.cta', group: 'book', label: 'مفيش مواعيد — الزرار', defaultAr: 'اطلب حجز' },
   { key: 'book.other.label', group: 'book', label: 'بحجز لحد تاني — العنوان', defaultAr: 'بحجز لحد تاني (والدي، والدتي، ابني…)' },
   {
     key: 'book.other.hint',

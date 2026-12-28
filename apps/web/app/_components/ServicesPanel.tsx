@@ -24,14 +24,19 @@ type Svc = {
  * Clinic manager: add services and edit price, visit length and booking mode. New services wait for the platform admin
  * to switch them on.
  *
- * A new service starts as «طلب يحتاج تأكيد» and not as an instant booking: a clinic the platform has not verified yet
- * must not take confirmed appointments from its first minute. The manager can still choose «حجز مباشر» for the service,
- * and the admin can flip the whole facility with «قبول الحجز» in the admin panel.
+ * The default mode is «حجز مباشر», the same default a new facility is created with: the patient picks one of the
+ * clinic's published times and the appointment is confirmed on the spot. «طلب حجز» stays available per service, and the
+ * panel says what it costs before the manager saves it: the patient sees a day, never a time, and nothing is confirmed
+ * until reception answers.
  */
+/** What «طلب حجز» means for the patient, in the manager's words, wherever the mode can be chosen. */
+export const REQUEST_MODE_WARNING =
+  '«طلب حجز»: المريض مش هيشوف ميعاد. هيختار اليوم بس، والاستقبال لازم يأكد الميعاد. ولحد ما يتأكد، الحجز مش مؤكد.';
+
 export default function ServicesPanel({ call, organizationId, branchId }: { call: Call; organizationId: string; branchId: string }) {
   const [list, setList] = useState<Svc[]>([]);
   const [msg, setMsg] = useState('');
-  const [f, setF] = useState({ name: '', mode: 'REQUEST', duration: '30', price: '' });
+  const [f, setF] = useState({ name: '', mode: 'DIRECT', duration: '30', price: '' });
   const [edit, setEdit] = useState<Record<string, { duration: string; price: string; mode: string }>>({});
   const base = `/organizations/${organizationId}/branches/${branchId}/services`;
   const load = useCallback(
@@ -73,7 +78,7 @@ export default function ServicesPanel({ call, organizationId, branchId }: { call
       ...(price === undefined ? {} : { price }),
     });
     if (r.ok) {
-      setF({ name: '', mode: 'REQUEST', duration: '30', price: '' });
+      setF({ name: '', mode: 'DIRECT', duration: '30', price: '' });
       setMsg('اتضافت. هتظهر للناس بعد ما الإدارة تفعّلها.');
       void load();
     } else setMsg('مقدرناش نضيف.');
@@ -149,6 +154,11 @@ export default function ServicesPanel({ call, organizationId, branchId }: { call
                 </button>
               )}
             </div>
+            {val(s).mode === 'REQUEST' && (
+              <p className="mode-warning" data-request-warning={s.id}>
+                {REQUEST_MODE_WARNING}
+              </p>
+            )}
           </div>
         ))
       ) : (
@@ -193,6 +203,11 @@ export default function ServicesPanel({ call, organizationId, branchId }: { call
           إضافة
         </button>
       </div>
+      {f.mode === 'REQUEST' && (
+        <p className="mode-warning" data-request-warning="new">
+          {REQUEST_MODE_WARNING}
+        </p>
+      )}
       {msg && <p>{msg}</p>}
     </div>
   );

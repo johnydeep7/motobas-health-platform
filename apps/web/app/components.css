@@ -2739,3 +2739,17 @@ footer .footer-note {
     inline-size: 100%;
   }
 }
+
+/* «طلب حجز»: the one sentence a clinic reads before it chooses a mode that takes the time out of the patient's hands.
+   Amber, because it is a caution rather than an error: the mode is allowed, and the clinic is being told what it costs.
+   The colours are the tokens' own (--c-warn on --c-warn-soft), measured in tokens.css. */
+.mode-warning {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--c-warn);
+  border-radius: var(--r-field);
+  background: var(--c-warn-soft);
+  color: var(--c-warn);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1.7;

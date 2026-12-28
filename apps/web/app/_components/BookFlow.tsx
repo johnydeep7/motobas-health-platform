@@ -40,6 +40,8 @@ type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: n
 type ServiceDetail = {
   medicalService: { nameAr: string };
   bookingMode: string;
+  /** What the API says a patient can do here: BOOKABLE, REQUEST, CONTACT_ONLY or NO_SLOTS. */
+  bookingState?: string;
   preparationInstructions: string | null;
   branch: {
     name: string;
@@ -241,7 +243,11 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
         if (r.ok) {
           const d = r.data as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null; currency: string | null };
           setDetail(d);
-          setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT');
+          // The service decides how the page starts, with one exception: a direct service that has published nothing has
+          // no time to offer, and the patient arrived from «اطلب حجز». Honouring that link is the difference between a
+          // request the clinic can answer and a form with an empty slot list.
+          const nothingToPick = d.bookingState === 'NO_SLOTS';
+          setMode(d.bookingMode === 'REQUEST' || (queryMode === 'REQUEST' && nothingToPick) ? 'REQUEST' : 'DIRECT');
           setCanOnline(!!d.onlinePaymentAvailable);
           setPriceText(d.price !== null ? formatPrice(d.price, d.currency) : '');
           // Funnel step: the patient opened the booking form for this service. Counted once per page load.
@@ -292,7 +298,9 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
     void get(`/directory/services/${encodeURIComponent(serviceId)}/slots?date=${date}`)
       .then((res) => {
         if (!live || !res.ok) return;
-        const items = (res.data as { items: Slot[] }).items;
+        // The slot list is read defensively: a reply with no `items` (an older API, a proxy page, a 200 that is not the
+        // shape expected) must leave the day empty rather than throw on a page a patient is standing on.
+        const items = (res.data as { items?: Slot[] }).items ?? [];
         setSlots(items);
         const asked = items.find((item) => item.id === wantedSlot);
         if (asked) setSlotId(asked.id);
@@ -388,6 +396,13 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
     }
     setVtoken('');
     const code = (r.data as { code?: string }).code;
+    if (code === 'BOOKING_SERVICE_MODE_ONLY' && (r.data as { mode?: string }).mode === 'DIRECT') {
+      // A time appeared between opening the page and sending it: the place takes bookings on published times now, so the
+      // patient picks one here instead of reading a refusal with nothing to do next.
+      setMode('DIRECT');
+      setMsg(t('book.error.slotsOpened'));
+      return;
+    }
     if (code === 'CONSENT_REQUIRED' || code === 'CONSENT_VERSION_MISMATCH') {
       // Either the box went back to unchecked, or the notice changed under this page: show the current words and ask again.
       setAgreed(false);
@@ -870,6 +885,18 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
         <p className="hint" role="status">
           {t('book.requestedTime')} <strong>{timeFmt.format(new Date(requestAt))}</strong> · {t('book.requestedNote')}
         </p>
+      )}
+      {/* «مفيش مواعيد منشورة»: the service books on published times and has none, so a slot list can only ever be empty.
+          The patient is offered the request instead of a phone call, in place, without going back to the place page. */}
+      {mode === 'DIRECT' && detail?.bookingState === 'NO_SLOTS' && (
+        <div className="mode-warning" role="status" data-no-slots-request>
+          <p>
+            <strong>{t('book.noslots.title')}</strong> {t('book.noslots.body')}
+          </p>
+          <button type="button" onClick={() => setMode('REQUEST')}>
+            {t('book.noslots.cta')}
+          </button>
+        </div>
       )}
       {mode === 'DIRECT' && (
         <>
