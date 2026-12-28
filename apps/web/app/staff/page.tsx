@@ -62,6 +62,10 @@ type Booking = {
   branchServiceId: string;
   doctorId?: string | null;
   doctorName?: string | null;
+  // The server stamps every booking with its creation time; the list falls back to it when a booking has no slot yet.
+  createdAt?: string;
+  // Filled in by the desk itself on «كل الفروع»: the branch a row came from, since the list holds several at once.
+  branchName?: string;
 };
 type BranchDoctor = { id: string; fullName: string; specialties: string[] };
 type Slot = {
@@ -308,8 +312,38 @@ export default function StaffPage() {
     const [org, branch] = s.split('|');
     if (!org || !branch) return;
     if (branch === 'ALL') {
-      setBookings([]);
-      if (!pwPromptRef.current) setView('reports');
+      // «كل الفروع»: this membership covers the whole clinic, so the desk's day is every branch's bookings together.
+      // The API already treats a membership with no branch as covering every branch of its clinic (listForStaff), so
+      // this is a fan-out over the branches the place has, merged in the order the desk reads them.
+      setBookingsLoading(true);
+      const o = await api(`/organizations/${org}`);
+      const list = o.ok ? (o.data as { branches: { id: string; name: string }[] }).branches : [];
+      if (!list.length) {
+        // A clinic with no branch yet has no bookings to fan out over: the clinic-wide screens are what it has, which
+        // is where this choice has always landed.
+        setBookings([]);
+        if (!pwPromptRef.current) setView('reports');
+        return;
+      }
+      // A few at a time, not all at once: this is the first request a page makes, the database sleeps between
+      // visitors, and ten branches fired together would make the desk's first paint the slowest one of the day.
+      const perBranch: Booking[][] = [];
+      for (let i = 0; i < list.length; i += 5) {
+        const chunk = list.slice(i, i + 5);
+        perBranch.push(
+          ...(await Promise.all(
+            chunk.map(async (b) => {
+              const r = await api(`/bookings/organizations/${org}/branches/${b.id}${st ? `?status=${st}` : ''}`);
+              if (!r.ok) return [];
+              return (r.data as { bookings: Booking[] }).bookings.map((row) => ({ ...row, branchName: b.name }));
+            }),
+          )),
+        );
+      }
+      const when = (row: Booking) => row.confirmedStartAt ?? row.preferredStartAt ?? row.createdAt ?? '';
+      setBookings(perBranch.flat().sort((a, b) => when(a).localeCompare(when(b))));
+      setBookingsLoading(false);
+      setDoctors([]);
       return;
     }
     setBookingsLoading(true);
@@ -382,6 +416,17 @@ export default function StaffPage() {
         setMemberships([...ms, ...extra]);
         setPanelBranch((cur) => cur || extra[0].branchId || '');
         if (start.endsWith('|ALL')) {
+          // Reception and the doctor work the whole clinic when their membership names no branch: they stay on
+          // «كل الفروع» and the day screen shows every branch's bookings. Owners and managers keep landing on the
+          // first branch, because services, hours and the clinic page belong to one.
+          const deskSeesEveryBranch = ms.some((m) => !m.branchId && ['RECEPTION', 'DOCTOR'].includes(m.role));
+          if (deskSeesEveryBranch) {
+            setStatus('');
+            // The desk's list is the screen that can hold several branches' rows: the day panels below belong to one
+            // branch and stay closed while the scope covers them all.
+            if (!pwPromptRef.current) setView('list');
+            return;
+          }
           const landed = `${start.split('|')[0]}|${extra[0].branchId}`;
           setScope((cur) => (cur === start ? landed : cur));
           setStatus('');
@@ -607,7 +652,15 @@ export default function StaffPage() {
   function pickScope(value: string) {
     setScope(value);
     const [org, branch] = value.split('|');
-    if (branch === 'ALL') setPanelBranch(branches.find((b) => b.organizationId === org)?.id ?? '');
+    if (branch === 'ALL') {
+      setPanelBranch(branches.find((b) => b.organizationId === org)?.id ?? '');
+      // The desk that works every branch reads the bookings list; an owner or a manager picking the whole clinic is
+      // after the clinic-wide reports, which is where this choice has always landed them.
+      const deskCoversEveryBranch = !!memberships?.some(
+        (m) => m.organizationId === org && !m.branchId && ['RECEPTION', 'DOCTOR'].includes(m.role),
+      );
+      setView(deskCoversEveryBranch ? 'list' : 'reports');
+    }
     void load(value, status);
   }
   async function logout() {
@@ -1144,6 +1197,13 @@ export default function StaffPage() {
                                 : ''}
                           </p>
                           <p className="note">الدكتور: {b.doctorName ? `د. ${doctorName(b.doctorName)}` : 'لسه مش محدد'}</p>
+                          {/* On «كل الفروع» the rows of several branches sit in one list: the branch is what tells
+                              them apart. A membership bound to one branch never draws this line. */}
+                          {b.branchName && (
+                            <p className="note" data-booking-branch>
+                              الفرع: {b.branchName}
+                            </p>
+                          )}
                         </div>
                         {canBook && ['PENDING', 'CONFIRMED'].includes(b.status) && doctors.length > 0 && (
                           <div className="inline-actions">
