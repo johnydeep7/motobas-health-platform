@@ -1,13 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import { arabicDigits, figure } from '../_lib/digits';
 import { cairoDayKey } from '../_lib/cairo';
 import { downloadCsv } from '../_lib/csv';
 import { ReportBars, ReportCard, ReportSkeleton, ReportStat, ReportStats } from './ReportBlocks';
 import { downloadXlsx, XLSX_FAILED_AR, xlsxDay, type XlsxCell } from '../_lib/xlsx';
 
-type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
+type Loader = (path: string, method?: string, body?: unknown, signal?: AbortSignal) => Promise<{ ok: boolean; data: unknown }>;
 
 type Count = { visits: number };
 type KeyedCount = Count & { key: string };
@@ -135,37 +136,50 @@ export default function PatientReportsPanel({
   const [exportError, setExportError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const fetchReport = useCallback(async () => {
-    setBusy(true);
-    const params = new URLSearchParams({ from, to });
-    if (q.trim()) params.set('q', q.trim());
-    if (minAge) params.set('minAge', minAge);
-    if (maxAge) params.set('maxAge', maxAge);
-    if (tagId) params.set('tagId', tagId);
-    const response = await load(`${base}/patients?${params.toString()}`);
-    setBusy(false);
-    if (!response.ok) {
-      // The server's own words when it has them: a clinic on the free plan is told the reports start at the first
-      // level, not handed a generic failure that reads like a broken page.
-      const said = (response.data as { message?: string } | null)?.message;
-      setError(typeof said === 'string' && said.trim() ? said : 'مقدرناش نقرا التقرير دلوقتي. جرّب تاني.');
-      return;
-    }
-    setError('');
-    setReport(response.data as Report);
-  }, [load, base, from, to, q, minAge, maxAge, tagId]);
+  const fetchReport = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      const params = new URLSearchParams({ from, to });
+      if (q.trim()) params.set('q', q.trim());
+      if (minAge) params.set('minAge', minAge);
+      if (maxAge) params.set('maxAge', maxAge);
+      if (tagId) params.set('tagId', tagId);
+      const response = await load(`${base}/patients?${params.toString()}`, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!response.ok) {
+        // The server's own words when it has them: a clinic on the free plan is told the reports start at the first
+        // level, not handed a generic failure that reads like a broken page.
+        const said = (response.data as { message?: string } | null)?.message;
+        setError(typeof said === 'string' && said.trim() ? said : 'مقدرناش نقرا التقرير دلوقتي. جرّب تاني.');
+        return;
+      }
+      setError('');
+      setReport(response.data as Report);
+    },
+    [load, base, from, to, q, minAge, maxAge, tagId],
+  );
 
-  useEffect(() => {
-    void fetchReport();
-    // The tag list is the owner's; a failure leaves the filter empty rather than blocking the page.
-    void load(tagsPath).then((r) => {
+  /**
+   * The page's first read: the report for the filters it opened with, and the owner's tag list beside it. It follows
+   * `load` and `tagsPath` only, so changing a filter never wipes what he typed — that is a fresh press, not a mount.
+   */
+  const firstRead = useCallback(
+    async (signal?: AbortSignal) => {
+      void fetchReport(signal);
+      // The tag list is the owner's; a failure leaves the filter empty rather than blocking the page.
+      const r = await load(tagsPath, 'GET', undefined, signal);
+      if (signal?.aborted) return;
       if (r.ok) {
         const data = r.data as { tags?: Array<{ id: string; nameAr: string }> };
         setTags(Array.isArray(data?.tags) ? data.tags : []);
       }
-    });
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    [load, tagsPath],
+  );
+
+  useCancelledRead(firstRead);
 
   /** The visits as a file the clinic can open in Excel, with the same filters the page is showing. */
   const exportCsv = () => {

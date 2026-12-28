@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { usePanelRead, type PanelCall } from '../_lib/use-panel-read';
 
 /**
  * «قواعد المنصة»: the numbers that used to be constants in the code.
@@ -25,7 +26,7 @@ type Rule = {
   isDefault: boolean;
 };
 type Payload = { values: Record<string, number>; rules: Rule[]; windowProblem?: string | null };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = PanelCall;
 
 const errOf = (data: unknown): string => {
   const body = data as { message?: unknown } | null;
@@ -48,11 +49,9 @@ export default function PlatformRulesPanel({ call }: { call: Call }) {
   const [rules, setRules] = useState<Rule[]>([]);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
-  const read = useRef(false);
 
   const apply = useCallback((data: Payload) => {
     setRules(Array.isArray(data.rules) ? data.rules : []);
@@ -61,23 +60,9 @@ export default function PlatformRulesPanel({ call }: { call: Call }) {
     );
   }, []);
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/rules');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب قواعد المنصة. جرّب تحديث الصفحة.');
-      return;
-    }
-    apply(r.data as Payload);
-  }, [call, apply]);
-
-  useEffect(() => {
-    if (read.current) return;
-    read.current = true;
-    void load();
-  }, [load]);
+  const { busy } = usePanelRead<Payload>(call, '/manage/rules', apply, 'مقدرتش أجيب قواعد المنصة. جرّب تحديث الصفحة.', setErr, () =>
+    setErr(''),
+  );
 
   async function save() {
     setMsg('');

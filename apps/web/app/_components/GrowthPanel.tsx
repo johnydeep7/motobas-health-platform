@@ -1,11 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import { mediaBase } from '../_lib/media-base';
 import { shrinkImage } from '../_lib/shrink-image';
 import DatePicker from './DatePicker';
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 /** The ad spaces, in the order the panel shows them. */
 export type Placement = 'SEARCH_TOP' | 'HOME_BANNER' | 'HOME_CHIPS_BANNER';
@@ -55,14 +61,16 @@ export default function GrowthPanel({ call }: { call: Call }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState('');
 
-  const load = useCallback(async () => {
-    const [s, a] = await Promise.all([call('/manage/features'), call('/manage/ads')]);
-    if (s.ok) setSwitches(Array.isArray(s.data) ? (s.data as SwitchRow[]) : []);
-    if (a.ok) setAds((a.data as { items?: AdRow[] }).items ?? []);
-  }, [call]);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const [s, a] = await Promise.all([call('/manage/features', 'GET', undefined, signal), call('/manage/ads', 'GET', undefined, signal)]);
+      if (signal?.aborted) return;
+      if (s.ok) setSwitches(Array.isArray(s.data) ? (s.data as SwitchRow[]) : []);
+      if (a.ok) setAds((a.data as { items?: AdRow[] }).items ?? []);
+    },
+    [call],
+  );
+  useCancelledRead(load);
 
   async function flip(row: SwitchRow) {
     setBusy(row.key);
