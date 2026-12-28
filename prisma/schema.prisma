@@ -46,6 +46,10 @@ enum MembershipRole {
   DOCTOR
   RECEPTION
   STAFF
+  /// «فني معمل»: the person who receives a test request, produces the result and hands it over. A laboratory's own
+  /// role, and the only one that exists outside the clinic's five: it opens the lab's queues and nothing a clinic does.
+  /// It is refused for every organisation that is not a laboratory, because a clinic has no result to hand over.
+  LABORATORY
 }
 
 enum MembershipStatus {
@@ -546,6 +550,7 @@ model Organization {
   staffNotifications StaffNotification[]
   submissions        FacilitySubmission[]
   visitAttachments   VisitAttachment[]
+  labOrders          LabOrder[]
 
   @@index([type, verificationStatus])
   @@map("organizations")
@@ -583,6 +588,7 @@ model Branch {
   staffNotifications  StaffNotification[]
   facilitySubmissions FacilitySubmission[]
   directoryListings   DirectoryListing[]
+  labOrders           LabOrder[]
 
   @@unique([id, organizationId])
   @@index([villageId, isActive])
@@ -646,12 +652,85 @@ model FacilityItem {
   /// The facility hid it from its page without deleting it.
   isVisible   Boolean  @default(true) @map("is_visible")
   position    Int      @default(0)
+  /// «نوع العينة»: which sample this test needs (BLOOD, URINE, …), from the list the lab screen offers. Null for an
+  /// item that is not a test, and for a test whose sample the lab has not said yet.
+  sampleType  String?  @map("sample_type") @db.VarChar(20)
+  /// «مدة النتيجة»: how many hours the result takes, as the lab promised it. Null means the lab has not said, and the
+  /// page says that instead of promising a time nobody agreed to.
+  turnaroundHours Int? @map("turnaround_hours")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
   branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   @@index([branchId, isVisible])
   @@map("facility_items")
+}
+
+/// «طلب تحليل»: one patient's request for one or more tests at a laboratory, and where it stands.
+///
+/// The request is the lab's work order, not a booking: no slot, no doctor, no clinic day. It arrives from the lab's
+/// own page (a patient sends it) or from the lab's desk (a walk-in), which is why `source` is recorded — the two read
+/// the same in the queue, but the report can tell them apart.
+model LabOrder {
+  id              String         @id @default(uuid()) @db.Uuid
+  organizationId  String         @map("organization_id") @db.Uuid
+  branchId        String         @map("branch_id") @db.Uuid
+  /// The name and number the lab calls when the result is ready. Snapshots, not links: a patient who sent a request
+  /// is not an account here, and his name is what the lab typed or what he wrote.
+  patientName     String         @map("patient_name") @db.VarChar(160)
+  patientPhone    String         @map("patient_phone") @db.VarChar(20)
+  /// Whatever the patient or the desk added: «صايم», «محتاج النتيجة بسرعة».
+  note            String?        @db.VarChar(500)
+  status          LabOrderStatus @default(REQUESTED)
+  /// PATIENT (sent from the lab's page) or DESK (the lab entered a walk-in itself).
+  source          String         @default("PATIENT") @db.VarChar(10)
+  /// The sum of the test prices the lab had at the moment the request was taken. Null when a chosen test has no
+  /// price on record — the page then says the price is asked at the lab rather than inventing a zero.
+  totalPrice      Decimal?       @map("total_price") @db.Decimal(10, 2)
+  currency        String         @default("EGP") @db.VarChar(3)
+  acceptedAt      DateTime?      @map("accepted_at") @db.Timestamptz(3)
+  readyAt         DateTime?      @map("ready_at") @db.Timestamptz(3)
+  deliveredAt     DateTime?      @map("delivered_at") @db.Timestamptz(3)
+  cancelledAt     DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason    String?        @map("cancel_reason") @db.VarChar(300)
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  organization    Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch          Branch         @relation(fields: [branchId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  items           LabOrderItem[]
+
+  @@index([branchId, status, createdAt])
+  @@index([organizationId, status])
+  @@map("lab_orders")
+}
+
+/// One test inside a request. The name and price are copied when the request is taken, so a catalogue edit later
+/// cannot rewrite what a patient was told he would pay.
+model LabOrderItem {
+  id              String     @id @default(uuid()) @db.Uuid
+  orderId         String     @map("order_id") @db.Uuid
+  /// The catalogue row this came from, kept only as a pointer: deleting the test must not delete the patient's history.
+  facilityItemId  String?    @map("facility_item_id") @db.Uuid
+  nameAr          String     @map("name_ar") @db.VarChar(180)
+  price           Decimal?   @db.Decimal(10, 2)
+  sampleType      String?    @map("sample_type") @db.VarChar(20)
+  turnaroundHours Int?       @map("turnaround_hours")
+  position        Int        @default(0)
+  order           LabOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, position])
+  @@map("lab_order_items")
+}
+
+/// The five states of a laboratory's request: it arrives, the lab takes it into work, the result is ready, the patient
+/// has it. CANCELLED is the way out of the first three, and the last two are final — a delivered result is not reopened,
+/// because the patient already has it.
+enum LabOrderStatus {
+  REQUESTED
+  IN_PROGRESS
+  READY
+  DELIVERED
+  CANCELLED
 }
 
 /// A promotion the facility publishes on its page. Dates are optional; an offer whose end date has passed stops showing.

@@ -122,6 +122,8 @@ export class FacilityPageService {
         isAvailable: true,
         isVisible: true,
         position: true,
+        sampleType: true,
+        turnaroundHours: true,
       },
     });
     return rows.map((r) => ({ ...r, price: r.price === null ? null : Number(r.price) }));
@@ -151,6 +153,8 @@ export class FacilityPageService {
           price: dto.price === undefined || dto.price === null ? null : new Prisma.Decimal(dto.price),
           isAvailable: dto.isAvailable ?? true,
           isVisible: dto.isVisible ?? true,
+          sampleType: dto.sampleType ?? null,
+          turnaroundHours: dto.turnaroundHours ?? null,
           position: (last?.position ?? -1) + 1,
         },
         select: { id: true },
@@ -171,6 +175,8 @@ export class FacilityPageService {
     if (dto.isAvailable !== undefined) data.isAvailable = dto.isAvailable;
     if (dto.isVisible !== undefined) data.isVisible = dto.isVisible;
     if (dto.position !== undefined) data.position = dto.position;
+    if (dto.sampleType !== undefined) data.sampleType = dto.sampleType;
+    if (dto.turnaroundHours !== undefined) data.turnaroundHours = dto.turnaroundHours;
     return this.prisma.$transaction(async (tx) => {
       await tx.facilityItem.update({ where: { id: itemId }, data });
       await this.audit(tx, actor, 'FACILITY_ITEM_UPDATED', 'FacilityItem', itemId, undefined, { branchId, fields: Object.keys(dto) });
@@ -482,7 +488,17 @@ export class FacilityPageService {
       this.prisma.facilityItem.findMany({
         where: { branchId, isVisible: true },
         orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-        select: { id: true, nameAr: true, description: true, categoryAr: true, price: true, currency: true, isAvailable: true },
+        select: {
+          id: true,
+          nameAr: true,
+          description: true,
+          categoryAr: true,
+          price: true,
+          currency: true,
+          isAvailable: true,
+          sampleType: true,
+          turnaroundHours: true,
+        },
       }),
       this.prisma.facilityOffer.findMany({
         where: { branchId, isVisible: true },

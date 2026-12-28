@@ -36,6 +36,7 @@ import ClinicModulesPanel from '../_components/ClinicModulesPanel';
 import ClinicWhatsappPanel from '../_components/ClinicWhatsappPanel';
 import { useWhatsappTemplates } from '../_lib/whatsapp-client';
 import ClinicPhoneNav from '../_components/ClinicPhoneNav';
+import LabOrdersPanel from '../_components/LabOrdersPanel';
 import { staffPageTitle } from './page-title';
 import { checkSession } from '../_lib/session-check';
 import { useConfirm } from '../_lib/use-confirm';
@@ -100,10 +101,21 @@ const ROLE_AR: Record<string, string> = { OWNER: 'المالك', MANAGER: 'ال�
 /**
  * Where a facility account starts. A clinic starts on its day; a place that sells products rather than takes
  * appointments (a pharmacy, an optics shop) has no day to open, so it starts on its page, where its catalogue lives.
+ * A laboratory starts on its incoming requests: its work is a request that has to be answered, and a lab that lands
+ * anywhere else has to go looking for the reason it signed in.
  */
-function landingView(type: string | undefined): 'today' | 'facility' {
+function landingView(type: string | undefined): 'today' | 'facility' | 'labInbox' {
+  if (type === 'LABORATORY') return 'labInbox';
   return facilityShape(type) === 'PRODUCTS' ? 'facility' : 'today';
 }
+
+/**
+ * The screens a laboratory does not have. A lab takes no appointments, holds no clinic day, keeps no visit note and
+ * has no patient report, so a lab account that opens one of these is shown its own queue instead of an empty screen
+ * that reads as «no patients yet». The list is by exception on purpose: a screen added to the panel later belongs to
+ * the clinic until someone says otherwise, and the lab never inherits a screen it was not given.
+ */
+const CLINIC_ONLY_VIEWS = ['today', 'list', 'reports', 'patientReports', 'reportSettings', 'phone', 'services', 'schedule', 'queue', 'modules', 'clinicHome', 'payments'];
 
 function scopeLabel(
   m: { organization: { name: string }; role: string; branchId: string | null; branchName?: string | null },
@@ -278,6 +290,9 @@ export default function StaffPage() {
     | 'queue'
     | 'modules'
     | 'clinicHome'
+    | 'labInbox'
+    | 'labWorking'
+    | 'labReady'
     | 'password'
   >('today');
   // True while the account is running on a password the platform admin set: the panel asks for its own password.
@@ -291,7 +306,10 @@ export default function StaffPage() {
     // Choosing a screen closes «كل الأدوات»: the next look at the menu is the group the desk is now in.
     setAllTools(false);
   }, [view]);
-  const navGroupOf: Record<string, 'day' | 'reports' | 'clinic' | 'voice' | 'account'> = {
+  const navGroupOf: Record<string, 'day' | 'reports' | 'clinic' | 'voice' | 'account' | 'lab'> = {
+    labInbox: 'lab',
+    labWorking: 'lab',
+    labReady: 'lab',
     today: 'day',
     list: 'day',
     phone: 'day',
@@ -615,11 +633,27 @@ export default function StaffPage() {
   // Patient reports are a clinic's work: a pharmacy or a lab opens the tab and the API refuses it, which reads as a
   // broken screen. The place that sells products or runs tests is not offered it.
   const patientReportsHere = !['PRODUCTS', 'TESTS'].includes(facilityShape(placeType));
+  // «المعمل»: the place's kind decides the screens, and the role decides how much of them. A lab's owner and manager
+  // also edit the catalogue and the page; the lab's own role works the queues and reads the catalogue. Neither sees a
+  // patient report or a visit note — the API refuses them, so the panel does not offer them.
+  const isLab = placeType === 'LABORATORY';
+  const orgRole = memberships?.find((m) => m.organizationId === scope.split('|')[0] && !m.branchId)?.role ?? currentScope?.role;
+  const canWorkLab = !!memberships?.some(
+    (m) => m.organizationId === scope.split('|')[0] && ['OWNER', 'MANAGER', 'LABORATORY'].includes(m.role),
+  );
+  const [labCounts, setLabCounts] = useState<Record<string, number>>({ REQUESTED: 0, IN_PROGRESS: 0, READY: 0 });
   // The title names the screen you are on. It used to read «الحجوزات» over every screen, including a pharmacy's
   // products page, which is the same kind of untrue label as an empty list on an unlinked account.
   // The heading lives in its own function: a missing case here used to put the password screen's title over the
   // report switches, the door code and the patient reviews, and the switch there now fails the build instead.
   const pageTitle = staffPageTitle(view, { place: placeWord, services: servicesTabWord });
+  // The one rule that keeps a laboratory out of a clinic's screens: whatever landed it there — an old link, the reports
+  // fallback for a place with no branch, a scope switch — it is put back on its own queue instead of being shown an
+  // empty day it has no use for.
+  useEffect(() => {
+    if (!isLab) return;
+    if (CLINIC_ONLY_VIEWS.includes(view)) setView('labInbox');
+  }, [isLab, view]);
   // One read, once the account is open: the name of the package behind each place this person belongs to.
   useEffect(() => {
     if (!memberships || !memberships.length) return;
@@ -657,7 +691,7 @@ export default function StaffPage() {
   const canManage = !!memberships?.some((m) => m.organizationId === scope.split('|')[0] && ['OWNER', 'MANAGER'].includes(m.role));
   // Services, hours, the clinic page and phone bookings belong to a branch. A clinic-wide member picks which branch here.
   const orgBranches = branches.filter((b) => b.organizationId === scope.split('|')[0]);
-  const branchPanel = ['services', 'schedule', 'profile', 'facility', 'phone'].includes(view);
+  const branchPanel = ['services', 'schedule', 'profile', 'facility', 'phone', 'labInbox', 'labWorking', 'labReady'].includes(view);
   const panelBranchId = clinicWide ? panelBranch : scope.split('|')[1];
   // The code at the door belongs to a real branch: on the clinic-wide scope the first branch of the place is the one
   // whose door the code goes on, and a place with no branch yet gets no code.
@@ -780,7 +814,78 @@ export default function StaffPage() {
               <button type="button" className="staff-nav-toggle" aria-expanded={allTools} onClick={() => setAllTools((open) => !open)}>
                 {allTools ? 'أقل الأدوات' : 'كل الأدوات'}
               </button>
-              <div className="staff-nav-group is-active">
+              {/* «المعمل»: three queues and the catalogue. The work is a request that moves from one list to the next,
+                  so the groups the clinic reads are not drawn at all — a lab offered «مواعيد النهاردة» is being told to
+                  look for something it does not have. */}
+              {isLab && (
+                <div className="staff-nav-group is-active">
+                  <h3>المعمل</h3>
+                  <div className="chips">
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'labInbox'}
+                      onClick={() => {
+                        setView('labInbox');
+                        setMsg('');
+                      }}
+                    >
+                      طلبات واردة
+                      {labCounts.REQUESTED ? ` (${labCounts.REQUESTED})` : ''}
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'labWorking'}
+                      onClick={() => {
+                        setView('labWorking');
+                        setMsg('');
+                      }}
+                    >
+                      شغال عليها
+                      {labCounts.IN_PROGRESS ? ` (${labCounts.IN_PROGRESS})` : ''}
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'labReady'}
+                      onClick={() => {
+                        setView('labReady');
+                        setMsg('');
+                      }}
+                    >
+                      جاهزة للتسليم
+                      {labCounts.READY ? ` (${labCounts.READY})` : ''}
+                    </button>
+                    {canManage && (
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'facility'}
+                        onClick={() => setView(view === 'facility' ? 'labInbox' : 'facility')}
+                      >
+                        التحاليل والأسعار
+                      </button>
+                    )}
+                    {canManage && (
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'profile'}
+                        onClick={() => setView(view === 'profile' ? 'labInbox' : 'profile')}
+                      >
+                        بيانات المعمل
+                      </button>
+                    )}
+                  </div>
+                  <p className="staff-nav-note">
+                    «طلبات واردة» طلبات جديدة محتاجة تتدخل الشغل. «شغال عليها» العينات اللي النتيجة لسه. «جاهزة للتسليم» نتائج مستنية
+                    صاحبها. {canManage ? '«التحاليل والأسعار» كتالوج المعمل وصفحته.' : ''}
+                  </p>
+                </div>
+              )}
+
+              <div className="staff-nav-group is-active" hidden={isLab}>
                 <h3>النهاردة</h3>
                 <div className="chips">
                   <button
@@ -821,7 +926,7 @@ export default function StaffPage() {
                 </p>
               </div>
 
-              {canManage && (
+              {canManage && !isLab && (
                 <div className={activeGroup === 'reports' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
                   <h3>التقارير</h3>
                   <div className="chips">
@@ -855,7 +960,7 @@ export default function StaffPage() {
                 </div>
               )}
 
-              {canManage && (
+              {canManage && !isLab && (
                 <div className={activeGroup === 'clinic' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
                   <h3>العيادة</h3>
                   <div className="chips">
@@ -946,7 +1051,7 @@ export default function StaffPage() {
                       فريق العمل
                     </a>
                   )}
-                  {isOwner && (
+                  {isOwner && !isLab && (
                     <button
                       type="button"
                       className="chip"
@@ -1066,6 +1171,15 @@ export default function StaffPage() {
                   onChanged={() => void load(scope, status)}
                 />
               ) : null}
+              {(view === 'labInbox' || view === 'labWorking' || view === 'labReady') && canWorkLab && panelBranchId ? (
+                <LabOrdersPanel
+                  call={api3}
+                  organizationId={scope.split('|')[0]}
+                  branchId={panelBranchId}
+                  queue={view === 'labInbox' ? 'REQUESTED' : view === 'labWorking' ? 'IN_PROGRESS' : 'READY'}
+                  onCounts={setLabCounts}
+                />
+              ) : null}
               {view === 'today' && panelBranchId && !clinicWide ? (
                 <WaitlistPanel
                   call={api3}
@@ -1097,7 +1211,13 @@ export default function StaffPage() {
                 <ClinicWhatsappPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} />
               ) : null}
               {view === 'facility' && canManage && panelBranchId ? (
-                <FacilityPagePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
+                <FacilityPagePanel
+                  call={api3}
+                  organizationId={scope.split('|')[0]}
+                  branchId={panelBranchId}
+                  lab={isLab}
+                  title={isLab ? 'التحاليل والأسعار وصفحة المعمل' : undefined}
+                />
               ) : null}
               {view === 'payments' && isOwner ? <PaymentsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
               {view === 'reviews' && canManage ? <ClinicReviewsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
@@ -1347,6 +1467,8 @@ export default function StaffPage() {
                 hasDoctor={!!memberships?.some((m) => m.role === 'DOCTOR')}
                 placeWord={placeWord}
                 servicesTabWord={servicesTabWord}
+                lab={isLab}
+                labCounts={labCounts}
                 onView={(next) => {
                   setView(next as typeof view);
                   setMsg('');

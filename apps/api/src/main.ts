@@ -97,7 +97,12 @@ async function bootstrap() {
                           ? { limit: 5, window: 60 * 60_000 }
                           : path === '/api/v1/public/partner'
                             ? { limit: 5, window: 60 * 60_000 }
-                            : path === '/api/v1/bookings/challenge'
+                            : // «طلب تحليل»: a patient asks a laboratory for tests. One request is a form somebody filled in;
+                              // six an hour from one address is already more than a person needs, and the service refuses a
+                              // request that names a test the lab does not offer before any row is written.
+                              path === '/api/v1/public/lab-requests'
+                              ? { limit: 6, window: 60 * 60_000 }
+                              : path === '/api/v1/bookings/challenge'
                               ? { limit: 60, window: 15 * 60_000 }
                               : path === '/api/v1/bookings'
                                 ? { limit: 60, window: 15 * 60_000 }

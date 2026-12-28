@@ -42,6 +42,9 @@ export type ClinicPageData = Omit<SeoClinic, 'services' | 'organization' | 'vill
       price: number | null;
       currency: string;
       isAvailable: boolean;
+      /** «المعمل»: the sample and how long the result takes. Empty on anything that is not a test. */
+      sampleType?: string | null;
+      turnaroundHours?: number | null;
     }>;
     offers: Array<{ id: string; titleAr: string; details: string | null; startsOn: string | null; endsOn: string | null }>;
     publishedHours: HourRow[];

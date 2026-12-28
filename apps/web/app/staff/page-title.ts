@@ -23,6 +23,10 @@ export type StaffView =
   | 'queue'
   | 'modules'
   | 'clinicHome'
+  | 'labInbox'
+  | 'labWorking'
+  | 'labReady'
+  | 'labNew'
   | 'password';
 
 /** The two words that follow the place: a lab, a pharmacy or a medical complex says its own name here. */
@@ -60,6 +64,16 @@ export function staffPageTitle(view: StaffView, words: StaffWords): string {
     // stacked above the day.
     case 'clinicHome':
       return 'العيادة';
+    // «المعمل»: the three queues a request moves through, and the one screen a walk-in is taken from. The titles are the
+    // queue names, because the heading over a queue that says anything else is how a lab reads the wrong list.
+    case 'labInbox':
+      return 'طلبات واردة';
+    case 'labWorking':
+      return 'شغال عليها';
+    case 'labReady':
+      return 'جاهزة للتسليم';
+    case 'labNew':
+      return 'طلب تحليل جديد';
     case 'reviews':
       return 'تقييمات المرضى';
     case 'payments':

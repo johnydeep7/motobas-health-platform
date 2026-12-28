@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import * as argon2 from 'argon2';
 import { resolveWhatsappNumber, whatsappNumberProblem } from '@motobas/contracts';
 import { AuditActorType, MembershipRole, MembershipStatus, Prisma, UserStatus } from '../generated/prisma/client';
+import { refuseForeignLabRole } from '../common/membership-roles';
 import { CreateMemberDto } from './dto/create-member.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClinicLimitsService } from '../common/clinic-limits.service';
@@ -622,6 +623,10 @@ export class OrganizationsService {
    * account needs a name and a temporary password that the owner hands over in person.
    */
   async addMember(actorUserId: string, actorRole: MembershipRole, organizationId: string, dto: CreateMemberDto) {
+    // «فني معمل» exists only where there is a result to hand over, and this is the screen a lab's owner adds people from.
+    const organization = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { type: true } });
+    if (!organization) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    refuseForeignLabRole(dto.role, organization.type);
     const email = dto.email.trim().toLowerCase();
     // The DTO already refuses OWNER, so ownership never moves through this screen.
     if (dto.role === 'MANAGER' && actorRole !== MembershipRole.OWNER)

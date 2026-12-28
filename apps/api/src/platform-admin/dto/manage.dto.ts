@@ -26,7 +26,9 @@ const ORG_TYPES = Object.values(OrganizationType);
 const ORG_STATUSES = ['UNVERIFIED', 'PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED'] as const;
 const CATEGORIES = ['CONSULTATION', 'LAB_TEST', 'RADIOLOGY_EXAM', 'OTHER'] as const;
 const MODES = ['DIRECT', 'REQUEST', 'CONTACT_ONLY'] as const;
-const ROLES = ['OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION', 'STAFF'] as const;
+// «فني معمل» sits beside the clinic's five: the owner can give it only inside a laboratory, and the service refuses it
+// everywhere else, so the panel and the lab's own team screen offer the same list.
+const ROLES = ['OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION', 'STAFF', 'LABORATORY'] as const;
 
 /** Stored upper-case, like the imported directory; lower-case input is accepted and normalised in the service. */
 const LISTING_KINDS = [
