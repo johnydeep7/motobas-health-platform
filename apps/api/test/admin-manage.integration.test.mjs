@@ -503,4 +503,30 @@ test('a doctor with a live booking cannot be deleted, even when the service name
       .status,
     200,
   );
+test('a doctor whose stored name kept its «د.» title can be deleted with the name the panel shows', async () => {
+  const H = ctx.H;
+  // A row that was imported or seeded rather than created through the panel: the title is part of the stored name.
+  const titled = await prisma.doctorProfile.create({ data: { fullName: `د. ${tag}`, verification: 'VERIFIED' } });
+  const typed = await call(H, 'DELETE', `/platform-admin/manage/doctors/${titled.id}`, {
+    reason: 'حذف طبيب اسمه محفوظ بلقبه',
+    confirmName: `د. ${tag}`,
+  });
+  assert.equal(typed.status, 200, 'the name on the screen is enough to confirm');
+  assert.equal(await prisma.doctorProfile.count({ where: { id: titled.id } }), 0);
+
+  // The name without the title is still accepted, and a different name is still refused.
+  const again = await prisma.doctorProfile.create({ data: { fullName: `د. ${tag}b`, verification: 'VERIFIED' } });
+  assert.equal(
+    (await call(H, 'DELETE', `/platform-admin/manage/doctors/${again.id}`, { reason: 'حذف بدون اللقب', confirmName: `${tag}b` }))
+      .status,
+    200,
+  );
+  const wrong = await prisma.doctorProfile.create({ data: { fullName: `د. ${tag}c`, verification: 'VERIFIED' } });
+  assert.equal(
+    (await call(H, 'DELETE', `/platform-admin/manage/doctors/${wrong.id}`, { reason: 'اسم مختلف', confirmName: 'اسم مختلف' }))
+      .status,
+    400,
+    'a wrong name is still refused',
+  );
+  await prisma.doctorProfile.delete({ where: { id: wrong.id } });
 });

@@ -1494,8 +1494,11 @@ export class AdminManageService {
   async deleteDoctor(adminId: string, id: string, dto: DeleteDto) {
     const doctor = await this.prisma.doctorProfile.findUnique({ where: { id }, select: { id: true, fullName: true } });
     if (!doctor) throw new NotFoundException({ code: 'ADMIN_DOCTOR_NOT_FOUND', message: 'Doctor not found' });
-    // The name is stored without its "د." title, but the admin reads it on screen as "د. <name>", so the confirmation accepts either form.
-    this.assertConfirm(cleanDoctorName(dto.confirmName), doctor.fullName);
+    // Both sides go through the same normalisation. The title is stripped from what the admin types, and rows that were
+    // imported or seeded kept it, so comparing a cleaned name against a raw one refused every attempt to delete them:
+    // the admin typed exactly what the screen showed and got "Confirmation name does not match". The stored name is
+    // cleaned the same way, so the title being there or not no longer changes the answer.
+    this.assertConfirm(cleanDoctorName(dto.confirmName), cleanDoctorName(doctor.fullName));
     const upcoming = await this.prisma.booking.count({
       where: {
         // A booking names its doctor twice: on the visit itself (booking.doctorId, set when the patient books and moved
