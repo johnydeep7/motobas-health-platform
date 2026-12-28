@@ -51,7 +51,9 @@ test('a refused database is a 503 with the same body as before', async () => {
   // A fresh rejection per call: one promise made once and rejected before anything awaits it is an unhandled
   // rejection, and node --test fails the run for it.
   const controller = new HealthController({ $queryRaw: () => Promise.reject(new Error('refused')) });
-  await assert.rejects(controller.check, (error) => {
+  // Called through an arrow: assert.rejects invokes what it is given without a receiver, and a bare method reference
+  // would fail on `this` before it ever reached the database.
+  await assert.rejects(() => controller.check(), (error) => {
     assert.equal(error.getStatus(), 503);
     assert.deepEqual(error.getResponse(), { status: 'error', database: 'unreachable' });
     return true;
