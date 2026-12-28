@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { usePanelRead } from '../_lib/use-panel-read';
 
 /**
  * «صفحات القانون»: whether the site shows the privacy page, the terms and the account-deletion page.
@@ -11,7 +12,12 @@ import { useCallback, useEffect, useState } from 'react';
  */
 type Doc = 'privacy' | 'terms' | 'deletion';
 type PageRow = { doc: Doc; published: boolean; isDefault: boolean };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const NAMES: Record<Doc, string> = {
   privacy: 'سياسة الخصوصية',
@@ -26,28 +32,21 @@ const ORDER: Doc[] = ['privacy', 'terms', 'deletion'];
 export default function LegalPublishPanel({ call }: { call: Call }) {
   const [pages, setPages] = useState<PageRow[]>([]);
   const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/legal-settings');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب صفحات القانون. جرّب تحديث الصفحة.');
-      return;
-    }
-    const data = r.data as { pages?: PageRow[] };
-    const rows = Array.isArray(data.pages) ? data.pages : [];
-    setPages(ORDER.map((doc) => rows.find((row) => row.doc === doc) ?? { doc, published: true, isDefault: true }));
-  }, [call]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const { busy } = usePanelRead<{ pages?: PageRow[] }>(
+    call,
+    '/manage/legal-settings',
+    (data) => {
+      const rows = Array.isArray(data.pages) ? data.pages : [];
+      setPages(ORDER.map((doc) => rows.find((row) => row.doc === doc) ?? { doc, published: true, isDefault: true }));
+    },
+    'مقدرتش أجيب صفحات القانون. جرّب تحديث الصفحة.',
+    setErr,
+    () => setErr(''),
+  );
 
   const isOn = (doc: Doc) => pages.find((row) => row.doc === doc)?.published ?? true;
 

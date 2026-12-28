@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import ConfirmDialog from './ConfirmDialog';
 
 /**
@@ -17,7 +18,12 @@ import ConfirmDialog from './ConfirmDialog';
 type ChannelType = 'whatsapp' | 'telegram' | 'phone' | 'email' | 'link';
 type Channel = { id: string; type: ChannelType; label: string; value: string; enabled: boolean };
 type Line = { label: string; value: string };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const TYPES: { value: ChannelType; label: string; hint: string; placeholder: string }[] = [
   { value: 'whatsapp', label: 'واتساب', hint: 'بالكود الدولي وأرقام بس، من غير + أو مسافات.', placeholder: '201012345678' },
@@ -42,24 +48,26 @@ export default function SiteContactSettingsPanel({ call }: { call: Call }) {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/site-contact');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب بيانات التواصل. جرّب تحديث الصفحة.');
-      return;
-    }
-    const data = r.data as { channels?: Channel[]; devices?: number; extraLines?: Line[] };
-    setChannels(Array.isArray(data.channels) ? data.channels : []);
-    setLines(Array.isArray(data.extraLines) ? data.extraLines : []);
-    setDevices(typeof data.devices === 'number' ? data.devices : null);
-  }, [call]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      const r = await call('/manage/site-contact', 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!r.ok) {
+        setErr('مقدرتش أجيب بيانات التواصل. جرّب تحديث الصفحة.');
+        return;
+      }
+      const data = r.data as { channels?: Channel[]; devices?: number; extraLines?: Line[] };
+      setChannels(Array.isArray(data.channels) ? data.channels : []);
+      setLines(Array.isArray(data.extraLines) ? data.extraLines : []);
+      setDevices(typeof data.devices === 'number' ? data.devices : null);
+    },
+    [call],
+  );
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useCancelledRead(load);
 
   const setChannel = (i: number, patch: Partial<Channel>) =>
     setChannels((rows) => rows.map((row, idx) => (idx === i ? { ...row, ...patch } : row)));
