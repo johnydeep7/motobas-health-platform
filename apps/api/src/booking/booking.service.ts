@@ -941,7 +941,6 @@ export class BookingService {
         clinicWhatsapp: resolveWhatsappNumber({
           whatsappNumber: svc.branch.whatsappNumber,
           whatsappEnabled: svc.branch.whatsappEnabled,
-          phone: svc.branch.phone,
         }),
         address: svc.branch.addressLine,
         price: priceForPatient(svc),

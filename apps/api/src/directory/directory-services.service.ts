@@ -435,7 +435,7 @@ export class DirectoryServicesService {
       ...branchRest,
       // «واتساب»: the number a one-tap message opens, from the branch's own record. Null means the branch has none to
       // offer (a landline, or the switch off), and the page then draws no WhatsApp button at all.
-      whatsapp: resolveWhatsappNumber({ whatsappNumber, whatsappEnabled, phone: branchRow.phone }),
+      whatsapp: resolveWhatsappNumber({ whatsappNumber, whatsappEnabled }),
       organization: {
         name: organization.name,
         type: organization.type,
@@ -587,11 +587,7 @@ export class DirectoryServicesService {
       phone: branch.phone,
       // «واتساب»: the number the page's WhatsApp button opens, resolved once here so the page and the phone cannot
       // disagree about it. Null means there is no number WhatsApp can open, and no button is drawn.
-      whatsapp: resolveWhatsappNumber({
-        whatsappNumber: branch.whatsappNumber,
-        whatsappEnabled: branch.whatsappEnabled,
-        phone: branch.phone,
-      }),
+      whatsapp: resolveWhatsappNumber({ whatsappNumber: branch.whatsappNumber, whatsappEnabled: branch.whatsappEnabled }),
       directions: branch.directions,
       latitude: branch.latitude === null ? null : Number(branch.latitude),
       longitude: branch.longitude === null ? null : Number(branch.longitude),

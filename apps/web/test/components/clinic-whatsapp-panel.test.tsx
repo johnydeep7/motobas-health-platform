@@ -84,7 +84,7 @@ describe('the clinic WhatsApp screen', () => {
   it('says plainly that no button shows when there is no number to open', async () => {
     const { call } = clinicCall({ resolved: null, phone: '0472721221' });
     render(<ClinicWhatsappPanel call={call} organizationId="o1" branchId="b1" />);
-    expect(await screen.findByText('مفيش رقم صالح دلوقتي، فالزرار مش هيظهر.')).toBeInTheDocument();
+    expect(await screen.findByText('مفيش رقم مسجّل دلوقتي، فالزرار مش هيظهر على صفحة المكان.')).toBeInTheDocument();
   });
 });
 

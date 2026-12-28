@@ -6,6 +6,7 @@ import {
   CLINIC_WHATSAPP_TEXT_TOKENS,
   renderWhatsappMessage,
   whatsappInternational,
+  whatsappNumberProblem,
 } from '@motobas/contracts';
 import { WEEKDAYS_AR, formatClock, hoursForDay, phoneDisplay } from '../_lib/clinic';
 import { siteUrl } from '../_lib/site';
@@ -80,6 +81,11 @@ export default function ClinicWhatsappPanel({
   }, [load]);
 
   async function save() {
+    const problem = number.trim() ? whatsappNumberProblem(number) : null;
+    if (problem) {
+      setMsg(problem);
+      return;
+    }
     setBusy(true);
     setMsg('');
     const r = await call(`/organizations/${organizationId}/branches/${branchId}/whatsapp`, 'PATCH', {
@@ -88,7 +94,8 @@ export default function ClinicWhatsappPanel({
     });
     setBusy(false);
     if (!r.ok) {
-      setMsg('مقدرناش نحفظ. اتأكد إن الرقم أرقام بس (مثل 01001234567).');
+      const body = r.data as { message?: unknown } | null;
+      setMsg(typeof body?.message === 'string' && body.message ? body.message : 'مقدرناش نحفظ. جرّب تاني.');
       return;
     }
     setState(r.data as unknown as WhatsappState);
@@ -155,7 +162,10 @@ export default function ClinicWhatsappPanel({
           placeholder="01001234567"
           className="cp-full"
         />
-        <p className="hint">سيبها فاضية والزرار هيستخدم تليفون المكان لو كان موبايل. الأرقام الأرضية مش بتفتح واتساب، فمش هيتعرض زرار.</p>
+        <p className="hint">
+          الزرار بيظهر بس لما تحط رقم هنا، ولازم يكون موبايل: واتساب مابيفتحش على أرقام أرضية. سيبها فاضية ومفيش زرار واتساب هيظهر على صفحة
+          المكان.
+        </p>
         <label className="inline-actions" htmlFor="wa-enabled">
           <input id="wa-enabled" type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
           <span>أظهر أزرار واتساب على صفحة المكان</span>
@@ -163,7 +173,7 @@ export default function ClinicWhatsappPanel({
         <p className="note">
           {state?.resolved
             ? `الزرار دلوقتي بيفتح: ${state.resolved.startsWith('20') ? `+${state.resolved}` : `+${whatsappInternational(state.resolved)}`}`
-            : 'مفيش رقم صالح دلوقتي، فالزرار مش هيظهر.'}
+            : 'مفيش رقم مسجّل دلوقتي، فالزرار مش هيظهر على صفحة المكان.'}
         </p>
         <div className="inline-actions">
           <button type="button" className="btn btn-brand" disabled={busy} onClick={() => void save()}>
