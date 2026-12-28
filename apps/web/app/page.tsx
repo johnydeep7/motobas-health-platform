@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import SiteFooter from './_components/SiteFooter';
 import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
-import { getSiteTexts } from './_lib/texts';
+import { getSiteTexts, textReader } from './_lib/texts';
 import { getSiteContact } from './_lib/site-contact';
 import { getFeatures } from './_lib/features';
 import { getAd } from './_lib/ads';
