@@ -189,13 +189,15 @@ describe('«الأماكن» - tying a place to a facility, and the decisions on
   function withOrgs(
     rows: unknown[],
     onWrite?: (path: string, method: string, body: unknown) => { status?: number; body?: unknown } | undefined,
+    // A facility with more than one branch is the case the branch picker exists for; the default list has one each.
+    orgs: unknown[] = ORGS,
   ) {
     return mockFetch((url, init) => {
       const path = new URL(url, 'http://x').pathname.replace(/^\/api\/v1\/platform-admin/, '');
       const method = init?.method ?? 'GET';
       if (method !== 'GET') return onWrite?.(path, method, JSON.parse(String(init?.body ?? '{}'))) ?? { body: {} };
       if (path === '/manage/directory-listings') return { body: { items: rows } };
-      if (path === '/manage/organizations') return { body: ORGS };
+      if (path === '/manage/organizations') return { body: orgs };
       return { body: {} };
     });
   }
@@ -227,6 +229,43 @@ describe('«الأماكن» - tying a place to a facility, and the decisions on
     expect(call.body).toEqual({ organizationId: 'o2', reason: 'نفس العنوان ونفس التليفون' });
     expect(setMsg.mock.calls.at(-1)![0]).toContain('اتربط المكان بالمنشأة');
     expect((screen.getByLabelText('المنشأة') as HTMLSelectElement).value).toBe('');
+  });
+
+  it('asks which branch when the facility has more than one, and sends the one picked', async () => {
+    // A place is one address: linking it to a facility with two branches is a decision, not a default.
+    const writes: Array<{ path: string; method: string; body: Record<string, unknown> }> = [];
+    withOrgs(
+      [listing()],
+      (path, method, body) => {
+        writes.push({ path, method, body: body as Record<string, unknown> });
+        return { body: {} };
+      },
+      [
+        {
+          id: 'o2',
+          name: 'مركز الشفاء',
+          branches: [
+            { id: 'b1', name: 'فرع أول' },
+            { id: 'b2', name: 'فرع تاني' },
+          ],
+        },
+      ],
+    );
+    const setMsg = vi.fn();
+    render(<ListingsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /عيادة النور/ });
+
+    fireEvent.change(screen.getByLabelText('المنشأة'), { target: { value: 'o2' } });
+    fireEvent.change(screen.getByLabelText('سبب الربط'), { target: { value: 'نفس العنوان ونفس التليفون' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ربط بمنشأة' }));
+    await waitFor(() => expect(setMsg).toHaveBeenLastCalledWith('المنشأة دي أكتر من فرع: اختار الفرع اللي المكان ده.'));
+    expect(writes.length).toBe(0);
+
+    fireEvent.change(screen.getByLabelText('الفرع'), { target: { value: 'b2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ربط بمنشأة' }));
+    await waitFor(() => expect(writes.some((w) => w.path === '/manage/directory-listings/l1/link')).toBe(true));
+    const call = writes.find((w) => w.path === '/manage/directory-listings/l1/link')!;
+    expect(call.body).toEqual({ organizationId: 'o2', branchId: 'b2', reason: 'نفس العنوان ونفس التليفون' });
   });
 
   it('unlinks a place from its facility, asking for a reason first', async () => {

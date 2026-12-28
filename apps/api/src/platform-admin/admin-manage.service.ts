@@ -1834,6 +1834,9 @@ export class AdminManageService {
         isFeatured: true,
         organizationId: true,
         organization: { select: { id: true, name: true } },
+        // The branch the place is, so the panel shows which address a facility with several branches answers with.
+        branchId: true,
+        branch: { select: { id: true, name: true } },
         hoursNote: true,
         hoursCheckedAt: true,
         hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } },
@@ -1844,45 +1847,90 @@ export class AdminManageService {
         ...row,
         hours: toPublicHours(hours, hoursNote, hoursCheckedAt),
       })),
+      // How much of the directory is a facility that takes bookings and how much is still a page of information: the
+      // number that says whether the expansion is moving. Counted over the whole table rather than over the rows the
+      // panel happens to be showing, and administrator-only: the public answer carries no operational counts.
+      counts: await this.listingLinkCounts(),
     };
   }
 
+  /** The directory by whether it can be booked: linked to a facility, or still a page of information. */
+  private async listingLinkCounts() {
+    const [total, linked] = await Promise.all([
+      this.prisma.directoryListing.count(),
+      this.prisma.directoryListing.count({ where: { organizationId: { not: null } } }),
+    ]);
+    return { total, linked, unlinked: total - linked };
+  }
+
   /** Links a place to the organisation that owns it. Never automatic: an admin decides, and the reason is audited. */
-  async linkDirectoryListing(adminId: string, id: string, organizationId: string, reason: string) {
+  async linkDirectoryListing(adminId: string, id: string, organizationId: string, reason: string, branchId?: string) {
     const [listing, org] = await Promise.all([
-      this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, organizationId: true } }),
+      this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, organizationId: true, branchId: true } }),
       this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true } }),
     ]);
     if (!listing) throw new NotFoundException({ code: 'ADMIN_LISTING_NOT_FOUND', message: 'Listing not found' });
     if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    // Which branch this place is. Named by the admin when the organisation runs several; when it runs exactly one, that
+    // branch is the place and nobody has to choose. Several with none named leaves it empty rather than guessing: the
+    // page then answers with every branch, which is what it did before the column existed.
+    const branch = await this.branchOfLink(organizationId, branchId);
     return this.directoryWrite(
       this.prisma.$transaction(async (tx) => {
-        await tx.directoryListing.update({ where: { id }, data: { organizationId } });
+        await tx.directoryListing.update({ where: { id }, data: { organizationId, branchId: branch?.id ?? null } });
         await this.audit(tx, adminId, 'DIRECTORY_LISTING_LINKED', 'DirectoryListing', id, reason, {
           listing: listing.nameAr,
           organization: org.name,
+          branch: branch?.name ?? null,
           previousOrganizationId: listing.organizationId,
+          previousBranchId: listing.branchId,
         });
-        return { id, organizationId, organization: org.name };
+        return { id, organizationId, branchId: branch?.id ?? null, organization: org.name };
       }),
     );
+  }
+
+  /**
+   * The branch a link points at: the one the admin named, or the organisation's only active branch.
+   *
+   * A branch that belongs to another organisation is refused rather than quietly ignored: the two rows would otherwise
+   * say the place is somewhere it is not.
+   */
+  private async branchOfLink(organizationId: string, branchId?: string) {
+    if (branchId) {
+      const named = await this.prisma.branch.findFirst({
+        where: { id: branchId, organizationId },
+        select: { id: true, name: true },
+      });
+      if (!named) throw new NotFoundException({ code: 'ADMIN_BRANCH_NOT_IN_ORGANIZATION', message: 'That branch is not this facility' });
+      return named;
+    }
+    const active = await this.prisma.branch.findMany({
+      where: { organizationId, isActive: true },
+      take: 2,
+      select: { id: true, name: true },
+    });
+    return active.length === 1 ? active[0] : null;
   }
 
   async unlinkDirectoryListing(adminId: string, id: string, reason: string) {
     const listing = await this.prisma.directoryListing.findUnique({
       where: { id },
-      select: { id: true, nameAr: true, organizationId: true },
+      select: { id: true, nameAr: true, organizationId: true, branchId: true },
     });
     if (!listing) throw new NotFoundException({ code: 'ADMIN_LISTING_NOT_FOUND', message: 'Listing not found' });
-    if (!listing.organizationId) return { id, organizationId: null };
+    if (!listing.organizationId) return { id, organizationId: null, branchId: null };
     return this.directoryWrite(
       this.prisma.$transaction(async (tx) => {
-        await tx.directoryListing.update({ where: { id }, data: { organizationId: null } });
+        // Both halves of the link go together: a place left pointing at a branch of an organisation it no longer
+        // belongs to would answer with that branch's services and times.
+        await tx.directoryListing.update({ where: { id }, data: { organizationId: null, branchId: null } });
         await this.audit(tx, adminId, 'DIRECTORY_LISTING_UNLINKED', 'DirectoryListing', id, reason, {
           listing: listing.nameAr,
           previousOrganizationId: listing.organizationId,
+          previousBranchId: listing.branchId,
         });
-        return { id, organizationId: null };
+        return { id, organizationId: null, branchId: null };
       }),
     );
   }

@@ -280,6 +280,48 @@ test('doctors, specialties, places, listings, users, payments and analytics', as
     })
   ).json();
   assert.ok(ls.id);
+  // Linking names the branch as well as the facility: a place is one address, and a facility with one branch is that
+  // branch without anyone choosing. The branch is what the place page answers with, so it is part of the link.
+  const linkOrg = await prisma.organization.create({ data: { name: `Org-L ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+  const linkBranch = await prisma.branch.create({
+    data: { organizationId: linkOrg.id, villageId: ctx.village.id, name: `Br-L ${tag}`, addressLine: 'شارع ٣' },
+  });
+  const linkUrl = `/platform-admin/manage/directory-listings/${ls.id}/link`;
+  const linked = await (await call(H, 'POST', linkUrl, { organizationId: linkOrg.id, reason: 'ربط المكان بالمنشأة' })).json();
+  assert.equal(linked.branchId, linkBranch.id, 'one branch: the place is that branch');
+  assert.equal((await prisma.directoryListing.findUnique({ where: { id: ls.id } })).branchId, linkBranch.id);
+  // A second branch makes it a decision: linking without naming one leaves the place at the facility rather than at a
+  // branch nobody chose, and naming one is accepted when it belongs to that facility.
+  const secondBranch = await prisma.branch.create({
+    data: { organizationId: linkOrg.id, villageId: ctx.village.id, name: `Br-L2 ${tag}`, addressLine: 'شارع ٤' },
+  });
+  const relinked = await (await call(H, 'POST', linkUrl, { organizationId: linkOrg.id, reason: 'فرع تاني اتفتح' })).json();
+  assert.equal(relinked.branchId, null, 'two branches and none named: the place stays at the facility');
+  const named = await (
+    await call(H, 'POST', linkUrl, { organizationId: linkOrg.id, branchId: secondBranch.id, reason: 'تحديد الفرع' })
+  ).json();
+  assert.equal(named.branchId, secondBranch.id);
+  // A branch of another facility is refused, not quietly stored.
+  const strayOrg = await prisma.organization.create({ data: { name: `Org-X ${tag}`, type: 'CLINIC' } });
+  const strayBranch = await prisma.branch.create({
+    data: { organizationId: strayOrg.id, villageId: ctx.village.id, name: `Br-X ${tag}`, addressLine: 'شارع ٥' },
+  });
+  assert.equal(
+    (await call(H, 'POST', linkUrl, { organizationId: linkOrg.id, branchId: strayBranch.id, reason: 'فرع منشأة تانية' })).status,
+    404,
+    'a branch that belongs to another facility cannot be this place',
+  );
+  // Unlinking clears both halves: a place left pointing at a branch of a facility it no longer belongs to would answer
+  // with that branch's services and times.
+  const unlinked = await (
+    await call(H, 'POST', `/platform-admin/manage/directory-listings/${ls.id}/unlink`, { reason: 'فك الربط' })
+  ).json();
+  assert.equal(unlinked.branchId, null);
+  const afterUnlink = await prisma.directoryListing.findUnique({ where: { id: ls.id } });
+  assert.equal(afterUnlink.organizationId, null);
+  assert.equal(afterUnlink.branchId, null);
+  await prisma.branch.deleteMany({ where: { organizationId: { in: [linkOrg.id, strayOrg.id] } } });
+  await prisma.organization.deleteMany({ where: { id: { in: [linkOrg.id, strayOrg.id] } } });
   assert.ok(
     (await call(H, 'PATCH', `/platform-admin/manage/directory-listings/${ls.id}`, { phone: '0100', reason: 'إضافة التليفون بعد التأكد' }))
       .ok,

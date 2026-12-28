@@ -13,6 +13,18 @@ formatted yet would be red from its first run.
 | `npm run format` | Prettier over the same files: the one command that reformats the tree. |
 | `npm run format:check` | The same, without writing: what CI runs. |
 
+## Before you push: format what you touched
+
+A push that fails `format:check` costs a whole CI round for whitespace, and the fix is one command over the
+files you changed, not the whole tree:
+
+```bash
+npx prettier --write <the files you edited>
+```
+
+`npx` reads the version pinned in `package.json`, so it is the same Prettier CI runs. `npm run format` still
+does the whole tree, which is what to use when the tree itself is the thing being tidied.
+
 ## What is checked, and what is not
 
 - **ESLint** runs `@eslint/js` recommended on plain JavaScript and `typescript-eslint` recommended on

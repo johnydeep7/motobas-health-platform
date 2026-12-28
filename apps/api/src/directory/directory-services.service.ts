@@ -150,6 +150,9 @@ export class DirectoryServicesService {
       select: {
         id: true,
         organizationId: true,
+        // The branch this place is, when an admin named one: a chain's three pages each answer with their own branch
+        // instead of all three answering with every branch of the organisation.
+        branchId: true,
         isPublished: true,
         hoursNote: true,
         hoursCheckedAt: true,
@@ -170,8 +173,11 @@ export class DirectoryServicesService {
     if (!org) return { linked: false, services: [] };
     const now = new Date();
     const until = new Date(now.getTime() + 14 * 86_400_000);
+    // The branch the place is, when it is known; otherwise every active branch of the organisation, which is how a
+    // single-place facility has always answered.
+    const atBranch = listing.branchId ? { id: listing.branchId, isActive: true } : { isActive: true, organizationId: org.id };
     const rows = await this.prisma.branchService.findMany({
-      where: { isActive: true, branch: { isActive: true, organizationId: org.id } },
+      where: { isActive: true, branch: atBranch },
       orderBy: [{ price: 'asc' }],
       take: 40,
       select: {
@@ -189,7 +195,7 @@ export class DirectoryServicesService {
     // The place's own page (catalogue, offers, photos) lives on a branch, so a linked place points at its branches even
     // when it has nothing to book yet: a pharmacy still has products to show.
     const branches = await this.prisma.branch.findMany({
-      where: { organizationId: org.id, isActive: true },
+      where: listing.branchId ? { id: listing.branchId, isActive: true } : { organizationId: org.id, isActive: true },
       orderBy: { name: 'asc' },
       select: {
         id: true,

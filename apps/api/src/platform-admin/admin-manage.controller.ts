@@ -608,9 +608,9 @@ export class AdminManageController {
   @Post('directory-listings/:id/link') linkListing(
     @Req() req: PlatformAdminRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: { organizationId: string; reason: string },
+    @Body() body: { organizationId: string; reason: string; branchId?: string },
   ) {
-    return this.manage.linkDirectoryListing(req.platformAdmin!.id, id, body.organizationId, body.reason);
+    return this.manage.linkDirectoryListing(req.platformAdmin!.id, id, body.organizationId, body.reason, body.branchId);
   }
 
   @Post('directory-listings/:id/unlink') unlinkListing(

@@ -582,6 +582,7 @@ model Branch {
   offers              FacilityOffer[]
   staffNotifications  StaffNotification[]
   facilitySubmissions FacilitySubmission[]
+  directoryListings   DirectoryListing[]
 
   @@unique([id, organizationId])
   @@index([villageId, isActive])
@@ -1510,6 +1511,17 @@ model DirectoryListing {
    */
   organizationId     String?                 @map("organization_id") @db.Uuid
   organization       Organization?           @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  /**
+   * The branch this place is, once an admin links them.
+   *
+   * A facility with one place needs nothing here: its organisation has one branch and the link to the organisation is
+   * the whole answer. It exists for the chain — a lab with a place in three villages is one organisation with three
+   * branches, and without this column all three pages would show the nearest time of any branch rather than the time at
+   * the place the patient is reading about. Null means nobody said which branch, which is every place linked before the
+   * column existed.
+   */
+  branchId           String?                 @map("branch_id") @db.Uuid
+  branch             Branch?                 @relation(fields: [branchId], references: [id], onDelete: SetNull)
   verificationStatus VerificationStatus      @default(UNVERIFIED) @map("verification_status")
   /**
    * Whether the public pages show this place at all: the owner's one switch beside it in the admin panel. It is kept
@@ -1536,6 +1548,7 @@ model DirectoryListing {
   @@index([isPublished, verificationStatus, villageNameAr])
   @@index([isPublished, verificationStatus, kind])
   @@index([organizationId])
+  @@index([branchId])
   @@map("directory_listings")
 }
 

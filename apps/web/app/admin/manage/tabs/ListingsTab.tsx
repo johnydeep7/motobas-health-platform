@@ -11,8 +11,14 @@ import { isListingPublished } from '../listing-visibility';
 
 export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [items, setItems] = useState<Listing[]>([]);
+  // How the whole directory splits: linked to a facility (it takes bookings) or still a page of information. It is the
+  // owner's own measure of the expansion, so it comes from the panel's answer and never from the public one.
+  const [counts, setCounts] = useState<{ total: number; linked: number; unlinked: number } | null>(null);
   const [orgs, setOrgs] = useState<Array<{ id: string; name: string; branches: Array<{ id: string; name: string }> }>>([]);
   const [pick, setPick] = useState<Record<string, string>>({});
+  // The branch, when the chosen facility has more than one: a place is one address, so linking it to a facility with two
+  // branches is a choice nobody should make for it. One branch needs no choice, and the server names it.
+  const [pickBranch, setPickBranch] = useState<Record<string, string>>({});
   const [why, setWhy] = useState<Record<string, string>>({});
   const [f, setF] = useState({
     kind: 'CLINIC',
@@ -45,6 +51,7 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
     const rows = (r.data as { items?: unknown }).items;
     if (r.ok && Array.isArray(rows)) {
       setItems(rows as Listing[]);
+      setCounts((r.data as { counts?: { total: number; linked: number; unlinked: number } }).counts ?? null);
       setErr('');
     }
     // A failed request used to leave the section saying "الأماكن (0)", which reads as an empty directory.
@@ -232,6 +239,11 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
         </button>
       </div>
       <h2>{loading || err ? 'الأماكن' : `الأماكن (${items.length})`}</h2>
+      {counts && (
+        <p className="note" data-listing-link-counts>
+          من {counts.total} مكان: {counts.linked} مربوطين بمنشأة (ممكن يتحجز منهم)، و{counts.unlinked} معلومات بس.
+        </p>
+      )}
       {/* An empty directory is the one state where the next step is a single button, so the section offers it here
           instead of leaving him to find the form above. It only appears when the read succeeded: a failed read says
           so in its own line and must not look like an empty list. */}
@@ -398,7 +410,10 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                 </p>
                 <p>
                   {l.organization ? (
-                    <span className="result-type">مربوط بمنشأة: {l.organization.name}</span>
+                    <span className="result-type">
+                      مربوط بمنشأة: {l.organization.name}
+                      {l.branch ? ` · الفرع: ${l.branch.name}` : ''}
+                    </span>
                   ) : (
                     <span className="note">مش مربوط بمنشأة (معلومات بس، مش بيتحجز منه).</span>
                   )}
@@ -415,6 +430,25 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                       </option>
                     ))}
                   </select>
+                  {(() => {
+                    // Only a facility with more than one branch asks which one: with one, the server names it.
+                    const branches = orgs.find((o) => o.id === pick[l.id])?.branches ?? [];
+                    if (branches.length < 2) return null;
+                    return (
+                      <select
+                        aria-label="الفرع"
+                        value={pickBranch[l.id] ?? ''}
+                        onChange={(e) => setPickBranch({ ...pickBranch, [l.id]: e.target.value })}
+                      >
+                        <option value="">اختار الفرع...</option>
+                        {branches.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                      </select>
+                    );
+                  })()}
                   <input
                     aria-label="سبب الربط"
                     placeholder="سبب الربط (5 حروف+)"
@@ -430,17 +464,26 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                         setMsg('اختار المنشأة الأول.');
                         return;
                       }
+                      if ((orgs.find((o) => o.id === pick[l.id])?.branches?.length ?? 0) > 1 && !pickBranch[l.id]) {
+                        setMsg('المنشأة دي أكتر من فرع: اختار الفرع اللي المكان ده.');
+                        return;
+                      }
                       if (reason.length < 5) {
                         setMsg('اكتب سبب 5 حروف على الأقل.');
                         return;
                       }
-                      const r = await api(`/manage/directory-listings/${l.id}/link`, 'POST', { organizationId: pick[l.id], reason });
+                      const r = await api(`/manage/directory-listings/${l.id}/link`, 'POST', {
+                        organizationId: pick[l.id],
+                        ...(pickBranch[l.id] ? { branchId: pickBranch[l.id] } : {}),
+                        reason,
+                      });
                       if (!r.ok) {
                         setMsg(errOf(r.data as Json));
                         return;
                       }
                       setMsg('اتربط المكان بالمنشأة. صفحة المكان هتعرض مواعيدها المتاحة.');
                       setPick({ ...pick, [l.id]: '' });
+                      setPickBranch({ ...pickBranch, [l.id]: '' });
                       setWhy({ ...why, [l.id]: '' });
                       void load();
                     }}
