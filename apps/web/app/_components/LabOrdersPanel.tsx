@@ -15,9 +15,21 @@ import {
   type LabOrderStatus,
 } from '@motobas/contracts';
 
-type Call = (path: string, method?: string, body?: unknown, signal?: AbortSignal) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
-type LabTest = { id: string; nameAr: string; price: number | null; currency: string; sampleType: string | null; turnaroundHours: number | null };
+type LabTest = {
+  id: string;
+  nameAr: string;
+  price: number | null;
+  currency: string;
+  sampleType: string | null;
+  turnaroundHours: number | null;
+};
 
 type LabOrderItem = { id: string; nameAr: string; price: number | null; sampleType: string | null; turnaroundHours: number | null };
 
@@ -184,7 +196,12 @@ export default function LabOrdersPanel({
           ))}
         </div>
         {queue === 'REQUESTED' && (
-          <button type="button" className="btn btn-ghost btn-sm" aria-expanded={taking} onClick={() => (taking ? setTaking(false) : void openDeskForm())}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            aria-expanded={taking}
+            onClick={() => (taking ? setTaking(false) : void openDeskForm())}
+          >
             {taking ? 'إغلاق' : 'طلب جديد من المكتب'}
           </button>
         )}
@@ -224,9 +241,7 @@ export default function LabOrdersPanel({
                 </label>
               ))
             ) : (
-              <p className="note">
-                الكتالوج فاضي. ضيف التحاليل وأسعارها من «التحاليل والأسعار» الأول، وبعدها تقدر تسجّل طلبات من هنا.
-              </p>
+              <p className="note">الكتالوج فاضي. ضيف التحاليل وأسعارها من «التحاليل والأسعار» الأول، وبعدها تقدر تسجّل طلبات من هنا.</p>
             )}
           </fieldset>
           <label>
@@ -275,11 +290,20 @@ export default function LabOrdersPanel({
                     </li>
                   ))}
                 </ul>
-                <p className="note">{o.totalPrice === null ? 'السعر عند المعمل (فيه تحليل من غير سعر مسجّل).' : `الإجمالي: ${formatPrice(o.totalPrice, o.currency)}`}</p>
+                <p className="note">
+                  {o.totalPrice === null
+                    ? 'السعر عند المعمل (فيه تحليل من غير سعر مسجّل).'
+                    : `الإجمالي: ${formatPrice(o.totalPrice, o.currency)}`}
+                </p>
                 {o.note && <p className="note">ملاحظة: {o.note}</p>}
               </div>
               <div className="inline-actions">
-                <a className="chip" href={whatsappTo(o.patientPhone, `طلب تحليل ${o.reference}: النتيجة ${labOrderStatusLabel(o.status)}.`)} target="_blank" rel="noopener noreferrer">
+                <a
+                  className="chip"
+                  href={whatsappTo(o.patientPhone, `طلب تحليل ${o.reference}: النتيجة ${labOrderStatusLabel(o.status)}.`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   واتساب لصاحب الطلب
                 </a>
                 {(['IN_PROGRESS', 'READY', 'DELIVERED'] as const)

@@ -17,7 +17,17 @@ test('a receptionist, a doctor and a plain staff member do not', () => {
 
 test('the lab’s role is allowed at a laboratory and refused everywhere else', () => {
   assert.equal(roleAllowedForType('LABORATORY', 'LABORATORY'), true);
-  for (const type of ['CLINIC', 'PHARMACY', 'RADIOLOGY', 'HOSPITAL', 'MEDICAL_COMPLEX', 'OPTICS', 'MEDICAL_SUPPLIES', 'INDIVIDUAL_PRACTICE', '']) {
+  for (const type of [
+    'CLINIC',
+    'PHARMACY',
+    'RADIOLOGY',
+    'HOSPITAL',
+    'MEDICAL_COMPLEX',
+    'OPTICS',
+    'MEDICAL_SUPPLIES',
+    'INDIVIDUAL_PRACTICE',
+    '',
+  ]) {
     assert.equal(roleAllowedForType('LABORATORY', type), false, type);
   }
 });

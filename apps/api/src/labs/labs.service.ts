@@ -93,7 +93,11 @@ export class LabsService {
     if (!branch.isActive) throw new BadRequestException({ code: 'LAB_BRANCH_CLOSED', message: 'الفرع ده مقفول دلوقتي.' });
     const patientPhone = normalizePhone(dto.patientPhone);
     const tests = await this.testsFor(branch.id, dto.itemIds);
-    const duplicate = await this.recentDuplicate(branch.id, patientPhone, tests.map((t) => t.id));
+    const duplicate = await this.recentDuplicate(
+      branch.id,
+      patientPhone,
+      tests.map((t) => t.id),
+    );
     if (duplicate) return { reference: this.reference(duplicate), status: 'REQUESTED', branchName: branch.name, duplicate: true };
     const created = await this.create(branch.organizationId, branch.id, {
       patientName: dto.patientName,
@@ -133,7 +137,15 @@ export class LabsService {
       select: { id: true, items: { select: { facilityItemId: true } } },
     });
     const wanted = [...itemIds].sort().join(',');
-    return rows.find((row) => row.items.map((i) => i.facilityItemId ?? '').sort().join(',') === wanted)?.id ?? null;
+    return (
+      rows.find(
+        (row) =>
+          row.items
+            .map((i) => i.facilityItemId ?? '')
+            .sort()
+            .join(',') === wanted,
+      )?.id ?? null
+    );
   }
 
   private async create(
@@ -143,7 +155,14 @@ export class LabsService {
       patientName: string;
       patientPhone: string;
       note?: string;
-      tests: { id: string; nameAr: string; price: Prisma.Decimal | null; currency: string; sampleType: string | null; turnaroundHours: number | null }[];
+      tests: {
+        id: string;
+        nameAr: string;
+        price: Prisma.Decimal | null;
+        currency: string;
+        sampleType: string | null;
+        turnaroundHours: number | null;
+      }[];
       source: 'PATIENT' | 'DESK';
       actorUserId?: string;
     },

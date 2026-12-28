@@ -20,8 +20,7 @@ export const LAB_ORDER_STATUS_AR: Record<string, string> = {
   CANCELLED: 'اتلغى',
 };
 
-export const labOrderStatusLabel = (status: string | null | undefined): string =>
-  LAB_ORDER_STATUS_AR[status ?? ''] ?? 'طلب تحليل';
+export const labOrderStatusLabel = (status: string | null | undefined): string => LAB_ORDER_STATUS_AR[status ?? ''] ?? 'طلب تحليل';
 
 /**
  * The three queues the lab works through, in the order the work moves. «اتسلّم» and «اتلغى» are not queues: they are
@@ -73,10 +72,10 @@ export const LAB_SAMPLE_AR: Record<string, string> = {
 export const LAB_SAMPLE_KEYS: string[] = Object.keys(LAB_SAMPLE_AR);
 
 /** The sample in a patient's words; an unknown or empty value says the lab will say what it needs. */
-export const sampleLabel = (key: string | null | undefined): string =>
-  LAB_SAMPLE_AR[key ?? ''] ?? 'المعمل هيقولك نوع العينة';
+export const sampleLabel = (key: string | null | undefined): string => LAB_SAMPLE_AR[key ?? ''] ?? 'المعمل هيقولك نوع العينة';
 
-const dayWord = (n: number): string => (n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? `${arabicDigits(n)} أيام` : `${arabicDigits(n)} يوم`);
+const dayWord = (n: number): string =>
+  n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? `${arabicDigits(n)} أيام` : `${arabicDigits(n)} يوم`;
 
 /**
  * How long the result takes, said the way a person says it: «خلال ٣ ساعات», «خلال يومين». A test with no stated time

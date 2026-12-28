@@ -55,7 +55,16 @@ export default function ClinicPhoneNav({
     ? LAB_TABS.map((tab) => ({
         key: tab.key,
         label: tab.label,
-        icon: tab.key === 'inbox' ? 'bookings' : tab.key === 'working' ? 'reports' : tab.key === 'ready' ? 'calendar' : tab.key === 'catalog' ? 'clinic' : 'more',
+        icon:
+          tab.key === 'inbox'
+            ? 'bookings'
+            : tab.key === 'working'
+              ? 'reports'
+              : tab.key === 'ready'
+                ? 'calendar'
+                : tab.key === 'catalog'
+                  ? 'clinic'
+                  : 'more',
         active: current === tab.key,
         // The incoming queue carries its own count: a request nobody has looked at is the one number a lab must see.
         badge: tab.key === 'inbox' ? (labCounts?.REQUESTED ?? 0) || undefined : undefined,

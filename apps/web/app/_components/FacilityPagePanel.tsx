@@ -537,7 +537,11 @@ export default function FacilityPagePanel({
           ))}
         </div>
       ) : (
-        <p className="hint">{lab ? 'لسه مفيش تحاليل. ضيف أول تحليل تحت — من غيره المرضى مش هيقدروا يطلبوا حاجة.' : 'لسه مفيش منتجات أو أقسام. ضيف أول واحدة تحت.'}</p>
+        <p className="hint">
+          {lab
+            ? 'لسه مفيش تحاليل. ضيف أول تحليل تحت — من غيره المرضى مش هيقدروا يطلبوا حاجة.'
+            : 'لسه مفيش منتجات أو أقسام. ضيف أول واحدة تحت.'}
+        </p>
       )}
       {hidden > 0 && <p className="hint">فيه {hidden} عنصر مخفي مش ظاهر للمرضى.</p>}
 
@@ -570,11 +574,7 @@ export default function FacilityPagePanel({
         />
         {lab && (
           <>
-            <select
-              aria-label="نوع العينة"
-              value={form.sampleType}
-              onChange={(e) => setForm({ ...form, sampleType: e.target.value })}
-            >
+            <select aria-label="نوع العينة" value={form.sampleType} onChange={(e) => setForm({ ...form, sampleType: e.target.value })}>
               <option value="">نوع العينة (اختياري)</option>
               {LAB_SAMPLE_KEYS.map((key) => (
                 <option key={key} value={key}>

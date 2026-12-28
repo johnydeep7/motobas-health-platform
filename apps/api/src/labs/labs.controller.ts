@@ -52,10 +52,7 @@ export class LabClinicController {
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...LAB_WORK_ROLES)
   @Header('Cache-Control', 'no-store')
-  catalog(
-    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
-    @Param('branchId', new ParseUUIDPipe()) branchId: string,
-  ) {
+  catalog(@Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string) {
     return this.labs.catalog(organizationId, branchId);
   }
 

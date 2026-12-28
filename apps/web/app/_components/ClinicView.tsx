@@ -102,11 +102,7 @@ export default function ClinicView({
         <h2>{catalogHeading(shape).title}</h2>
         <p className="note">{catalogHeading(shape).hint}</p>
         {shape === 'TESTS' && (
-          <LabRequestForm
-            branchId={c.id}
-            labName={c.organization.name}
-            tests={items.filter((item) => item.isAvailable !== false)}
-          />
+          <LabRequestForm branchId={c.id} labName={c.organization.name} tests={items.filter((item) => item.isAvailable !== false)} />
         )}
         {groupItems(items).map((group) => (
           <div key={group.category ?? 'other'} className="catalog-group">

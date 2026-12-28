@@ -115,7 +115,20 @@ function landingView(type: string | undefined): 'today' | 'facility' | 'labInbox
  * that reads as «no patients yet». The list is by exception on purpose: a screen added to the panel later belongs to
  * the clinic until someone says otherwise, and the lab never inherits a screen it was not given.
  */
-const CLINIC_ONLY_VIEWS = ['today', 'list', 'reports', 'patientReports', 'reportSettings', 'phone', 'services', 'schedule', 'queue', 'modules', 'clinicHome', 'payments'];
+const CLINIC_ONLY_VIEWS = [
+  'today',
+  'list',
+  'reports',
+  'patientReports',
+  'reportSettings',
+  'phone',
+  'services',
+  'schedule',
+  'queue',
+  'modules',
+  'clinicHome',
+  'payments',
+];
 
 function scopeLabel(
   m: { organization: { name: string }; role: string; branchId: string | null; branchName?: string | null },
