@@ -314,6 +314,13 @@ export default function StaffPage() {
       setBookingsLoading(true);
       const o = await api(`/organizations/${org}`);
       const list = o.ok ? (o.data as { branches: { id: string; name: string }[] }).branches : [];
+      if (!list.length) {
+        // A clinic with no branch yet has no bookings to fan out over: the clinic-wide screens are what it has, which
+        // is where this choice has always landed.
+        setBookings([]);
+        if (!pwPromptRef.current) setView('reports');
+        return;
+      }
       // A few at a time, not all at once: this is the first request a page makes, the database sleeps between
       // visitors, and ten branches fired together would make the desk's first paint the slowest one of the day.
       const perBranch: Booking[][] = [];
