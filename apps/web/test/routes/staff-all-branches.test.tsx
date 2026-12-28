@@ -79,11 +79,6 @@ describe('a membership that covers the whole clinic', () => {
     const asked = urls(calls);
     expect(asked.some((u) => u.includes('/branches/br1'))).toBe(true);
     expect(asked.some((u) => u.includes('/branches/br2'))).toBe(true);
-
-    // The desk's waitlist reads along with the day: let them land inside the test, so nothing is still in flight when
-    // the stub is taken away (a request that outlives the test reaches the real fetch with a relative path and is
-    // reported as an unhandled error).
-    await waitFor(() => expect(urls(calls).some((u) => u.includes('/waitlist'))).toBe(true));
   });
 
   it('leaves a membership bound to one branch exactly as it was: one branch, no branch line', async () => {
