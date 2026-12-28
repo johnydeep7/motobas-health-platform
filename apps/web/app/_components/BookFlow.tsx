@@ -31,7 +31,7 @@ import { PlaceName } from '../_lib/place-name';
 import { textReader, type SiteTexts } from '../_lib/texts';
 import BookingPass from './BookingPass';
 import BookingPrint from './BookingPrint';
-import { renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
+import { WHATSAPP_TEMPLATE_DEFAULTS, renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
 import type { WhatsappTemplates } from '../_lib/whatsapp';
 import BookingCodeCard from './BookingCodeCard';
 import WaitlistForm from './WaitlistForm';
@@ -118,7 +118,7 @@ const api = apiClient();
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) => api(path, 'POST', body, headers);
 const get = (path: string) => api(path);
 
-function BookForm({ texts, whatsapp }: { texts: SiteTexts; whatsapp?: WhatsappTemplates }) {
+function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: SiteTexts; whatsapp?: WhatsappTemplates }) {
   const t = textReader(texts);
   const fill = (sentence: string, vars: Record<string, string>) => sentence.replace(/\{(\w+)\}/g, (_, key: string) => vars[key] ?? '');
   const params = useSearchParams();
@@ -552,7 +552,7 @@ function BookForm({ texts, whatsapp }: { texts: SiteTexts; whatsapp?: WhatsappTe
               detail?.branch.whatsapp
                 ? whatsappLink(
                     detail.branch.whatsapp,
-                    renderWhatsappMessage(whatsapp?.bookingConfirm ?? '', {
+                    renderWhatsappMessage(whatsapp.bookingConfirm, {
                       clinic: detail.branch.organization.name,
                       branch: detail.branch.name,
                       service: detail.medicalService.nameAr,
@@ -938,7 +938,13 @@ function BookForm({ texts, whatsapp }: { texts: SiteTexts; whatsapp?: WhatsappTe
   );
 }
 
-export default function BookFlow({ texts = {}, whatsapp }: { texts?: SiteTexts; whatsapp?: WhatsappTemplates }) {
+export default function BookFlow({
+  texts = {},
+  whatsapp = WHATSAPP_TEMPLATE_DEFAULTS,
+}: {
+  texts?: SiteTexts;
+  whatsapp?: WhatsappTemplates;
+}) {
   const t = textReader(texts);
   return (
     <main className="shell manage-page">

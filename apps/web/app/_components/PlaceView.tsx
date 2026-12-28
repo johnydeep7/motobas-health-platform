@@ -27,7 +27,7 @@ import SiteHeader from './SiteHeader';
 import { PlaceName } from '../_lib/place-name';
 import { doctorName } from '../_lib/names';
 import { textReader, type SiteTexts } from '../_lib/texts';
-import { renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
+import { WHATSAPP_TEMPLATE_DEFAULTS, renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
 import type { WhatsappTemplates } from '../_lib/whatsapp';
 
 type HoursWindow = PlaceHourWindow;
@@ -59,7 +59,7 @@ export default function PlaceView({
   booking,
   pageUrl,
   texts = {},
-  whatsapp,
+  whatsapp = WHATSAPP_TEMPLATE_DEFAULTS,
 }: {
   listing: SeoPlace;
   booking: PlaceBooking | null;
@@ -99,7 +99,7 @@ export default function PlaceView({
   const shareText = `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${pageUrl}`;
   // «واتساب»: the message a visitor sends is already written — the place's own name, section and village, so the clinic
   // knows who is asking before the patient types a word. A place with no words for it keeps the plain chat.
-  const introMessage = renderWhatsappMessage(whatsapp?.clinicIntro ?? '', {
+  const introMessage = renderWhatsappMessage(whatsapp.clinicIntro, {
     clinic: l.nameAr,
     specialty: l.specialtyAr,
     village: l.villageNameAr,

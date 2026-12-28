@@ -35,7 +35,7 @@ import { BOOKING_MODE_AR } from '../_lib/labels';
 import SiteHeader from './SiteHeader';
 import MapOnTap from './MapOnTap';
 import { PlaceName } from '../_lib/place-name';
-import { renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
+import { WHATSAPP_TEMPLATE_DEFAULTS, renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
 import type { WhatsappTemplates } from '../_lib/whatsapp';
 
 const CATEGORY_AR: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
@@ -56,7 +56,7 @@ const slotFmt = new Intl.DateTimeFormat('ar-EG', {
 export default function ClinicView({
   clinic: c,
   pageUrl,
-  whatsapp,
+  whatsapp = WHATSAPP_TEMPLATE_DEFAULTS,
 }: {
   clinic: ClinicPageData;
   pageUrl: string;
@@ -85,7 +85,7 @@ export default function ClinicView({
   // so a clinic that answers WhatsApp gets a patient who does not have to explain where they found it. The number comes
   // from the branch's own record; a branch that named none, or switched the buttons off, gets no button.
   const specialtyAr = c.doctors.flatMap((d) => d.specialties)[0] ?? c.services[0]?.medicalService.category ?? '';
-  const introMessage = renderWhatsappMessage(whatsapp?.clinicIntro ?? '', {
+  const introMessage = renderWhatsappMessage(whatsapp.clinicIntro, {
     clinic: c.organization.name,
     branch: c.name,
     specialty: specialtyAr,
