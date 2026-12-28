@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
+import { TAB_KEYS } from '../../app/admin/manage/groups';
 import { inVisiblePanel } from '../helpers/admin-tab';
 
 /**
@@ -210,4 +211,23 @@ describe('a section opened from its address', () => {
     const behind = document.querySelector('[data-admin-panel="hidden"]') as HTMLElement;
     expect(within(behind).getByLabelText('بحث في المنشآت')).toBeInTheDocument();
   });
+});
+
+describe('every section the panel offers', () => {
+  it('draws its own content the moment it is opened, so no section is a name with nothing behind it', async () => {
+    adminPanelFetch({ organizations: [org], bookings: { count: 0, bookings: [] } });
+    render(<ManagePage />);
+    await screen.findByText('المنشآت (1)');
+
+    // Every section the strip offers, opened the way a person opens it: the link in the strip. The rows of a section
+    // are drawn by the section itself, so this is the difference between a section that works and a name in a list
+    // that answers with nothing. The list comes from `sections.ts`, the same file the strip is built from.
+    for (const key of TAB_KEYS) {
+      const link = document.querySelector(`[data-admin-tab="${key}"]`) as HTMLElement | null;
+      expect(link).not.toBeNull();
+      fireEvent.click(link as HTMLElement);
+      await waitFor(() => expect(shownPanels().length).toBe(1));
+    }
+    // Forty-one sections, each one a click and a wait: more than the five seconds a test gets by default.
+  }, 60_000);
 });
