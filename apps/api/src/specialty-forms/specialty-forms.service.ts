@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeaturesService } from '../growth/features.service';
+import { isDerivedRule } from '@motobas/contracts';
 import { FDI_TEETH, SPECIALTY_FORM_TEMPLATES, SpecialtyFieldType, templateForSpecialty } from './specialty-form-templates';
 import {
   ApplyTemplateDto,
@@ -13,6 +14,7 @@ import {
   MAX_ANSWER_NUMBER,
   MAX_ANSWER_TEXT,
   MAX_FIELDS_PER_SECTION,
+  MAX_REPEAT_ROWS,
   MAX_SECTIONS,
   MAX_VISIT_FORM_ANSWERS,
   MIN_ANSWER_NUMBER,
@@ -44,9 +46,21 @@ export type FieldView = {
   isRequired: boolean;
   sortOrder: number;
   isActive: boolean;
+  /** DERIVED only: the rule that works the value out and the field it reads. Null on every other shape. */
+  ruleKey: string | null;
+  sourceFieldKey: string | null;
 };
 
-export type SectionView = { id: string; titleAr: string; sortOrder: number; isActive: boolean; fields: FieldView[] };
+export type SectionView = {
+  id: string;
+  titleAr: string;
+  sortOrder: number;
+  isActive: boolean;
+  /** The key a repeating section's answers are stored under, and whether it repeats at all. */
+  sectionKey: string;
+  isRepeatable: boolean;
+  fields: FieldView[];
+};
 
 export type FormView = {
   id: string;
@@ -77,6 +91,8 @@ const FIELD_SELECT = {
   isRequired: true,
   sortOrder: true,
   isActive: true,
+  ruleKey: true,
+  sourceFieldKey: true,
 } as const;
 
 const SECTION_SELECT = {
@@ -84,6 +100,8 @@ const SECTION_SELECT = {
   titleAr: true,
   sortOrder: true,
   isActive: true,
+  sectionKey: true,
+  isRepeatable: true,
   fields: { orderBy: { sortOrder: 'asc' }, select: FIELD_SELECT },
 } as const;
 
@@ -106,13 +124,29 @@ type FieldRow = {
   isRequired: boolean;
   sortOrder: number;
   isActive: boolean;
+  ruleKey: string | null;
+  sourceFieldKey: string | null;
 };
-type SectionRow = { id: string; titleAr: string; sortOrder: number; isActive: boolean; fields: FieldRow[] };
+type SectionRow = {
+  id: string;
+  titleAr: string;
+  sortOrder: number;
+  isActive: boolean;
+  sectionKey: string;
+  isRepeatable: boolean;
+  fields: FieldRow[];
+};
 type FormRow = { id: string; specialtyId: string; isEnabled: boolean; sortOrder: number; sections: SectionRow[] };
 
 /** The six shapes, and nothing else: a shape the code cannot draw is refused at the door, not stored and skipped. */
 const isFieldType = (value: string): value is SpecialtyFieldType =>
-  value === 'NUMBER' || value === 'TEXT' || value === 'SELECT' || value === 'BOOLEAN' || value === 'DATE' || value === 'TOOTH_MAP';
+  value === 'NUMBER' ||
+  value === 'TEXT' ||
+  value === 'SELECT' ||
+  value === 'BOOLEAN' ||
+  value === 'DATE' ||
+  value === 'TOOTH_MAP' ||
+  value === 'DERIVED';
 
 /** The teeth, as one flat set, for checking what a doctor sends back. */
 const TOOTH_CODES = new Set<string>(FDI_TEETH.flat().map(String));
@@ -200,6 +234,8 @@ export class SpecialtyFormsService {
           sections: {
             create: template.sections.map((section, index) => ({
               titleAr: section.titleAr,
+              sectionKey: `s${Math.random().toString(36).slice(2, 8)}`,
+              isRepeatable: section.isRepeatable ?? false,
               sortOrder: (index + 1) * 10,
               fields: {
                 create: section.fields.map((field, fieldIndex) => ({
@@ -210,6 +246,8 @@ export class SpecialtyFormsService {
                   fieldType: field.type,
                   unitAr: field.unitAr ?? null,
                   options: field.options ?? [],
+                  ruleKey: field.ruleKey ?? null,
+                  sourceFieldKey: field.sourceFieldKey ?? null,
                   helpAr: field.helpAr ?? null,
                   isRequired: field.isRequired ?? false,
                   sortOrder: (fieldIndex + 1) * 10,
@@ -277,7 +315,12 @@ export class SpecialtyFormsService {
       throw new BadRequestException({ code: 'SPECIALTY_FORM_TOO_MANY_SECTIONS', message: 'الأقسام كتير على نموذج واحد' });
     const last = await this.prisma.specialtyFormSection.aggregate({ where: { formId: form.id }, _max: { sortOrder: true } });
     const section = await this.prisma.specialtyFormSection.create({
-      data: { formId: form.id, titleAr: dto.titleAr.trim(), sortOrder: (last._max.sortOrder ?? 0) + 10 },
+      data: {
+        formId: form.id,
+        titleAr: dto.titleAr.trim(),
+        sectionKey: `s${Math.random().toString(36).slice(2, 8)}`,
+        sortOrder: (last._max.sortOrder ?? 0) + 10,
+      },
       select: SECTION_SELECT,
     });
     await this.prisma.auditLog.create({
@@ -303,6 +346,7 @@ export class SpecialtyFormsService {
       data: {
         ...(dto.titleAr === undefined ? {} : { titleAr: dto.titleAr.trim() }),
         ...(dto.isActive === undefined ? {} : { isActive: dto.isActive }),
+        ...(dto.isRepeatable === undefined ? {} : { isRepeatable: dto.isRepeatable }),
       },
       select: SECTION_SELECT,
     });
@@ -370,6 +414,7 @@ export class SpecialtyFormsService {
     if (count >= MAX_FIELDS_PER_SECTION)
       throw new BadRequestException({ code: 'SPECIALTY_FORM_TOO_MANY_FIELDS', message: 'الحقول كتير على قسم واحد' });
     const options = this.cleanOptions(dto.type, dto.options);
+    const link = await this.derivedLink(dto.type, dto.ruleKey, dto.sourceFieldKey, section.id);
     const last = await this.prisma.specialtyFormField.aggregate({ where: { sectionId: section.id }, _max: { sortOrder: true } });
     const field = await this.prisma.specialtyFormField.create({
       data: {
@@ -379,6 +424,7 @@ export class SpecialtyFormsService {
         fieldType: dto.type,
         unitAr: dto.unitAr?.trim() || null,
         options,
+        ...link,
         helpAr: dto.helpAr?.trim() || null,
         isRequired: dto.isRequired ?? false,
         sortOrder: (last._max.sortOrder ?? 0) + 10,
@@ -404,12 +450,17 @@ export class SpecialtyFormsService {
     });
     if (!current) throw new NotFoundException({ code: 'SPECIALTY_FORM_FIELD_NOT_FOUND', message: 'الحقل ده مش موجود' });
     const type = isFieldType(current.fieldType) ? current.fieldType : 'TEXT';
+    const link =
+      type === 'DERIVED' && (dto.ruleKey !== undefined || dto.sourceFieldKey !== undefined)
+        ? await this.derivedLink(type, dto.ruleKey, dto.sourceFieldKey, current.sectionId)
+        : {};
     const saved = await this.prisma.specialtyFormField.update({
       where: { id: current.id },
       data: {
         ...(dto.labelAr === undefined ? {} : { labelAr: dto.labelAr.trim() }),
         ...(dto.unitAr === undefined ? {} : { unitAr: dto.unitAr?.trim() || null }),
         ...(dto.options === undefined ? {} : { options: this.cleanOptions(type, dto.options) }),
+        ...link,
         ...(dto.helpAr === undefined ? {} : { helpAr: dto.helpAr?.trim() || null }),
         ...(dto.isRequired === undefined ? {} : { isRequired: dto.isRequired }),
         ...(dto.isActive === undefined ? {} : { isActive: dto.isActive }),
@@ -539,20 +590,39 @@ export class SpecialtyFormsService {
     if (Object.keys(answers).length > MAX_VISIT_FORM_ANSWERS)
       throw new BadRequestException({ code: 'SPECIALTY_FORM_TOO_MANY_ANSWERS', message: 'البيانات كتير على زيارة واحدة' });
 
-    const fields = form.sections.flatMap((section) => section.fields);
     const existing = await this.prisma.visitFormEntry.findUnique({ where: { bookingId: booking.id }, select: { answers: true } });
     // An answer written under a field that has since been deleted stays in the row: a deleted field never erases what
     // a doctor wrote on a real patient.
     const next: Record<string, unknown> = { ...((existing?.answers as Record<string, unknown> | undefined) ?? {}) };
-    for (const field of fields) {
-      if (!(field.fieldKey in answers)) continue;
-      const value = this.coerce(field, answers[field.fieldKey]);
-      if (value === null) delete next[field.fieldKey];
-      else next[field.fieldKey] = value;
-    }
-    for (const field of fields) {
-      if (field.isRequired && (next[field.fieldKey] === undefined || next[field.fieldKey] === null || next[field.fieldKey] === ''))
-        throw new BadRequestException({ code: 'SPECIALTY_FORM_REQUIRED', message: `«${field.labelAr}» مطلوب في الزيارة دي` });
+    for (const section of form.sections) {
+      if (section.isRepeatable) {
+        // A repeating section is a list: one row per visit, one row per twin. A section the doctor did not send stays
+        // exactly as it was, and an empty list clears it.
+        const raw = answers[section.sectionKey];
+        if (raw === undefined) continue;
+        if (raw === null) {
+          delete next[section.sectionKey];
+          continue;
+        }
+        if (!Array.isArray(raw))
+          throw new BadRequestException({ code: 'SPECIALTY_FORM_BAD_ROWS', message: `«${section.titleAr}» لازم تكون قايمة صفوف` });
+        if (raw.length > MAX_REPEAT_ROWS)
+          throw new BadRequestException({ code: 'SPECIALTY_FORM_TOO_MANY_ROWS', message: `«${section.titleAr}»: الصفوف كتير` });
+        const rows = raw.map((row, index) => this.coerceRow(section, row, index)).filter((row) => Object.keys(row).length > 0);
+        if (rows.length) next[section.sectionKey] = rows;
+        else delete next[section.sectionKey];
+        continue;
+      }
+      for (const field of section.fields) {
+        if (!(field.fieldKey in answers)) continue;
+        const value = this.coerce(field, answers[field.fieldKey]);
+        if (value === null) delete next[field.fieldKey];
+        else next[field.fieldKey] = value;
+      }
+      for (const field of section.fields) {
+        if (field.isRequired && (next[field.fieldKey] === undefined || next[field.fieldKey] === null || next[field.fieldKey] === ''))
+          throw new BadRequestException({ code: 'SPECIALTY_FORM_REQUIRED', message: `«${field.labelAr}» مطلوب في الزيارة دي` });
+      }
     }
     const saved = await this.prisma.visitFormEntry.upsert({
       where: { bookingId: booking.id },
@@ -593,6 +663,8 @@ export class SpecialtyFormsService {
       isRequired: row.isRequired,
       sortOrder: row.sortOrder,
       isActive: row.isActive,
+      ruleKey: row.ruleKey,
+      sourceFieldKey: row.sourceFieldKey,
     };
   }
 
@@ -602,6 +674,8 @@ export class SpecialtyFormsService {
       titleAr: row.titleAr,
       sortOrder: row.sortOrder,
       isActive: row.isActive,
+      sectionKey: row.sectionKey,
+      isRepeatable: row.isRepeatable,
       fields: row.fields.map((f) => this.toField(f)),
     };
   }
@@ -674,10 +748,54 @@ export class SpecialtyFormsService {
   }
 
   /**
+   * A derived field names a rule and the field it reads. Both are checked here: a rule the code does not know, or a
+   * source that is not a field of the same section, is refused at the door instead of drawing a blank on a screen.
+   */
+  private async derivedLink(type: SpecialtyFieldType, ruleKey: unknown, sourceFieldKey: unknown, sectionId: string) {
+    if (type !== 'DERIVED') return { ruleKey: null, sourceFieldKey: null };
+    if (!isDerivedRule(ruleKey)) throw new BadRequestException({ code: 'SPECIALTY_FORM_UNKNOWN_RULE', message: 'القاعدة دي مش موجودة' });
+    const source = typeof sourceFieldKey === 'string' ? sourceFieldKey.trim() : '';
+    if (!source)
+      throw new BadRequestException({ code: 'SPECIALTY_FORM_RULE_NEEDS_SOURCE', message: 'الحقل المحسوب لازم يقرا من حقل تاني' });
+    const found = await this.prisma.specialtyFormField.findFirst({ where: { sectionId, fieldKey: source }, select: { id: true } });
+    if (!found)
+      throw new BadRequestException({ code: 'SPECIALTY_FORM_RULE_SOURCE_MISSING', message: 'الحقل اللي بيقرا منه مش في نفس القسم' });
+    return { ruleKey, sourceFieldKey: source };
+  }
+
+  /**
+   * One row of a repeating section: the same shapes, checked field by field, with the row number in the message so the
+   * doctor knows which of five visits is wrong.
+   */
+  private coerceRow(section: SectionView, raw: unknown, index: number): Record<string, unknown> {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+      throw new BadRequestException({ code: 'SPECIALTY_FORM_BAD_ROWS', message: `«${section.titleAr}»: الصف رقم ${index + 1} مش مظبوط` });
+    const source = raw as Record<string, unknown>;
+    const row: Record<string, unknown> = {};
+    for (const field of section.fields) {
+      if (field.type === 'DERIVED' || !(field.fieldKey in source)) continue;
+      const value = this.coerce(field, source[field.fieldKey]);
+      if (value !== null) row[field.fieldKey] = value;
+    }
+    for (const field of section.fields) {
+      if (field.type === 'DERIVED' || !field.isRequired) continue;
+      if (row[field.fieldKey] === undefined)
+        throw new BadRequestException({
+          code: 'SPECIALTY_FORM_REQUIRED',
+          message: `«${field.labelAr}» مطلوب في الصف ${index + 1} من «${section.titleAr}»`,
+        });
+    }
+    return row;
+  }
+
+  /**
    * One answer, checked against the shape of its own field. An empty value clears the field (the key is dropped), and
    * anything the shape cannot hold is refused with the field's Arabic label, because the doctor reads the message.
    */
   private coerce(field: FieldView, raw: unknown): unknown {
+    // A derived field is worked out from its source every time it is shown: there is nothing to store, and a value
+    // sent for it is ignored rather than trusted.
+    if (field.type === 'DERIVED') return null;
     if (raw === undefined || raw === null) return null;
     if (field.type === 'BOOLEAN') {
       if (raw === true || raw === 'true') return true;

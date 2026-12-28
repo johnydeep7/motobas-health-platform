@@ -38,7 +38,8 @@ describe('the desk board', () => {
     renderPanel(call);
 
     expect(await screen.findByText('محمد علي حسن')).toBeInTheDocument();
-    expect(call).toHaveBeenCalledWith('/bookings/organizations/org-1/branches/b-1/queue');
+    // The panel's own read carries the signal it can cancel when the desk leaves.
+    expect(call).toHaveBeenCalledWith('/bookings/organizations/org-1/branches/b-1/queue', 'GET', undefined, expect.any(AbortSignal));
     expect(screen.getByText('١ منتظر · ٠ جاري · ٠ تم · ٠ لم يحضر')).toBeInTheDocument();
     const first = document.querySelector('[data-queue-desk-row="bk-1"]') as HTMLElement;
     expect(first).toHaveAttribute('data-state', 'WAITING');

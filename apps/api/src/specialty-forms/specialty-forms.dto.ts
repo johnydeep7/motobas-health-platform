@@ -42,6 +42,8 @@ export class SectionDto {
 export class SectionUpdateDto {
   @IsOptional() @IsString() @MinLength(2) @MaxLength(120) titleAr?: string;
   @IsOptional() @IsBoolean() isActive?: boolean;
+  /** Whether the section holds a list of rows — pregnancy visits, one row per twin — instead of one set of answers. */
+  @IsOptional() @IsBoolean() isRepeatable?: boolean;
 }
 
 export class FieldDto {
@@ -52,6 +54,9 @@ export class FieldDto {
   @IsOptional() @IsArray() @ArrayMaxSize(40) @IsString({ each: true }) @MaxLength(60, { each: true }) options?: string[];
   @IsOptional() @IsString() @MaxLength(300) helpAr?: string | null;
   @IsOptional() @IsBoolean() isRequired?: boolean;
+  /** DERIVED only: the rule and the field it reads. Ignored on every other shape. */
+  @IsOptional() @IsString() @MaxLength(40) ruleKey?: string | null;
+  @IsOptional() @IsString() @MaxLength(40) sourceFieldKey?: string | null;
 }
 
 export class FieldUpdateDto {
@@ -61,6 +66,8 @@ export class FieldUpdateDto {
   @IsOptional() @IsString() @MaxLength(300) helpAr?: string | null;
   @IsOptional() @IsBoolean() isRequired?: boolean;
   @IsOptional() @IsBoolean() isActive?: boolean;
+  @IsOptional() @IsString() @MaxLength(40) ruleKey?: string | null;
+  @IsOptional() @IsString() @MaxLength(40) sourceFieldKey?: string | null;
 }
 
 /** The whole list in the order he dragged it into. Ids he left out keep their place at the end. */
@@ -89,3 +96,5 @@ export const MAX_ANSWER_NUMBER = 1_000_000_000;
 export const MIN_ANSWER_NUMBER = -1_000_000_000;
 export const MAX_SECTIONS = 40;
 export const MAX_FIELDS_PER_SECTION = 60;
+/** The most rows one repeating section may hold: a pregnancy has dozens of visits, never thousands. */
+export const MAX_REPEAT_ROWS = 50;

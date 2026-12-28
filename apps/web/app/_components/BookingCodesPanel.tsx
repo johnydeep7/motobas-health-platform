@@ -41,7 +41,12 @@ type Settings = {
   stats?: { last24h?: Record<string, number>; pendingNow?: number };
   awaiting?: Awaiting[];
 };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const errOf = (data: unknown): string => {
   const body = data as { message?: unknown } | null;
@@ -97,25 +102,31 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
     setPhone(data.receivingPhone ?? '');
   }, []);
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/booking-codes');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب إعدادات كود الواتساب. جرّب تحديث الصفحة.');
-      return;
-    }
-    apply(r.data as Settings);
-  }, [call, apply]);
+  // The panel's read is started once per mount and follows the values it needs, not the identity of the `call` prop:
+  // a parent that re-renders must not wipe the confirmation he just got or what he typed but has not saved.
+  const callRef = useRef(call);
+  callRef.current = call;
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      const r = await callRef.current('/manage/booking-codes', 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!r.ok) {
+        setErr('مقدرتش أجيب إعدادات كود الواتساب. جرّب تحديث الصفحة.');
+        return;
+      }
+      apply(r.data as Settings);
+    },
+    [apply],
+  );
 
-  // Read once when the section opens: `call` is a new function on every render of the panel around it, and following it
-  // would wipe the confirmation he just got and anything he had typed but not saved.
-  const read = useRef(false);
+  // Read once when the section opens, and cancel it if the section closes before the answer comes.
   useEffect(() => {
-    if (read.current) return;
-    read.current = true;
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   async function toggle() {

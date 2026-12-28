@@ -19,7 +19,12 @@ type Review = {
 type DoctorSummary = { id: string | null; fullName: string; count: number; average: number | null };
 type Data = { count: number; average: number | null; items: Review[]; doctors: DoctorSummary[] };
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 /**
  * «تقييمات المرضى» on the clinic's own screen: what patients said about its visits, the average, and the same average
@@ -30,16 +35,23 @@ export default function ClinicReviewsPanel({ call, organizationId }: { call: Cal
   const [data, setData] = useState<Data | null>(null);
   const [msg, setMsg] = useState('');
 
-  const load = useCallback(async () => {
-    const r = await call(`/organizations/${organizationId}/reviews`);
-    if (r.ok) {
-      setData(r.data as Data);
-      setMsg('');
-    } else setMsg('مقدرناش نحمّل تقييمات المرضى. جرّب تحديث الصفحة.');
-  }, [call, organizationId]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const r = await call(`/organizations/${organizationId}/reviews`, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      if (r.ok) {
+        setData(r.data as Data);
+        setMsg('');
+      } else setMsg('مقدرناش نحمّل تقييمات المرضى. جرّب تحديث الصفحة.');
+    },
+    [call, organizationId],
+  );
 
+  // The panel is dropped as the desk moves between sections: its read goes with it.
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   if (msg) return <p className="manage-message">{msg}</p>;

@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import type { FormEvent } from 'react';
 import { formatPrice, PRICE_UNVERIFIED_TAG_AR } from '../_lib/facility';
 
@@ -21,21 +22,29 @@ type Overview = {
     acceptsOnlinePayment: boolean;
   }>;
 };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 /** Clinic owner: connect the clinic's own Paymob account and choose which services take online payment. Secrets are sent once and never shown again. */
 export default function PaymentsPanel({ call, organizationId }: { call: Call; organizationId: string }) {
   const [o, setO] = useState<Overview | null>(null);
   const [msg, setMsg] = useState('');
   const [f, setF] = useState({ publicKey: '', secretKey: '', hmacSecret: '', integrationIds: '' });
-  const load = useCallback(async () => {
-    const r = await call(`/payments/organizations/${organizationId}/overview`);
-    if (r.ok) setO(r.data as Overview);
-    else setMsg('مقدرناش نحمّل إعدادات الدفع.');
-  }, [call, organizationId]);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const r = await call(`/payments/organizations/${organizationId}/overview`, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      if (r.ok) setO(r.data as Overview);
+      else setMsg('مقدرناش نحمّل إعدادات الدفع.');
+    },
+    [call, organizationId],
+  );
+  // The panel is dropped as the desk moves between sections: its read goes with it.
+  useCancelledRead(load);
 
   async function save(e: FormEvent) {
     e.preventDefault();

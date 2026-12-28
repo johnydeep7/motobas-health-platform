@@ -26,7 +26,12 @@ type Row = {
   counts: { seen: number; dismissed: number; clicked: number };
   countedDays: number;
 };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const AUDIENCE: Record<string, string> = { WEB: 'الموقع بس', APP: 'التطبيق بس', BOTH: 'الموقع والتطبيق' };
 const STYLE: Record<string, string> = { BAR: 'شريط فوق الصفحة', MODAL: 'نافذة تفتح مع الصفحة' };
@@ -76,15 +81,22 @@ export default function AnnouncementsPanel({ call }: { call: Call }) {
   const [confirmName, setConfirmName] = useState('');
   const [reason, setReason] = useState('');
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    const r = await call('/manage/announcements');
-    setBusy(false);
-    if (r.ok && Array.isArray(r.data)) setRows(r.data as Row[]);
-    else setErr('مش قادرين نجيب الإعلانات دلوقتي.');
-  }, [call]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      const r = await call('/manage/announcements', 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (r.ok && Array.isArray(r.data)) setRows(r.data as Row[]);
+      else setErr('مش قادرين نجيب الإعلانات دلوقتي.');
+    },
+    [call],
+  );
+  // The desk moves between panels all day, so this one is unmounted often and its read can still be in flight.
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const submit = async () => {

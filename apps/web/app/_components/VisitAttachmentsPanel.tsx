@@ -1,11 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
+import type { PanelCall } from '../_lib/use-panel-read';
 import { serverErrorText } from '../_lib/server-error';
 import { shrinkImage } from '../_lib/shrink-image';
 import { arabicDigits } from '../_lib/digits';
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
+type Call = PanelCall;
 
 type AttachmentItem = {
   id: string;
@@ -72,20 +74,22 @@ export default function VisitAttachmentsPanel({
   const [reason, setReason] = useState('');
   const input = useRef<HTMLInputElement | null>(null);
 
-  const load = useCallback(async () => {
-    const r = await call(base);
-    setLoading(false);
-    if (!r.ok) {
-      setMsg(serverErrorText(r.data, 'مش قادرين نفتح المرفقات دلوقتي.'));
-      setPanel(null);
-      return;
-    }
-    setPanel(r.data as Panel);
-  }, [call, base]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const r = await call(base, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setLoading(false);
+      if (!r.ok) {
+        setMsg(serverErrorText(r.data, 'مش قادرين نفتح المرفقات دلوقتي.'));
+        setPanel(null);
+        return;
+      }
+      setPanel(r.data as Panel);
+    },
+    [call, base],
+  );
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useCancelledRead(load);
 
   async function upload(files: FileList | null) {
     if (!files || !files.length) return;

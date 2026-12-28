@@ -29,7 +29,12 @@ type Row = {
   createdAt: string;
 };
 type Counts = { byStatus: Record<string, number>; byKind: Record<string, number>; new: number };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const PARTNER: Record<string, string> = {
   CLINIC: 'عيادة',
@@ -77,26 +82,33 @@ export default function AdminInboxPanel({ call }: { call: Call }) {
   const [leaving, setLeaving] = useState<string[]>([]);
   const [note, setNote] = useState('');
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const query = new URLSearchParams();
-    if (kind) query.set('kind', kind);
-    if (status) query.set('status', status);
-    if (q.trim()) query.set('q', q.trim());
-    const r = await call(`/manage/inbox${query.size ? `?${query.toString()}` : ''}`);
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب الرسائل. جرّب تحديث الصفحة.');
-      return;
-    }
-    const data = r.data as { items?: Row[]; counts?: Counts };
-    setRows(data.items ?? []);
-    if (data.counts) setCounts(data.counts);
-  }, [call, kind, status, q]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      const query = new URLSearchParams();
+      if (kind) query.set('kind', kind);
+      if (status) query.set('status', status);
+      if (q.trim()) query.set('q', q.trim());
+      const r = await call(`/manage/inbox${query.size ? `?${query.toString()}` : ''}`, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!r.ok) {
+        setErr('مقدرتش أجيب الرسائل. جرّب تحديث الصفحة.');
+        return;
+      }
+      const data = r.data as { items?: Row[]; counts?: Counts };
+      setRows(data.items ?? []);
+      if (data.counts) setCounts(data.counts);
+    },
+    [call, kind, status, q],
+  );
 
+  // The desk moves between panels all day, so this one is unmounted often and its read can still be in flight.
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   async function setRowStatus(row: Row, next: string) {

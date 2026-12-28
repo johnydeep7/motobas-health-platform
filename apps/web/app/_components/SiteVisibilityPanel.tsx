@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
+import type { PanelCall } from '../_lib/use-panel-read';
 
 /**
  * «الظهور»: one screen where he decides what the public site shows.
@@ -13,7 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
  */
 type Kind = 'places' | 'doctors' | 'specialties' | 'services';
 type Row = { id: string; name: string; note: string; on: boolean; toggleable: boolean; why?: string };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = PanelCall;
 
 type Listing = { id: string; nameAr: string; kind: string; isPublished?: boolean; villageNameAr?: string };
 type Doctor = {
@@ -36,47 +38,49 @@ export default function SiteVisibilityPanel({ call }: { call: Call }) {
   const [err, setErr] = useState('');
   const [openKind, setOpenKind] = useState<Kind | null>(null);
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const [l, d, s, v] = await Promise.all([
-      call('/manage/directory-listings'),
-      call('/manage/doctors'),
-      call('/manage/specialties'),
-      call('/manage/medical-services'),
-    ]);
-    setBusy(false);
-    if (!l.ok || !d.ok || !s.ok || !v.ok) {
-      setErr('مقدرتش أجيب القوايم. جرّب تحديث الصفحة.');
-      return;
-    }
-    // The places endpoint answers { items }, the other three answer an array: read both rather than guess.
-    const raw = l.data as { items?: Listing[]; listings?: Listing[] } | Listing[];
-    const listings = Array.isArray(raw) ? raw : (raw.items ?? raw.listings ?? []);
-    setRows({
-      places: (Array.isArray(listings) ? listings : []).map((row) => ({
-        id: row.id,
-        name: row.nameAr,
-        note: row.villageNameAr ?? '',
-        on: row.isPublished !== false,
-        toggleable: true,
-      })),
-      doctors: (d.data as Doctor[]).map((row) => ({
-        id: row.id,
-        name: row.fullName,
-        note: row.specialties?.map((x) => x.specialty.nameAr).join('، ') ?? '',
-        on: row.publicProfileEnabled === true,
-        toggleable: row.verification === 'VERIFIED',
-        why: row.verification === 'VERIFIED' ? undefined : 'لازم يتوثق الأول',
-      })),
-      specialties: (s.data as Specialty[]).map((row) => ({ id: row.id, name: row.nameAr, note: '', on: row.isActive, toggleable: true })),
-      services: (v.data as MedSvc[]).map((row) => ({ id: row.id, name: row.nameAr, note: '', on: row.isActive, toggleable: true })),
-    });
-  }, [call]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      const [l, d, s, v] = await Promise.all([
+        call('/manage/directory-listings', 'GET', undefined, signal),
+        call('/manage/doctors', 'GET', undefined, signal),
+        call('/manage/specialties', 'GET', undefined, signal),
+        call('/manage/medical-services', 'GET', undefined, signal),
+      ]);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!l.ok || !d.ok || !s.ok || !v.ok) {
+        setErr('مقدرتش أجيب القوايم. جرّب تحديث الصفحة.');
+        return;
+      }
+      // The places endpoint answers { items }, the other three answer an array: read both rather than guess.
+      const raw = l.data as { items?: Listing[]; listings?: Listing[] } | Listing[];
+      const listings = Array.isArray(raw) ? raw : (raw.items ?? raw.listings ?? []);
+      setRows({
+        places: (Array.isArray(listings) ? listings : []).map((row) => ({
+          id: row.id,
+          name: row.nameAr,
+          note: row.villageNameAr ?? '',
+          on: row.isPublished !== false,
+          toggleable: true,
+        })),
+        doctors: (d.data as Doctor[]).map((row) => ({
+          id: row.id,
+          name: row.fullName,
+          note: row.specialties?.map((x) => x.specialty.nameAr).join('، ') ?? '',
+          on: row.publicProfileEnabled === true,
+          toggleable: row.verification === 'VERIFIED',
+          why: row.verification === 'VERIFIED' ? undefined : 'لازم يتوثق الأول',
+        })),
+        specialties: (s.data as Specialty[]).map((row) => ({ id: row.id, name: row.nameAr, note: '', on: row.isActive, toggleable: true })),
+        services: (v.data as MedSvc[]).map((row) => ({ id: row.id, name: row.nameAr, note: '', on: row.isActive, toggleable: true })),
+      });
+    },
+    [call],
+  );
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useCancelledRead(load);
 
   const toggle = async (kind: Kind, row: Row) => {
     setMsg('');

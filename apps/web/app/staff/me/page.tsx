@@ -14,6 +14,7 @@ import { formatPrice } from '../../_lib/facility';
 import SiteHeader from '../../_components/SiteHeader';
 import DoctorVideosPanel from '../../_components/DoctorVideosPanel';
 import VisitFormPanel from '../../_components/VisitFormPanel';
+import VisitFormPrint from '../../_components/VisitFormPrint';
 import type { VisitForm } from '../../_components/VisitFormPanel';
 
 type Slot = { id: string; startsAt: string; endsAt: string; capacity: number; bookedCount: number };
@@ -179,6 +180,8 @@ export default function DoctorMePage() {
   const [packageName, setPackageName] = useState('');
   /** «نموذج التخصص»: the fields the owner wrote for this doctor's specialty, or nothing when it is closed. */
   const [visitForm, setVisitForm] = useState<VisitForm | null>(null);
+  /** The visit whose printed card is open. The browser prints it; nothing leaves the machine. */
+  const [printFor, setPrintFor] = useState<PastVisit | null>(null);
 
   const load = useCallback(async () => {
     const [r, s] = await Promise.all([api('/me/doctor'), api('/me/doctor/summary')]);
@@ -394,6 +397,8 @@ export default function DoctorMePage() {
     if (r.ok) await load();
   }
 
+  /** The card is a pregnancy card when the specialty's form works a due date out of the last period. */
+  const pregnancyCard = Boolean(visitForm?.sections.some((section) => section.fields.some((f) => f.ruleKey === 'EDD_FROM_LMP')));
   const n = summary?.numbers;
   /** The figure as arithmetic he can check, not only the name of the rule: visits, price, result. */
   const incomeLine = (income: Summary['numbers']['income']) => {
@@ -671,6 +676,13 @@ export default function DoctorMePage() {
                                 {v.note ? 'عدّل الملاحظة' : 'اكتب ملاحظة'}
                               </button>
                             )}
+                            {visitForm && v.formAnswers && (
+                              <div className="inline-actions" style={{ marginTop: 6 }}>
+                                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPrintFor(v)}>
+                                  {pregnancyCard ? 'اطبع كارت متابعة الحمل' : 'اطبع ملخص الزيارة'}
+                                </button>
+                              </div>
+                            )}
                             {visitForm && (
                               <VisitFormPanel
                                 key={`${v.id}-${visitForm.formId}`}
@@ -903,6 +915,19 @@ export default function DoctorMePage() {
             </>
           )}
         </>
+      )}
+      {printFor && visitForm && (
+        <VisitFormPrint
+          title={pregnancyCard ? 'كارت متابعة الحمل' : 'ملخص الزيارة'}
+          doctorName={me?.fullName ?? ''}
+          clinicName={printFor.branch}
+          specialtyName={visitForm.specialty.nameAr}
+          patientLabel={`${printFor.patientName} · حجز ${printFor.publicReference}`}
+          visitDate={printFor.time}
+          sections={visitForm.sections}
+          answers={printFor.formAnswers ?? {}}
+          onClose={() => setPrintFor(null)}
+        />
       )}
     </main>
   );

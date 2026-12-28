@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
+import type { PanelCall } from '../_lib/use-panel-read';
 import QRCode from 'qrcode';
 
 type Counts = Partial<Record<string, number>>;
@@ -15,7 +17,7 @@ type Status = {
   tripped: Alert[];
   totp: { enabled: boolean; enabledAt: string | null; pending: boolean; recoveryCodesLeft: number };
 };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status?: number; data: unknown }>;
+type Call = PanelCall;
 
 const KIND_AR: Record<string, string> = {
   LOGIN_FAILED: 'محاولات دخول فاشلة',
@@ -55,15 +57,14 @@ export default function SecurityPanel({ call }: { call: Call }) {
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [manageCode, setManageCode] = useState('');
 
-  const load = useCallback(async () => {
-    const r = await callRef.current('/security/status');
+  const load = useCallback(async (signal?: AbortSignal) => {
+    const r = await callRef.current('/security/status', 'GET', undefined, signal);
+    if (signal?.aborted) return;
     if (r.ok) setStatus(r.data as Status);
     else setMsg({ ok: false, text: 'مقدرناش نحمّل حالة الأمان.' });
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useCancelledRead(load);
 
   async function startEnrolment() {
     setMsg(null);
