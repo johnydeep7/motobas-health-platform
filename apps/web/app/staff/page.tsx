@@ -62,6 +62,10 @@ type Booking = {
   branchServiceId: string;
   doctorId?: string | null;
   doctorName?: string | null;
+  // The server stamps every booking with its creation time; the list falls back to it when a booking has no slot yet.
+  createdAt?: string;
+  // Filled in by the desk itself on «كل الفروع»: the branch a row came from, since the list holds several at once.
+  branchName?: string;
 };
 type BranchDoctor = { id: string; fullName: string; specialties: string[] };
 type Slot = {
