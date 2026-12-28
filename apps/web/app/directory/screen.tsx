@@ -146,7 +146,7 @@ export function directoryPageHrefs(totalPlaces: number, groupKey = ''): string[]
 }
 
 export default async function directoryScreen(params: SearchParams, page: number) {
-  const header = <SiteHeader />;
+  const header = <SiteHeader back={false} />;
 
   if (!isEnabled()) {
     return (

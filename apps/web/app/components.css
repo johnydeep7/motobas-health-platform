@@ -3251,3 +3251,41 @@ main>.section--a{background:var(--c-section-a)}
 .breadcrumb--light .breadcrumb__sep{color:var(--c-on-grad-faint)}
 /* the «لسه ناقص» line lives in the sticky bar, directly above the dim button it explains */
 .book-submit-bar .form-missing{margin:0 0 var(--sp-1);text-align:center}
+
+/* --- 11. the village page: one block per speciality ---------------------- */
+/* A village can hold ninety places. Drawn as one long list that was a page of 16,000 pixels; drawn as blocks it is five
+   headings the visitor opens. The block is a native <details>, so it opens with no JavaScript, and the «شوف الكل» under
+   the cards is a checkbox, so it does too. Every place stays in the HTML: the limits below hide cards with CSS, never
+   by not rendering them. */
+.results-list > [data-dir-group] + [data-dir-group]{margin-top:var(--card-gap)}
+.village-block{border:var(--divider);border-radius:var(--r-card-lg);background:var(--c-surface);box-shadow:var(--shadow-card);overflow:hidden}
+.village-block__head{
+  display:flex;align-items:center;gap:var(--sp-3);padding:var(--card-pad);
+  cursor:pointer;list-style:none;min-height:var(--tap-min);
+}
+.village-block__head::-webkit-details-marker{display:none}
+.village-block__head h2{margin:0;flex:1;font-size:var(--fs-card-title);line-height:var(--lh-card-title);font-weight:var(--fw-card-title);color:var(--c-ink)}
+.village-block__head::after{
+  content:'';width:10px;height:10px;flex:none;margin-inline-start:var(--sp-1);
+  border-inline-end:2px solid var(--c-muted);border-block-end:2px solid var(--c-muted);
+  transform:rotate(45deg);transition:transform var(--dur-hover) var(--ease);
+}
+.village-block[open] .village-block__head::after{transform:rotate(-135deg)}
+.village-block__head:hover{background:var(--c-brand-50)}
+.village-block__count{background:var(--c-brand-50);color:var(--c-brand-700);border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-3);font-size:var(--fs-small);font-weight:var(--fw-semi);white-space:nowrap}
+.village-block__body{position:relative;padding:0 var(--card-pad) var(--card-pad);border-top:var(--divider)}
+.village-block__grid{padding-top:var(--card-pad)}
+.village-block__toggle{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.village-block__more{
+  display:block;margin-top:var(--card-gap);padding:var(--sp-3);text-align:center;
+  border:1px dashed var(--c-brand-100);background:var(--c-brand-50);color:var(--c-brand-700);
+  border-radius:var(--r-field);font-weight:var(--fw-semi);font-size:var(--fs-small);cursor:pointer;
+  transition:background var(--dur-hover) var(--ease);
+}
+.village-block__more:hover{background:var(--c-brand-100)}
+/* six places on the desk, four on a phone — the same block, drawn to the width it has */
+@media(max-width:700px){.village-block__grid>*:nth-child(n+5){display:none}}
+@media(min-width:701px){.village-block__grid>*:nth-child(n+7){display:none}}
+@media(min-width:701px){.village-block__more--phone{display:none}}
+.village-block__toggle:checked~.village-block__grid>*{display:block}
+.village-block__toggle:checked~.village-block__more{display:none}
