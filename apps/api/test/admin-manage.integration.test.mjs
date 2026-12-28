@@ -483,7 +483,9 @@ test('a doctor with a live booking cannot be deleted, even when the service name
       doctorId: doctor.id,
       mode: 'DIRECT',
       status: 'CONFIRMED',
+      // The pair the database insists on: a confirmed visit carries both ends of its window (bookings_confirmed_time_pair).
       confirmedStartAt: new Date(Date.now() + 86_400_000),
+      confirmedEndAt: new Date(Date.now() + 86_400_000 + 20 * 60_000),
       idempotencyKey: `dg-${tag}`,
       manageTokenHash: 'y'.repeat(64),
       manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
@@ -593,6 +595,7 @@ test('a delete refused because of bookings answers in Arabic, not only in Englis
       mode: 'DIRECT',
       status: 'CONFIRMED',
       confirmedStartAt: new Date(Date.now() + 86_400_000),
+      confirmedEndAt: new Date(Date.now() + 86_400_000 + 20 * 60_000),
       idempotencyKey: `ar-${tag}`,
       manageTokenHash: 'x'.repeat(64),
       manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
