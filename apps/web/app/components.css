@@ -2816,3 +2816,160 @@ footer .footer-note {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   The admin's list tables on a phone.
+
+   A table with seven columns cannot be read at 390px: the row is wider than the screen and the desk drags sideways to
+   find the amount. Two of these tables are lists of things the admin acts on, so on a phone each row becomes a card:
+   the first cell is the card's title, every other cell is one line with the column's name in front of it, and the
+   action buttons keep their full height because a thumb is not a mouse.
+
+   A table of numbers stays a table. Eight numbers stacked one per line is worse than a grid you drag sideways, so those
+   keep the scroll and say so in words. The desktop layout does not move: everything here is inside a phone breakpoint.
+--------------------------------------------------------------------------------------------------------------- */
+.table-hint {
+  display: none;
+}
+@media (max-width: 640px) {
+  .table-hint {
+    display: block;
+    margin: var(--sp-1) 0 var(--sp-2);
+    font-size: var(--fs-micro);
+    line-height: var(--lh-micro);
+    color: var(--c-muted);
+  }
+
+  /* The cards themselves. */
+  .table-cards-wrap {
+    overflow-x: visible;
+  }
+  .table-cards {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .table-cards thead {
+    display: none;
+  }
+  .table-cards tbody,
+  .table-cards tfoot,
+  .table-cards tr,
+  .table-cards td {
+    display: block;
+    width: 100%;
+  }
+  .table-cards tr {
+    margin: 0 0 var(--sp-3);
+    padding: var(--sp-3);
+    border: 1px solid var(--c-line);
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+  }
+  .table-cards tbody tr:hover {
+    background: var(--c-surface);
+  }
+  .table-cards td {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-1) var(--sp-2);
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 3px 0;
+    border: 0;
+    text-align: start;
+  }
+  .table-cards td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--c-muted);
+    font-size: var(--fs-micro);
+    line-height: var(--lh-micro);
+    white-space: normal;
+  }
+  /* A cell with no label in the markup prints no label. */
+  .table-cards td:not([data-label])::before {
+    content: none;
+  }
+  /* The card's own title: the patient's name, the booking's reference. It leads the card instead of sitting in line. */
+  .table-cards td[data-card-title] {
+    display: block;
+    margin-bottom: var(--sp-1);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body-17);
+  }
+  .table-cards td[data-card-title]::before {
+    content: none;
+  }
+  /* The amount is a number in a column of numbers; on a card it keeps its alignment. */
+  .table-cards td.num {
+    text-align: start;
+  }
+  /* A thumb needs 44px, and a wrapped row of buttons needs room between them. */
+  .table-cards td .row-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+  }
+  .table-cards td .row-actions > button,
+  .table-cards td .row-actions > a,
+  .table-cards td > button,
+  .table-cards td > a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding-inline: var(--sp-4);
+  }
+  /* The totals row is a summary, not a card: no border, no label column. */
+  .table-cards tfoot tr {
+    margin: 0;
+    padding: var(--sp-2) 0 0;
+    border: 0;
+    border-top: 2px solid var(--c-line-strong);
+    border-radius: 0;
+    background: transparent;
+  }
+  .table-cards tfoot td {
+    font-weight: 800;
+  }
+  .table-cards tfoot td::before {
+    content: none;
+  }
+
+  /* Field-by-field tables - a review's diff, a change's details - are label/value pairs, not rows of a record. They
+     stack: the field's name on its own line, its value under it. */
+  .table-pairs,
+  .table-pairs tbody,
+  .table-pairs tr,
+  .table-pairs th,
+  .table-pairs td {
+    display: block;
+    width: 100%;
+  }
+  .table-pairs thead {
+    display: none;
+  }
+  .table-pairs tr {
+    padding: var(--sp-2) 0;
+    border-bottom: 1px solid var(--c-line);
+  }
+  /* A stacked pair is not a table row: the zebra striping that helps across a wide row just bands a label here. */
+  .table-pairs tbody tr:nth-child(even) {
+    background: transparent;
+  }
+  .table-pairs th,
+  .table-pairs td {
+    padding: 1px 0;
+    border: 0;
+  }
+  .table-pairs td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--c-muted);
+    font-size: var(--fs-micro);
+    line-height: var(--lh-micro);
+  }
+  .table-pairs td:not([data-label])::before {
+    content: none;
+  }
+}

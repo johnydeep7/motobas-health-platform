@@ -258,7 +258,7 @@ function ReviewRow({
       {row.decisionReason && row.status !== 'PENDING' && <p className="hint">قرارك: {row.decisionReason}</p>}
 
       {list.length ? (
-        <table className="review-table">
+        <table className="review-table table-pairs">
           <thead>
             <tr>
               <th>الخانة</th>
@@ -271,9 +271,11 @@ function ReviewRow({
             {list.map((line) => (
               <tr key={line.path} data-review-line={line.path}>
                 <th scope="row">{line.label}</th>
-                <td>{line.live}</td>
-                <td className="review-new">{line.proposed}</td>
-                <td>
+                <td data-label="ظاهر دلوقتي">{line.live}</td>
+                <td className="review-new" data-label="اللي المنشأة طلبته">
+                  {line.proposed}
+                </td>
+                <td data-label="تعديلك قبل الموافقة">
                   {line.editable ? (
                     <input
                       aria-label={`تعديل ${line.label}`}

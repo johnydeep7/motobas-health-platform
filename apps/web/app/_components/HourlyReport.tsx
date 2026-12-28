@@ -122,36 +122,39 @@ export default function HourlyReport({ load, base, extra }: { load: Loader; base
           ? ` · أزحم ساعة ${clock(busiest.hour)} يوم ${report.byWeekday?.find((d) => d.weekday === busiest.weekday)?.nameAr ?? ''}`
           : ''}
       </p>
-      <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 520, fontSize: 13 }}>
-        <thead>
-          <tr>
-            <th style={{ textAlign: 'start' }}>الساعة</th>
-            <th style={{ textAlign: 'start' }}>حجوزات</th>
-            <th style={{ textAlign: 'start' }}>لسه واخدة ميعادها</th>
-          </tr>
-        </thead>
-        <tbody>
-          {hours.map((h) => (
-            <tr key={h.hour} data-hourly-row={h.hour}>
-              <th style={{ textAlign: 'start', fontWeight: 400 }}>{arabicDigits(clock(h.hour))}</th>
-              <td>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    height: 10,
-                    width: `${(h.bookings / max) * 100}%`,
-                    minWidth: h.bookings ? 4 : 0,
-                    background: '#0f766e',
-                    borderRadius: 3,
-                  }}
-                />{' '}
-                {arabicDigits(h.bookings)}
-              </td>
-              <td>{arabicDigits(h.active)}</td>
+      <p className="table-hint">اسحب لعرض باقي الأعمدة</p>
+      <div className="table-scroll">
+        <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 520, fontSize: 13 }}>
+          <thead>
+            <tr>
+              <th style={{ textAlign: 'start' }}>الساعة</th>
+              <th style={{ textAlign: 'start' }}>حجوزات</th>
+              <th style={{ textAlign: 'start' }}>لسه واخدة ميعادها</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {hours.map((h) => (
+              <tr key={h.hour} data-hourly-row={h.hour}>
+                <th style={{ textAlign: 'start', fontWeight: 400 }}>{arabicDigits(clock(h.hour))}</th>
+                <td>
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      height: 10,
+                      width: `${(h.bookings / max) * 100}%`,
+                      minWidth: h.bookings ? 4 : 0,
+                      background: '#0f766e',
+                      borderRadius: 3,
+                    }}
+                  />{' '}
+                  {arabicDigits(h.bookings)}
+                </td>
+                <td>{arabicDigits(h.active)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {report.truncated && (
         <p className="note" data-hourly-truncated>
           الحجوزات في المدة دي أكتر من اللي التقرير بيقراه في مرة واحدة، فالأرقام دي مش كاملة. قلّل المدة عشان تشوف الكل.

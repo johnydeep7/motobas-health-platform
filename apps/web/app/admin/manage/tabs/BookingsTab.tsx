@@ -100,8 +100,8 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
         )}
       </div>
       {!loaded ? (
-        <div className="table-scroll">
-          <table className="bookings-table" aria-busy="true">
+        <div className="table-scroll table-cards-wrap">
+          <table className="bookings-table table-cards" aria-busy="true">
             <thead>
               <tr>
                 <th>المريض</th>
@@ -145,8 +145,8 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
           </table>
         </div>
       ) : items.length ? (
-        <div className="table-scroll">
-          <table className="bookings-table">
+        <div className="table-scroll table-cards-wrap">
+          <table className="bookings-table table-cards">
             <thead>
               <tr>
                 <th>المريض</th>
@@ -165,7 +165,7 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                 const amount = amountOf(b);
                 return (
                   <tr key={b.id}>
-                    <td>
+                    <td data-card-title>
                       <strong>{b.patientNameSnapshot}</strong>
                       <div className="cell-sub" dir="ltr">
                         {b.patientPhoneSnapshot}
@@ -174,22 +174,22 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                         {b.publicReference}
                       </div>
                     </td>
-                    <td>
+                    <td data-label="العيادة">
                       {b.clinic.name}
                       <div className="cell-sub">{b.branch.name}</div>
                     </td>
-                    <td>
+                    <td data-label="الخدمة">
                       {b.service}
                       {b.doctor ? <div className="cell-sub">د. {b.doctor}</div> : null}
                       {b.operationalNote ? <div className="cell-sub">ملاحظة: {b.operationalNote}</div> : null}
                     </td>
-                    <td>
+                    <td data-label="الميعاد">
                       {at ? fmt.format(new Date(at)) : 'من غير ميعاد محدد'}
                       <div className="cell-sub">
                         {b.mode === 'DIRECT' ? 'ميعاد محدد' : 'طلب ميعاد'} · {BOOKING_SOURCE[b.source] ?? 'غير معروف'}
                       </div>
                     </td>
-                    <td>
+                    <td data-label="الحالة">
                       <span className={`status-pill is-${b.status.toLowerCase()}`}>{BOOKING_STATUS[b.status] ?? 'حالة غير معروفة'}</span>
                       {b.payment ? (
                         <div className="cell-sub">
@@ -198,8 +198,10 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                       ) : null}
                       {b.cancellationReason ? <div className="cell-sub">سبب الإلغاء: {b.cancellationReason}</div> : null}
                     </td>
-                    <td className="num">{amount === null ? '—' : formatPrice(amount, b.payment?.currency ?? b.currency)}</td>
-                    <td>
+                    <td className="num" data-label="المبلغ">
+                      {amount === null ? '—' : formatPrice(amount, b.payment?.currency ?? b.currency)}
+                    </td>
+                    <td data-label="إجراءات">
                       <div className="row-actions">
                         <ConsentView bookingId={b.id} />
                         {canCancel && (

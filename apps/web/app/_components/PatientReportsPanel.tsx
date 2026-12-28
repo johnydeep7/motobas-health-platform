@@ -420,32 +420,35 @@ export default function PatientReportsPanel({
             <h3>الزيارات</h3>
           </div>
           {exportError && <p className="note">{exportError}</p>}
-          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-            <thead>
-              <tr>
-                <th style={{ textAlign: 'start' }}>المريض</th>
-                <th style={{ textAlign: 'start' }}>التاريخ</th>
-                <th style={{ textAlign: 'start' }}>السن</th>
-                <th style={{ textAlign: 'start' }}>النوع</th>
-                <th style={{ textAlign: 'start' }}>الخدمة</th>
-                <th style={{ textAlign: 'start' }}>الوسم</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.rows.slice(0, 200).map((row) => (
-                <tr key={row.bookingId}>
-                  <td>
-                    {row.patientName} <span className="note">{row.publicReference}</span>
-                  </td>
-                  <td>{row.at.slice(0, 10)}</td>
-                  <td>{row.age === null ? 'غير محدد' : arabicDigits(row.age)}</td>
-                  <td>{row.gender ? GENDER_AR[row.gender] : 'غير محدد'}</td>
-                  <td>{row.serviceName}</td>
-                  <td>{row.diagnosisTag ?? '—'}</td>
+          <p className="table-hint">اسحب لعرض باقي الأعمدة</p>
+          <div className="table-scroll">
+            <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+              <thead>
+                <tr>
+                  <th style={{ textAlign: 'start' }}>المريض</th>
+                  <th style={{ textAlign: 'start' }}>التاريخ</th>
+                  <th style={{ textAlign: 'start' }}>السن</th>
+                  <th style={{ textAlign: 'start' }}>النوع</th>
+                  <th style={{ textAlign: 'start' }}>الخدمة</th>
+                  <th style={{ textAlign: 'start' }}>الوسم</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {report.rows.slice(0, 200).map((row) => (
+                  <tr key={row.bookingId}>
+                    <td>
+                      {row.patientName} <span className="note">{row.publicReference}</span>
+                    </td>
+                    <td>{row.at.slice(0, 10)}</td>
+                    <td>{row.age === null ? 'غير محدد' : arabicDigits(row.age)}</td>
+                    <td>{row.gender ? GENDER_AR[row.gender] : 'غير محدد'}</td>
+                    <td>{row.serviceName}</td>
+                    <td>{row.diagnosisTag ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {/* «مرفقات الأشعة والتحاليل»: the place is here and stays closed until the owner's consent and legal review
               is settled. Nothing is uploaded, nothing is read, and no patient file is touched. */}
