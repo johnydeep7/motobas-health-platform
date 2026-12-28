@@ -1,5 +1,5 @@
 import { IsBoolean, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
-import { PHONE_INPUT } from '../../common/phone-input';
+import { PHONE_INPUT_OR_EMPTY } from '../../common/phone-input';
 
 /**
  * «واتساب المكان»: the number this branch answers on, and whether its buttons show.
@@ -13,7 +13,7 @@ export class UpdateBranchWhatsappDto {
   @IsOptional()
   @IsString()
   @MaxLength(20)
-  @Matches(PHONE_INPUT, { message: 'whatsappNumber must be digits, spaces or + only' })
+  @Matches(PHONE_INPUT_OR_EMPTY, { message: 'whatsappNumber must be digits, spaces or + only, or empty' })
   whatsappNumber?: string | null;
   @IsOptional() @IsBoolean() whatsappEnabled?: boolean;
 }
