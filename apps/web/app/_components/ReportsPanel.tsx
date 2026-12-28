@@ -331,8 +331,8 @@ export default function ReportsPanel({
       }
       if (s.ok) setStats(s.data as Stats);
       else setStats(null);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [date, range.from, range.to, base, extra, load],
   );
   useCancelledRead(run);

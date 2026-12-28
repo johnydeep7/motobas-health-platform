@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useCancelledRead } from '../_lib/use-cancelled-read';
 import { arabicDigits, figure } from '../_lib/digits';
 import { cairoDayKey } from '../_lib/cairo';
