@@ -18,6 +18,7 @@ const serviceDetail = {
     name: 'الفرع الرئيسي',
     addressLine: 'شارع الجمهورية',
     phone: '0451234567',
+    whatsapp: '201001234567',
     organization: { name: 'عيادة النور' },
     village: { nameAr: 'مطوبس' },
   },
@@ -209,5 +210,44 @@ describe('book page, coming back after a booking', () => {
       'href',
       '/manage-booking#r=MTB-7778889990&t=tok-keep',
     );
+  });
+});
+
+describe('book page, the receipt and WhatsApp', () => {
+  it('sends the confirmation to the clinic number, and prints the number, the code and the appointment', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    bookingApi((url, init) =>
+      init?.method === 'POST' && url.endsWith('/bookings')
+        ? { body: { status: 'CONFIRMED', publicReference: 'MTB-1122334455', manageToken: 'tok-wa' } }
+        : undefined,
+    );
+    render(<BookPage />);
+
+    await screen.findByText('كشف باطنة');
+    fillPatient();
+    await agreeToNotice();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+
+    expect(await screen.findByRole('heading', { name: 'تم تأكيد الحجز' })).toBeInTheDocument();
+    // «واتساب»: the clinic's own number, with the confirmation already written — not a share sheet.
+    const whatsapp = screen.getByRole('link', { name: 'ابعت التأكيد للعيادة على واتساب' });
+    const href = whatsapp.getAttribute('href') ?? '';
+    expect(href.startsWith('https://wa.me/201001234567?text=')).toBe(true);
+    const text = decodeURIComponent(href.split('?text=')[1]);
+    expect(text).toContain('MTB-1122334455');
+    expect(text).toContain('عيادة النور');
+
+    // «نسخة للطباعة»: one press opens the sheet with the reference and the code on it.
+    fireEvent.click(screen.getByRole('button', { name: 'نسخة للطباعة' }));
+    const sheet = screen.getByRole('dialog', { name: 'تأكيد الحجز للطباعة' });
+    expect(sheet.textContent).toContain('MTB-1122334455');
+    expect(sheet.textContent).toContain('tok-wa');
+    // Nothing in the paper itself is a button: the two actions sit outside it and carry «no-print», so the sheet
+    // prints clean.
+    const paper = sheet.querySelector('[data-booking-print]') as HTMLElement;
+    expect(paper.querySelectorAll('button')).toHaveLength(0);
+    expect(sheet.querySelector('.print-actions')?.className).toContain('no-print');
   });
 });

@@ -10,6 +10,7 @@ import { CreateBranchServiceDto, UpdateBranchServiceDto } from './dto/create-bra
 import { CreateMemberDto } from './dto/create-member.dto';
 import { UpdateMemberDto } from './dto/update-member.dto';
 import { UpdateBranchProfileDto } from './dto/update-branch-profile.dto';
+import { UpdateBranchWhatsappDto } from './dto/branch-whatsapp.dto';
 import {
   FacilityItemCreateDto,
   FacilityItemUpdateDto,
@@ -99,6 +100,26 @@ export class OrganizationsController {
   @OrganizationRoles(...MANAGEMENT_ROLES)
   getBranchProfile(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string) {
     return this.organizations.getBranchProfile(organizationId, branchId);
+  }
+
+  /** «واتساب المكان»: the number the branch's WhatsApp buttons open, and the switch that shows them. */
+  @Get(':organizationId/branches/:branchId/whatsapp')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  getBranchWhatsapp(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string) {
+    return this.organizations.getBranchWhatsapp(organizationId, branchId);
+  }
+
+  @Patch(':organizationId/branches/:branchId/whatsapp')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  updateBranchWhatsapp(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Body() body: UpdateBranchWhatsappDto,
+  ) {
+    return this.organizations.updateBranchWhatsapp(req.authUser!.id, organizationId, branchId, body);
   }
 
   @Patch(':organizationId/branches/:branchId/profile')

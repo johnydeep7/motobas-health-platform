@@ -19,6 +19,7 @@ export type StaffView =
   | 'services'
   | 'profile'
   | 'facility'
+  | 'whatsapp'
   | 'queue'
   | 'modules'
   | 'clinicHome'
@@ -49,6 +50,8 @@ export function staffPageTitle(view: StaffView, words: StaffWords): string {
       return `بيانات ${words.place}`;
     case 'facility':
       return 'صفحة المكان';
+    case 'whatsapp':
+      return 'واتساب';
     case 'queue':
       return 'الطابور الحي';
     case 'modules':

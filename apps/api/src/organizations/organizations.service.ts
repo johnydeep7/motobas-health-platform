@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import * as argon2 from 'argon2';
+import { resolveWhatsappNumber } from '@motobas/contracts';
 import { AuditActorType, MembershipRole, MembershipStatus, Prisma, UserStatus } from '../generated/prisma/client';
 import { CreateMemberDto } from './dto/create-member.dto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -149,6 +150,71 @@ export class OrganizationsService {
     return branch;
   }
 
+  /**
+   * «واتساب المكان»: the branch's own number and switch, read for its own screen.
+   *
+   * The resolved number is answered too, so the screen can say «الزرار هيظهر على الرقم ده» before anyone saves — the
+   * same resolution the public pages use, which is what keeps the panel and the page from disagreeing.
+   */
+  async getBranchWhatsapp(organizationId: string, branchId: string) {
+    const branch = await this.prisma.branch.findFirst({
+      where: { id: branchId, organizationId },
+      select: { id: true, name: true, phone: true, whatsappNumber: true, whatsappEnabled: true },
+    });
+    if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
+    return {
+      branchId: branch.id,
+      branchName: branch.name,
+      phone: branch.phone,
+      whatsappNumber: branch.whatsappNumber,
+      whatsappEnabled: branch.whatsappEnabled,
+      resolved: resolveWhatsappNumber({
+        whatsappNumber: branch.whatsappNumber,
+        whatsappEnabled: branch.whatsappEnabled,
+        phone: branch.phone,
+      }),
+    };
+  }
+
+  /** The clinic writes its WhatsApp number and switch. An empty number falls back to the branch's own mobile phone. */
+  async updateBranchWhatsapp(
+    userId: string,
+    organizationId: string,
+    branchId: string,
+    dto: { whatsappNumber?: string | null; whatsappEnabled?: boolean },
+  ) {
+    const branch = await this.prisma.branch.findFirst({
+      where: { id: branchId, organizationId },
+      select: { id: true, phone: true, whatsappNumber: true, whatsappEnabled: true },
+    });
+    if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
+    const data: Prisma.BranchUpdateInput = {};
+    if (dto.whatsappNumber !== undefined) {
+      const cleaned = dto.whatsappNumber === null ? '' : dto.whatsappNumber.trim();
+      data.whatsappNumber = cleaned === '' ? null : cleaned;
+    }
+    if (dto.whatsappEnabled !== undefined) data.whatsappEnabled = dto.whatsappEnabled;
+    if (!Object.keys(data).length) throw new BadRequestException({ code: 'NOTHING_TO_UPDATE', message: 'Nothing to update' });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.branch.update({ where: { id: branchId }, data });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: userId,
+          actorType: AuditActorType.USER,
+          action: 'BRANCH_WHATSAPP_UPDATED',
+          entityType: 'Branch',
+          entityId: branchId,
+          metadata: {
+            organizationId,
+            whatsappNumber: data.whatsappNumber ?? null,
+            whatsappEnabled: data.whatsappEnabled ?? branch.whatsappEnabled,
+          },
+        },
+      });
+    });
+    return this.getBranchWhatsapp(organizationId, branchId);
+  }
+
   /** What the clinic has chosen to publish about one branch: intro, logo, photo links, opening hours and the map point. */
   async getBranchProfile(organizationId: string, branchId: string) {
     const branch = await this.prisma.branch.findFirst({
@@ -158,6 +224,8 @@ export class OrganizationsService {
         name: true,
         addressLine: true,
         phone: true,
+        whatsappNumber: true,
+        whatsappEnabled: true,
         directions: true,
         latitude: true,
         longitude: true,
@@ -174,6 +242,8 @@ export class OrganizationsService {
         name: branch.name,
         addressLine: branch.addressLine,
         phone: branch.phone,
+        whatsappNumber: branch.whatsappNumber,
+        whatsappEnabled: branch.whatsappEnabled,
         directions: branch.directions,
         latitude: branch.latitude === null ? null : Number(branch.latitude),
         longitude: branch.longitude === null ? null : Number(branch.longitude),
@@ -213,6 +283,11 @@ export class OrganizationsService {
     }
     // A phone number is optional; an empty string means "remove it", which the page then leaves out.
     if (dto.phone !== undefined) branchData.phone = dto.phone === null ? null : dto.phone.trim() === '' ? null : dto.phone.trim();
+    // «واتساب»: the number the branch answers on, and whether it shows the buttons. An empty value puts the branch back
+    // on its own published phone instead of leaving a dead number behind.
+    if (dto.whatsappNumber !== undefined)
+      branchData.whatsappNumber = dto.whatsappNumber === null ? null : dto.whatsappNumber.trim() === '' ? null : dto.whatsappNumber.trim();
+    if (dto.whatsappEnabled !== undefined) branchData.whatsappEnabled = dto.whatsappEnabled;
     if (dto.directions !== undefined) branchData.directions = this.cleanText(dto.directions, 500);
     if (dto.photoUrls !== undefined) branchData.photoUrls = dto.photoUrls.map((u) => u.trim()).filter(Boolean);
     if (dto.latitude !== undefined) branchData.latitude = nextLat === null ? null : new Prisma.Decimal(nextLat.toFixed(6));

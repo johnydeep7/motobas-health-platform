@@ -33,6 +33,8 @@ import QueueCodePanel from '../_components/QueueCodePanel';
 import WaitlistPanel from '../_components/WaitlistPanel';
 import QueueDeskPanel from '../_components/QueueDeskPanel';
 import ClinicModulesPanel from '../_components/ClinicModulesPanel';
+import ClinicWhatsappPanel from '../_components/ClinicWhatsappPanel';
+import { useWhatsappTemplates } from '../_lib/whatsapp-client';
 import ClinicPhoneNav from '../_components/ClinicPhoneNav';
 import { staffPageTitle } from './page-title';
 import { checkSession } from '../_lib/session-check';
@@ -243,6 +245,8 @@ export default function StaffPage() {
     return () => mq.removeEventListener('change', sync);
   }, []);
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
+  // «واتساب»: the four messages the desk sends, read once for the panel.
+  const whatsappTemplates = useWhatsappTemplates();
   const [view, setView] = useState<
     | 'today'
     | 'list'
@@ -256,6 +260,7 @@ export default function StaffPage() {
     | 'services'
     | 'profile'
     | 'facility'
+    | 'whatsapp'
     | 'queue'
     | 'modules'
     | 'clinicHome'
@@ -821,6 +826,14 @@ export default function StaffPage() {
                     <button
                       type="button"
                       className="chip"
+                      aria-pressed={view === 'whatsapp'}
+                      onClick={() => setView(view === 'whatsapp' ? 'list' : 'whatsapp')}
+                    >
+                      واتساب
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
                       aria-pressed={view === 'queue'}
                       onClick={() => setView(view === 'queue' ? 'list' : 'queue')}
                     >
@@ -980,6 +993,7 @@ export default function StaffPage() {
                   followUpsOpen={followUpsOpen}
                   attachmentsOpen={attachmentsOpen}
                   clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''}
+                  whatsapp={whatsappTemplates}
                   onChanged={() => void load(scope, status)}
                 />
               ) : null}
@@ -1009,6 +1023,9 @@ export default function StaffPage() {
               ) : null}
               {view === 'profile' && canManage && panelBranchId ? (
                 <ClinicProfilePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} />
+              ) : null}
+              {view === 'whatsapp' && canManage && panelBranchId ? (
+                <ClinicWhatsappPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} />
               ) : null}
               {view === 'facility' && canManage && panelBranchId ? (
                 <FacilityPagePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />

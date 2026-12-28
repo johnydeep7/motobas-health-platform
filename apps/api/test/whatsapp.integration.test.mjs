@@ -1,139 +1,120 @@
-// «واتساب للمريض»: the shipped module, exercised the way the queue uses it.
-//
-// These run against `dist` — the same build the API runs — so they cover the real settings reader, the template table,
-// the message the service builds and the request the provider would send. The one thing they never do is call Meta:
-// the provider takes its `fetch` as an argument, and every test here passes a fake that counts the calls.
-import test from 'node:test';
+// «واتساب مباشر»: رقم الفرع ومفتاحه، والنصوص اللي الروابط بتفتحها — من الـAPI الحقيقي على قاعدة بيانات حقيقية.
+import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { startApi } from './helpers/server.mjs';
+import pg from 'pg';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../dist/generated/prisma/client.js';
+import { randomUUID } from 'node:crypto';
+import * as argon2 from 'argon2';
+import { login, TEST_PASSWORD } from './helpers/auth.mjs';
+import { WHATSAPP_TEMPLATE_DEFAULTS } from '@motobas/contracts';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const load = (p) => import(path.join(root, 'dist', p));
+let API = '';
+const ORIGIN = 'http://localhost:3000';
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
+const ctx = {};
 
-const { readWhatsAppSettings, whatsAppStatusLine } = await load('messaging/whatsapp/whatsapp.config.js');
-const { WHATSAPP_TEMPLATES, WHATSAPP_TEMPLATE_LIST, renderTemplateBody, templateValuesFit } = await load(
-  'messaging/whatsapp/whatsapp.templates.js',
-);
-const { WhatsAppCloudProvider, WhatsAppSendError, toWhatsAppAddress } = await load('messaging/whatsapp/whatsapp.provider.js');
-const { WhatsAppService } = await load('messaging/whatsapp/whatsapp.service.js');
+const staff = (s, method, p, body) =>
+  fetch(API + p, {
+    method,
+    headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
 
-const booking = {
-  publicReference: 'MTB-1234567890',
-  patientPhoneSnapshot: '+201004419520',
-  confirmedStartAt: new Date('2026-12-30T10:00:00Z'),
-  organizationName: 'عيادة النور',
-};
-
-/** A fetch that answers whatever the test wants and remembers every call it was given. */
-const fakeFetch = (answer = () => ({ ok: true, status: 200, json: async () => ({ messages: [{ id: 'wamid.1' }] }) })) => {
-  const calls = [];
-  const fn = async (url, init) => {
-    calls.push({ url, init });
-    return answer(url, init);
+before(async () => {
+  ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
+  const gov = await prisma.governorate.create({ data: { nameAr: `و-${randomUUID().slice(0, 8)}` } });
+  const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مركز' } });
+  const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'قرية' } });
+  const org = await prisma.organization.create({ data: { name: 'عيادة الواتساب', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+  const other = await prisma.organization.create({ data: { name: 'عيادة تانية', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع 1', phone: '01000000009' },
+  });
+  const otherBranch = await prisma.branch.create({
+    data: { organizationId: other.id, villageId: village.id, name: 'فرع تاني', addressLine: 'شارع 2', phone: '01000000008' },
+  });
+  const hash = await argon2.hash(TEST_PASSWORD);
+  const mkUser = async (name, organizationId, role) => {
+    const u = await prisma.user.create({
+      data: { email: `${name}-${randomUUID().slice(0, 6)}@t.test`, displayName: name, passwordHash: hash, status: 'ACTIVE' },
+    });
+    await prisma.organizationMembership.create({ data: { userId: u.id, organizationId, role, status: 'ACTIVE' } });
+    return u;
   };
-  return { fn, calls };
-};
-
-test('the switch ships off, and off means not ready: no number, no token, no call', async () => {
-  const settings = readWhatsAppSettings({});
-  assert.equal(settings.enabled, false);
-  assert.equal(settings.ready, false);
-  assert.match(whatsAppStatusLine(settings), /مقفول|مش مفعّل|واتساب/);
-
-  const { fn, calls } = fakeFetch();
-  const channel = new WhatsAppCloudProvider(settings, fn);
-  assert.equal(channel.ready, false);
-  const service = new WhatsAppService(settings, channel);
-  assert.equal(service.enabled, false);
-  assert.equal(service.ready, false);
-  // The queue asks the service for a message only when it may send; with the switch off nothing is built and nothing is
-  // sent, which is the promise the whole feature rests on.
-  await assert.rejects(() => channel.send({ to: '+201004419520', template: { name: 'x', language: 'ar', params: [] } }));
-  assert.equal(calls.length, 0, 'zero network calls while the switch is off');
+  ctx.mgr = await mkUser('wamgr', org.id, 'MANAGER');
+  ctx.otherMgr = await mkUser('wamgrb', other.id, 'MANAGER');
+  Object.assign(ctx, { org, branch, other, otherBranch });
 });
 
-test('the switch on without credentials is enabled but not ready, and says what is missing', () => {
-  const settings = readWhatsAppSettings({ WHATSAPP_ENABLED: 'true' });
-  assert.equal(settings.enabled, true);
-  assert.equal(settings.ready, false);
-  assert.ok(settings.missing.length >= 2, 'a number id and a token are both missing');
+after(async () => {
+  await prisma.whatsappMessageSettings.deleteMany({});
+  await prisma.$disconnect();
 });
 
-test('the switch on with credentials is the only state that can send', () => {
-  const settings = readWhatsAppSettings({
-    WHATSAPP_ENABLED: 'true',
-    WHATSAPP_PHONE_NUMBER_ID: '123456',
-    WHATSAPP_ACCESS_TOKEN: 'token',
-  });
-  assert.equal(settings.ready, true);
-  const { fn, calls } = fakeFetch();
-  const channel = new WhatsAppCloudProvider(settings, fn);
-  assert.equal(channel.ready, true);
-  const request = channel.buildRequest({
-    to: '+201004419520',
-    template: { name: 'booking_confirmed_ar', language: 'ar', params: ['أ', 'ب'] },
-  });
-  assert.match(request.url, /123456\/messages/);
-  assert.equal(request.init.method, 'POST');
-  const body = JSON.parse(request.init.body);
-  assert.equal(body.to, '201004419520');
-  assert.equal(body.type, 'template');
-  assert.equal(calls.length, 0, 'building a request is not sending one');
+const waUrl = (branchId = ctx.branch.id, orgId = ctx.org.id) => `/organizations/${orgId}/branches/${branchId}/whatsapp`;
+
+test('a branch that never named a number falls back to its own mobile, and says so', async () => {
+  const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
+  const r = await staff(s, 'GET', waUrl());
+  assert.equal(r.status, 200);
+  const body = await r.json();
+  assert.equal(body.whatsappNumber, null);
+  assert.equal(body.whatsappEnabled, true);
+  // The phone is a mobile, so the buttons open it without the clinic typing the number twice.
+  assert.equal(body.resolved, '201000000009');
 });
 
-test('every event the queue can raise has an Arabic template with its holes filled', () => {
-  assert.ok(WHATSAPP_TEMPLATE_LIST.length >= 3);
-  for (const template of WHATSAPP_TEMPLATE_LIST) {
-    const preview = renderTemplateBody(template, template.samples);
-    assert.ok(preview.length > 0, template.name);
-    assert.ok(!preview.includes('{{'), `${template.name} left a hole in its own preview`);
-    assert.equal(templateValuesFit(template, template.samples), true, template.name);
-  }
-  assert.ok(WHATSAPP_TEMPLATES.BOOKING_CONFIRMED);
+test('the clinic saves a number and closes the switch, and the public page follows', async () => {
+  const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
+  const saved = await staff(s, 'PATCH', waUrl(), { whatsappNumber: '01001234567', whatsappEnabled: true });
+  assert.equal(saved.status, 200);
+  const body = await saved.json();
+  assert.equal(body.whatsappNumber, '01001234567');
+  assert.equal(body.resolved, '201001234567');
+  const audit = await prisma.auditLog.count({ where: { entityId: ctx.branch.id, action: 'BRANCH_WHATSAPP_UPDATED' } });
+  assert.ok(audit >= 1, 'the change is in the audit log');
+
+  // Closed: the public clinic page carries no number to open.
+  const closed = await staff(s, 'PATCH', waUrl(), { whatsappEnabled: false });
+  assert.equal((await closed.json()).resolved, null);
+  await staff(s, 'PATCH', waUrl(), { whatsappEnabled: true });
+
+  const clinic = await (await fetch(API + `/directory/clinics/${ctx.branch.id}`)).json();
+  assert.equal(clinic.whatsapp, '201001234567');
 });
 
-test('the service builds the confirmation the queue sends, from the booking alone', () => {
-  const settings = readWhatsAppSettings({
-    WHATSAPP_ENABLED: 'true',
-    WHATSAPP_PHONE_NUMBER_ID: '123456',
-    WHATSAPP_ACCESS_TOKEN: 'token',
-  });
-  const service = new WhatsAppService(settings, { ready: true, send: async () => ({ messageId: 'wamid.1' }) });
-  const message = service.messageFor('BOOKING_CONFIRMED', booking);
-  assert.ok(message);
-  assert.equal(message.to, booking.patientPhoneSnapshot);
-  assert.equal(message.template.name, WHATSAPP_TEMPLATES.BOOKING_CONFIRMED.name);
-  assert.ok(message.template.params.every((value) => value.trim().length > 0));
-  // An event with no template is not invented: the queue falls back to another channel.
-  assert.equal(service.messageFor('BOOKING_CANCELLED', booking), null);
+test('an empty number puts the branch back on its own phone, and a landline offers nothing', async () => {
+  const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
+  const cleared = await staff(s, 'PATCH', waUrl(), { whatsappNumber: '' });
+  assert.equal(cleared.status, 200);
+  assert.equal((await cleared.json()).whatsappNumber, null);
+
+  // A landline cannot open a WhatsApp chat, so it is not offered as one.
+  const landline = await staff(s, 'PATCH', waUrl(), { whatsappNumber: '0472721221' });
+  assert.equal((await landline.json()).resolved, null);
+  await staff(s, 'PATCH', waUrl(), { whatsappNumber: '' });
 });
 
-test('a send that Meta refuses is a typed error, so the queue knows whether to retry', async () => {
-  const settings = readWhatsAppSettings({
-    WHATSAPP_ENABLED: 'true',
-    WHATSAPP_PHONE_NUMBER_ID: '123456',
-    WHATSAPP_ACCESS_TOKEN: 'token',
-  });
-  const { fn, calls } = fakeFetch(() => ({ ok: false, status: 401, json: async () => ({ error: { code: 190, message: 'bad token' } }) }));
-  const channel = new WhatsAppCloudProvider(settings, fn);
-  await assert.rejects(
-    () => channel.send({ to: '+201004419520', template: { name: 'booking_confirmed_ar', language: 'ar', params: ['أ'] } }),
-    (error) => error instanceof WhatsAppSendError && typeof error.retryable === 'boolean',
-  );
-  assert.equal(calls.length, 1, 'one attempt, and the answer is the error, not a retry loop');
+test('a manager of another clinic cannot read or write this branch', async () => {
+  const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.otherMgr.id } })).email);
+  assert.equal((await staff(s, 'GET', waUrl())).status, 403);
+  assert.equal((await staff(s, 'PATCH', waUrl(), { whatsappNumber: '01001234567' })).status, 403);
 });
 
-test('the panel gets the switch, the missing pieces and the Arabic text of every template', () => {
-  const settings = readWhatsAppSettings({});
-  const status = new WhatsAppService(settings, { ready: false, send: async () => ({ messageId: null }) }).status();
-  assert.equal(status.enabled, false);
-  assert.equal(status.ready, false);
-  assert.ok(status.note.length > 0);
-  assert.ok(status.templates.length >= 3);
-  for (const template of status.templates) {
-    assert.ok(template.bodyAr.length > 0, template.name);
-    assert.ok(template.preview.length > 0, template.name);
-  }
-  assert.equal(toWhatsAppAddress('+20 100 441 9520'), '201004419520');
+test('the public read carries the four messages, and the clinic sees the shipped sentence', async () => {
+  const publicRead = await (await fetch(API + '/public/whatsapp')).json();
+  assert.equal(publicRead.templates.deskConfirm, WHATSAPP_TEMPLATE_DEFAULTS.deskConfirm);
+  assert.ok(publicRead.templates.bookingConfirm.includes('{reference}'));
+});
+
+test('a booking confirmation opens the clinic number, not its landline', async () => {
+  const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
+  await staff(s, 'PATCH', waUrl(), { whatsappNumber: '01009998887' });
+  const clinic = await (await fetch(API + `/directory/clinics/${ctx.branch.id}`)).json();
+  assert.equal(clinic.whatsapp, '201009998887');
+  assert.equal(clinic.phone, '01000000009', 'the published phone is untouched');
 });

@@ -69,6 +69,7 @@ export default function ClinicPhoneNav({
     { key: 'schedule', label: 'مواعيد العمل' },
     { key: 'profile', label: `بيانات ${placeWord}` },
     { key: 'facility', label: 'صفحة المكان' },
+    { key: 'whatsapp', label: 'واتساب' },
     { key: 'queue', label: 'كود الباب والشاشة' },
     { key: 'modules', label: 'وحدات العيادة' },
   ];

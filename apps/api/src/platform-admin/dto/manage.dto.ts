@@ -19,7 +19,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { PHONE_INPUT } from '../../common/phone-input';
+import { PHONE_INPUT, PHONE_INPUT_OR_EMPTY } from '../../common/phone-input';
 
 /** Read from the Prisma enum so a new organization type can never be rejected here. */
 const ORG_TYPES = Object.values(OrganizationType);
@@ -93,6 +93,10 @@ export class BranchUpdateDto {
   @IsOptional() @IsString() @Length(2, 300) addressLine?: string;
   @IsOptional() @IsString() @MaxLength(500) directions?: string;
   @IsOptional() @IsString() @Matches(PHONE_INPUT) phone?: string | null;
+  /** «واتساب المكان»: the number the branch's WhatsApp buttons open; empty means «use its own mobile phone». */
+  @IsOptional() @IsString() @Matches(PHONE_INPUT_OR_EMPTY) whatsappNumber?: string | null;
+  /** Whether this branch shows WhatsApp buttons at all. */
+  @IsOptional() @IsBoolean() whatsappEnabled?: boolean;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
   @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
 }

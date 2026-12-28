@@ -561,6 +561,13 @@ model Branch {
   latitude            Decimal?                 @db.Decimal(9, 6)
   longitude           Decimal?                 @db.Decimal(9, 6)
   phone               String?                  @db.VarChar(20)
+  /// «واتساب المكان»: the number this branch's WhatsApp buttons open. Null means the branch never named one, and its
+  /// published phone is used when that phone is a mobile — the number the clinic already answers. A landline never
+  /// becomes a WhatsApp link, because the chat would not open.
+  whatsappNumber      String?                  @map("whatsapp_number") @db.VarChar(20)
+  /// Whether this branch shows WhatsApp buttons at all. On by default, so a branch that names no number keeps the
+  /// phone-only page it had; a branch that does not want WhatsApp switches it off here and the buttons disappear.
+  whatsappEnabled     Boolean                  @default(true) @map("whatsapp_enabled")
   /// Photo links the clinic added itself (https only). Empty means the clinic has not added any.
   photoUrls           String[]                 @default([]) @map("photo_urls")
   isActive            Boolean                  @default(true) @map("is_active")
@@ -2225,6 +2232,21 @@ model BookingCodeSettings {
   updatedBy       String?  @map("updated_by") @db.Uuid
 
   @@map("booking_code_settings")
+}
+
+/// «واتساب مباشر»: the four messages the site and the desk open WhatsApp with, written once for the whole platform.
+///
+/// Nothing here sends a message and nothing here needs an account: a template is the words that a wa.me link carries,
+/// so the patient or the desk presses send from their own WhatsApp. A key the row does not carry keeps the sentence
+/// the code ships, which is what makes a fresh database and a rollback read the same.
+model WhatsappMessageSettings {
+  id        String   @id @default("whatsapp-messages") @db.VarChar(20)
+  /// { clinicIntro, bookingConfirm, deskConfirm, deskReminder }, each a string with {holes} the server fills.
+  templates Json?
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  @@map("whatsapp_message_settings")
 }
 
 /// «ظهور على جوجل»: the words each collection page carries — a specialty page («أطباء الأسنان»), and a specialty inside

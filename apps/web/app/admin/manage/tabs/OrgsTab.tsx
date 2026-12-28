@@ -404,6 +404,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   <div key={b.id} style={{ border: '1px solid #e3e9ec', borderRadius: 8, padding: 8, marginBottom: 8 }}>
                     <p>
                       <strong>{b.name}</strong> · {b.village.nameAr} · {b.addressLine} · {b.isActive ? 'مفعّل' : 'غير مفعّل'}
+                      {' · '}واتساب: {b.whatsappEnabled === false ? 'مقفول' : b.whatsappNumber ? b.whatsappNumber : 'تليفون الفرع'}
                     </p>
                     <div className="result-meta">
                       <EditBtn
@@ -412,6 +413,11 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                           { key: 'name', label: 'اسم الفرع', value: b.name },
                           { key: 'addressLine', label: 'العنوان', value: b.addressLine },
                           { key: 'phone', label: 'التليفون', value: b.phone },
+                          {
+                            key: 'whatsappNumber',
+                            label: 'رقم واتساب (فاضي = تليفون الفرع لو موبايل)',
+                            value: b.whatsappNumber ?? '',
+                          },
                           { key: 'directions', label: 'الوصف/الاتجاهات', value: b.directions },
                           { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' },
                         ]}
@@ -425,6 +431,21 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                           return '';
                         }}
                       />{' '}
+                      {/* «واتساب»: the switch that hides the branch's WhatsApp buttons everywhere it appears. */}
+                      <button
+                        type="button"
+                        style={{ fontSize: 12, padding: '4px 8px' }}
+                        onClick={async () => {
+                          const r = await api(`/manage/organizations/${o.id}/branches/${b.id}`, 'PATCH', {
+                            whatsappEnabled: b.whatsappEnabled === false,
+                          });
+                          if (!r.ok) return setMsg(errOf(r.data as Json));
+                          setMsg(b.whatsappEnabled === false ? 'زرار الواتساب رجع يظهر.' : 'زرار الواتساب اتقفل للفرع ده.');
+                          void load();
+                        }}
+                      >
+                        {b.whatsappEnabled === false ? 'شغّل واتساب' : 'اقفل واتساب'}
+                      </button>{' '}
                       <DeleteBtn
                         small
                         name={b.name}

@@ -22,6 +22,8 @@ export type SeoClinic = {
   name: string;
   addressLine: string;
   phone: string | null;
+  /** «واتساب»: the number a one-tap message opens, resolved by the API from the branch's own record; null = no button. */
+  whatsapp?: string | null;
   latitude: number | null;
   longitude: number | null;
   village: { nameAr: string; district: { nameAr: string; governorate?: { nameAr: string } } };

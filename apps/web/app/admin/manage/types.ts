@@ -27,6 +27,9 @@ export type Branch = {
   addressLine: string;
   isActive: boolean;
   phone: string | null;
+  /** «واتساب»: the number this branch's buttons open, and the switch that shows them. */
+  whatsappNumber?: string | null;
+  whatsappEnabled?: boolean;
   directions: string | null;
   village: { id: string; nameAr: string; district: { id: string; nameAr: string } };
   services: BranchSvc[];
