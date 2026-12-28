@@ -1,4 +1,3 @@
-import { PAID_LABEL_FEATURED, PAID_REASON_FEATURED } from '../_lib/paid-labels';
 ('use client');
 
 import { useState } from 'react';
