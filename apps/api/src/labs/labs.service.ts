@@ -136,13 +136,16 @@ export class LabsService {
       orderBy: { createdAt: 'desc' },
       select: { id: true, items: { select: { facilityItemId: true } } },
     });
-    const wanted = [...itemIds].sort().join(',');
+    // Plain code-unit order on both sides of the comparison: a locale-aware sort would order the same two ids
+    // differently depending on the machine's locale, and the two lists would stop matching.
+    const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+    const wanted = [...itemIds].sort(byCodeUnit).join(',');
     return (
       rows.find(
         (row) =>
           row.items
             .map((i) => i.facilityItemId ?? '')
-            .sort()
+            .sort(byCodeUnit)
             .join(',') === wanted,
       )?.id ?? null
     );
