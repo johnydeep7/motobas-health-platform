@@ -15,6 +15,7 @@ import { directoryJsonLd, directoryMetadata, directoryPageMetadata as laterDirec
 import type { SeoPlace } from '../_lib/seo';
 import { KIND_AR } from '../_lib/kinds';
 import SiteHeader from '../_components/SiteHeader';
+import Breadcrumbs from '../_components/Breadcrumbs';
 
 type SearchParams = { specialty?: string; village?: string; kind?: string; q?: string; open?: string; group?: string; day?: string };
 type Listing = {
@@ -255,6 +256,7 @@ export default async function directoryScreen(params: SearchParams, page: number
       <section className="results-head page-head">
         {/* The page's own name, which is also the title Google reads (set in _lib/seo.ts). It used to be the home page's
           subline, so the directory opened with the home slogan instead of saying what the page is. */}
+        <Breadcrumbs items={[{ label: 'الرئيسية', href: '/' }, { label: 'ميعادك' }]} />
         <p className="eyebrow">الدليل</p>
         <h1 className="page-title">دكاترة وعيادات مطوبس وقُراها</h1>
         {/* The count, and the way back to every speciality, in one breath: «كل التخصصات» used to have a row of its own

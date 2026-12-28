@@ -68,7 +68,7 @@ export default function HomeQueueWidget({
     : null;
 
   return (
-    <section className="landing" id="know-your-turn" aria-labelledby="turn-title">
+    <section className="section" id="know-your-turn" aria-labelledby="turn-title">
       <div className="turn-strip">
         <div className="turn-copy">
           <h2 id="turn-title">{titleAr}</h2>

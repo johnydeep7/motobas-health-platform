@@ -24,6 +24,8 @@ import type { PlaceBooking, PlaceHourWindow, SeoPlace } from '../_lib/seo';
 import { openNowLabel } from '../_lib/kinds';
 import { KIND_AR } from '../_lib/kinds';
 import SiteHeader from './SiteHeader';
+import Breadcrumbs from './Breadcrumbs';
+import StickyCtaBar from './StickyCtaBar';
 import { PlaceName } from '../_lib/place-name';
 import { doctorName } from '../_lib/names';
 import { textReader, type SiteTexts } from '../_lib/texts';
@@ -107,8 +109,8 @@ export default function PlaceView({
   });
 
   return (
-    <main className="shell search-page facility-page">
-      <SiteHeader />
+    <main className="shell search-page facility-page has-cta-bar">
+      <SiteHeader back={false} />
       {/* The trail the structured data carries, drawn for the visitor too: a page three steps from the front page is a
           page Google can place, and a patient who landed here from a search can climb back to the village or the list. */}
       <nav className="note" aria-label="مسار الصفحة" data-place-breadcrumb>
@@ -117,6 +119,17 @@ export default function PlaceView({
       </nav>
       <section className="clinic-head place-head clinic-hero">
         <div className="place-head-main">
+          {/* «الرئيسية › التخصص › القرية» instead of a lone «رجوع»: a visitor from a Google result sees what this page
+              belongs to, and can step up one level rather than back one screen. */}
+          <Breadcrumbs
+            light
+            items={[
+              { label: 'الرئيسية', href: '/' },
+              ...(l.specialtyAr ? [{ label: l.specialtyAr, href: `/directory?specialty=${encodeURIComponent(l.specialtyAr)}` }] : []),
+              { label: l.villageNameAr, href: `/directory/village/${encodeURIComponent(l.villageNameAr)}` },
+              { label: l.nameAr },
+            ]}
+          />
           <p className="eyebrow">{eyebrow}</p>
           <h1 className="page-title">
             <PlaceName name={l.nameAr} />
@@ -410,6 +423,25 @@ export default function PlaceView({
           <ClaimOwnerForm listingId={l.id} listingName={l.nameAr} />
         </section>
       )}
+
+      {/* The phone's one action, always in reach: call the place, or book it when it takes bookings. A desk draws nothing
+          here, because the same action is already on the screen beside the name. */}
+      <StickyCtaBar>
+        {l.phone ? (
+          <a className="btn btn-accent" href={telHref(l.phone)} onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id })}>
+            {t('place.call')}
+          </a>
+        ) : (
+          <a
+            className="btn btn-accent"
+            href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {approximate ? t('place.directionsApprox') : t('place.directions')}
+          </a>
+        )}
+      </StickyCtaBar>
     </main>
   );
 }

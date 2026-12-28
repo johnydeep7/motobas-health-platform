@@ -9,10 +9,10 @@ export type Crumb = { label: string; href?: string };
  * result knows what this page is part of, and can step up one level instead of going back one screen. The last item is
  * the page itself and is not a link.
  */
-export default function Breadcrumbs({ items }: { items: Crumb[] }) {
+export default function Breadcrumbs({ items, light = false }: { items: Crumb[]; light?: boolean }) {
   if (items.length === 0) return null;
   return (
-    <nav className="breadcrumb" aria-label="مسار التصفح">
+    <nav className={light ? 'breadcrumb breadcrumb--light' : 'breadcrumb'} aria-label="مسار التصفح">
       {items.map((crumb, index) => (
         <Fragment key={`${crumb.label}-${index}`}>
           {index > 0 ? (

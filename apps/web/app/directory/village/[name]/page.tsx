@@ -11,6 +11,7 @@ import { KIND_AR } from '../../../_lib/kinds';
 import { jsonLdScript, villageJsonLd, villageMetadata } from '../../../_lib/seo';
 import { nextSlotLabel, specialtyVillagePath } from '../../../_lib/seo-pages';
 import SiteHeader from '../../../_components/SiteHeader';
+import Breadcrumbs from '../../../_components/Breadcrumbs';
 
 export const dynamic = 'force-dynamic';
 
@@ -100,9 +101,15 @@ export default async function VillagePage({ params }: { params: Params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(villageJsonLd(nameAr, places)) }} />
       {header}
       <section className="results-head page-head">
-        <nav className="note" aria-label="مسار الصفحة" data-village-breadcrumb>
-          <a href="/directory">ميعادك</a> · <span>{nameAr}</span>
-        </nav>
+        <div data-village-breadcrumb>
+          <Breadcrumbs
+            items={[
+              { label: 'الرئيسية', href: '/' },
+              { label: 'ميعادك', href: '/directory' },
+              { label: nameAr },
+            ]}
+          />
+        </div>
         <p className="eyebrow">مطوبس وقراها</p>
         <h1 className="page-title">دكاترة وعيادات وصيدليات ومعامل {nameAr}</h1>
         <p data-village-summary>

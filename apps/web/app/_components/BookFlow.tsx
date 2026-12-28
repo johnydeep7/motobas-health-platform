@@ -654,6 +654,18 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
     );
   // Everything under the day's list: how to pay, who it is for, and the button that confirms it. It is one
   // node so the page can fold it away once the patient has joined the waiting list instead.
+  /**
+   * What is still missing before the booking can be sent, in the order the patient meets it. This only names fields: the
+   * submit rules themselves are unchanged, and the button keeps its own `disabled` condition below.
+   */
+  const missing: string[] = [];
+  if (!detail) missing.push(t('book.hint.preparing'));
+  if (mode === 'DIRECT' && !slotId) missing.push(t('book.field.slot'));
+  if (name.trim().length < 2) missing.push(forSomeoneElse ? t('book.field.nameOther') : t('book.field.name'));
+  if (!phone.trim() || phoneProblem(phone, t)) missing.push(forSomeoneElse ? t('book.field.phoneOther') : t('book.field.phone'));
+  if (needsCode) missing.push(t('book.field.code'));
+  if (consent && !agreed) missing.push(t('book.field.consent'));
+
   const bookingFields = (
     <>
       <span className="field-label" id="pay-l">
@@ -791,17 +803,9 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
           )}
         </>
       )}
-      {!busy && (needsCode || (mode === 'DIRECT' && !slotId) || !consent || !detail) && (
-        <p className="hint">
-          {!detail
-            ? t('book.hint.preparing')
-            : needsCode
-              ? t('book.hint.fillAndVerify')
-              : mode === 'DIRECT' && !slotId
-                ? t('book.hint.pickSlot')
-                : t('book.hint.consentNotLoaded')}
-        </p>
-      )}
+      {/* «لسه ناقص: …» — one line under the last field and above the button, naming exactly what is still missing, so the
+          dim button never leaves a patient guessing. It is a list of names, not a sentence, so it stays short on a
+          phone and disappears the moment the last field is filled. */}
       <section className="consent-box" aria-labelledby="consent-h">
         <h2 id="consent-h">{consent?.title ?? t('book.consent.title')}</h2>
         {consent ? (
@@ -854,6 +858,11 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
         ملاحظات الدكتور والمرفقات بتتحفظ على الزيارة، وبتتشوف من العيادة اللي كتبتها وإنت بس.
       </p>
       <div className="book-submit-bar" data-book-submit-bar>
+        {!busy && missing.length > 0 && (
+          <p className="form-missing" data-form-missing role="status">
+            <b>{t('book.missing.line')}</b> {missing.join(' · ')}
+          </p>
+        )}
         <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}>
           {mode === 'DIRECT' ? t('book.submit.confirm') : t('book.submit.request')}
         </button>

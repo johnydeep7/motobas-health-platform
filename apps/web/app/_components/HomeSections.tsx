@@ -1,4 +1,7 @@
 import AdBanner from './AdBanner';
+import Section from './Section';
+import SectionHeader from './SectionHeader';
+import { PlaceCardActions, PlaceCardAddress, PlaceCardDivider, PlaceCardPhone, PlaceCardSlot, PlaceCardTags, PlaceCardTitle } from './PlaceCard';
 import { PAID_LABEL_FEATURED, PAID_REASON_FEATURED } from '../_lib/paid-labels';
 import HomeQueueWidget from './HomeQueueWidget';
 import SpecialtyIcon from './SpecialtyIcon';
@@ -63,7 +66,7 @@ export function HomeStats({ stats, trustLine, texts }: { stats: HomepagePayload[
   const tiles: StatTile[] = stats.tiles ?? [];
   if (!tiles.length) return null;
   return (
-    <section className="landing home-stats" aria-labelledby="home-stats-title">
+    <Section className="home-stats" labelledBy="home-stats-title">
       <h2 id="home-stats-title" className="sr-only">
         {t('home.stats.aria')}
       </h2>
@@ -84,7 +87,7 @@ export function HomeStats({ stats, trustLine, texts }: { stats: HomepagePayload[
           })}
         </p>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -143,21 +146,21 @@ export function HomeSlots({ slots, texts }: { slots: HomepagePayload['slots']; t
   if (slots.mode !== 'OPEN' || !slots.items.length) return null;
   const now = new Date();
   return (
-    <section className="landing" id="today-slots" aria-labelledby="slots-title">
-      <div className="section-heading">
-        <h2 id="slots-title">{slots.today ? t('home.slots.title.today') : t('home.slots.title.next')}</h2>
-        <a className="more-link" href="/search">
-          {t('home.slots.more')}
-        </a>
-      </div>
-      <p className="section-sub">{slots.today ? t('home.slots.sub.today') : t('home.slots.sub.next')}</p>
+    <Section id="today-slots" labelledBy="slots-title">
+      <SectionHeader
+        eyebrow={t('home.slots.eyebrow')}
+        title={slots.today ? t('home.slots.title.today') : t('home.slots.title.next')}
+        sub={slots.today ? t('home.slots.sub.today') : t('home.slots.sub.next')}
+        action={{ label: t('home.slots.more'), href: '/search' }}
+        titleId="slots-title"
+      />
       <div className="slot-list">
         {slots.items.map((card) => (
           <SlotCardView key={card.branchId} card={card} now={now} />
         ))}
       </div>
       <p className="note">{t('home.slots.note')}</p>
-    </section>
+    </Section>
   );
 }
 
@@ -170,14 +173,14 @@ export function HomeSpecialties({ specialities, texts }: { specialities: Homepag
   const t = textReader(texts ?? {});
   if (!specialities.length) return null;
   return (
-    <section className="landing" id="specialties" aria-labelledby="specialties-title">
-      <div className="section-heading">
-        <h2 id="specialties-title">{t('home.specialties.title')}</h2>
-        <a className="more-link" href="/directory">
-          كل التخصصات
-        </a>
-      </div>
-      <p className="section-sub">{t('home.specialties.sub')}</p>
+    <Section id="specialties" labelledBy="specialties-title">
+      <SectionHeader
+        eyebrow={t('home.specialties.eyebrow')}
+        title={t('home.specialties.title')}
+        sub={t('home.specialties.sub')}
+        action={{ label: t('home.specialties.more'), href: '/directory' }}
+        titleId="specialties-title"
+      />
       <div className="specialty-grid">
         {specialities.map((speciality) => (
           <a className="specialty-tile" key={speciality.key} href={speciality.href} data-specialty-tile={speciality.key}>
@@ -200,31 +203,28 @@ export function HomeSpecialties({ specialities, texts }: { specialities: Homepag
           </a>
         ))}
       </div>
-    </section>
+    </Section>
   );
 }
 
 function OpenNowCardView({ card, mode }: { card: OpenNowCard; mode: 'OPEN' | 'LATER' }) {
   const kind = kindLabel(card.kind);
-  // A pharmacy's kind and its speciality are the same word, and printing it twice reads like a fault on the card.
-  const meta = [card.specialtyAr, card.villageNameAr, kind && kind !== card.specialtyAr ? kind : ''].filter(Boolean).join(' · ');
   return (
     <article className="place-card">
-      <h3>
-        <PlaceName name={card.nameAr} />
-      </h3>
-      <p className="place-meta">{meta}</p>
-      <p className="clock-chip">{mode === 'OPEN' ? `يقفل ${card.clock}` : `يفتح ${card.clock}`}</p>
-      <div className="card-actions">
-        {card.phone && (
-          <a className="btn btn-brand" href={phoneTel(card.phone)} dir="ltr">
-            {phoneDisplay(card.phone)}
-          </a>
-        )}
-        <a className="btn btn-ghost" href={`/directory/place/${card.id}`}>
+      <PlaceCardTags>
+        {kind && <span className="result-type">{kind}</span>}
+        {card.specialtyAr && card.specialtyAr !== kind && <span className="facility-card-specialty">{card.specialtyAr}</span>}
+      </PlaceCardTags>
+      <PlaceCardTitle href={`/directory/place/${card.id}`} name={card.nameAr} />
+      <PlaceCardAddress>{card.villageNameAr}</PlaceCardAddress>
+      <PlaceCardSlot href={`/directory/place/${card.id}`}>{mode === 'OPEN' ? `يقفل ${card.clock}` : `يفتح ${card.clock}`}</PlaceCardSlot>
+      {card.phone && <PlaceCardPhone href={phoneTel(card.phone)} label={phoneDisplay(card.phone)} />}
+      <PlaceCardDivider />
+      <PlaceCardActions>
+        <a className="btn btn-brand" href={`/directory/place/${card.id}`}>
           التفاصيل
         </a>
-      </div>
+      </PlaceCardActions>
     </article>
   );
 }
@@ -239,20 +239,20 @@ export function HomeOpenNow({ openNow, texts }: { openNow: HomepagePayload['open
   if (openNow.mode === 'NONE' || !openNow.items.length) return null;
   const open = openNow.mode === 'OPEN';
   return (
-    <section className="landing" id="open-now" aria-labelledby="open-now-title">
-      <div className="section-heading">
-        <h2 id="open-now-title">{open ? t('home.openNow.title.open') : t('home.openNow.title.later')}</h2>
-      </div>
-      <p className="section-sub">
-        {open ? fill(t('home.openNow.sub.open'), { count: openNow.publishedHours.toLocaleString('ar-EG') }) : t('home.openNow.sub.later')}
-      </p>
+    <Section id="open-now" labelledBy="open-now-title">
+      <SectionHeader
+        eyebrow={t('home.openNow.eyebrow')}
+        title={open ? t('home.openNow.title.open') : t('home.openNow.title.later')}
+        sub={open ? fill(t('home.openNow.sub.open'), { count: openNow.publishedHours.toLocaleString('ar-EG') }) : t('home.openNow.sub.later')}
+        titleId="open-now-title"
+      />
       <div className="place-list">
         {openNow.items.map((card) => (
           <OpenNowCardView key={card.id} card={card} mode={open ? 'OPEN' : 'LATER'} />
         ))}
       </div>
       <p className="note">{t('home.openNow.note')}</p>
-    </section>
+    </Section>
   );
 }
 
@@ -295,28 +295,29 @@ export function HomeOffers({ offers, texts }: { offers: OfferCard[]; texts?: Sit
   const t = textReader(texts ?? {});
   if (!offers.length) return null;
   return (
-    <section className="landing" id="offers" aria-labelledby="offers-title">
-      <div className="section-heading">
-        <h2 id="offers-title">{t('home.offers.title')}</h2>
-      </div>
-      <p className="section-sub">{t('home.offers.sub')}</p>
+    <Section id="offers" labelledBy="offers-title">
+      <SectionHeader
+        eyebrow={t('home.offers.eyebrow')}
+        title={t('home.offers.title')}
+        sub={t('home.offers.sub')}
+        titleId="offers-title"
+      />
       <div className="offer-list">
         {offers.map((offer) => (
           <OfferCardView key={offer.id} offer={offer} texts={texts} />
         ))}
       </div>
-    </section>
+    </Section>
   );
 }
 
-export function HomeSteps({ steps }: { steps: string[] }) {
+export function HomeSteps({ steps, texts }: { steps: string[]; texts?: SiteTexts }) {
+  const t = textReader(texts ?? {});
   const items = steps.filter(Boolean);
   if (!items.length) return null;
   return (
-    <section className="landing" id="steps" aria-labelledby="steps-title">
-      <div className="section-heading">
-        <h2 id="steps-title">الحجز في ثلاث خطوات</h2>
-      </div>
+    <Section id="steps" labelledBy="steps-title">
+      <SectionHeader eyebrow={t('home.steps.eyebrow')} title={t('home.steps.title')} titleId="steps-title" />
       <ol className="step-list">
         {items.map((step, index) => (
           <li key={step}>
@@ -327,7 +328,7 @@ export function HomeSteps({ steps }: { steps: string[] }) {
           </li>
         ))}
       </ol>
-    </section>
+    </Section>
   );
 }
 
@@ -353,7 +354,7 @@ export function HomeWidget({ section }: { section: HomepageSection }) {
 export function HomePartner({ section, texts }: { section: HomepageSection; texts?: SiteTexts }) {
   const t = textReader(texts ?? {});
   return (
-    <section className="landing" id="partner" aria-labelledby="partner-title">
+    <Section id="partner" labelledBy="partner-title">
       <div className="partner-strip">
         <h2 id="partner-title">{section.titleAr ?? t('home.partner.title')}</h2>
         <p>{section.sublineAr ?? 'التسجيل مجاني. تراجع الإدارة كل طلب قبل النشر، وتُدار المواعيد والحجوزات من شاشة موظفين واحدة.'}</p>
@@ -361,7 +362,7 @@ export function HomePartner({ section, texts }: { section: HomepageSection; text
           {section.buttonAr ?? 'تقديم طلب'}
         </a>
       </div>
-    </section>
+    </Section>
   );
 }
 
@@ -384,7 +385,7 @@ export function HomeChallenge({ challenge, texts }: { challenge: HomepagePayload
     unit: challenge.unitAr,
   };
   return (
-    <section className="landing home-challenge" id="challenge" aria-labelledby="home-challenge-title">
+    <Section className="home-challenge" id="challenge" labelledBy="home-challenge-title">
       <div className="challenge-card">
         <h2 id="home-challenge-title">{challenge.titleAr}</h2>
         <p className="challenge-figure">{fill(t('home.challenge.progress'), vars)}</p>
@@ -399,18 +400,17 @@ export function HomeChallenge({ challenge, texts }: { challenge: HomepagePayload
           </a>
         )}
       </div>
-    </section>
+    </Section>
   );
 }
 
-export function HomeFaq({ faqs, limit }: { faqs: HomepagePayload['faqs']; limit: number }) {
+export function HomeFaq({ faqs, limit, texts }: { faqs: HomepagePayload['faqs']; limit: number; texts?: SiteTexts }) {
+  const t = textReader(texts ?? {});
   const items = faqs.slice(0, Math.max(1, limit));
   if (!items.length) return null;
   return (
-    <section className="landing" id="faq" aria-labelledby="faq-title">
-      <div className="section-heading">
-        <h2 id="faq-title">أسئلة شائعة</h2>
-      </div>
+    <Section id="faq" labelledBy="faq-title">
+      <SectionHeader eyebrow={t('home.faq.eyebrow')} title={t('home.faq.title')} titleId="faq-title" />
       <div className="faq">
         {items.map((item) => (
           <details key={item.q}>
@@ -419,7 +419,7 @@ export function HomeFaq({ faqs, limit }: { faqs: HomepagePayload['faqs']; limit:
           </details>
         ))}
       </div>
-    </section>
+    </Section>
   );
 }
 
@@ -427,9 +427,9 @@ export function HomeFaq({ faqs, limit }: { faqs: HomepagePayload['faqs']; limit:
 export function HomeBanner({ ad }: { ad: PublicAd | null }) {
   if (!ad) return null;
   return (
-    <section className="landing ad-landing">
+    <Section plain className="ad-landing">
       <AdBanner ad={ad} space="home" />
-    </section>
+    </Section>
   );
 }
 
@@ -460,10 +460,8 @@ export function HomeBest({
   const { highlights, testimonials } = blocks;
   if (!highlights.length && !testimonials.length) return null;
   return (
-    <section className="landing" id="home-best" aria-labelledby="home-best-title">
-      <div className="section-heading">
-        <h2 id="home-best-title">{t('home.best.title')}</h2>
-      </div>
+    <Section id="home-best" labelledBy="home-best-title">
+      <SectionHeader eyebrow={t('home.best.eyebrow')} title={t('home.best.title')} titleId="home-best-title" />
       {highlights.length > 0 && (
         <div className="best-grid">
           {highlights.map((item) => {
@@ -505,7 +503,7 @@ export function HomeBest({
           ))}
         </div>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -519,13 +517,13 @@ export function HomeFeatured({ featured, texts }: { featured: HomepagePayload['f
   const t = textReader(texts ?? {});
   if (!featured.length) return null;
   return (
-    <section className="landing" id="featured" aria-labelledby="featured-title">
-      <div className="section-heading">
-        <h2 id="featured-title">{t('home.featured.title')}</h2>
-        <a className="more-link" href="/directory">
-          {t('home.featured.more')}
-        </a>
-      </div>
+    <Section id="featured" labelledBy="featured-title">
+      <SectionHeader
+        eyebrow={t('home.featured.eyebrow')}
+        title={t('home.featured.title')}
+        action={{ label: t('home.featured.more'), href: '/directory' }}
+        titleId="featured-title"
+      />
       <div className="featured-strip">
         {featured.map((place) => (
           <a className="featured-card" key={place.id} href={place.href} data-featured={place.id}>
@@ -543,6 +541,6 @@ export function HomeFeatured({ featured, texts }: { featured: HomepagePayload['f
           </a>
         ))}
       </div>
-    </section>
+    </Section>
   );
 }
