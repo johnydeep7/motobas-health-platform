@@ -85,15 +85,23 @@ Two separate lessons from the same week, both about a list that decides somethin
   under that prefix from the CSRF check. The writes are named one by one now (`apps/api/src/common/public-writes.ts`),
   so adding one is a line someone chose.
 
-## A size the web runner cannot measure is not a gate
+## The size that looked like a runner hang was the page
 
 The web e2e job runs the seven Arabic flows at three window sizes. On 2026-12-28 the narrowest, `412x915`, stopped
 answering on every run: two attempts six minutes apart, no JUnit report either time, while `390x844` and `1280x800`
-passed 34/34 in under twenty seconds each. It is not the page: opened by hand at that width the day chip selects, the
-form scrolls and the submit button is on the page. It is the runner hanging on that size.
+passed 34/34 in under twenty seconds each. The size was taken out of the loop that morning on the reading that the
+runner could not measure it.
 
-A retry was added and it hung twice, which rules out the warm-up theory: the second attempt would have passed.
+That reading was wrong. At `412x915` a first-time visitor gets an announcement bar above the page, and on `/book` it
+pushed the day picker down to 845-897 while the sticky «أرسل طلب الحجز» bar starts at 827. The day chips sat behind
+the submit button, so a tap on a day hit the button instead of the day, and a flow that taps a day and then waits for
+the next screen waits until it is killed. That is why the size wrote no report instead of a failing one. Whether the
+killed run was this exact tap is an inference from the measurement, not something the run's own output proved.
 
-So `412x915` is out of the loop and the job's verdict is the other two sizes. A gate that always fails protects
-nothing, and a permanently red check teaches people to ignore the check. When the runner is fixed, put the size back
-and delete this section.
+PR #596 fixed the page: no announcement bar on `/book`, and `scroll-padding-bottom` (96px plus the safe-area strip)
+wherever the sticky bar is on screen. The size is back in the loop, and the retry stays, because a run that writes no
+report is still not a verdict.
+
+Two lessons worth keeping: opening the page by hand does not reproduce this, because a signed-in or returning browser
+has already dismissed the bar and will pass; and a size that goes quiet is a signal about the size, not noise to
+remove from the gate.
