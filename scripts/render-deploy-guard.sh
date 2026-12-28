@@ -77,43 +77,54 @@ for sha in ${newer}; do
  fi
 done
 
-# A backup before shipping, and a copy that exists rather than a run that looked green.
+# A recent backup, and a copy that exists rather than a run that looked green.
 #
 # backup-db.yml exits early - successfully - when a backup for the current UTC day already exists: six of its steps
 # report "skipped" and the run still concludes success. A gate that reads the run's conclusion therefore passes with no
 # new copy at all, which is how a deploy on 2026-12-28 was cleared by a run that dumped nothing. So this reads the
 # run's own steps and requires the dump to have actually run.
 #
-# Every successful run of the day is checked, not just the newest one: a scheduled run that skipped because this
-# morning's copy exists concludes success too, and it would otherwise hide the copy that was really taken.
-today_backup() {
- local day since runs run dump
- day=$(date -u +%Y-%m-%d)
- since="${day}T00:00:00Z"
- runs=$(curl -fsS "${auth[@]}" "${API}/actions/workflows/backup-db.yml/runs?created=%3E%3D${since}&per_page=30" \
- | python3 -c 'import sys, json
+# The window is the last 24 hours rather than "today": a deploy at 00:30 UTC is exactly when a same-day rule refuses
+# for no reason, and a copy taken yesterday evening is still the newest copy there is. Every run in the window is
+# checked, not just the newest one, because a scheduled run that skipped concludes success too and would otherwise
+# hide the copy that was really taken.
+#
+# A failure to read any of this refuses the deploy. A gate that cannot tell whether a copy exists must not wave the
+# deploy through: failing closed costs a re-run, failing open costs the database.
+recent_backup() {
+ local since listing runs run dump jobs
+ since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+ local listing
+ if ! listing=$(curl -fsS "${auth[@]}" "${API}/actions/workflows/backup-db.yml/runs?created=%3E%3D${since}&per_page=50"); then
+ echo "::error::could not read the backup runs since ${since}; refusing to deploy blind"
+ exit 1
+ fi
+ runs=$(printf '%s' "${listing}" | python3 -c 'import sys, json
 print(" ".join(str(r["id"]) for r in json.load(sys.stdin).get("workflow_runs", []) if r.get("conclusion") == "success"))')
  if [ -z "${runs}" ]; then
- echo "::error::no successful backup run today (${day}); refusing to deploy without a copy of the database"
+ echo "::error::no successful backup run since ${since}; refusing to deploy without a copy of the database"
  exit 1
  fi
  for run in ${runs}; do
- dump=$(curl -fsS "${auth[@]}" "${API}/actions/runs/${run}/jobs" \
- | python3 -c 'import sys, json
+ if ! jobs=$(curl -fsS "${auth[@]}" "${API}/actions/runs/${run}/jobs"); then
+ echo "::error::could not read the steps of backup run ${run}; refusing to deploy blind"
+ exit 1
+ fi
+ dump=$(printf '%s' "${jobs}" | python3 -c 'import sys, json
 steps = [s for j in json.load(sys.stdin).get("jobs", []) for s in j.get("steps", [])]
 dump = [s for s in steps if s.get("name", "").startswith("Dump the database")]
 print(dump[0].get("conclusion", "") if dump else "missing")')
  if [ "${dump}" = "success" ]; then
- echo "backup: run ${run} dumped the database today"
+ echo "backup: run ${run} dumped the database within the last 24 hours"
  return 0
  fi
  echo "backup: run ${run} concluded success but its dump step is ${dump}" >&2
  done
- echo "::error::no backup run today (${day}) actually dumped the database; refusing to deploy. Dispatch backup-db.yml with force=true, then deploy again."
+ echo "::error::no backup run since ${since} actually dumped the database; refusing to deploy. Dispatch backup-db.yml with force=true, then deploy again."
  exit 1
 }
 
-today_backup
+recent_backup
 
 # :main is the moving tag render.yaml names, so a sync deploys whatever it points at. The build pushes only the
 # immutable : tag, and :main moves here, after the checks, so it can only ever move forwards.
