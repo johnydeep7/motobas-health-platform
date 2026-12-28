@@ -569,11 +569,20 @@ export class AdminManageService {
     });
     if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
     this.assertConfirm(dto.confirmName, org.name);
+    // Who works here now, read before the delete takes their memberships with it.
+    const members = await this.prisma.organizationMembership.findMany({
+      where: { organizationId: id },
+      select: { userId: true },
+    });
+    const memberUserIds = [...new Set(members.map((m) => m.userId))];
     const bookings = await this.prisma.booking.count({ where: { branchService: { branch: { organizationId: id } } } });
     if (bookings > 0)
       throw new ConflictException({
         code: 'ADMIN_CANNOT_DELETE_ORGANIZATION_WITH_BOOKINGS',
         message: `Cannot delete: ${bookings} bookings reference this organization. Suspend it instead.`,
+        // The panel is Arabic. A refusal that only arrives in English is a wall in the middle of the screen, and the
+        // staff delete below it already answered in Arabic, so the language was not even the same across one list.
+        messageAr: `مقدرناش نحذف المنشأة: فيها ${bookings} حجز. أوقفها بدل ما تحذفها.`,
         bookings: bookings,
       });
     return this.prisma.$transaction(async (tx) => {
@@ -584,12 +593,26 @@ export class AdminManageService {
       const listingsHidden = await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason);
       await tx.branch.deleteMany({ where: { organizationId: id } });
       await tx.organization.delete({ where: { id } });
+      // «حساب بلا عيادة»: the facility is gone, and its people's accounts used to stay ACTIVE for ever, able to sign in
+      // to nothing. Suspending is the reversible answer: it closes the door at sign-in and on every live session, keeps
+      // the history and the audit trail they wrote, and reactivating is one switch if the person is hired somewhere else.
+      // Anyone who still belongs to another facility is left exactly as they are.
+      const stranded = memberUserIds.length
+        ? (
+            await tx.user.findMany({
+              where: { id: { in: memberUserIds }, status: 'ACTIVE', memberships: { none: {} } },
+              select: { id: true },
+            })
+          ).map((u) => u.id)
+        : [];
+      if (stranded.length) await tx.user.updateMany({ where: { id: { in: stranded } }, data: { status: 'SUSPENDED' } });
       await this.audit(tx, adminId, 'ORGANIZATION_DELETED', 'Organization', id, dto.reason, {
         name: org.name,
         branchesRemoved: org.branches.length,
         listingsHidden,
+        accountsSuspended: stranded.length,
       });
-      return { deleted: true, listingsHidden };
+      return { deleted: true, listingsHidden, accountsSuspended: stranded.length };
     });
   }
 
@@ -984,6 +1007,7 @@ export class AdminManageService {
       throw new ConflictException({
         code: 'ADMIN_CANNOT_DELETE_BRANCH_WITH_BOOKINGS',
         message: `Cannot delete: ${bookings} bookings reference this branch. Deactivate it instead.`,
+        messageAr: `مقدرناش نحذف الفرع: فيه ${bookings} حجز. عطّله بدل ما تحذفه.`,
         bookings: bookings,
       });
     return this.prisma.$transaction(async (tx) => {
@@ -1051,6 +1075,7 @@ export class AdminManageService {
       throw new ConflictException({
         code: 'ADMIN_CANNOT_DELETE_SERVICE_IN_USE',
         message: `Cannot delete: ${offerings} branch services use it. Deactivate it instead.`,
+        messageAr: `مقدرناش نحذف الخدمة: ${offerings} فرع بيستخدمها. عطّلها بدل ما تحذفها.`,
         offerings: offerings,
       });
     return this.prisma.$transaction(async (tx) => {
@@ -1145,6 +1170,7 @@ export class AdminManageService {
       throw new ConflictException({
         code: 'ADMIN_CANNOT_DELETE_SERVICE_WITH_BOOKINGS',
         message: `Cannot delete: ${bookings} bookings reference this service. Deactivate it instead.`,
+        messageAr: `مقدرناش نحذف الخدمة: عليها ${bookings} حجز. عطّلها بدل ما تحذفها.`,
         bookings: bookings,
       });
     return this.prisma.$transaction(async (tx) => {
@@ -1494,13 +1520,22 @@ export class AdminManageService {
   async deleteDoctor(adminId: string, id: string, dto: DeleteDto) {
     const doctor = await this.prisma.doctorProfile.findUnique({ where: { id }, select: { id: true, fullName: true } });
     if (!doctor) throw new NotFoundException({ code: 'ADMIN_DOCTOR_NOT_FOUND', message: 'Doctor not found' });
-    // The name is stored without its "د." title, but the admin reads it on screen as "د. <name>", so the confirmation accepts either form.
-    this.assertConfirm(cleanDoctorName(dto.confirmName), doctor.fullName);
+    // Both sides go through the same normalisation. The title is stripped from what the admin types, and rows that were
+    // imported or seeded kept it, so comparing a cleaned name against a raw one refused every attempt to delete them:
+    // the admin typed exactly what the screen showed and got "Confirmation name does not match". The stored name is
+    // cleaned the same way, so the title being there or not no longer changes the answer.
+    this.assertConfirm(cleanDoctorName(dto.confirmName), cleanDoctorName(doctor.fullName));
     const upcoming = await this.prisma.booking.count({
       where: {
-        branchService: { doctorId: id },
-        status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] },
-        OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null }],
+        // A booking names its doctor twice: on the visit itself (booking.doctorId, set when the patient books and moved
+        // by reception when the visit goes to someone else) and through the service it was booked on. Counting only the
+        // service's doctor let a doctor with a live booking be deleted: the visit stayed CONFIRMED and lost its doctor
+        // without a word to anyone. Both routes are counted here.
+        AND: [
+          { OR: [{ doctorId: id }, { branchService: { doctorId: id } }] },
+          { status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] } },
+          { OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null }] },
+        ],
       },
     });
     if (upcoming > 0)
