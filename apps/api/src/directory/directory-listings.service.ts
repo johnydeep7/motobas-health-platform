@@ -11,7 +11,17 @@ import { buildSpecialtyMatcher } from '../common/specialty-groups';
 import { SpecialtyTaxonomyService } from './specialty-taxonomy.service';
 import { isReadablePlaceName } from '../common/place-name';
 import { publicListingWhere } from './listing-visibility';
-import { liveHoldCount, slotHasRoom, slotSeatsLeft } from '../common/slot-holds';
+import { liveHold, liveHoldCount, slotHasRoom, slotSeatsLeft } from '../common/slot-holds';
+
+/**
+ * The most times one answer reads before it stops asking.
+ *
+ * It is a ceiling on a single request, not a rule about the directory: a facility with a busy week adds hundreds of
+ * times, and the answer only ever needs the nearest one of each. When the ceiling is reached the places at the end of
+ * the list fall back to «مفيش مواعيد معلنة» rather than to a wrong time, which is why it is written here with a name
+ * instead of a number inside the query.
+ */
+const SLOT_READ_CAP = 6000;
 
 /**
  * The places side of the directory: pharmacies, labs and clinics as places, browsed by speciality, area, village
@@ -520,10 +530,14 @@ export class DirectoryListingsService {
       ? await this.prisma.availabilitySlot.findMany({
           where: { branchServiceId: { in: services.map((s) => s.id) }, status: 'OPEN', startsAt: { gt: now, lt: horizon } },
           orderBy: { startsAt: 'asc' },
-          take: 3000,
-          select: { id: true, branchServiceId: true, startsAt: true, capacity: true, bookedCount: true, _count: liveHoldCount(now) },
+          take: SLOT_READ_CAP,
+          select: { id: true, branchServiceId: true, startsAt: true, capacity: true, bookedCount: true },
         })
       : [];
+    // The seats the live holds are keeping, counted once for the whole answer instead of once per time: the same rule
+    // (slot-holds.ts), asked as one grouped statement. Every place that gets linked adds times to this list, so a count
+    // per time is the cost that grows with the directory itself.
+    const heldBySlot = await this.liveHeldSeats(slots, now);
     // A price reaches a patient only after the clinic's own price was verified. An unverified price is not a promise,
     // so the card is handed null and says nothing about money rather than a number nobody confirmed.
     const cardSlot = (slot: { id: string; branchServiceId: string; startsAt: Date }, service: (typeof services)[number]): CardSlot => ({
@@ -540,7 +554,7 @@ export class DirectoryListingsService {
     const nextThree = new Map<string, CardSlot[]>();
     const days = new Map<string, Set<string>>();
     for (const slot of slots) {
-      if (!slotHasRoom(slot)) continue;
+      if (!slotHasRoom({ ...slot, _count: { holds: heldBySlot.get(slot.id) ?? 0 } })) continue;
       const service = serviceById.get(slot.branchServiceId);
       if (!service) continue;
       const organizationId = service.branch.organizationId;
@@ -575,6 +589,23 @@ export class DirectoryListingsService {
       });
     }
     return out;
+  }
+
+  /**
+   * The seats the live holds are keeping, per time, in one statement.
+   *
+   * The rule itself is not repeated here: it is `liveHold` in common/slot-holds.ts, the same one every screen that
+   * offers a time reads. What changes is how it is asked: the holds are grouped by the time they keep, over the services
+   * of this answer, so the cost is one query per answer rather than one count per time inside it.
+   */
+  private async liveHeldSeats(slots: { id: string; branchServiceId: string }[], now: Date): Promise<Map<string, number>> {
+    if (!slots.length) return new Map();
+    const rows = await this.prisma.slotHold.groupBy({
+      by: ['slotId'],
+      where: { ...liveHold(now), slot: { branchServiceId: { in: [...new Set(slots.map((slot) => slot.branchServiceId))] } } },
+      _count: { _all: true },
+    });
+    return new Map(rows.map((row) => [row.slotId, row._count._all]));
   }
 
   async listPublicPlaces() {

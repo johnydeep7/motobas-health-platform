@@ -494,4 +494,15 @@ test('a place can be sent back to unverified, and the manage list carries its so
   const mine = list.items.find((i) => i.id === listing.id);
   assert.equal(mine.sources.length, 1, 'the panel gets the sources so the owner can check a row');
   assert.equal(mine.sources[0].url, 'https://example.test/pharmacy');
+  // The number that says whether the expansion is moving: the panel's answer counts the whole directory by whether it
+  // is linked to a facility, and the count adds up.
+  assert.equal(typeof list.counts.total, 'number');
+  assert.equal(list.counts.linked + list.counts.unlinked, list.counts.total, 'every place is linked or not');
+});
+
+test('the public answer carries no operational counts: the linked/unlinked number belongs to the panel', async () => {
+  const pub = await (await fetch(API + '/directory/listings')).json();
+  assert.equal(pub.linked, undefined);
+  assert.equal(pub.unlinked, undefined);
+  assert.ok(pub.count >= 1);
 });

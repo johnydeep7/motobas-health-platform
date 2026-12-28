@@ -108,9 +108,13 @@ export type Listing = {
   verificationStatus: string;
   /** The owner's online switch. A row without it is visible, which is how every place starts. */ isPublished?: boolean;
   organizationId: string | null;
+  /** The branch this place is, when an admin named one: what the place page answers with for a facility that has more
+   * than one address. Null on a single-place facility, which is complete without it. */
+  branchId?: string | null;
   isFeatured?: boolean;
   featuredRank?: number | null;
   organization: { id: string; name: string } | null;
+  branch?: { id: string; name: string } | null;
   hours: { note: string | null; checkedAt: string | null; days: DayHours[] } | null;
   sources: Array<{ url?: string | null; label?: string | null }> | null;
 };
