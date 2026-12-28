@@ -237,6 +237,15 @@ function defaultHeading(group: SpecialtyGroupInfo): string {
   return `${subjectOf(group)} في مطوبس وقُراها`;
 }
 
+/**
+ * The title's own tail, in the code as well as in «النصوص».
+ *
+ * The two have to say the same thing: the panel sentence is what a page renders, and this is what it renders on the day
+ * the panel cannot be read. A fallback that says less than the sentence would quietly strip every page's title of its
+ * promise during an outage, which is exactly when a crawler is most likely to be reading them.
+ */
+const TITLE_TAIL = ' · أرقام ومواعيد وحجز';
+
 /** The default intro: how many, where, and what a visitor can do with the page. */
 function defaultIntro(facts: SpecialtyFacts): string {
   const { group, count, villages, nextSlotLabel } = facts;
@@ -262,6 +271,8 @@ function defaultDescription(facts: SpecialtyFacts, where?: string): string {
   const parts = [`${count} ${placeWord(count)} ${group.nameAr} في ${place}`];
   if (!where && villages.length) parts.push(`في ${villages.length} ${villageWord(villages.length)}`);
   parts.push('عناوين وتليفونات ومواعيد عمل');
+  // The same clause the shipped sentence carries, so an outage cannot change what 200+ pages promise.
+  parts.push('والحجز من غير حساب');
   if (nextSlotLabel) parts.push(`وأقرب ميعاد متاح ${nextSlotLabel}`);
   return clip(`${parts.join('، ')}.`, 200);
 }
@@ -306,7 +317,11 @@ export function specialtyCopy(facts: SpecialtyFacts, override?: SeoPageOverride,
     {
       // A section with nothing in it keeps the plain heading as its title: «أرقام ومواعيد وحجز» over an empty list is a
       // promise the page cannot keep, even to a crawler that is told not to index it.
-      title: filled(hasPlaces ? templates?.title : undefined, values, defaultHeading(facts.group)),
+      title: filled(
+        hasPlaces ? templates?.title : undefined,
+        values,
+        hasPlaces ? `${defaultHeading(facts.group)}${TITLE_TAIL}` : defaultHeading(facts.group),
+      ),
       heading: filled(templates?.heading, values, defaultHeading(facts.group)),
       description: filled(hasPlaces ? templates?.description : templates?.emptyDescription, values, defaultDescription(facts)),
       intro: filled(hasPlaces ? templates?.intro : templates?.emptyIntro, values, defaultIntro(facts)),
@@ -329,7 +344,11 @@ export function specialtyVillageCopy(
   const hasPlaces = facts.count > 0;
   return merge(
     {
-      title: filled(hasPlaces ? templates?.villageTitle : undefined, values, fallbackHeading),
+      title: filled(
+        hasPlaces ? templates?.villageTitle : undefined,
+        values,
+        hasPlaces ? `${fallbackHeading}${TITLE_TAIL}` : fallbackHeading,
+      ),
       heading: filled(templates?.villageHeading, values, fallbackHeading),
       description: filled(
         hasPlaces ? templates?.description : templates?.emptyDescription,
