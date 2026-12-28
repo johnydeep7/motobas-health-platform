@@ -49,7 +49,8 @@ export class UpdateBranchProfileDto {
    * mobile», which is what every branch did before the field existed; a landline here is refused by the page, not saved
    * as a link that cannot open.
    */
-  @IsOptional() @IsString() @Matches(PHONE_INPUT, { message: 'whatsappNumber must be digits, spaces or + only' }) whatsappNumber?: string | null;
+  @IsOptional() @IsString() @Matches(PHONE_INPUT, { message: 'whatsappNumber must be digits, spaces or + only' }) whatsappNumber?:
+    string | null;
   /** Whether the branch shows WhatsApp buttons at all. Off hides them everywhere the branch appears. */
   @IsOptional() @IsBoolean() whatsappEnabled?: boolean;
   @IsOptional() @IsString() @MaxLength(500) directions?: string | null;

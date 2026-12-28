@@ -178,7 +178,7 @@ export default function ClinicWhatsappPanel({
       </section>
 
       <section className="result-card stack-card">
-        <h2>نصوص جاهزة لـ WhatsApp Business</h2>
+        <h2>نصوص جاهزة تحطها في واتساب المكان</h2>
         <p className="note">
           انسخ النص اللي تحبه وحطه مرة واحدة في تطبيق واتساب بيزنس بتاع المكان. النصوص فيها اسم المكان وعنوانه ومواعيده ولينكه على ميعاد،
           فمش محتاج تكتب حاجة من أول وجديد. الحاجات اللي بين قوسين مربعة بتتكتب وقت الإرسال.

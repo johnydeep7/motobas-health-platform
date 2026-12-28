@@ -168,7 +168,11 @@ export class OrganizationsService {
       phone: branch.phone,
       whatsappNumber: branch.whatsappNumber,
       whatsappEnabled: branch.whatsappEnabled,
-      resolved: resolveWhatsappNumber({ whatsappNumber: branch.whatsappNumber, whatsappEnabled: branch.whatsappEnabled, phone: branch.phone }),
+      resolved: resolveWhatsappNumber({
+        whatsappNumber: branch.whatsappNumber,
+        whatsappEnabled: branch.whatsappEnabled,
+        phone: branch.phone,
+      }),
     };
   }
 
@@ -200,7 +204,11 @@ export class OrganizationsService {
           action: 'BRANCH_WHATSAPP_UPDATED',
           entityType: 'Branch',
           entityId: branchId,
-          metadata: { organizationId, whatsappNumber: data.whatsappNumber ?? null, whatsappEnabled: data.whatsappEnabled ?? branch.whatsappEnabled },
+          metadata: {
+            organizationId,
+            whatsappNumber: data.whatsappNumber ?? null,
+            whatsappEnabled: data.whatsappEnabled ?? branch.whatsappEnabled,
+          },
         },
       });
     });
