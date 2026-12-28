@@ -65,6 +65,15 @@ export const API_ERRORS: Record<string, Entry> = {
     ar: 'الميعاد ده اتحجز. اختار ميعاد تاني.',
     en: 'That time was taken. Choose another one.',
   },
+  /**
+   * The clinic closed the hour (it changed its working hours, or closed the day). Nothing was taken by anyone: the
+   * slot is not offered any more. It used to answer BOOKING_SLOT_TAKEN, which told the patient somebody beat them to a
+   * time that is in fact shut, and invited them to try the same hour again.
+   */
+  BOOKING_SLOT_CLOSED: {
+    ar: 'الميعاد ده اتقفل في العيادة. اختار ميعاد تاني.',
+    en: 'This time was closed by the clinic. Choose another time.',
+  },
   ONLINE_PAYMENT_UNAVAILABLE: {
     ar: 'الدفع الأونلاين مش متاح للخدمة دي. اختار الدفع كاش في العيادة.',
     en: 'Online payment is not available for this service. Choose cash at the clinic.',

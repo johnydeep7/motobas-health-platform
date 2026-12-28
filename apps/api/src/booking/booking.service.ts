@@ -308,8 +308,21 @@ export class BookingService {
               AND s.status = 'OPEN' AND s.starts_at > NOW()
               AND s.booked_count + ${Prisma.raw(liveHoldSeatsSql('s', sqlTable('slot_holds')))} < s.capacity
             RETURNING s.id, s.starts_at, s.ends_at`);
-            if (allocated.length !== 1)
+            if (allocated.length !== 1) {
+              // Two different refusals were sharing one code. A seat somebody else holds is «اتحجز»; an hour the clinic
+              // has closed is «اتقفل», and telling the patient it was taken sends them back to the same shut door.
+              const state = await tx.availabilitySlot.findUnique({
+                where: { id: input.slotId },
+                select: { status: true, startsAt: true },
+              });
+              if (state && (state.status !== 'OPEN' || state.startsAt <= now))
+                throw new ConflictException({
+                  code: 'BOOKING_SLOT_CLOSED',
+                  message: 'This time was closed by the clinic',
+                  messageAr: 'الميعاد ده اتقفل في العيادة. اختار ميعاد تاني.',
+                });
               throw new ConflictException({ code: 'BOOKING_SLOT_TAKEN', message: 'Selected time is no longer available' });
+            }
             slot = { id: allocated[0].id, startsAt: allocated[0].starts_at, endsAt: allocated[0].ends_at };
             manageTokenExpiresAt = computeManageTokenExpiry(now, slot.startsAt);
           }

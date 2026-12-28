@@ -332,3 +332,20 @@ test('a price the clinic has not verified is not shown on the booking, and the c
   assert.equal(Number(verified.service.price), 150, 'once the clinic verifies it, the price is shown');
   assert.equal(verified.service.priceUnverified, false);
 });
+
+test('an hour the clinic closed answers «اتقفل», and a seat somebody holds still answers «اتحجز»', async () => {
+  const closed = await mkSlot();
+  await prisma.availabilitySlot.update({ where: { id: closed.id }, data: { status: 'CLOSED' } });
+  const shut = await book(closed.id);
+  assert.equal(shut.status, 409);
+  const shutBody = await shut.json();
+  assert.equal(shutBody.code, 'BOOKING_SLOT_CLOSED', 'a closed hour is not a taken hour');
+  assert.match(shutBody.messageAr, /اتقفل/);
+  assert.equal(await prisma.booking.count({ where: { slotId: closed.id } }), 0, 'nothing was written');
+
+  const full = await mkSlot(1);
+  assert.equal((await book(full.id)).status, 201);
+  const second = await book(full.id);
+  assert.equal(second.status, 409);
+  assert.equal((await second.json()).code, 'BOOKING_SLOT_TAKEN', 'the taken refusal is unchanged');
+});
