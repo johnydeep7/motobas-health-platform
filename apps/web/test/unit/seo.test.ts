@@ -13,6 +13,7 @@ import {
   placeMetadata,
   placeTitle,
   siteJsonLd,
+  villageMetadata,
   typeLabelOf,
   SHARE_IMAGE,
 } from '../../app/_lib/seo';
@@ -283,5 +284,25 @@ describe('the trail a page hands Google', () => {
     >[1];
     expect(placeDescription(place, bookable)).toContain('تحجز ميعاد');
     expect(placeDescription(place)).not.toContain('تحجز ميعاد');
+  });
+});
+
+describe('a village page in the directory', () => {
+  it('names the sections the village really holds and the nearest appointment it can offer', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas-web.onrender.com');
+    const meta = villageMetadata('برمبال', 8, { specialties: ['أسنان', 'صيدلية', 'معامل التحاليل'], nextSlot: 'النهاردة ٦:٣٠ م' });
+    expect(meta.title).toBe('دكاترة وعيادات وصيدليات برمبال (مطوبس)');
+    expect(String(meta.description)).toContain('8 مكان طبي في برمبال');
+    expect(String(meta.description)).toContain('أسنان، صيدلية، معامل التحاليل');
+    expect(String(meta.description)).toContain('وأقرب ميعاد متاح للحجز النهاردة ٦:٣٠ م');
+    expect(meta.alternates?.canonical).toContain(`/directory/village/${encodeURIComponent('برمبال')}`);
+    expect(meta.robots).toEqual({ index: true, follow: true });
+  });
+
+  it('says nothing it does not know: no sections and no appointment still read as a page', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas-web.onrender.com');
+    const meta = villageMetadata('الروس', 0);
+    expect(String(meta.description)).toContain('الروس');
+    expect(String(meta.description)).not.toContain('أقرب ميعاد');
   });
 });
