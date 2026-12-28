@@ -503,6 +503,7 @@ test('a doctor with a live booking cannot be deleted, even when the service name
       .status,
     200,
   );
+});
 test('a doctor whose stored name kept its «د.» title can be deleted with the name the panel shows', async () => {
   const H = ctx.H;
   // A row that was imported or seeded rather than created through the panel: the title is part of the stored name.
@@ -517,18 +518,17 @@ test('a doctor whose stored name kept its «د.» title can be deleted with the 
   // The name without the title is still accepted, and a different name is still refused.
   const again = await prisma.doctorProfile.create({ data: { fullName: `د. ${tag}b`, verification: 'VERIFIED' } });
   assert.equal(
-    (await call(H, 'DELETE', `/platform-admin/manage/doctors/${again.id}`, { reason: 'حذف بدون اللقب', confirmName: `${tag}b` }))
-      .status,
+    (await call(H, 'DELETE', `/platform-admin/manage/doctors/${again.id}`, { reason: 'حذف بدون اللقب', confirmName: `${tag}b` })).status,
     200,
   );
   const wrong = await prisma.doctorProfile.create({ data: { fullName: `د. ${tag}c`, verification: 'VERIFIED' } });
   assert.equal(
-    (await call(H, 'DELETE', `/platform-admin/manage/doctors/${wrong.id}`, { reason: 'اسم مختلف', confirmName: 'اسم مختلف' }))
-      .status,
+    (await call(H, 'DELETE', `/platform-admin/manage/doctors/${wrong.id}`, { reason: 'اسم مختلف', confirmName: 'اسم مختلف' })).status,
     400,
     'a wrong name is still refused',
   );
   await prisma.doctorProfile.delete({ where: { id: wrong.id } });
+});
 test('deleting a facility closes the accounts it strands, and leaves a person who still works elsewhere alone', async () => {
   const H = ctx.H;
   const mk = async (name, ownerEmail) =>
@@ -570,6 +570,7 @@ test('deleting a facility closes the accounts it strands, and leaves a person wh
     body: JSON.stringify({ identifier: `lone-${tag}@s.test`, password: 'Owner-Default-12' }),
   });
   assert.equal(login.status, 401, 'the stranded account can no longer sign in');
+});
 test('a delete refused because of bookings answers in Arabic, not only in English', async () => {
   const H = ctx.H;
   const org = await prisma.organization.create({
@@ -605,7 +606,9 @@ test('a delete refused because of bookings answers in Arabic, not only in Englis
     assert.ok(body.messageAr.includes('حجز') || body.messageAr.includes('بيستخدمها'), 'and says what is holding it');
     return body;
   };
-  await refusal(await call(H, 'DELETE', `/platform-admin/manage/organizations/${org.id}`, { reason: 'حذف منشأة عليها حجز', confirmName: org.name }));
+  await refusal(
+    await call(H, 'DELETE', `/platform-admin/manage/organizations/${org.id}`, { reason: 'حذف منشأة عليها حجز', confirmName: org.name }),
+  );
   await refusal(
     await call(H, 'DELETE', `/platform-admin/manage/organizations/${org.id}/branches/${branch.id}`, {
       reason: 'حذف فرع عليه حجز',
@@ -621,10 +624,12 @@ test('a delete refused because of bookings answers in Arabic, not only in Englis
   // The same one still deletes once the booking is gone: the Arabic did not loosen the rule.
   await prisma.booking.deleteMany({ where: { branchId: branch.id } });
   assert.equal(
-    (await call(H, 'DELETE', `/platform-admin/manage/branches/${branch.id}/services/${offering.id}`, {
-      reason: 'حذف الخدمة بعد ما فضيت',
-      confirmName: medical.nameAr,
-    })).status,
+    (
+      await call(H, 'DELETE', `/platform-admin/manage/branches/${branch.id}/services/${offering.id}`, {
+        reason: 'حذف الخدمة بعد ما فضيت',
+        confirmName: medical.nameAr,
+      })
+    ).status,
     200,
   );
 });
