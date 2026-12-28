@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
+import { inVisiblePanel } from '../helpers/admin-tab';
 
 type Reply = { status?: number; body?: unknown };
 
@@ -157,7 +158,7 @@ describe('admin panel tabs', () => {
     expect(screen.getByText(/باطنة · الفروع: عيادة النور - الفرع الرئيسي/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('اسم الطبيب'), { target: { value: 'سارة أحمد' } });
-    fireEvent.click(screen.getAllByText('إضافة')[0]);
+    fireEvent.click(inVisiblePanel().getAllByText('إضافة')[0]);
 
     expect(await screen.findByText(/اتضاف الطبيب. حساب الدخول: sara@example.com · كلمة مرور مبدئي: Temp-12345678/)).toBeInTheDocument();
     expect(api.calls.some((c) => c.init?.method === 'POST' && c.url.endsWith('/manage/doctors'))).toBe(true);
@@ -281,11 +282,11 @@ describe('admin panel tabs', () => {
     expect(await screen.findByText(/مطوبس \(2 فرع\)/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('اسم المركز'), { target: { value: 'سيدي سالم' } });
-    fireEvent.click(screen.getAllByText('إضافة')[0]);
+    fireEvent.click(inVisiblePanel().getAllByText('إضافة')[0]);
     expect(await screen.findByText('اتضاف المركز.')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('اسم القرية'), { target: { value: 'الروضة' } });
-    fireEvent.click(screen.getAllByText('إضافة')[1]);
+    fireEvent.click(inVisiblePanel().getAllByText('إضافة')[1]);
     expect(await screen.findByText('اتضافت القرية.')).toBeInTheDocument();
   });
 
@@ -296,7 +297,8 @@ describe('admin panel tabs', () => {
     fireEvent.click(screen.getByRole('link', { name: 'المدفوعات' }));
 
     expect(await screen.findByText('المدفوعات والفواتير (1)')).toBeInTheDocument();
-    expect(screen.getByText(/عيادة النور/)).toBeInTheDocument();
+    // «عيادة النور» is in the facilities section that stays on the page too, so the read is scoped to the one on screen.
+    expect(inVisiblePanel().getByText(/عيادة النور/)).toBeInTheDocument();
   });
 
   it('shows the traffic numbers and the per-clinic split', async () => {

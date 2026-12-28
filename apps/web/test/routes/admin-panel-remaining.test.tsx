@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch, ADMIN_ANALYTICS_EMPTY } from '../helpers/admin-panel';
+import { inVisiblePanel } from '../helpers/admin-tab';
 
 type Reply = { status?: number; body?: unknown };
 
@@ -67,8 +68,9 @@ const panel = (overrides?: (url: string, init?: RequestInit) => Reply | undefine
     overrides,
   );
 
+// A kept section stays in the page, so a label can be in two of them at once: the read is scoped to the one on screen.
 const editField = (label: string, current: string) =>
-  (screen.getAllByLabelText(label) as HTMLInputElement[]).filter((i) => i.value === current).at(-1) as HTMLInputElement;
+  (inVisiblePanel().getAllByLabelText(label) as HTMLInputElement[]).filter((i) => i.value === current).at(-1) as HTMLInputElement;
 
 async function openTab(name: string) {
   render(<ManagePage />);
@@ -162,12 +164,12 @@ describe('admin panel: places', () => {
     await openTab('القرى والمراكز');
     expect(await screen.findByText(/· مطوبس \(2 فرع\)/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByText('تعديل')[0]);
+    fireEvent.click(inVisiblePanel().getAllByText('تعديل')[0]);
     fireEvent.change(editField('اسم المركز', 'مطوبس'), { target: { value: 'مركز مطوبس' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
     expect(await screen.findByText('اتحفظ التعديل.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByText('تعديل')[1]);
+    fireEvent.click(inVisiblePanel().getAllByText('تعديل')[1]);
     fireEvent.change(editField('اسم القرية', 'مطوبس'), { target: { value: 'مطوبس البلد' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/villages/v1'))).toBe(true));
@@ -179,7 +181,7 @@ describe('admin panel: places', () => {
     await openTab('القرى والمراكز');
     await screen.findByText(/· مطوبس \(2 فرع\)/);
 
-    fireEvent.click(screen.getAllByText('حذف')[0]);
+    fireEvent.click(inVisiblePanel().getAllByText('حذف')[0]);
     fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'مطوبس' } });
     fireEvent.change(screen.getByLabelText('سبب الحذف'), { target: { value: 'قرية مكررة' } });
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
@@ -202,7 +204,7 @@ describe('admin panel: users', () => {
     await openTab('المستخدمين');
     await screen.findByText('المستخدمين (1)');
 
-    fireEvent.click(screen.getAllByText('حذف')[0]);
+    fireEvent.click(inVisiblePanel().getAllByText('حذف')[0]);
     fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'منى حسن' } });
     fireEvent.change(screen.getByLabelText('سبب الحذف'), { target: { value: 'حساب مكرر' } });
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
@@ -317,10 +319,10 @@ describe('admin panel: payments', () => {
     await openTab('المدفوعات');
     await screen.findByText(/إجمالي المدفوع/);
 
-    fireEvent.change(screen.getByLabelText('الحالة'), { target: { value: 'REFUND_DUE' } });
+    fireEvent.change(inVisiblePanel().getByLabelText('الحالة'), { target: { value: 'REFUND_DUE' } });
     await waitFor(() => expect(api.calls.some((c) => c.url.includes('/manage/payments?days=30&status=REFUND_DUE'))).toBe(true));
 
-    fireEvent.change(screen.getByLabelText('الفترة'), { target: { value: '90' } });
+    fireEvent.change(inVisiblePanel().getByLabelText('الفترة'), { target: { value: '90' } });
     await waitFor(() => expect(api.calls.some((c) => c.url.includes('/manage/payments?days=90&status=REFUND_DUE'))).toBe(true));
   });
 });
