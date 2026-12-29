@@ -162,6 +162,42 @@ test('converting the same place twice writes nothing the second time', async () 
   assert.equal(await organizationCount(), before, 'no second facility for the same place');
 });
 
+test('a place that already belongs to a facility (a lab the owner set up himself) is left exactly as it is', async () => {
+  // The case the whole conversion has to survive: the place was linked to a facility that already existed, so it has an
+  // organisation and a branch but no default service. Converting it again must not make a second facility, a second
+  // branch, or a second place in the directory.
+  const listing = await newListing({ kind: 'LAB', specialtyAr: 'معمل تحاليل' });
+  const org = await prisma.organization.create({
+    data: { name: `معمل ${tag}`, type: 'LABORATORY', verificationStatus: 'VERIFIED', verifiedAt: new Date() },
+  });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: ctx.village.id, name: `فرع المعمل ${tag}`, addressLine: 'شارع المعمل' },
+  });
+  assert.ok(
+    (
+      await call(ctx.H, 'POST', `/platform-admin/manage/directory-listings/${listing.id}/link`, {
+        organizationId: org.id,
+        reason: 'المعمل اتفتح من اللوحة',
+      })
+    ).ok,
+  );
+
+  const before = await organizationCount();
+  const r = await call(ctx.H, 'POST', `/platform-admin/manage/directory-listings/${listing.id}/convert`, {
+    reason: 'كل مكان يبقى منشأة',
+  });
+  assert.ok(r.ok, 'convert ' + r.status);
+  const out = await r.json();
+  assert.equal(out.status, 'ALREADY');
+  assert.equal(out.organizationId, org.id, 'the facility it already had, not a new one');
+  assert.equal(out.branchId, branch.id);
+  assert.equal(await organizationCount(), before, 'no second facility');
+  assert.equal(await prisma.branch.count({ where: { organizationId: org.id } }), 1, 'no second branch');
+  assert.equal(await prisma.branchService.count({ where: { branchId: branch.id } }), 0, 'and nothing added to it either');
+  assert.equal(await prisma.directoryListing.count({ where: { nameAr: listing.nameAr } }), 1, 'the directory still holds one place');
+  made.organizations.push(org.id);
+});
+
 test('a place whose village has no row is refused, and nothing is created for it', async () => {
   const listing = await newListing({ villageNameAr: `مفيش-${tag}` });
   const before = await organizationCount();
