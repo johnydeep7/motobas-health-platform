@@ -59,6 +59,8 @@ const ENTITY_AR: Record<string, string> = {
   SiteNavSettings: 'روابط الناف بار',
   FacilityItem: 'عنصر في صفحة المنشأة',
   FacilityOffer: 'عرض في صفحة المنشأة',
+  // «المعمل»: الطلب اللي المعمل بيمشي فيه على تلات طوابير، من وصوله لحد تسليم النتيجة.
+  LabOrder: 'طلب تحليل',
   BranchPhoto: 'صورة فرع',
   PatientAccount: 'حساب مريض',
   VisitNote: 'ملاحظة زيارة',
