@@ -23,11 +23,18 @@ export default function DirectoryFilters({
   kindLabels,
   initial,
   hideSpecialty,
+  syncUrl = true,
 }: {
   items: FilterItem[];
   kindLabels: Record<string, string>;
   initial: { kind?: string; specialty?: string; village?: string; q?: string; openNow?: boolean };
   hideSpecialty?: boolean;
+  /**
+   * Whether a pick rewrites the address bar. On /directory it does, because the address is the filter. On a village
+   * page it must not: the village is the path already, and rewriting the address to `/directory?village=…` threw away
+   * both the page's own address and any `#speciality` the visitor arrived with.
+   */
+  syncUrl?: boolean;
 }) {
   const [value, setValue] = useState<FilterValue>({
     kind: initial.kind ?? '',
@@ -58,6 +65,7 @@ export default function DirectoryFilters({
   }, [visible]);
 
   useEffect(() => {
+    if (!syncUrl) return;
     const u = new URLSearchParams();
     if (value.kind) u.set('kind', value.kind);
     if (value.specialty) u.set('specialty', value.specialty);
@@ -70,7 +78,7 @@ export default function DirectoryFilters({
     } catch {
       /* ignore */
     }
-  }, [value]);
+  }, [value, syncUrl]);
 
   return (
     <DirectoryFilterBar
