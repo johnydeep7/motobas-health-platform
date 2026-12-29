@@ -64,8 +64,12 @@ describe('the lab request form', () => {
 
   it('tells the patient the sample and how long the result takes, and marks a test the lab does not have', () => {
     open();
-    expect(screen.getByText(/دم/)).toBeTruthy();
+    // The sample sits on the test's own line next to its price, and the line says how long the result takes.
+    expect(screen.getAllByText(/دم/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/خلال ٣ ساعات/)).toBeTruthy();
+    // A test the lab cannot do today says so rather than letting the patient pick it and be turned away at the door.
     expect(screen.getByText(/مش متاح دلوقتي/)).toBeTruthy();
+    // And a test with no stated turnaround says that, instead of promising «خلال ٠ ساعة».
     expect(screen.getByText(/مدة النتيجة مش مسجّلة/)).toBeTruthy();
   });
 
