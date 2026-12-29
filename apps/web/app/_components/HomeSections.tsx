@@ -1,5 +1,5 @@
 import AdBanner from './AdBanner';
-import { PAID_LABEL_FEATURED } from '../_lib/paid-labels';
+import { PAID_LABEL_FEATURED, PAID_REASON_FEATURED } from '../_lib/paid-labels';
 import HomeQueueWidget from './HomeQueueWidget';
 import SpecialtyIcon from './SpecialtyIcon';
 import type { PublicAd } from '../_lib/ads';
@@ -266,6 +266,9 @@ function OfferCardView({ offer, texts }: { offer: OfferCard; texts?: SiteTexts }
       <h3>
         <PlaceName name={offer.titleAr} />
       </h3>
+      <p className="paid-reason" data-paid-reason>
+        {PAID_REASON_FEATURED}
+      </p>
       <p className="place-meta">
         {offer.placeName}
         {offer.villageNameAr ? ` · ${offer.villageNameAr}` : ''}
@@ -531,6 +534,12 @@ export function HomeFeatured({ featured, texts }: { featured: HomepagePayload['f
               <PlaceName name={place.nameAr} />
             </strong>
             <span className="featured-meta">{[place.specialtyAr, place.villageNameAr].filter(Boolean).join(' · ')}</span>
+            {/* The strip is bought, and the card says so under the name instead of leaving it to a footer. */}
+            {place.labelAr && (
+              <span className="paid-reason" data-paid-reason>
+                {PAID_REASON_FEATURED}
+              </span>
+            )}
           </a>
         ))}
       </div>

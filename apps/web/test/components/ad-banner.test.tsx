@@ -45,6 +45,8 @@ describe('an ad banner', () => {
     expect(link).toHaveAttribute('href', 'https://example.test/offer');
     expect(link).toHaveAttribute('rel', expect.stringContaining('sponsored'));
     expect(screen.getByText('إعلان')).toBeInTheDocument();
+    // The label says it was paid for; the line under it says what was bought.
+    expect(document.querySelector('[data-paid-reason]')?.textContent).toBe('مساحة إعلانية مدفوعة، مش نتيجة بحث');
   });
 
   it('keeps the same address when there is no phone-sized copy', () => {

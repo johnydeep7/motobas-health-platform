@@ -2973,3 +2973,13 @@ footer .footer-note {
     content: none;
   }
 }
+
+/* «ليه ظاهر فوق»: one small line under a paid position. A label says the position was paid for; this says what was
+   bought, which is the part a visitor needs to read the result correctly. It sits with the position, never only in a
+   footer he may never reach, and it is small enough not to compete with the place's own name. */
+.paid-reason {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  color: var(--c-muted);
+}
