@@ -325,11 +325,15 @@ describe('admin panel tabs', () => {
     expect(await screen.findByText('تغيير كلمة مرور الإدارة')).toBeInTheDocument();
     expect(await screen.findByDisplayValue('أحمد سعيد')).toBeInTheDocument();
 
-    const [current, next, again] = screen.getAllByLabelText(/كلمة المرور|الجديد|تاني/);
+    // Read inside the section on screen, not the whole document: a section the panel keeps behind this one stays in the
+    // page, and its labels are still found by their text even though its buttons are not.
+    const account = inVisiblePanel();
+    const [current, next, again] = account.getAllByLabelText(/كلمة المرور|الجديد|تاني/);
     fireEvent.change(current, { target: { value: 'old-password-123' } });
     fireEvent.change(next, { target: { value: 'new-password-1234' } });
     fireEvent.change(again, { target: { value: 'new-password-1234' } });
-    fireEvent.click(screen.getAllByRole('button', { name: /حفظ|تغيير/ })[0]);
+    // The button by its own name, not the first one that happens to match: the section carries more than one save.
+    fireEvent.click(account.getByRole('button', { name: 'تغيير كلمة المرور' }));
 
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/change-password'))).toBe(true));
   });

@@ -173,7 +173,9 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
     <>
       <h2>إضافة منشأة جديدة</h2>
       <div className="manage-panel" data-new-facility-default style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <label>
+        {/* A plain div with the select's own aria-label, not a wrapping <label>: the panel keeps this section in the page
+            after it is left, and a wrapping label is one more label found by its text, here and by a screen reader. */}
+        <div>
           <strong>المنشأة الجديدة بتبدأ بـ:</strong>{' '}
           <select
             aria-label="المنشأة الجديدة بتبدأ بـ"
@@ -184,7 +186,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
             <option value="AUTO">حجز مباشر: المريض يختار ميعاد من المواعيد المنشورة، والميعاد يتأكد على طول</option>
             <option value="CONFIRM">طلب حجز: المريض يختار اليوم بس، والعيادة تأكد الميعاد</option>
           </select>
-        </label>
+        </div>
         {newPolicy === 'CONFIRM' ? (
           <p className="hint" role="status" data-new-facility-warning>
             <strong>تنبيه:</strong> المريض مش هيشوف ميعاد في المنشآت الجديدة. هيختار اليوم بس، والحجز يفضل غير مؤكد لحد ما العيادة تأكده. ده
