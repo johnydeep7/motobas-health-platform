@@ -1,4 +1,5 @@
 # Keep the free Render service warm during the hours the site is expected to be used.
+# (Edited on 29 December 2026 so GitHub re-reads this file and registers its schedule.)
 #
 # This file is the replacement for warm-window.yml, which GitHub's scheduler stopped running after that workflow
 # was disabled by hand and re-enabled: it stayed `active` and never produced a scheduled run again, while
