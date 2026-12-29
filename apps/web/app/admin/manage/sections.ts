@@ -37,6 +37,7 @@ export const SECTION_GROUPS = [
     tabs: [
       ['orgs', 'المنشآت والفروع'],
       ['pages', 'صفحات المنشآت'],
+      ['items', 'بنود الفروع والأسعار'],
       ['services', 'الخدمات'],
       ['doctors', 'الأطباء'],
       ['specialties', 'التخصصات'],
@@ -57,6 +58,7 @@ export const SECTION_GROUPS = [
     title: 'الحجوزات والناس والمدفوعات',
     tabs: [
       ['bookings', 'الحجوزات'],
+      ['lab', 'طوابير المعمل'],
       ['bookingcodes', 'كود واتساب للحجز'],
       ['whatsapp', 'واتساب مباشر'],
       ['followups', 'متابعة المرضى'],

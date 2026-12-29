@@ -2,7 +2,7 @@ import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Patch, P
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
-import { PlatformAdminGuard } from '../platform-admin/platform-admin.guard';
+import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/platform-admin.guard';
 import { DeskLabRequestDto, LabOrderMoveDto, LabRequestDto } from './labs.dto';
 import { LAB_WORK_ROLES } from '../common/membership-roles';
 import { LabsService } from './labs.service';
@@ -86,7 +86,10 @@ export class LabClinicController {
 
 /**
  * The owner's side: a lab calls because it cannot find a request, and the panel answers with the same queue the lab
- * sees. Read only — the lab works its own requests, and an admin changing one would be a change nobody at the lab made.
+ * sees, and moves it on the same rules the lab's own screen does.
+ *
+ * The read was here first, and the move came second for the case the read exists for: a request the lab cannot find is
+ * often one sitting in the wrong queue. Both are audited, and the move says an administrator made it and which one.
  */
 @UseGuards(PlatformAdminGuard)
 @Controller('platform-admin/manage')
@@ -97,5 +100,17 @@ export class LabAdminController {
   @Header('Cache-Control', 'no-store')
   list(@Param('branchId', new ParseUUIDPipe()) branchId: string) {
     return this.labs.listForAdmin(branchId);
+  }
+
+  /** One move on a request, on the lab's own rules: the panel asks before it sends this, and the log keeps the row. */
+  @Patch('branches/:branchId/lab/orders/:orderId')
+  @Header('Cache-Control', 'no-store')
+  move(
+    @Req() req: PlatformAdminRequest,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Param('orderId', new ParseUUIDPipe()) orderId: string,
+    @Body() body: LabOrderMoveDto,
+  ) {
+    return this.labs.moveForAdmin(req.platformAdmin!.id, branchId, orderId, body.status, body.reason);
   }
 }
