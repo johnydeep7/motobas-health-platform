@@ -15,6 +15,13 @@ import { ClinicLimitsService } from '../common/clinic-limits.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
 import { settleDirectoryClaim } from './directory-claim-outcome';
 import { hideListingsForOrganization, publishSignupListing } from './directory-listing-from-signup';
+import {
+  LISTING_SELECT,
+  convertListingToFacility,
+  previewConversion,
+  type ConversionOutcome,
+  type ListingRow,
+} from './directory-listing-to-facility';
 import { generateStrongPassword, passwordProblem, passwordRuleText } from '../auth/password-policy';
 import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
@@ -38,6 +45,8 @@ import type {
   DoctorCreateDto,
   DoctorUpdateDto,
   ListingCreateDto,
+  ListingConvertOneDto,
+  ListingConversionDto,
   ListingHoursDto,
   ListingUpdateDto,
   MedicalServiceDto,
@@ -1974,6 +1983,108 @@ export class AdminManageService {
         return { id, organizationId: null, branchId: null };
       }),
     );
+  }
+
+  /**
+   * «حوّل المكان لمنشأة»: one directory place becomes an organisation, a branch and one default service, and the place
+   * is linked to them. Idempotent and audited, and it writes nothing for a place that is already a facility.
+   *
+   * What it is not: a migration. The place keeps its own name, address, phone and pin and stays the source of them; this
+   * only builds the facility its page needs. Nothing is sent to anybody: no owner account is created, and the service it
+   * adds is CONTACT_ONLY, which the booking service refuses outright.
+   */
+  async convertDirectoryListing(adminId: string, id: string, dto: ListingConvertOneDto) {
+    const outcome = await this.directoryWrite(
+      this.prisma.$transaction((tx) =>
+        convertListingToFacility(
+          tx,
+          id,
+          (t, action, entityType, entityId, reason, metadata) => this.audit(t, adminId, action, entityType, entityId, reason, metadata),
+          { villageId: dto.villageId, reason: dto.reason },
+        ),
+      ),
+    );
+    if (outcome.status === 'NOT_FOUND') throw new NotFoundException({ code: 'ADMIN_LISTING_NOT_FOUND', message: 'Listing not found' });
+    if (outcome.status === 'NEEDS_VILLAGE')
+      throw new BadRequestException({
+        code: 'ADMIN_LISTING_VILLAGE_MISSING',
+        message: `The village «${outcome.villageNameAr}» has no row yet`,
+        messageAr: `القرية «${outcome.villageNameAr}» مش موجودة في جدول القرى. ضيفها الأول وبعدين حوّل المكان.`,
+      });
+    return outcome;
+  }
+
+  /**
+   * The same conversion for a batch: one transaction per place, so a single failure does not take the batch with it and
+   * every place that did convert stays converted. With `dryRun` it answers place by place and writes nothing at all.
+   */
+  async convertDirectoryListings(adminId: string, dto: ListingConversionDto) {
+    const villages = await this.prisma.village.findMany({ select: { id: true, nameAr: true } });
+    const where = dto.ids?.length ? { id: { in: dto.ids } } : { organizationId: null };
+    // A dry run with no limit covers every place that is not a facility yet: that is the number the owner approves.
+    // A real run without a limit takes the next 20, so one request can never rewrite the whole directory by accident.
+    const take = dto.ids?.length ? undefined : (dto.limit ?? (dto.dryRun ? undefined : 20));
+    const rows = (await this.prisma.directoryListing.findMany({
+      where,
+      select: LISTING_SELECT,
+      orderBy: [{ villageNameAr: 'asc' }, { nameAr: 'asc' }],
+      ...(take ? { take } : {}),
+    })) as ListingRow[];
+
+    if (dto.dryRun) {
+      const preview = rows.map((row) => previewConversion(row, villages));
+      const ready = preview.filter((r) => r.status === 'READY');
+      const needsVillage = preview.filter((r) => r.status === 'NEEDS_VILLAGE');
+      const villagesNeeded = [...new Set(needsVillage.map((r) => r.villageNameAr))]
+        .map((villageNameAr) => ({ villageNameAr, places: needsVillage.filter((r) => r.villageNameAr === villageNameAr).length }))
+        .sort((a, b) => b.places - a.places);
+      return {
+        dryRun: true,
+        considered: rows.length,
+        ready: ready.length,
+        already: preview.filter((r) => r.status === 'ALREADY').length,
+        needsVillage: needsVillage.length,
+        villagesNeeded,
+        addressFromVillage: ready.filter((r) => r.addressFromVillage).length,
+        organizations: ready.length,
+        branches: ready.length,
+        services: ready.length,
+        rows: preview.slice(0, 60),
+      };
+    }
+
+    const done: ConversionOutcome[] = [];
+    const failed: Array<{ listingId: string; listingName: string; error: string }> = [];
+    for (const row of rows) {
+      try {
+        done.push(
+          await this.prisma.$transaction((tx) =>
+            convertListingToFacility(
+              tx,
+              row.id,
+              (t, action, entityType, entityId, reason, metadata) => this.audit(t, adminId, action, entityType, entityId, reason, metadata),
+              { villageId: dto.villageId, reason: dto.reason, villages },
+            ),
+          ),
+        );
+      } catch (error) {
+        failed.push({ listingId: row.id, listingName: row.nameAr, error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    if (done.length) invalidatePublicCache();
+    const made = done.filter((r) => r.status === 'CONVERTED').length;
+    return {
+      dryRun: false,
+      considered: rows.length,
+      converted: made,
+      already: done.filter((r) => r.status === 'ALREADY').length,
+      needsVillage: done.flatMap((r) => (r.status === 'NEEDS_VILLAGE' ? [r.villageNameAr] : [])),
+      failed,
+      organizations: made,
+      branches: made,
+      services: made,
+      rows: done.slice(0, 60),
+    };
   }
 
   async updateDirectoryListing(adminId: string, id: string, dto: ListingUpdateDto) {

@@ -215,6 +215,30 @@ export class BranchServiceUpdateDto {
   @IsOptional() @IsBoolean() acceptsOnlinePayment?: boolean;
 }
 
+/**
+ * «حوّل المكان لمنشأة»: one directory place becomes a facility. The reason is required, because every conversion is a
+ * line in the audit log that a later reader has to be able to judge.
+ */
+export class ListingConvertOneDto {
+  @IsString() @Length(5, 500) reason!: string;
+  /** The village to put the branch in, when the place's own village name is not the one the admin wants. */
+  @IsOptional() @IsUUID() villageId?: string;
+}
+
+/**
+ * The same for a batch. `dryRun` answers with what would happen, place by place, and writes nothing: it is the count
+ * the owner approves before a single row changes.
+ */
+export class ListingConversionDto {
+  @IsString() @Length(5, 500) reason!: string;
+  /** How many places this run takes. Left out, a dry run covers every place that is not a facility yet. */
+  @IsOptional() @IsInt() @Min(1) @Max(50) limit?: number;
+  /** Exact places to convert, when the owner picked them from the list instead of taking the next batch. */
+  @IsOptional() @IsArray() @ArrayMaxSize(50) @IsUUID(undefined, { each: true }) ids?: string[];
+  @IsOptional() @IsUUID() villageId?: string;
+  @IsOptional() @IsBoolean() dryRun?: boolean;
+}
+
 export class DoctorCreateDto {
   @IsString() @Length(2, 160) fullName!: string;
   @IsOptional() @IsString() @MaxLength(1500) professionalBio?: string;
