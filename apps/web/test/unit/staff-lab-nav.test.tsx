@@ -52,16 +52,17 @@ describe('a laboratory account on the staff panel', () => {
     stubApi(LAB_MEMBERSHIP);
     render(<StaffPage />);
 
-    expect(await screen.findByText('طلبات واردة')).toBeTruthy();
-    expect(screen.queryByText('مواعيد النهاردة')).toBeNull();
-    expect(screen.queryByText('كل الحجوزات')).toBeNull();
+    // «طلبات واردة» is both the queue's tab and the heading over it, so the test asks whether it is there at all.
+    expect((await screen.findAllByText('طلبات واردة')).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('مواعيد النهاردة')).toEqual([]);
+    expect(screen.queryAllByText('كل الحجوزات')).toEqual([]);
   });
 
   it('is never sent a bookings request, so it never reads «مقدرناش نحمّل الحجوزات»', async () => {
     const calls = stubApi(LAB_MEMBERSHIP);
     render(<StaffPage />);
 
-    await screen.findByText('طلبات واردة');
+    await screen.findAllByText('طلبات واردة');
     await waitFor(() => expect(calls.some((c) => c.includes('/lab/orders'))).toBe(true));
     expect(calls.filter((c) => c.includes('/bookings/'))).toEqual([]);
     expect(screen.queryByText('مقدرناش نحمّل الحجوزات.')).toBeNull();
@@ -86,7 +87,7 @@ describe('a laboratory account on the staff panel', () => {
     for (const heading of ['النهاردة', 'التقارير', 'العيادة', 'الظهور والسمعة', 'الفريق والحساب']) {
       expect(screen.getAllByText(heading).length).toBeGreaterThan(0);
     }
-    expect(screen.getByText('مواعيد النهاردة')).toBeTruthy();
+    expect(screen.getAllByText('مواعيد النهاردة').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('.staff-nav-group[hidden]').length).toBe(0);
   });
 
@@ -94,8 +95,8 @@ describe('a laboratory account on the staff panel', () => {
     const calls = stubApi(CLINIC_MEMBERSHIP);
     render(<StaffPage />);
 
-    expect(await screen.findByText('مواعيد النهاردة')).toBeTruthy();
-    expect(screen.getByText('كل الحجوزات')).toBeTruthy();
+    expect((await screen.findAllByText('مواعيد النهاردة')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('كل الحجوزات').length).toBeGreaterThan(0);
     await waitFor(() => expect(calls.some((c) => c.includes('/bookings/'))).toBe(true));
   });
 });
