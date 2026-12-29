@@ -3324,3 +3324,8 @@ textarea.field{min-height:calc(var(--h-field) * 2);padding-block:var(--sp-2)}
    a.cta-brand; without it the label sat white on amber at about 1.9:1. */
 .cta-accent{background:var(--c-accent);color:var(--c-accent-ink)!important;border-color:var(--c-accent)}
 .cta-accent:hover{background:var(--c-accent-strong);border-color:var(--c-accent-strong)}
+
+/* On the ticket itself the site header (menu, call, search) sits above a screen that already carries the patient's own
+   actions, and competes with them. The header stays on the code-entry screen, where the visitor still needs the site's
+   navigation; it steps aside once a booking is open, and the breadcrumb above the panel is the way back. */
+.manage-page.has-ticket .site-header{display:none}

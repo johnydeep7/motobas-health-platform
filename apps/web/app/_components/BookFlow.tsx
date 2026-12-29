@@ -488,7 +488,11 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
         </p>
       </div>
     );
-  if (result)
+  if (result) {
+    // Everything below the visit row needs the booking's own reference and manage code: the pass, the reminders, the
+    // copy and share buttons, the manage link, and the words that tell the patient to keep them. A response that omits
+    // either one must not leave a sentence asking for something that is not on the page.
+    const hasCredentials = Boolean(result.publicReference && result.manageToken);
     return (
       <div className="booking-summary">
         <h2>{result.status === 'CONFIRMED' ? t('book.receipt.confirmed') : t('book.receipt.requested')}</h2>
@@ -518,13 +522,15 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
             </strong>
           </p>
         ) : null}
-        <BookingPass
-          reference={result.publicReference}
-          token={result.manageToken}
-          patientName={name}
-          clinicName={detail?.branch.organization.name}
-          when={mode === 'DIRECT' ? visitDate(receiptWhen) : null}
-        />
+        {hasCredentials ? (
+          <BookingPass
+            reference={result.publicReference}
+            token={result.manageToken}
+            patientName={name}
+            clinicName={detail?.branch.organization.name}
+            when={mode === 'DIRECT' ? visitDate(receiptWhen) : null}
+          />
+        ) : null}
         <div className="receipt-actions">
           <a className="btn btn-brand" href="/manage-booking">
             {t('book.receipt.mine')}
@@ -539,69 +545,83 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
             />
           )}
         </div>
-        <PatientReminders reference={result.publicReference} token={result.manageToken} start={mode === 'DIRECT' ? receiptWhen : null} />
-        <p className="security-note">{t('book.receipt.saved')}</p>
-        <div className="receipt-actions">
-          <button type="button" className="btn btn-ghost" onClick={() => void keepBooking(false)}>
-            {t('book.receipt.copy')}
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={() => void keepBooking(true)}>
-            {t('book.receipt.sharePrivate')}
-          </button>
-        </div>
-        <p className="security-note">{t('book.receipt.shareWarn')}</p>
+        {hasCredentials ? (
+          <>
+            <PatientReminders
+              reference={result.publicReference}
+              token={result.manageToken}
+              start={mode === 'DIRECT' ? receiptWhen : null}
+            />
+            <p className="security-note">{t('book.receipt.saved')}</p>
+            <div className="receipt-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => void keepBooking(false)}>
+                {t('book.receipt.copy')}
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => void keepBooking(true)}>
+                {t('book.receipt.sharePrivate')}
+              </button>
+            </div>
+            <p className="security-note">{t('book.receipt.shareWarn')}</p>
+          </>
+        ) : null}
         {saveMsg && (
           <p role="status" className="manage-message">
             {saveMsg}
           </p>
         )}
-        <p className="receipt-line">
-          <a
-            className="btn btn-ghost"
-            href={`/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`}
-          >
-            {t('book.receipt.manage')}
-          </a>
-        </p>
-        <p className="receipt-line">
-          {/* «واتساب»: one tap opens the clinic's own chat with the confirmation already written. With no number to open,
-              the button says «شارك» and shares the booking number to whoever the patient chooses — the words come from
-              the panel's templates like every other WhatsApp message, so the label and the sentence never promise a chat
-              that does not exist. */}
-          <a
-            className="btn btn-ghost"
-            href={
-              detail?.branch.whatsapp
-                ? whatsappLink(
-                    detail.branch.whatsapp,
-                    renderWhatsappMessage(whatsapp.bookingConfirm, {
-                      clinic: detail.branch.organization.name,
-                      branch: detail.branch.name,
-                      service: detail.medicalService.nameAr,
-                      reference: result.publicReference,
-                      when: mode === 'DIRECT' ? visitDate(receiptWhen) : '',
-                    }),
-                  )
-                : whatsappShareLink(renderWhatsappMessage(whatsapp.bookingShare, { reference: result.publicReference }))
-            }
-            target="_blank"
-            rel="noopener noreferrer"
-            data-receipt-whatsapp
-          >
-            {detail?.branch.whatsapp ? 'ابعت التأكيد للعيادة على واتساب' : t('book.receipt.whatsapp')}
-          </a>
-          <BookingPrint
-            reference={result.publicReference}
-            token={result.manageToken}
-            patientName={name}
-            clinicName={detail?.branch.organization.name}
-            branchName={detail?.branch.name}
-            address={detail ? `${detail.branch.addressLine}، ${detail.branch.village.nameAr}` : null}
-            when={mode === 'DIRECT' ? visitDate(receiptWhen) : null}
-            status={result.status === 'CONFIRMED' ? 'حجز مؤكد' : 'طلب حجز — في انتظار تأكيد العيادة'}
-            serviceName={detail?.medicalService.nameAr}
-          />
-        </p>
+        {hasCredentials ? (
+          <p className="receipt-line">
+            <a
+              className="btn btn-ghost"
+              href={`/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`}
+            >
+              {t('book.receipt.manage')}
+            </a>
+          </p>
+        ) : null}
+        {hasCredentials ? (
+          <>
+            <p className="receipt-line">
+              {/* «واتساب»: one tap opens the clinic's own chat with the confirmation already written. With no number to open,
+                the button says «شارك» and shares the booking number to whoever the patient chooses — the words come from
+                the panel's templates like every other WhatsApp message, so the label and the sentence never promise a chat
+                that does not exist. */}
+              <a
+                className="btn btn-ghost"
+                href={
+                  detail?.branch.whatsapp
+                    ? whatsappLink(
+                        detail.branch.whatsapp,
+                        renderWhatsappMessage(whatsapp.bookingConfirm, {
+                          clinic: detail.branch.organization.name,
+                          branch: detail.branch.name,
+                          service: detail.medicalService.nameAr,
+                          reference: result.publicReference,
+                          when: mode === 'DIRECT' ? visitDate(receiptWhen) : '',
+                        }),
+                      )
+                    : whatsappShareLink(renderWhatsappMessage(whatsapp.bookingShare, { reference: result.publicReference }))
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                data-receipt-whatsapp
+              >
+                {detail?.branch.whatsapp ? 'ابعت التأكيد للعيادة على واتساب' : t('book.receipt.whatsapp')}
+              </a>
+              <BookingPrint
+                reference={result.publicReference}
+                token={result.manageToken}
+                patientName={name}
+                clinicName={detail?.branch.organization.name}
+                branchName={detail?.branch.name}
+                address={detail ? `${detail.branch.addressLine}، ${detail.branch.village.nameAr}` : null}
+                when={mode === 'DIRECT' ? visitDate(receiptWhen) : null}
+                status={result.status === 'CONFIRMED' ? 'حجز مؤكد' : 'طلب حجز — في انتظار تأكيد العيادة'}
+                serviceName={detail?.medicalService.nameAr}
+              />
+            </p>
+          </>
+        ) : null}
         {result.payment && (
           <p className="receipt-line">
             <a className="btn btn-accent" href={result.payment.checkoutUrl} rel="noopener noreferrer">
@@ -616,10 +636,15 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
           </p>
         )}
         {!result.payment && <p className="security-note">{t('book.receipt.cash')}</p>}
-        <p className="security-note">{t('book.receipt.waOnlyRef')}</p>
-        <p className="security-note">{t('book.receipt.keepNow')}</p>
+        {hasCredentials ? (
+          <>
+            <p className="security-note">{t('book.receipt.waOnlyRef')}</p>
+            <p className="security-note">{t('book.receipt.keepNow')}</p>
+          </>
+        ) : null}
       </div>
     );
+  }
   const needsCode = otpOn && !vtoken;
   if (serviceMissing)
     return (

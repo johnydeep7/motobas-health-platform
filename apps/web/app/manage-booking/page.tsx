@@ -347,7 +347,7 @@ export default function ManageBookingPage() {
   }
 
   return (
-    <main className="shell manage-page">
+    <main className={`shell manage-page${booking ? ' has-ticket' : ''}`}>
       <SiteHeader back={false} />
       <Breadcrumbs items={[{ label: 'الرئيسية', href: '/' }, { label: 'متابعة الحجز' }]} />
       <section className="manage-panel ticket-panel">
