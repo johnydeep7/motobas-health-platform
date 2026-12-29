@@ -348,10 +348,24 @@ export default function StaffPage() {
   const [focusBooking, setFocusBooking] = useState('');
   const [branches, setBranches] = useState<{ id: string; name: string; organizationId: string }[]>([]);
   const [panelBranch, setPanelBranch] = useState('');
+  // «المعمل»: the place's kind, kept where the first read can see it. A laboratory has no bookings, and asking for them
+  // is what put «مقدرناش نحمّل الحجوزات» on a lab's own screen — the API refused, and the panel read the refusal as a
+  // broken day rather than as a request it should never have made.
+  const membershipsRef = useRef<Membership[] | null>(null);
+  membershipsRef.current = memberships;
 
   const load = useCallback(async (s: string, st: string) => {
     const [org, branch] = s.split('|');
     if (!org || !branch) return;
+    // A laboratory keeps no day and no bookings, so it is not asked for them. The three queues load from the lab panel
+    // itself, and the request that used to go out here came back refused on every visit.
+    const placeIsLab = membershipsRef.current?.find((m) => m.organizationId === org)?.organization.type === 'LABORATORY';
+    if (placeIsLab) {
+      setBookings([]);
+      setDoctors([]);
+      setBookingsLoading(false);
+      return;
+    }
     if (branch === 'ALL') {
       // «كل الفروع»: this membership covers the whole clinic, so the desk's day is every branch's bookings together.
       // The API already treats a membership with no branch as covering every branch of its clinic (listForStaff), so
@@ -419,6 +433,9 @@ export default function StaffPage() {
           /* a renderer without navigation still shows the list */
         }
       }
+      // The first read runs below, in this same turn: it has to see the memberships that were just set, or it asks for
+      // a laboratory's bookings before the panel knows the place is a laboratory.
+      membershipsRef.current = ms;
       setMemberships(ms);
       // No branch and no facility to run. Everything below needs a branch, so the panel says the one true thing here
       // instead of rendering an empty list or a request that fails and asks the owner to try again.
@@ -429,6 +446,9 @@ export default function StaffPage() {
       setUnlinked(false);
       const start = `${ms[0].organizationId}|${ms[0].branchId ?? 'ALL'}`;
       setScope(start);
+      // A laboratory opens on its incoming queue, set here and not in an effect after the first paint: until the screen
+      // is chosen, the panel below renders the clinic's day and asks for bookings that a laboratory does not have.
+      if (!pwPromptRef.current && ms[0]?.organization.type === 'LABORATORY') setView('labInbox');
       void load(start, '');
       // A membership with no branch is the whole clinic, not a broken account. Owners and managers of a whole
       // clinic also get one entry per branch, so they can run schedules, phone bookings and services there.
@@ -898,46 +918,51 @@ export default function StaffPage() {
                 </div>
               )}
 
-              <div className="staff-nav-group is-active" hidden={isLab}>
-                <h3>النهاردة</h3>
-                <div className="chips">
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-pressed={view === 'today'}
-                    onClick={() => {
-                      setView('today');
-                      setMsg('');
-                    }}
-                  >
-                    مواعيد النهاردة
-                  </button>
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-pressed={view === 'list'}
-                    onClick={() => {
-                      setView('list');
-                      setMsg('');
-                    }}
-                  >
-                    كل الحجوزات
-                  </button>
-                  {canBook && (
+              {/* A laboratory has no day and no bookings, so this group is not drawn for it. `hidden` was not enough:
+                  the panel's own stylesheet shows every group while «كل الأدوات» is open, so the attribute lost and a
+                  lab read «مواعيد النهاردة» and «كل الحجوزات» under its queues. */}
+              {!isLab && (
+                <div className="staff-nav-group is-active">
+                  <h3>النهاردة</h3>
+                  <div className="chips">
                     <button
                       type="button"
                       className="chip"
-                      aria-pressed={view === 'phone'}
-                      onClick={() => setView(view === 'phone' ? 'list' : 'phone')}
+                      aria-pressed={view === 'today'}
+                      onClick={() => {
+                        setView('today');
+                        setMsg('');
+                      }}
                     >
-                      حجز بالتليفون
+                      مواعيد النهاردة
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'list'}
+                      onClick={() => {
+                        setView('list');
+                        setMsg('');
+                      }}
+                    >
+                      كل الحجوزات
+                    </button>
+                    {canBook && (
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'phone'}
+                        onClick={() => setView(view === 'phone' ? 'list' : 'phone')}
+                      >
+                        حجز بالتليفون
+                      </button>
+                    )}
+                  </div>
+                  <p className="staff-nav-note">
+                    «مواعيد النهاردة» طابور اليوم. «كل الحجوزات» بحث بالتاريخ والحالة. «حجز بالتليفون» لمريض بيتصل.
+                  </p>
                 </div>
-                <p className="staff-nav-note">
-                  «مواعيد النهاردة» طابور اليوم. «كل الحجوزات» بحث بالتاريخ والحالة. «حجز بالتليفون» لمريض بيتصل.
-                </p>
-              </div>
+              )}
 
               {canManage && !isLab && (
                 <div className={activeGroup === 'reports' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
@@ -1169,7 +1194,7 @@ export default function StaffPage() {
                     المكان ملوش فروع لسه. لازم يبقى فيه فرع قبل ما تنشر خدمات أو مواعيد. اطلب من إدارة ميعاد تضيف فرع.
                   </p>
                 ))}
-              {view === 'today' && panelBranchId && !clinicWide ? (
+              {!isLab && view === 'today' && panelBranchId && !clinicWide ? (
                 <TodayPanel
                   call={api3}
                   organizationId={scope.split('|')[0]}
@@ -1193,7 +1218,7 @@ export default function StaffPage() {
                   onCounts={setLabCounts}
                 />
               ) : null}
-              {view === 'today' && panelBranchId && !clinicWide ? (
+              {!isLab && view === 'today' && panelBranchId && !clinicWide ? (
                 <WaitlistPanel
                   call={api3}
                   organizationId={scope.split('|')[0]}
