@@ -111,12 +111,8 @@ export default function PlaceView({
   return (
     <main className="shell search-page facility-page has-cta-bar">
       <SiteHeader back={false} />
-      {/* The trail the structured data carries, drawn for the visitor too: a page three steps from the front page is a
-          page Google can place, and a patient who landed here from a search can climb back to the village or the list. */}
-      <nav className="note" aria-label="مسار الصفحة" data-place-breadcrumb>
-        <a href="/">الرئيسية</a> · <a href="/directory">ميعادك</a> ·{' '}
-        <a href={`/directory/village/${encodeURIComponent(l.villageNameAr)}`}>{l.villageNameAr}</a> · <span>{l.nameAr}</span>
-      </nav>
+      {/* One trail, not two: the page's own breadcrumb lives in the hero below («الرئيسية › التخصص › القرية › المكان»).
+          The second line that used to sit here repeated the same path in different words. */}
       <section className="clinic-head place-head clinic-hero">
         <div className="place-head-main">
           {/* «الرئيسية › التخصص › القرية» instead of a lone «رجوع»: a visitor from a Google result sees what this page
