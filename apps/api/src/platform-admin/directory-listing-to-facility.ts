@@ -150,8 +150,11 @@ export function matchVillage(villages: VillageRow[], villageNameAr: string): Vil
 export function cleanPhone(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const trimmed = raw.trim().replace(/[\s\-().]/g, '');
-  if (!/^\+?\d{7,20}$/.test(trimmed)) return null;
-  return trimmed;
+  const digits = trimmed.replace(/^\+/, '');
+  if (!/^\d{7,20}$/.test(digits)) return null;
+  // The column is 20 characters in total, so a + counts against the number's own digits.
+  const candidate = (trimmed.startsWith('+') ? '+' : '') + digits;
+  return candidate.length <= 20 ? candidate : null;
 }
 
 /** A coordinate as the branch column holds it: six decimals, or nothing at all. */
