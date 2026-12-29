@@ -433,6 +433,9 @@ export default function StaffPage() {
           /* a renderer without navigation still shows the list */
         }
       }
+      // The first read runs below, in this same turn: it has to see the memberships that were just set, or it asks for
+      // a laboratory's bookings before the panel knows the place is a laboratory.
+      membershipsRef.current = ms;
       setMemberships(ms);
       // No branch and no facility to run. Everything below needs a branch, so the panel says the one true thing here
       // instead of rendering an empty list or a request that fails and asks the owner to try again.

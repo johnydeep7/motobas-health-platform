@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import StaffPage from '../../app/staff/page';
 
 /**
@@ -54,8 +54,11 @@ describe('a laboratory account on the staff panel', () => {
 
     // «طلبات واردة» is both the queue's tab and the heading over it, so the test asks whether it is there at all.
     expect((await screen.findAllByText('طلبات واردة')).length).toBeGreaterThan(0);
-    expect(screen.queryAllByText('مواعيد النهاردة')).toEqual([]);
-    expect(screen.queryAllByText('كل الحجوزات')).toEqual([]);
+    // The menu is what the lab reads: the clinic's two buttons must not be in it. The page's own heading is checked
+    // separately, because it changes with the screen the account landed on.
+    const nav = document.querySelector('.staff-nav') as HTMLElement;
+    expect(within(nav).queryAllByText('مواعيد النهاردة')).toEqual([]);
+    expect(within(nav).queryAllByText('كل الحجوزات')).toEqual([]);
   });
 
   it('is never sent a bookings request, so it never reads «مقدرناش نحمّل الحجوزات»', async () => {
@@ -87,7 +90,8 @@ describe('a laboratory account on the staff panel', () => {
     for (const heading of ['النهاردة', 'التقارير', 'العيادة', 'الظهور والسمعة', 'الفريق والحساب']) {
       expect(screen.getAllByText(heading).length).toBeGreaterThan(0);
     }
-    expect(screen.getAllByText('مواعيد النهاردة').length).toBeGreaterThan(0);
+    const nav = document.querySelector('.staff-nav') as HTMLElement;
+    expect(within(nav).getAllByText('مواعيد النهاردة').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('.staff-nav-group[hidden]').length).toBe(0);
   });
 
