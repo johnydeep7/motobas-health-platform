@@ -10,13 +10,7 @@ import { labTabFor, LAB_TAB_VIEW, LAB_TABS } from '../../app/_lib/clinic-nav';
  */
 describe('the lab tab bar mapping', () => {
   it('has the three queues and the catalogue, in the order the work moves', () => {
-    expect(LAB_TABS.map((t) => t.label)).toEqual([
-      'طلبات واردة',
-      'شغال عليها',
-      'جاهزة',
-      'التحاليل',
-      'المزيد',
-    ]);
+    expect(LAB_TABS.map((t) => t.label)).toEqual(['طلبات واردة', 'شغال عليها', 'جاهزة', 'التحاليل', 'المزيد']);
   });
 
   it('lights the queue a request is in, and keeps a walk-in on the incoming queue', () => {

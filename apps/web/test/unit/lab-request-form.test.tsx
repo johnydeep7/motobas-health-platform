@@ -95,10 +95,7 @@ describe('the lab request form', () => {
   });
 
   it('shows the refusal the lab’s own server wrote, not a generic one', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({ ok: false, json: async () => ({ messageAr: 'الفرع ده مقفول دلوقتي.' }) }),
-    );
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ messageAr: 'الفرع ده مقفول دلوقتي.' }) }));
 
     open();
     typeInto('الاسم', 'منى محمد');

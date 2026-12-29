@@ -37,8 +37,7 @@ const publicPost = (body) =>
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-const adminCall = (method, p) =>
-  fetch(API + p, { method, headers: { ...ctx.admin, 'content-type': 'application/json' } });
+const adminCall = (method, p) => fetch(API + p, { method, headers: { ...ctx.admin, 'content-type': 'application/json' } });
 
 const item = (branchId, over) => ({
   branchId,
@@ -105,9 +104,11 @@ before(async () => {
   });
 
   const hash = await argon2.hash(PW);
-  const mkUser = async (role, organizationId, branchId) => {
+  // The name in the address is the person, not the role: two people can hold the same role at two places, and the
+  // address is what the login is keyed on.
+  const mkUser = async (role, organizationId, branchId, name = role) => {
     const user = await prisma.user.create({
-      data: { email: `${role}-${tag}@t.test`, displayName: role, passwordHash: hash, status: 'ACTIVE' },
+      data: { email: `${name}-${tag}@t.test`, displayName: name, passwordHash: hash, status: 'ACTIVE' },
     });
     await prisma.organizationMembership.create({
       data: { userId: user.id, organizationId, branchId, role, status: 'ACTIVE' },
@@ -119,7 +120,7 @@ before(async () => {
   const technician = await mkUser('LABORATORY', lab.id, branch.id);
   const doctor = await mkUser('DOCTOR', lab.id, branch.id);
   const reception = await mkUser('RECEPTION', lab.id, branch.id);
-  const outsider = await mkUser('OWNER', clinic.id, null);
+  const outsider = await mkUser('OWNER', clinic.id, null, 'OUTSIDER');
 
   const adminEmail = `admin-${tag}@s.test`;
   await prisma.platformAdmin.create({
@@ -278,11 +279,7 @@ test('one test the lab does not offer refuses the whole request', async () => {
   assert.equal(r.status, 400);
   const body = await r.json();
   assert.equal(body.code, 'LAB_TEST_NOT_FOUND');
-  assert.equal(
-    await prisma.labOrder.count({ where: { branchId: ctx.branch.id } }),
-    before,
-    'a refused request leaves nothing behind',
-  );
+  assert.equal(await prisma.labOrder.count({ where: { branchId: ctx.branch.id } }), before, 'a refused request leaves nothing behind');
 });
 
 test('a test that belongs to another branch is not this branch’s test', async () => {
@@ -437,7 +434,10 @@ test('the queue comes back with a count on each tab, newest request at the top',
     await call(ctx.technician.session, 'GET', `/organizations/${ctx.lab.id}/branches/${ctx.branch.id}/lab/orders?status=REQUESTED`)
   ).json();
   const times = incoming.orders.map((o) => new Date(o.createdAt).getTime());
-  assert.deepEqual(times, [...times].sort((a, b) => b - a));
+  assert.deepEqual(
+    times,
+    [...times].sort((a, b) => b - a),
+  );
 
   // A queue that is empty answers with an empty list and a zero on its tab, not with an error.
   const delivered = await (
@@ -517,7 +517,10 @@ test('a request moves one step at a time, and each step stamps its own time', as
   const counts = await (
     await call(ctx.technician.session, 'GET', `/organizations/${ctx.lab.id}/branches/${ctx.branch.id}/lab/orders`)
   ).json();
-  assert.equal(counts.orders.some((o) => o.id === id), false);
+  assert.equal(
+    counts.orders.some((o) => o.id === id),
+    false,
+  );
 });
 
 test('a request cannot walk backwards, and the refusal names the two states', async () => {
