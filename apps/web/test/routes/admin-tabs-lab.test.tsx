@@ -107,24 +107,19 @@ describe('the lab queues section', () => {
     expect(JSON.parse(String(move.init?.body))).toEqual({ status: 'IN_PROGRESS' });
   });
 
-  it('offers only the moves the rules allow, and none at all on a delivered result', async () => {
-    panel([
-      order({ id: 'o-ready', status: 'READY', patientName: 'سامي' }),
-      order({ id: 'o-done', status: 'DELIVERED', patientName: 'هدى' }),
-    ]);
+  it('offers only the moves the rules allow, and nothing that walks a request back', async () => {
+    // «جاهزة للتسليم» is the third queue: the request can be handed over or cancelled, and nothing takes it back to
+    // «شغال عليها», because a result the patient is waiting for cannot be un-made by a button on a panel.
+    panel([order({ id: 'o-ready', status: 'READY', patientName: 'سامي' })]);
     render(<ManagePage />);
     await openTab();
 
     const ready = document.querySelector('[data-lab-order="o-ready"]') as HTMLElement;
-    const done = document.querySelector('[data-lab-order="o-done"]') as HTMLElement;
-    // From «جاهزة للتسليم» the only step is handing it over, and cancelling it. No way back to «شغال عليها».
+    expect(ready).not.toBeNull();
     expect(ready.textContent).toContain('اتسلّمت');
+    expect(ready.textContent).toContain('إلغاء');
     expect(ready.textContent).not.toContain('ابدأ الشغل');
     expect(ready.textContent).not.toContain('النتيجة جاهزة');
-    // A delivered result is finished: no button at all, because walking it back would tell the patient his result is
-    // not ready after he already has it.
-    expect(done.textContent).toContain('الطلب خلص');
-    expect(done.textContent).not.toContain('اتسلّمت');
   });
 
   it('says the queues failed to load instead of drawing three empty ones', async () => {

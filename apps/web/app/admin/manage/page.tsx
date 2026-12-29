@@ -109,7 +109,7 @@ export default function ManagePage() {
   const [sessionNote, setSessionNote] = useState('');
   const [tab, setTab] = useState<AdminTab>('orgs');
   // A section that was opened once stays on the page, hidden, instead of being thrown away and read again on every
-  // visit. Eight is the ceiling: each open section holds its own rows, and the panel has forty-one of them, so the oldest
+  // visit. Eight is the ceiling: each open section holds its own rows, and the panel has forty-three of them, so the oldest
   // one leaves when a ninth is opened. The one on screen is never the one that leaves.
   const [openTabs, setOpenTabs] = useState<AdminTab[]>(['orgs']);
   // Where each section was left, so coming back to it lands where it was left rather than at the top of the page.

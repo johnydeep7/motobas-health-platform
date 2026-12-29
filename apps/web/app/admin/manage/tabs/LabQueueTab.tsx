@@ -188,8 +188,9 @@ export function LabQueueTab({ setMsg }: { setMsg: (m: string) => void }) {
                               {LAB_MOVE_AR[to]}
                             </button>
                           ))}
+                          {/* A status the rules know nothing about gets no button at all rather than a guess. */}
                           {MOVES.every((to) => !canMoveLabOrder(order.status, to)) && (
-                            <span className="note">الطلب خلص، مفيش حركة تانية عليه.</span>
+                            <span className="note">مفيش حركة متاحة للطلب ده.</span>
                           )}
                         </div>
                       </article>
