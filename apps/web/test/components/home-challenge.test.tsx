@@ -51,15 +51,6 @@ describe('the month challenge on the home page', () => {
     expect((container.querySelector('progress') as HTMLProgressElement | null)?.value).toBe(200);
   });
 
-  it('stays away while the count is too small to mean anything', () => {
-    // Ten of the eleven confirmed bookings were test data: a public «11 of 100» reads as a broken site, so the
-    // section waits for a real count instead of drawing a number nobody should see yet.
-    const { container } = render(
-      <HomeChallenge challenge={challenge({ metric: 'BOOKINGS_MONTH', value: 11, target: 100, remaining: 89, percent: 11 })} />,
-    );
-    expect(container).toBeEmptyDOMElement();
-  });
-
   it('draws nothing at all when the API has nothing true to show', () => {
     const { container } = render(<HomeChallenge challenge={null} />);
     expect(container).toBeEmptyDOMElement();

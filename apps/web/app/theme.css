@@ -3,7 +3,10 @@
 /* One link colour for the whole site. A bare <a> in a policy page, a contact card or a footer used to keep the
    browser's default blue and underline, which is the one colour this palette does not have. */
 a{color:var(--c-brand-700)}
-a:visited{color:var(--c-brand-700)}
+/* Visited links keep the body colour, but never a button: a button's label is white on a filled background, and a
+   visited link used to repaint that label in the brand teal — the same colour as the fill, so the word vanished.
+   getComputedStyle reports the unvisited colour, which is why this looked like a paint bug rather than a cascade one. */
+a:not(.btn):visited{color:var(--c-brand-700)}
 a:hover{color:var(--c-brand-900)}
 html,body{font-family:var(--font-cairo),Tahoma,Arial,sans-serif}
 body{background:var(--c-page)}
