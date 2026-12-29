@@ -128,7 +128,7 @@ export default async function HomePage() {
         <p className="note">مطوبس وقُراها</p>
         {/* One line about how a time gets confirmed. It promises nothing fixed: every place carries its own badge, so
             the sentence stays true when a clinic switches between the two modes. */}
-        <p className="hero-line home-book-mode" data-home-book-mode>
+        <p className="home-book-mode" data-home-book-mode>
           {textReader(siteTexts)('home.bookMode')}
         </p>
         {chips.length > 0 && (

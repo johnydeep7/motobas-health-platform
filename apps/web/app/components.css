@@ -3013,3 +3013,14 @@ footer .footer-note {
   margin: var(--sp-3) 0 var(--sp-1);
   text-align: center;
 }
+
+/* سطر «إزاي الميعاد بيتأكد» تحت الأربعة: سطر صغير تحت الكلمة الصغيرة، ومش واحد من سطور الهيرو الأربعة —
+   ترتيبهم اللي هو طلبه في 20 ديسمبر بيفضل زي ما هو. */
+.home-book-mode {
+  margin: var(--sp-3) auto var(--sp-1);
+  max-width: 46ch;
+  text-align: center;
+  color: var(--c-on-grad-soft);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
