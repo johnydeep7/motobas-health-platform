@@ -3286,3 +3286,33 @@ textarea.field{min-height:calc(var(--h-field) * 2);padding-block:var(--sp-2)}
 @media(min-width:701px){.village-block__more--phone{display:none}}
 .village-block__toggle:checked~.village-block__grid>*{display:block}
 .village-block__toggle:checked~.village-block__more{display:none}
+
+/* --- 12. the ticket: «متابعة الحجز» -------------------------------------- */
+/* The page a patient comes back to. It was a stack of <p><strong>label</strong> value</p>; it is now the same words in
+   the same order, read as rows with the label in the muted colour and the value in the ink, inside the card the rest of
+   the site uses. Nothing here changes a status, a button or a sentence. */
+.ticket-panel{max-width:var(--maxw);border-radius:var(--r-card-lg);box-shadow:var(--shadow-card);padding:var(--card-pad)}
+.ticket-panel h1{font-size:var(--fs-section-title);line-height:var(--lh-section-title);font-weight:var(--fw-section-title);margin:var(--sp-2) 0 var(--sp-3)}
+.booking-summary{border-top:var(--divider);margin-top:var(--card-pad);padding-top:var(--sp-4)}
+.booking-summary h2{font-size:var(--fs-card-title);line-height:var(--lh-card-title);font-weight:var(--fw-card-title);margin:0 0 var(--sp-3)}
+.booking-summary > p{
+  display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);
+  margin:0;padding:var(--sp-3) 0;border-bottom:var(--divider);
+  font-size:var(--fs-small);line-height:var(--lh-small);
+}
+.booking-summary > p:last-child{border-bottom:0}
+.booking-summary > p strong{color:var(--c-card-meta);font-weight:var(--fw-semi);flex:none}
+.status-pill{padding:var(--sp-1) var(--sp-3);font-size:var(--fs-small);border-radius:var(--r-pill)}
+.booking-history{margin-top:var(--card-pad);border-top:var(--divider);padding-top:var(--sp-4)}
+.booking-history h3{font-size:var(--fs-card-title);line-height:var(--lh-card-title);font-weight:var(--fw-card-title);margin:0 0 var(--sp-3)}
+.booking-history ol{gap:var(--sp-2)}
+.booking-history li{
+  background:var(--c-surface-2);border:var(--divider);border-radius:var(--r-field);
+  padding:var(--sp-3);color:var(--c-muted);
+}
+.manage-message{border-radius:var(--r-field-lg);border:var(--divider);background:var(--c-brand-50)}
+@media(max-width:700px){
+  .ticket-panel{padding:var(--sp-4);margin-top:var(--sp-4)}
+  .booking-summary > p{display:block}
+  .booking-summary > p strong{display:block;margin-bottom:var(--sp-1)}
+}

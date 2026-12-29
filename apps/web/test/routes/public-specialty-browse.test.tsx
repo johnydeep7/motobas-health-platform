@@ -72,7 +72,7 @@ describe('the speciality layer on the directory', () => {
 
     expect(container.querySelector('[data-specialty-index]')).toBeNull();
     // The old sections, one per label the place wrote, exactly as before the layer existed.
-    expect([...container.querySelectorAll('[data-dir-group] > .section-heading h2')].map((h) => h.textContent)).toEqual([
+    expect([...container.querySelectorAll('[data-dir-group] > .section-head h2')].map((h) => h.textContent)).toEqual([
       'أطفال',
       'أطفال وحديثي الولادة',
       'أسنان',
@@ -86,7 +86,7 @@ describe('the speciality layer on the directory', () => {
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
 
     // One heading per speciality, not per label, and the index above the results says how many each holds.
-    expect([...container.querySelectorAll('[data-dir-group] > .section-heading h2')].map((h) => h.textContent)).toEqual(['أطفال', 'أسنان']);
+    expect([...container.querySelectorAll('[data-dir-group] > .section-head h2')].map((h) => h.textContent)).toEqual(['أطفال', 'أسنان']);
     const links = [...container.querySelectorAll('[data-specialty-link]')];
     expect(links.map((a) => a.getAttribute('data-specialty-link'))).toEqual(['all', 'dental', 'children']);
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/directory', '/directory?group=dental', '/directory?group=children']);
@@ -100,7 +100,7 @@ describe('the speciality layer on the directory', () => {
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({ group: 'children' }) }));
 
     expect(urls(net.calls).some((u) => u.includes('/directory/listings?group=children'))).toBe(true);
-    expect([...container.querySelectorAll('[data-dir-group] > .section-heading h2')].map((h) => h.textContent)).toEqual(['أطفال']);
+    expect([...container.querySelectorAll('[data-dir-group] > .section-head h2')].map((h) => h.textContent)).toEqual(['أطفال']);
     expect(container.querySelector('[data-specialty-active]')?.textContent).toContain('أطفال');
     expect(container.querySelector('[data-dir-summary]')?.textContent).toContain('أطفال ·');
     // The index is the only place a speciality is picked: the filter panel does not repeat it.

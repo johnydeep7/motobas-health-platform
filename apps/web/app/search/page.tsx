@@ -13,6 +13,7 @@ import { bookingCta, bookingState } from '../_lib/facility';
 import { KIND_AR, openNowLabel, placeMapsHref } from '../_lib/kinds';
 import { phoneDisplay, phoneIsMobile, phoneTel, phoneWa } from '../_lib/clinic';
 import SiteHeader from '../_components/SiteHeader';
+import SectionHeader from '../_components/SectionHeader';
 
 import DoctorProfileLinks from '../_components/DoctorProfileLinks';
 import { findDoctors } from '../_lib/doctor-profile';
@@ -369,10 +370,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           can call it, message it or open its location right here. */}
         {places.items.length > 0 && (
           <section data-places-section aria-label="أماكن">
-            <div className="section-heading">
-              <h2>أماكن في الدليل</h2>
-              <span>{places.count} مكان</span>
-            </div>
+            <SectionHeader
+              title="أماكن في الدليل"
+              meta={
+                <span className="section-head__meta" data-places-count>
+                  {places.count} مكان
+                </span>
+              }
+            />
             {cards ? (
               <div className="directory-grid">
                 {shownPlaces.slice(0, PLACES_SHOWN).map((p) => (
@@ -459,10 +464,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           places that actually list it instead of only the places whose name happens to match. */}
         {catalog.items.length > 0 && (
           <section data-catalog-section aria-label="دوا أو تحليل">
-            <div className="section-heading">
-              <h2>دوا أو تحليل عند مين</h2>
-              <span>{catalog.count} نتيجة</span>
-            </div>
+            <SectionHeader
+              title="دوا أو تحليل عند مين"
+              meta={
+                <span className="section-head__meta" data-catalog-count>
+                  {catalog.count} نتيجة
+                </span>
+              }
+            />
             <div className="results-list">
               {catalog.items.map((item) => (
                 <article className="result-card" key={item.id} data-catalog-card>
