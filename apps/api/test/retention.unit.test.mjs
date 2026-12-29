@@ -76,9 +76,13 @@ test('the log line for a delete pass carries the counts it deleted', () => {
   assert.match(line, /deleted 3 bookings and 2 files in 1 batches/);
 });
 
-test('the heartbeat note stays short enough for the admin panel line', () => {
-  assert.equal(beat(run()), 'dry-run: 3 bookings, 1 notes, 2 files');
-  assert.equal(beat(run({ mode: 'delete', deletedBookings: 3, deletedAttachments: 2 })), 'delete: 3 bookings, 2 files, failed 0');
+test('the heartbeat note carries the counts and the oldest date, so the panel shows the number without a log', () => {
+  assert.equal(beat(run()), 'dry-run: 3 bookings, 1 notes, 2 files, oldest 2024-12-01');
+  assert.equal(
+    beat(run({ mode: 'delete', deletedBookings: 3, deletedAttachments: 2 })),
+    'delete: 3 bookings, 2 files, failed 0, oldest 2024-12-01',
+  );
+  assert.equal(beat(run({ oldest: null })), 'dry-run: 3 bookings, 1 notes, 2 files');
 });
 
 /** The job with a service that answers at once, so the questions here are about the switch and the beat, not the table. */

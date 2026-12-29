@@ -207,7 +207,10 @@ minutes) after the process starts, because the free server sleeps when nobody vi
 be missed. `DISABLE_RETENTION_JOB=true` switches it off entirely.
 
 **Where the numbers are.** One log line per pass (`retention pass trigger=… mode=…`), and the pass is a beat named
-`data-retention` in the admin panel's «حالة الأتمتة» list, so a stopped job shows as a stale beat rather than as silence.
+`data-retention` in the admin panel's «حالة الأتمتة» list. The beat's own line carries the counts and the oldest date
+(`dry-run: N bookings, N notes, N files, oldest YYYY-MM-DD`), so the number is readable from the panel without opening a
+log, and a stopped job shows as a stale beat rather than as silence. The panel shows this job and never switches it:
+opening the delete side stays a deploy.
 
 To open the delete side, after the dry-run numbers have been read and approved, set on the API service:
 

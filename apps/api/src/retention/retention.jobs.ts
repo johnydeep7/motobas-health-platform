@@ -73,8 +73,16 @@ export function describe(run: RetentionRun): string {
   return `${head}, deleted ${run.deletedBookings} bookings and ${run.deletedAttachments} files in ${run.batches} batches, failed ${run.failedBookings}, ${kept}`;
 }
 
-/** The short form for the heartbeat note, which the admin panel shows in one line. */
+/**
+ * The short form for the heartbeat note, which the admin panel shows beside the job's name.
+ *
+ * It carries the counts and the oldest date on purpose: the owner reads «كام حجز هيتحذف وأقدمهم» from «حالة الأتمتة»
+ * without opening a log. The panel is a display here, not a switch; opening the delete side stays a deploy.
+ */
 export function beat(run: RetentionRun): string {
-  if (run.mode === 'dry-run') return `dry-run: ${run.bookings} bookings, ${run.visitNotes} notes, ${run.attachments} files`;
-  return `delete: ${run.deletedBookings} bookings, ${run.deletedAttachments} files, failed ${run.failedBookings}`;
+  const oldest = run.oldest ? `, oldest ${run.oldest.slice(0, 10)}` : '';
+  if (run.mode === 'dry-run') {
+    return `dry-run: ${run.bookings} bookings, ${run.visitNotes} notes, ${run.attachments} files${oldest}`;
+  }
+  return `delete: ${run.deletedBookings} bookings, ${run.deletedAttachments} files, failed ${run.failedBookings}${oldest}`;
 }
