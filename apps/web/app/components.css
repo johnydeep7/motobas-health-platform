@@ -55,8 +55,8 @@
   border-color: var(--c-accent);
 }
 .btn-accent:hover {
-  background: #e89a2a;
-  border-color: #e89a2a;
+  background: var(--c-accent-strong);
+  border-color: var(--c-accent-strong);
 }
 .btn-brand {
   background: var(--c-brand-700);
@@ -3316,3 +3316,11 @@ textarea.field{min-height:calc(var(--h-field) * 2);padding-block:var(--sp-2)}
   .booking-summary > p{display:block}
   .booking-summary > p strong{display:block;margin-bottom:var(--sp-1)}
 }
+
+/* --- 13. one primary action colour ---------------------------------------- */
+/* A place card drew its «احجز» in brand green while the hero and the booking form drew the same action in accent, so
+   one site had two primary colours. The rule is now one line: accent is the primary action everywhere, brand green is
+   for secondary actions and links. The ink is forced because theme.css still carries a legacy `color:#fff!important` on
+   a.cta-brand; without it the label sat white on amber at about 1.9:1. */
+.cta-accent{background:var(--c-accent);color:var(--c-accent-ink)!important;border-color:var(--c-accent)}
+.cta-accent:hover{background:var(--c-accent-strong);border-color:var(--c-accent-strong)}

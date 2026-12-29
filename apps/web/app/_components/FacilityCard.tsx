@@ -75,14 +75,19 @@ export function slotLabel(iso: string, now: Date = new Date()): string {
 }
 
 /** The one action the card offers: book it, call it, or read more about it. */
-function primaryAction(place: FacilityCardPlace): { label: string; href: string; tracked: boolean } {
+function primaryAction(place: FacilityCardPlace): { label: string; href: string; tracked: boolean; booking: boolean } {
   const serviceId = place.bookingServiceId;
   if (serviceId) {
     const mode = place.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT';
-    return { label: mode === 'REQUEST' ? 'اطلب حجز' : 'احجز', href: `/book?service=${serviceId}&mode=${mode}`, tracked: false };
+    return {
+      label: mode === 'REQUEST' ? 'اطلب حجز' : 'احجز',
+      href: `/book?service=${serviceId}&mode=${mode}`,
+      tracked: false,
+      booking: true,
+    };
   }
-  if (place.phone) return { label: 'اتصل', href: phoneTel(place.phone), tracked: true };
-  return { label: 'التفاصيل', href: `/directory/place/${place.id}`, tracked: false };
+  if (place.phone) return { label: 'اتصل', href: phoneTel(place.phone), tracked: true, booking: false };
+  return { label: 'التفاصيل', href: `/directory/place/${place.id}`, tracked: false, booking: false };
 }
 
 export default function FacilityCard({
@@ -243,14 +248,14 @@ export default function FacilityCard({
         <PlaceCardActions>
           {action.tracked ? (
             <TrackLink
-              className="cta cta-brand"
+              className={`cta ${action.booking ? 'cta-accent' : 'cta-brand'}`}
               href={action.href}
               event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: place.id }}
             >
               {action.label}
             </TrackLink>
           ) : (
-            <a className="cta cta-brand" href={action.href}>
+            <a className={`cta ${action.booking ? 'cta-accent' : 'cta-brand'}`} href={action.href}>
               {action.label}
             </a>
           )}

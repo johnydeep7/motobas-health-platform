@@ -25,6 +25,7 @@
 
   /* warm accent: the one colour that means "this is the action", used only on primary buttons */
   --c-accent:#F2A93B;
+  --c-accent-strong:#E89A2A; /* the pressed/hover shade of the one primary action */
   --c-accent-ink:#2A1B00;
   --c-accent-soft:#FDF2DE;
 

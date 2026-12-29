@@ -502,18 +502,22 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
               : t('book.unspecified')}
         </p>
         {mode === 'REQUEST' && receiptAt && <p className="security-note">{t('book.receipt.finalNote')}</p>}
-        <p>
-          {t('book.receipt.reference')} <strong>{result.publicReference}</strong>
-        </p>
+        {result.publicReference ? (
+          <p>
+            {t('book.receipt.reference')} <strong>{result.publicReference}</strong>
+          </p>
+        ) : null}
         {/* «كود واتساب»: the six digits and the one button that sends them to the clinic, while the owner's switch is
             open. Nothing is drawn on a site that never opened it. */}
         {result.verification && <BookingCodeCard issued={result.verification} />}
-        <p>
-          {t('book.receipt.manageCode')}{' '}
-          <strong className="token-value" dir="ltr">
-            {result.manageToken}
-          </strong>
-        </p>
+        {result.manageToken ? (
+          <p>
+            {t('book.receipt.manageCode')}{' '}
+            <strong className="token-value" dir="ltr">
+              {result.manageToken}
+            </strong>
+          </p>
+        ) : null}
         <BookingPass
           reference={result.publicReference}
           token={result.manageToken}
