@@ -173,7 +173,6 @@ async function defaultMedicalServiceId(tx: Tx, kind: string): Promise<{ id: stri
   const existing = await tx.medicalService.findFirst({
     where: { nameAr: wanted.nameAr, category: wanted.category },
     select: { id: true, nameAr: true },
-    orderBy: { createdAt: 'asc' },
   });
   if (existing) return existing;
   const created = await tx.medicalService.create({
