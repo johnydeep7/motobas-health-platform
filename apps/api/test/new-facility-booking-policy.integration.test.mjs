@@ -75,13 +75,12 @@ before(async () => {
 });
 
 after(async () => {
-  // Put the platform back on the shipped answer before the next suite reads the same row.
-  await call('PATCH', '/platform-admin/manage/rules', { newFacilityBookingAcceptance: null });
-  // Cleanup must not fail the suite: what it proves is above, and a leftover row in a test database is not a finding.
+  // No HTTP here: the helper's own root-level `after` stops the server, and it was registered before this one, so it
+  // has already run by now. The rule is put back inside the last test, while the API is still answering.
   try {
     if (ctx.created.length) await prisma.organization.deleteMany({ where: { id: { in: ctx.created } } });
   } catch {
-    /* the facilities stay behind in the test database */
+    /* a leftover facility in a test database is not a finding */
   }
   await prisma.$disconnect();
 });
@@ -157,4 +156,14 @@ test('a value that is not one of the two choices is refused, and nothing moves',
   const res = await call('PATCH', '/platform-admin/manage/rules', { newFacilityBookingAcceptance: 'SOMETIMES' });
   assert.equal(res.status, 400, 'only «حجز مباشر» or «طلب حجز»');
   assert.equal((await rules()).newFacilityBookingAcceptance.value, 'CONFIRM', 'the policy in force did not move');
+});
+
+// The row is one for the whole platform, and the suites that run after this file read it: put it back on «لم يُختر»
+// while the server is still up, so nothing that follows inherits «طلب حجز» from this suite.
+test('the platform is left on the shipped answer', async () => {
+  const res = await call('PATCH', '/platform-admin/manage/rules', { newFacilityBookingAcceptance: null });
+  assert.equal(res.status, 200);
+  const body = await rules();
+  assert.equal(body.newFacilityBookingAcceptance.value, 'AUTO');
+  assert.equal(body.newFacilityBookingAcceptance.saved, null);
 });
