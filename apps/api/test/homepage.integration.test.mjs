@@ -171,6 +171,18 @@ test('the public page needs no session and is cacheable for a minute', async () 
   assert.ok(Array.isArray(body.settings.sections) && body.settings.sections.length > 0, 'and a section order');
 });
 
+test('a greeting the owner cleared stays cleared on the public page', async () => {
+  // The panel writes an empty string when he empties the field. Reading it back as the default put the deleted line
+  // back on the page at the next load, which is the bug this pins down.
+  const saved = await save({ greetingAr: '' });
+  assert.equal(saved.status, 200);
+  assert.equal((await page()).settings.greetingAr, '', 'an empty greeting is a cleared greeting, not a missing one');
+
+  const restored = await save({ greetingAr: 'كن حامدا فقد سمع الله لمن حمده' });
+  assert.equal(restored.status, 200);
+  assert.equal((await page()).settings.greetingAr, 'كن حامدا فقد سمع الله لمن حمده');
+});
+
 test('with no settings row the page still renders the approved wording', async () => {
   await prisma.homepageSettings.deleteMany({ where: { id: 'home' } });
   const body = await page();

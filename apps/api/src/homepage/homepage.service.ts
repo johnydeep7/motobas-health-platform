@@ -373,7 +373,9 @@ export class HomepageService {
     const row = await this.prisma.homepageSettings.findUnique({ where: { id: HOMEPAGE_ID } });
     const text = (value: string | null | undefined, fallback: string) => (value ?? '').trim() || fallback;
     return {
-      greetingAr: text(row?.greetingAr, DEFAULT_GREETING),
+      // An empty string is a cleared greeting, not a missing one: only a row written before the field existed reads
+      // as the approved default. Falling back on empty brought the deleted line back on the next page load.
+      greetingAr: row?.greetingAr === null || row?.greetingAr === undefined ? DEFAULT_GREETING : row.greetingAr.trim(),
       headlineAr: text(row?.headlineAr, DEFAULT_HEADLINE),
       sublineAr: text(row?.sublineAr, DEFAULT_SUBLINE),
       kickerAr: text(row?.kickerAr, DEFAULT_KICKER),
