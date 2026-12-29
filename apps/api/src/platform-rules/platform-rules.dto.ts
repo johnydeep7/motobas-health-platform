@@ -1,5 +1,9 @@
-import { IsInt, IsOptional, IsString, Length, Max, Min, ValidateIf } from 'class-validator';
-import { RULES } from './platform-rules.defaults';
+import { IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateIf } from 'class-validator';
+import {
+  NEW_FACILITY_BOOKING_ACCEPTANCE_VALUES,
+  RULES,
+  type NewFacilityBookingAcceptance,
+} from './platform-rules.defaults';
 
 const r = RULES;
 
@@ -107,6 +111,18 @@ export class UpdatePlatformRulesDto {
   @Min(r.maxFailedLogins.min, { message: `${r.maxFailedLogins.label}: أقل قيمة ${r.maxFailedLogins.min}.` })
   @Max(r.maxFailedLogins.max, { message: `${r.maxFailedLogins.label}: أقصى قيمة ${r.maxFailedLogins.max}.` })
   maxFailedLogins?: number | null;
+
+  /**
+   * «المنشأة الجديدة تبدأ إزاي»: the booking policy every new facility opens with. AUTO is a confirmed appointment on a
+   * published time; CONFIRM is a request the clinic confirms, where the patient picks a day and no time. A null puts it
+   * back on the shipped AUTO, which is the promise the product makes.
+   */
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsIn(NEW_FACILITY_BOOKING_ACCEPTANCE_VALUES as unknown as string[], {
+    message: '«المنشأة الجديدة تبدأ إزاي»: الاختيار يكون «حجز مباشر» أو «طلب حجز».',
+  })
+  newFacilityBookingAcceptance?: NewFacilityBookingAcceptance | null;
 
   /** Why he moved it. Written into the change log beside the before and after values. */
   @IsOptional()

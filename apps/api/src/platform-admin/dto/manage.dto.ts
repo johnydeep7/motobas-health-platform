@@ -104,6 +104,12 @@ export class OrganizationCreateDto {
   @IsString() @Length(2, 180) name!: string;
   @IsIn(ORG_TYPES as unknown as string[]) type!: (typeof ORG_TYPES)[number];
   @IsOptional() @IsIn(['UNVERIFIED', 'VERIFIED'] as string[]) status?: 'UNVERIFIED' | 'VERIFIED';
+  /**
+   * «المنشأة الجديدة تبدأ إزاي»: AUTO is a confirmed appointment on a published time, CONFIRM is a request the clinic
+   * confirms. Left out, the facility takes the platform's policy for new facilities, which is AUTO unless the owner
+   * changed it.
+   */
+  @IsOptional() @IsIn(['AUTO', 'CONFIRM'] as string[]) bookingAcceptance?: 'AUTO' | 'CONFIRM';
   @IsOptional() @ValidateNested() @Type(() => BranchSeedDto) branch?: BranchSeedDto;
   @IsOptional() @ValidateNested() @Type(() => OwnerSeedDto) owner?: OwnerSeedDto;
 }

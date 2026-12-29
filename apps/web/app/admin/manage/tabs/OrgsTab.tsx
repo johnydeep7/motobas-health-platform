@@ -68,10 +68,15 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [places, setPlaces] = useState<Gov[]>([]);
   const [medSvcs, setMedSvcs] = useState<MedSvc[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+  // «المنشأة الجديدة تبدأ إزاي»: the platform's own answer, read from «قواعد المنصة» and shown where facilities are
+  // added, because that is where the question comes up. Empty means the read has not come back yet.
+  const [newPolicy, setNewPolicy] = useState<'AUTO' | 'CONFIRM' | ''>('');
+  const [policySaving, setPolicySaving] = useState(false);
   const [form, setForm] = useState({
     name: '',
     type: 'CLINIC',
     status: 'UNVERIFIED',
+    acceptance: '' as '' | 'AUTO' | 'CONFIRM',
     withBranch: false,
     villageId: '',
     branchName: '',
@@ -90,13 +95,18 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [memberForm, setMemberForm] = useState({ email: '', displayName: '', role: 'RECEPTION', branchId: '', reason: '' });
   const load = useCallback(async () => {
-    const [o, p, ms, dc, sm] = await Promise.all([
+    const [o, p, ms, dc, sm, rules] = await Promise.all([
       api('/manage/organizations'),
       api('/manage/places'),
       api('/manage/medical-services'),
       api('/manage/doctors'),
       api('/manage/organizations/summary'),
+      api('/manage/rules'),
     ]);
+    if (rules.ok) {
+      const value = (rules.data as { newFacilityBookingAcceptance?: { value?: string } }).newFacilityBookingAcceptance?.value;
+      setNewPolicy(value === 'CONFIRM' ? 'CONFIRM' : 'AUTO');
+    }
     if (sm.ok && Array.isArray(sm.data)) {
       const rows = sm.data as OrgSummary[];
       setSummary(Object.fromEntries(rows.map((r) => [r.id, r])));
@@ -113,8 +123,30 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
     void load();
   }, [load]);
   const allVillages = places.flatMap((g) => g.districts.flatMap((d) => d.villages.map((v) => ({ ...v, district: d.nameAr }))));
+  /**
+   * The platform's answer for new facilities, saved from the screen where they are created. Existing facilities are not
+   * touched: the value decides what the next one opens with, nothing else.
+   */
+  async function saveNewPolicy(next: 'AUTO' | 'CONFIRM') {
+    setPolicySaving(true);
+    const r = await api('/manage/rules', 'PATCH', { newFacilityBookingAcceptance: next });
+    setPolicySaving(false);
+    if (!r.ok) {
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setNewPolicy(next);
+    setMsg(
+      next === 'CONFIRM'
+        ? 'المنشآت الجديدة بقت تبدأ بطلب حجز. المنشآت الموجودة زي ما هي، ومفيش حجز اتغير.'
+        : 'المنشآت الجديدة بقت تبدأ بحجز مباشر: المريض يختار ميعاد من المواعيد المنشورة والميعاد يتأكد على طول.',
+    );
+  }
   async function createOrg() {
     const body: Json = { name: form.name, type: form.type, status: form.status };
+    // Left empty, the facility follows the platform's answer; chosen here, this facility's policy is its own from the
+    // first moment, before any service exists to fall back on.
+    if (form.acceptance) body.bookingAcceptance = form.acceptance;
     if (form.withBranch)
       body.branch = { villageId: form.villageId, name: form.branchName, addressLine: form.addressLine, phone: form.phone || undefined };
     if (form.withOwner)
@@ -140,6 +172,28 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   return (
     <>
       <h2>إضافة منشأة جديدة</h2>
+      <div className="manage-panel" data-new-facility-default style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <label>
+          <strong>المنشأة الجديدة بتبدأ بـ:</strong>{' '}
+          <select
+            aria-label="المنشأة الجديدة بتبدأ بـ"
+            value={newPolicy}
+            disabled={policySaving || newPolicy === ''}
+            onChange={(e) => void saveNewPolicy(e.target.value === 'CONFIRM' ? 'CONFIRM' : 'AUTO')}
+          >
+            <option value="AUTO">حجز مباشر: المريض يختار ميعاد من المواعيد المنشورة، والميعاد يتأكد على طول</option>
+            <option value="CONFIRM">طلب حجز: المريض يختار اليوم بس، والعيادة تأكد الميعاد</option>
+          </select>
+        </label>
+        {newPolicy === 'CONFIRM' ? (
+          <p className="hint" role="status" data-new-facility-warning>
+            <strong>تنبيه:</strong> المريض مش هيشوف ميعاد في المنشآت الجديدة. هيختار اليوم بس، والحجز يفضل غير مؤكد لحد ما العيادة
+            تأكده. ده عكس وعد ميعاد (ميعاد مؤكد على طول)، فسيبه كده بس لو ده اللي انت عايزه فعلًا.
+          </p>
+        ) : (
+          <p className="hint">ده اللي بيطبق على أي منشأة تتضاف من هنا أو تسجل نفسها. المنشآت الموجودة مش بتتغير.</p>
+        )}
+      </div>
       <div className="manage-panel" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <input
           aria-label="اسم المنشأة"
@@ -159,6 +213,11 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
         <select aria-label="الحالة" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
           <option value="UNVERIFIED">غير موثقة (تحتاج مراجعة)</option>
           <option value="VERIFIED">موثقة</option>
+        </select>
+        <select aria-label="قبول الحجز" value={form.acceptance} onChange={(e) => setForm({ ...form, acceptance: e.target.value as '' | 'AUTO' | 'CONFIRM' })}>
+          <option value="">قبول الحجز: زي الافتراضي ({newPolicy === 'CONFIRM' ? 'طلب حجز' : 'حجز مباشر'})</option>
+          <option value="AUTO">قبول الحجز: حجز مباشر</option>
+          <option value="CONFIRM">قبول الحجز: طلب حجز (العيادة تأكد الميعاد)</option>
         </select>
         <label>
           <input type="checkbox" checked={form.withBranch} onChange={(e) => setForm({ ...form, withBranch: e.target.checked })} /> إضافة فرع
