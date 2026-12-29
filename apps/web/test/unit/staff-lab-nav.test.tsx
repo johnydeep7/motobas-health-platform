@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import StaffPage from '../../app/staff/page';
 
 /**
@@ -72,6 +72,22 @@ describe('a laboratory account on the staff panel', () => {
     render(<StaffPage />);
 
     expect(await screen.findByText('مفيش طلبات جديدة')).toBeTruthy();
+  });
+
+  it('keeps «كل الأدوات» opening every group for a clinic, which is what the group is for', async () => {
+    stubApi(CLINIC_MEMBERSHIP);
+    render(<StaffPage />);
+
+    const toggle = await screen.findByText('كل الأدوات');
+    fireEvent.click(toggle);
+
+    // The lab fix took the group out of the markup for a laboratory only. For a clinic every group is still drawn and
+    // still opens under «كل الأدوات» — the stylesheet that used to hide the day group for a lab is untouched.
+    for (const heading of ['النهاردة', 'التقارير', 'العيادة', 'الظهور والسمعة', 'الفريق والحساب']) {
+      expect(screen.getAllByText(heading).length).toBeGreaterThan(0);
+    }
+    expect(screen.getByText('مواعيد النهاردة')).toBeTruthy();
+    expect(document.querySelectorAll('.staff-nav-group[hidden]').length).toBe(0);
   });
 
   it('leaves a clinic’s own day and booking list exactly as they were', async () => {
