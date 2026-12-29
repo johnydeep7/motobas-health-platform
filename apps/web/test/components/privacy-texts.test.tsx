@@ -65,3 +65,39 @@ describe('the privacy policy', () => {
     expect(screen.getByText('نسخة ٣٫٠ · اتحادثت ١ يناير ٢٠٢٧ · تسري من ٥ يناير ٢٠٢٧')).toBeInTheDocument();
   });
 });
+
+describe('the privacy policy, version ٢٫٢', () => {
+  // ٢٫٢ turns on «سجل الزيارات» and «الملف الطبي»: two lines carry the retention of the notes and the attachments and
+  // the immediate deletion of them. They are in the document because the feature is on, so they are tested where the
+  // reader reads them — inside their own section, in the order the section lists.
+  it('shows the version and the date the reader is bound by, not the one before it', () => {
+    const { container } = render(<PrivacyView texts={mergeSiteTexts({})} contact={CONTACT} />);
+
+    // The date line, not the «إيه اللي اتغير» note under it: both mention the version, and only this one binds the reader.
+    const line = container.querySelector('.legal-updated') as HTMLElement;
+    expect(line).toHaveTextContent('٢٫٢');
+    expect(line).toHaveTextContent('٢٩ ديسمبر ٢٠٢٦');
+    expect(line).not.toHaveTextContent('٢٫١');
+  });
+
+  it('puts the attachments-and-record retention line straight after the booking-data line, in §11', () => {
+    render(<PrivacyView texts={mergeSiteTexts({})} contact={CONTACT} />);
+
+    const section = screen.getByRole('heading', { name: SITE_TEXT_DEFAULTS['privacy.b13.heading'] }).closest('section');
+    const lines = Array.from((section as HTMLElement).querySelectorAll('li')).map((li) => li.textContent?.trim());
+
+    expect(lines).toContain(SITE_TEXT_DEFAULTS['privacy.b13.l1b']);
+    expect(lines.indexOf(SITE_TEXT_DEFAULTS['privacy.b13.l1b'])).toBe(lines.indexOf(SITE_TEXT_DEFAULTS['privacy.b13.l1']) + 1);
+    expect(lines).toHaveLength(6);
+  });
+
+  it('puts the immediate deletion of the attachments and the record between the two lines of §12', () => {
+    render(<PrivacyView texts={mergeSiteTexts({})} contact={CONTACT} />);
+
+    const section = screen.getByRole('heading', { name: SITE_TEXT_DEFAULTS['privacy.b14.heading'] }).closest('section');
+    const lines = Array.from((section as HTMLElement).querySelectorAll('li')).map((li) => li.textContent?.trim());
+
+    expect(lines.indexOf(SITE_TEXT_DEFAULTS['privacy.b14.l2b'])).toBe(lines.indexOf(SITE_TEXT_DEFAULTS['privacy.b14.l2']) + 1);
+    expect(lines.indexOf(SITE_TEXT_DEFAULTS['privacy.b14.l2b'])).toBe(lines.indexOf(SITE_TEXT_DEFAULTS['privacy.b14.l3']) - 1);
+  });
+});
