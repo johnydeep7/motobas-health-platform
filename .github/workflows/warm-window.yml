@@ -9,20 +9,17 @@
 # Render container without querying the API or Neon. This workflow never calls UptimeRobot or
 # changes monitor state, so Neon can still scale to zero.
 #
-# GitHub schedules are best-effort. The 08:52 Cairo run waits until 09:00 if it starts close to
-# its slot. Runs continue every 15 minutes through 20:37, with a final 20:45 ping. Render's
-# 15-minute idle timeout then keeps the service warm through 21:00. The script checks Cairo time
-# before each request; late scheduled runs and manual runs outside the window make no request.
+# GitHub schedules are best-effort, so the cron below is only a heartbeat in UTC and the script is what
+# decides: it reads the Cairo clock before every request, and a run outside 09:00-21:00 Cairo makes no
+# request at all. The hour range covers both Egyptian offsets (UTC+2 in winter, UTC+3 in summer), so the
+# window stays 09:00-21:00 Cairo all year without the cron changing, and daylight saving needs no edit.
+# A run that starts just before 09:00 waits for it; Render's 15-minute idle timeout keeps the service
+# warm between the last run of the day and 21:00.
 name: Warm window
 
 on:
   schedule:
-    - cron: '52 8 * * *'
-      timezone: 'Africa/Cairo'
-    - cron: '7,22,37,52 9-19 * * *'
-      timezone: 'Africa/Cairo'
-    - cron: '7,22,37,45 20 * * *'
-      timezone: 'Africa/Cairo'
+    - cron: '7,22,37,52 5-20 * * *'
   workflow_dispatch: {}
 
 permissions:
