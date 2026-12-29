@@ -34,6 +34,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export const BASE_ENV = {
   DISABLE_BOOKING_EXPIRY_JOB: 'true',
   DISABLE_OUTBOX_DISPATCHER: 'true',
+  // The retention pass counts the whole table; a suite that inserts old bookings must not have it looking at them.
+  DISABLE_RETENTION_JOB: 'true',
   RATE_LIMIT_MULTIPLIER: '1000',
   OTP_REQUIRED: 'false',
 };
