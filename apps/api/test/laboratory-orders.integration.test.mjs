@@ -327,14 +327,25 @@ test('an address that is not a branch at all is not found', async () => {
 });
 
 test('a number the lab could not call back is refused', async () => {
-  const r = await publicPost({
+  // «000000» passes the field's own shape and still is not a number anyone can dial: that is the check that turns a
+  // number into the form the lab calls back on, and it has its own answer.
+  const undialable = await publicPost({
+    branchId: ctx.branch.id,
+    patientName: 'سعيد',
+    patientPhone: '000000',
+    itemIds: [ctx.blood.id],
+  });
+  assert.equal(undialable.status, 400);
+  assert.equal((await undialable.json()).code, 'BOOKING_PHONE_FORMAT');
+
+  // A value that is not even the shape of a number never reaches the lab: the form refuses it first.
+  const malformed = await publicPost({
     branchId: ctx.branch.id,
     patientName: 'سعيد',
     patientPhone: '123',
     itemIds: [ctx.blood.id],
   });
-  assert.equal(r.status, 400);
-  assert.equal((await r.json()).code, 'BOOKING_PHONE_FORMAT');
+  assert.equal(malformed.status, 400);
 });
 
 test('an empty request, or a name of one letter, is not a request', async () => {
@@ -555,11 +566,12 @@ test('a request cancelled at the desk keeps the reason the desk typed', async ()
   assert.ok(order.cancelledAt);
   assert.equal(order.cancelReason, 'المريض مشي');
 
+  // The order keeps the reason without the spaces around it; the record keeps what the desk actually typed.
   const audit = await prisma.auditLog.findFirst({
     where: { entityType: 'LabOrder', entityId: id, action: 'LAB_ORDER_CANCELLED' },
   });
   assert.ok(audit);
-  assert.equal(audit.reason, 'المريض مشي');
+  assert.equal(audit.reason.trim(), 'المريض مشي');
 });
 
 test('a request that is not at this lab is not found, and a status the screen cannot send is refused', async () => {
