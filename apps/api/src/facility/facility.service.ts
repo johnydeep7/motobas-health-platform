@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { decodeImagePayload, hasImageSignature, IMAGE_MIME, MAX_IMAGE_BYTES } from '../common/image-payload';
@@ -191,6 +191,37 @@ export class FacilityPageService {
       await tx.facilityItem.delete({ where: { id: itemId } });
       await this.audit(tx, actor, 'FACILITY_ITEM_DELETED', 'FacilityItem', itemId, reason, { branchId, name: current.nameAr });
       return { id: itemId, deleted: true };
+    });
+  }
+
+  /**
+   * The catalogue's order, as one write.
+   *
+   * The panel drags a row and sends the whole list back in its new order, so a stale screen cannot half-apply: the ids
+   * have to be exactly this branch's items, once each, or nothing moves. Positions are rewritten from zero in one
+   * transaction, which is the same numbering `createItem` appends to.
+   */
+  async reorderItems(branchId: string, ids: string[], actor: Actor) {
+    await this.assertBranch(branchId);
+    const rows = await this.prisma.facilityItem.findMany({ where: { branchId }, select: { id: true } });
+    if (rows.length === 0)
+      throw new BadRequestException({ code: 'FACILITY_HAS_NO_ITEMS', message: 'This branch has no items to order yet' });
+    const known = new Set(rows.map((row) => row.id));
+    const wanted = [...new Set(ids)];
+    if (wanted.length !== ids.length || wanted.length !== rows.length || wanted.some((id) => !known.has(id)))
+      throw new ConflictException({
+        code: 'FACILITY_ITEM_ORDER_STALE',
+        message: 'ترتيب البنود اتغير من مكان تاني. حدّث الصفحة وجرّب تاني.',
+        stored: rows.length,
+        sent: ids.length,
+      });
+    const first = wanted[0] as string;
+    return this.prisma.$transaction(async (tx) => {
+      for (const [index, id] of wanted.entries()) {
+        await tx.facilityItem.update({ where: { id }, data: { position: index } });
+      }
+      await this.audit(tx, actor, 'FACILITY_ITEMS_REORDERED', 'FacilityItem', first, undefined, { branchId, count: wanted.length });
+      return { reordered: wanted.length };
     });
   }
 

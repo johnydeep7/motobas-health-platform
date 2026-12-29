@@ -6,7 +6,7 @@ import { TAB_KEYS } from '../../app/admin/manage/groups';
 import { inVisiblePanel } from '../helpers/admin-tab';
 
 /**
- * The panel has forty-one sections, and until now every visit to one of them threw the previous one away and read its rows
+ * The panel has forty-three sections, and until now every visit to one of them threw the previous one away and read its rows
  * again: the page came back to the top, the filters went back to their defaults, and the wait started over.
  *
  * These tests are about what a person sees, not about how it is built: the section he leaves is still there behind the

@@ -10,6 +10,7 @@ import {
   FacilityDeleteDto,
   FacilityItemCreateDto,
   FacilityItemUpdateDto,
+  FacilityItemsOrderDto,
   FacilityOfferCreateDto,
   FacilityOfferUpdateDto,
   FacilityPhotoUploadDto,
@@ -115,6 +116,19 @@ export class AdminManageController {
     @Body() body: FacilityDeleteDto,
   ) {
     return this.facility.deleteItem(branchId, itemId, { kind: 'ADMIN', adminId: req.platformAdmin!.id }, body.reason);
+  }
+
+  /**
+   * The catalogue in the panel's new order. A drag sends the whole list, so the write is one transaction and a screen
+   * that went stale is refused rather than half-applied.
+   */
+  @Post('branches/:branchId/items/reorder')
+  reorderFacilityItems(
+    @Req() req: PlatformAdminRequest,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Body() body: FacilityItemsOrderDto,
+  ) {
+    return this.facility.reorderItems(branchId, body.ids, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
   }
 
   @Post('branches/:branchId/offers')

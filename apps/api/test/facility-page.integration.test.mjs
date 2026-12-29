@@ -262,6 +262,73 @@ test('the admin edits and deletes any facility’s items, and every change is au
   );
 });
 
+test('the panel orders a branch’s catalogue in one write, and refuses a list that went stale', async () => {
+  const H = ctx.adminH;
+  // A branch of its own, so the order it asserts is the order it created rather than rows another test added.
+  const org = await prisma.organization.create({
+    data: { name: `Order ${tag}`, type: 'LABORATORY', verificationStatus: 'VERIFIED' },
+  });
+  const branch = await prisma.branch.create({
+    data: {
+      organizationId: org.id,
+      villageId: (await prisma.village.findFirstOrThrow({ where: { nameAr: `V-${tag}` } })).id,
+      name: 'فرع الترتيب',
+      addressLine: 'شارع 3',
+    },
+  });
+  const create = async (nameAr) => {
+    const r = await fetch(API + `/platform-admin/manage/branches/${branch.id}/items`, {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ nameAr }),
+    });
+    assert.equal(r.status, 201);
+    return (await r.json()).id;
+  };
+  const first = await create('تحليل أول');
+  const second = await create('تحليل تاني');
+  const third = await create('تحليل تالت');
+  const order = async (ids) =>
+    fetch(API + `/platform-admin/manage/branches/${branch.id}/items/reorder`, {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ ids }),
+    });
+  const positions = async () =>
+    (await prisma.facilityItem.findMany({ where: { branchId: branch.id }, orderBy: { position: 'asc' }, select: { id: true } })).map(
+      (row) => row.id,
+    );
+
+  assert.deepEqual(await positions(), [first, second, third], 'a new item is appended to the end');
+  const moved = await order([third, first, second]);
+  assert.equal(moved.status, 201);
+  assert.deepEqual(await positions(), [third, first, second]);
+  // The catalogue the lab's own screen and the public page read is the same order the panel just wrote.
+  const page = await (await fetch(API + `/platform-admin/manage/branches/${branch.id}/page`, { headers: H })).json();
+  assert.deepEqual(
+    page.items.map((i) => i.id),
+    [third, first, second],
+  );
+  const audit = await prisma.auditLog.findFirst({
+    where: { action: 'FACILITY_ITEMS_REORDERED', entityId: third, actorType: 'ADMIN' },
+  });
+  assert.ok(audit, 'a reorder is an admin change and lands in the log');
+
+  // A list that no longer matches the branch is refused rather than half-applied: a screen someone else changed
+  // meanwhile would otherwise renumber the rows it does not know about.
+  assert.equal((await order([first, second])).status, 409);
+  assert.equal((await order([first, second, third, randomUUID()])).status, 409);
+  assert.equal((await order([first, first, second])).status, 409);
+  assert.deepEqual(await positions(), [third, first, second], 'a refused order changes nothing');
+
+  const anonymous = await fetch(API + `/platform-admin/manage/branches/${branch.id}/items/reorder`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ids: [first, second, third] }),
+  });
+  assert.equal(anonymous.status, 401);
+});
+
 test('the page is shaped by the place’s type: a pharmacy leads with products', async () => {
   const clinicPage = await publicPage();
   assert.equal(clinicPage.facility.shape, 'SERVICES');
