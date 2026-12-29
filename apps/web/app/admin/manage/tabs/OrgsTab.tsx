@@ -187,8 +187,8 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
         </label>
         {newPolicy === 'CONFIRM' ? (
           <p className="hint" role="status" data-new-facility-warning>
-            <strong>تنبيه:</strong> المريض مش هيشوف ميعاد في المنشآت الجديدة. هيختار اليوم بس، والحجز يفضل غير مؤكد لحد ما العيادة
-            تأكده. ده عكس وعد ميعاد (ميعاد مؤكد على طول)، فسيبه كده بس لو ده اللي انت عايزه فعلًا.
+            <strong>تنبيه:</strong> المريض مش هيشوف ميعاد في المنشآت الجديدة. هيختار اليوم بس، والحجز يفضل غير مؤكد لحد ما العيادة تأكده. ده
+            عكس وعد ميعاد (ميعاد مؤكد على طول)، فسيبه كده بس لو ده اللي انت عايزه فعلًا.
           </p>
         ) : (
           <p className="hint">ده اللي بيطبق على أي منشأة تتضاف من هنا أو تسجل نفسها. المنشآت الموجودة مش بتتغير.</p>
@@ -214,7 +214,11 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
           <option value="UNVERIFIED">غير موثقة (تحتاج مراجعة)</option>
           <option value="VERIFIED">موثقة</option>
         </select>
-        <select aria-label="قبول الحجز" value={form.acceptance} onChange={(e) => setForm({ ...form, acceptance: e.target.value as '' | 'AUTO' | 'CONFIRM' })}>
+        <select
+          aria-label="قبول الحجز"
+          value={form.acceptance}
+          onChange={(e) => setForm({ ...form, acceptance: e.target.value as '' | 'AUTO' | 'CONFIRM' })}
+        >
           <option value="">قبول الحجز: زي الافتراضي ({newPolicy === 'CONFIRM' ? 'طلب حجز' : 'حجز مباشر'})</option>
           <option value="AUTO">قبول الحجز: حجز مباشر</option>
           <option value="CONFIRM">قبول الحجز: طلب حجز (العيادة تأكد الميعاد)</option>

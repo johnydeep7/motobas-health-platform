@@ -1,9 +1,5 @@
 import { IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateIf } from 'class-validator';
-import {
-  NEW_FACILITY_BOOKING_ACCEPTANCE_VALUES,
-  RULES,
-  type NewFacilityBookingAcceptance,
-} from './platform-rules.defaults';
+import { NEW_FACILITY_BOOKING_ACCEPTANCE_VALUES, RULES, type NewFacilityBookingAcceptance } from './platform-rules.defaults';
 
 const r = RULES;
 
