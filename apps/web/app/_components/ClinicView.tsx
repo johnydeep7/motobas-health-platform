@@ -199,7 +199,6 @@ export default function ClinicView({
       <SiteHeader back={false} />
       <div data-clinic-breadcrumb>
         <Breadcrumbs
-          light
           items={[
             { label: 'الرئيسية', href: '/' },
             { label: 'ميعادك', href: '/directory' },
