@@ -165,6 +165,69 @@ left with nobody who can manage it.
 `entity_id`, no name, email or phone. It exists so the clinic can see why an account disappeared. Everything else that
 identified the person is deleted, not deactivated.
 
+## Data retention (bookings, visit notes, attachments)
+
+The published privacy policy states, in the patient's own words, that booking data is kept 24 months from the
+appointment and then deleted (`privacy.b13.l1`) and that visit forms and attachments are deleted with the booking
+(`privacy.b13.l1b`), both in `packages/contracts/src/texts.ts`. `RetentionJobs` (`apps/api/src/retention/`) is the job
+behind those two sentences, and the period itself lives in one place: `RETENTION_MONTHS` in `retention.policy.ts`.
+
+**The age.** The appointment is the confirmed time, else the time the patient asked for, else the moment the request was
+made. The period is 24 calendar months in UTC, clamped to the last day of a shorter month, so 29 February never rolls
+the boundary into March. A booking whose appointment is exactly at the boundary is still inside the period; only
+strictly older is deleted.
+
+**What goes with a booking.** Its visit note and visit form, its attachment rows and their consents, the booking consent,
+the booking events, the WhatsApp code, the follow-up reminder, the slot holds, the staff notifications and the push
+subscriptions. Every one of those is a cascade in `prisma/schema.prisma`, so the delete is a single statement per booking
+and the tables cannot drift apart.
+
+**What the job never touches, whatever the switch says:**
+
+- a booking with a payment of any status, a dental case or a physiotherapy plan. Money outlives the booking, and a case
+  that still carries a price and a cost is the clinic's book of work. Payments are filtered in the query; the two case
+  tables name a booking with a plain column and no foreign key, so the job reads that list first and excludes it.
+- a booking younger than the period.
+- a booking whose stored files the bucket refused to delete. Its row waits for the next pass instead of leaving bytes in
+  the private bucket with nothing pointing at them. `visit_attachments.orphaned_at` is where the existing per-file path
+  records the same failure.
+- a patient profile. The profile is the patient's own file and the policy says «الملف الطبي بيفضل لحد ما تمسحه إنت». The
+  dry run counts the profiles that would be left with no booking, so the gap is visible in the numbers instead of being
+  discovered later.
+
+**Deletion is off until the owner opens it.** `RETENTION_DELETE_ENABLED` has to be the exact string `true`; unset, empty,
+`1`, `yes` and `TRUE` all leave the job counting only. With it closed every pass is a dry run: it counts and logs, and
+writes nothing at all.
+
+**Batches.** `RETENTION_BATCH_SIZE` (default 200) bookings per batch and `RETENTION_MAX_BATCHES` (default 20) batches per
+pass. A large backlog ends over a few passes rather than holding locks on the clinic's tables for one long delete.
+
+**Cadence.** Every `RETENTION_INTERVAL_MS` (default 6 hours), with a first pass `RETENTION_BOOT_DELAY_MS` (default 5
+minutes) after the process starts, because the free server sleeps when nobody visits it and a run fixed at 03:00 would
+be missed. `DISABLE_RETENTION_JOB=true` switches it off entirely.
+
+**Where the numbers are.** One log line per pass (`retention pass trigger=… mode=…`), and the pass is a beat named
+`data-retention` in the admin panel's «حالة الأتمتة» list. The beat's own line carries the counts and the oldest date
+(`dry-run: N bookings, N notes, N files, oldest YYYY-MM-DD`), so the number is readable from the panel without opening a
+log, and a stopped job shows as a stale beat rather than as silence. The panel shows this job and never switches it:
+opening the delete side stays a deploy.
+
+To open the delete side, after the dry-run numbers have been read and approved, set on the API service:
+
+    RETENTION_DELETE_ENABLED=true
+
+Then read the first delete pass in the log: it prints counted, deleted, failed, kept-for-money and profiles-left. Remove
+the variable to go back to counting only; the next pass is a dry run again.
+
+To see the same boundary by hand from a database console:
+
+    -- the boundary the job uses: 24 months before now, money bookings excluded
+    SELECT count(*) FROM bookings b
+    WHERE COALESCE(b.confirmed_start_at, b.preferred_start_at, b.created_at) < (now() AT TIME ZONE 'UTC') - interval '24 months'
+      AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.booking_id = b.id)
+      AND NOT EXISTS (SELECT 1 FROM dental_cases d WHERE d.booking_id = b.id)
+      AND NOT EXISTS (SELECT 1 FROM physio_plans p WHERE p.booking_id = b.id);
+
 ## Bookings in the admin panel
 `/admin/manage` → الحجوزات lists every booking on the platform across all clinics: one search box (reference, patient name or phone, service, doctor, clinic), and filters for status, clinic and a Cairo date range. Cancelling there is the clinic's own cancellation, so the slot goes back to available and any payment is settled the same way. Deleting needs a reason and the booking's reference typed, and is refused while the booking still holds a time (cancel first) or has a paid or refund-due payment; the audit entry keeps the reference, the patient, the clinic and the status it had. The public booking flow and the clinic panel are unchanged.
 

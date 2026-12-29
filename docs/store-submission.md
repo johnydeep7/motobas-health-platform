@@ -139,8 +139,13 @@ What is missing is nothing any more: the web page exists at `/delete-account`, b
 people who no longer have the app installed. It offers three routes and is honest about which one applies: the in-app
 erase, a self-service form that takes the booking reference and management code (the same pair the manage-booking page
 uses, valid until 7 days after the appointment), and a prefilled email request for anyone without the code, answered
-within 30 days. The retention sentence is the one already in `docs/OPERATIONS.md`: bookings are kept for the clinic's
-records without the patient's name and number.
+within 30 days.
+
+Retention follows the published policy rather than a shorter story for the store form: a booking is kept 24 months from
+its appointment and then deleted, and the visit notes, the visit forms and the attachments filed against it go with it.
+Until then the booking stays at the clinic with its reference and its time, and the erase above removes the name and the
+number earlier than that whenever the patient asks. The job that deletes at 24 months is `RetentionJobs` (see
+`docs/OPERATIONS.md`); its delete switch is off until the owner opens it, and until then it only counts and logs.
 
 ## The Arabic listing
 

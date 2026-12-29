@@ -38,6 +38,7 @@ import { VisitFollowUpsModule } from './visit-follow-ups/visit-follow-ups.module
 import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.module';
 import { SpecialtyFormsModule } from './specialty-forms/specialty-forms.module';
 import { LabsModule } from './labs/labs.module';
+import { RetentionModule } from './retention/retention.module';
 
 @Module({
   imports: [
@@ -80,6 +81,7 @@ import { LabsModule } from './labs/labs.module';
     VisitAttachmentsModule,
     SpecialtyFormsModule,
     LabsModule,
+    RetentionModule,
   ],
 })
 export class AppModule {}
