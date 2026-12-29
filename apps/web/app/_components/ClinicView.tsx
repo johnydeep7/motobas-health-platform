@@ -33,6 +33,7 @@ import {
 import type { ClinicPageData } from '../_lib/facility-data';
 import { BOOKING_MODE_AR } from '../_lib/labels';
 import SiteHeader from './SiteHeader';
+import Breadcrumbs from './Breadcrumbs';
 import MapOnTap from './MapOnTap';
 import { PlaceName } from '../_lib/place-name';
 import LabRequestForm from './LabRequestForm';
@@ -195,11 +196,17 @@ export default function ClinicView({
 
   return (
     <main className="shell search-page facility-page">
-      <SiteHeader />
-      <nav className="note" aria-label="مسار الصفحة" data-clinic-breadcrumb>
-        <a href="/">الرئيسية</a> · <a href="/directory">ميعادك</a> ·{' '}
-        <a href={`/directory/village/${encodeURIComponent(c.village.nameAr)}`}>{c.village.nameAr}</a> · <span>{c.organization.name}</span>
-      </nav>
+      <SiteHeader back={false} />
+      <div data-clinic-breadcrumb>
+        <Breadcrumbs
+          items={[
+            { label: 'الرئيسية', href: '/' },
+            { label: 'ميعادك', href: '/directory' },
+            { label: c.village.nameAr, href: `/directory/village/${encodeURIComponent(c.village.nameAr)}` },
+            { label: c.organization.name },
+          ]}
+        />
+      </div>
       <section className="clinic-head clinic-hero">
         {c.organization.logoUrl ? (
           <img className="clinic-logo" src={c.organization.logoUrl} alt={`شعار ${c.organization.name}`} width={76} height={76} />

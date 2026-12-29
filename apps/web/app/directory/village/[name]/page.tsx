@@ -11,6 +11,8 @@ import { KIND_AR } from '../../../_lib/kinds';
 import { jsonLdScript, villageJsonLd, villageMetadata } from '../../../_lib/seo';
 import { nextSlotLabel, specialtyVillagePath } from '../../../_lib/seo-pages';
 import SiteHeader from '../../../_components/SiteHeader';
+import Breadcrumbs from '../../../_components/Breadcrumbs';
+import VillageBlock from '../../../_components/VillageBlock';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,7 +57,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function VillagePage({ params }: { params: Params }) {
   const nameAr = villageName((await params).name);
-  const header = <SiteHeader />;
+  // The breadcrumb is the way up this page, so the lone «رجوع» row is not drawn here.
+  const header = <SiteHeader back={false} />;
 
   if (!isEnabled() || !nameAr) notFound();
   const [places, villages, features, groups] = await Promise.all([
@@ -95,14 +98,18 @@ export default async function VillagePage({ params }: { params: Params }) {
     return { name, list, href: group ? specialtyVillagePath(group, nameAr) : null };
   });
 
+  // The speciality with the most places starts open: a visitor lands on something they can act on, not on a wall of
+  // closed headings.
+  const largestSection = [...sections.entries()].sort((a, b) => b[1].length - a[1].length)[0]?.[0];
+
   return (
     <main className="shell search-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(villageJsonLd(nameAr, places)) }} />
       {header}
       <section className="results-head page-head">
-        <nav className="note" aria-label="مسار الصفحة" data-village-breadcrumb>
-          <a href="/directory">ميعادك</a> · <span>{nameAr}</span>
-        </nav>
+        <div data-village-breadcrumb>
+          <Breadcrumbs items={[{ label: 'الرئيسية', href: '/' }, { label: 'ميعادك', href: '/directory' }, { label: nameAr }]} />
+        </div>
         <p className="eyebrow">مطوبس وقراها</p>
         <h1 className="page-title">دكاترة وعيادات وصيدليات ومعامل {nameAr}</h1>
         <p data-village-summary>
@@ -110,24 +117,40 @@ export default async function VillagePage({ params }: { params: Params }) {
           {sections.size ? `: ${[...sections.keys()].slice(0, 6).join('، ')}` : ''}، بعناوينهم وتليفوناتهم ومواعيد العمل والتخصصات المتاحة
           في البلد.
         </p>
-        <DirectoryFilters items={filterItems} kindLabels={KIND_AR} initial={{ village: nameAr }} hideSpecialty />
+        <DirectoryFilters items={filterItems} kindLabels={KIND_AR} initial={{ village: nameAr }} hideSpecialty syncUrl={false} />
       </section>
+      {/* One block per speciality, closed by default so a village with ninety places reads as five headings instead of
+          ninety cards. The block with the most places starts open, so the page is never a set of questions with no
+          answer. Every place is still in the HTML inside its block: the limits below hide cards with CSS, and the
+          «شوف الكل» toggle is a checkbox, so nothing here depends on JavaScript to exist or to open. */}
       <section className="results-list" aria-live="polite">
-        {[...sections.entries()].map(([section, list]) => (
+        {[...sections.entries()].map(([section, list], index) => (
           <section key={section} data-dir-group>
-            <div className="section-heading">
-              <h2>{section}</h2>
-              <span data-dir-count>{list.length} مكان</span>
-            </div>
-            <div className="directory-grid">
-              {list.map((l) =>
-                cards ? (
-                  <FacilityCard key={l.id} place={l} showPhoto={features.FACILITY_CARD_PHOTO} />
-                ) : (
-                  <ResultCard key={l.id} place={l} kindLabel={KIND_AR[l.kind] ?? l.kind} search={search(l)} />
-                ),
+            <VillageBlock name={section} count={list.length} defaultOpen={section === largestSection}>
+              <input
+                type="checkbox"
+                className="village-block__toggle"
+                id={`village-all-${index + 1}`}
+                aria-label={`اعرض كل أماكن ${section}`}
+              />
+              <div className="directory-grid village-block__grid">
+                {list.map((l) =>
+                  cards ? (
+                    <FacilityCard key={l.id} place={l} showPhoto={features.FACILITY_CARD_PHOTO} />
+                  ) : (
+                    <ResultCard key={l.id} place={l} kindLabel={KIND_AR[l.kind] ?? l.kind} search={search(l)} />
+                  ),
+                )}
+              </div>
+              {list.length > 4 && (
+                <label
+                  className={list.length > 6 ? 'village-block__more' : 'village-block__more village-block__more--phone'}
+                  htmlFor={`village-all-${index + 1}`}
+                >
+                  شوف الـ{list.length} كلهم
+                </label>
               )}
-            </div>
+            </VillageBlock>
           </section>
         ))}
         <div className="empty-state" data-dir-empty hidden>

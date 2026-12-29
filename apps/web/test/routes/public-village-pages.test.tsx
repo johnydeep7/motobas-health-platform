@@ -57,7 +57,8 @@ describe('a village page in the directory', () => {
     expect(container.querySelector('h1')?.textContent).toBe('دكاترة وعيادات وصيدليات ومعامل إبيانة');
     expect(container.querySelector('[data-village-summary]')?.textContent).toContain('1 مكان');
     expect(container.querySelectorAll('[data-dir-card]')).toHaveLength(1);
-    expect(container.querySelector('[data-village-breadcrumb] a')?.getAttribute('href')).toBe('/directory');
+    // The breadcrumb is the whole path now: home, then the directory, then this village.
+    expect([...container.querySelectorAll('[data-village-breadcrumb] a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/directory']);
     // Each section links to its own page for this village, so a crawler walks from a village to «صيدلية في إبيانة».
     const sections = [...container.querySelectorAll('[data-village-specialties] a')].map((a) => a.getAttribute('href'));
     expect(sections).toContain('/specialty/%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9/' + encodeURIComponent('إبيانة'));
@@ -66,6 +67,29 @@ describe('a village page in the directory', () => {
     expect(others).toContain(`/directory/village/${encodeURIComponent('مطوبس')}`);
     expect(others).not.toContain(`/directory/village/${encodeURIComponent('إبيانة')}`);
     expect(urls(net.calls).some((u) => u.includes('village=%D8%A5%D8%A8%D9%8A%D8%A7%D9%86%D8%A9'))).toBe(true);
+  });
+
+  it('draws one closed block per speciality, keeps every place in the HTML, and opens the biggest one', async () => {
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    const places = [
+      ...Array.from({ length: 7 }, (_, i) => place(`a${i}`, `عيادة أسنان ${i}`, 'أسنان')),
+      ...Array.from({ length: 2 }, (_, i) => place(`b${i}`, `صيدلية ${i}`, 'صيدلية')),
+    ];
+    api({ items: places, villages });
+    const { container } = render(await VillagePage({ params: Promise.resolve({ name: encodeURIComponent('إبيانة') }) }));
+
+    const blocks = [...container.querySelectorAll('details[data-village-block]')];
+    expect(blocks).toHaveLength(2);
+    // Every place is in the HTML whether its block is open or not: the page is indexed, and the limits are CSS.
+    expect(container.querySelectorAll('[data-dir-card]')).toHaveLength(9);
+    // The block with the most places starts open, so the page is never a set of headings with nothing under them.
+    const open = blocks.filter((b) => b.hasAttribute('open'));
+    expect(open).toHaveLength(1);
+    expect(open[0].getAttribute('data-village-block')).toBe('أسنان');
+    // «شوف الكل» only exists where there is something left to show, and it is a label for a checkbox, not a script.
+    const more = container.querySelectorAll('.village-block__more');
+    expect(more).toHaveLength(1);
+    expect(more[0].getAttribute('for')).toBe(container.querySelector('.village-block__toggle')?.getAttribute('id'));
   });
 
   it('carries its own title, description and canonical address for search', async () => {

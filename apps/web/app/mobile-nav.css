@@ -616,6 +616,6 @@
      412x915: the day chip sat at 845-897 behind a bar that starts at 827, and a tap there hit «أرسل طلب الحجز».
      The padding is the bar plus the safe-area strip it already carries, so the two never share a pixel. */
   html:has(.book-submit-bar) {
-    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px));
   }
 }

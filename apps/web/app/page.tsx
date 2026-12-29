@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { Metadata } from 'next';
 import SiteFooter from './_components/SiteFooter';
 import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
@@ -91,13 +92,13 @@ export default async function HomePage() {
       case 'offers':
         return <HomeOffers offers={offers.slice(0, Math.max(0, section.limit))} texts={siteTexts} />;
       case 'steps':
-        return <HomeSteps steps={section.steps ?? []} />;
+        return <HomeSteps steps={section.steps ?? []} texts={siteTexts} />;
       case 'widget':
         return <HomeWidget section={section} />;
       case 'partner':
         return <HomePartner section={section} texts={siteTexts} />;
       case 'faq':
-        return <HomeFaq faqs={faqs} limit={section.limit} />;
+        return <HomeFaq faqs={faqs} limit={section.limit} texts={siteTexts} />;
       default:
         return null;
     }
@@ -148,8 +149,9 @@ export default async function HomePage() {
         )}
       </section>
 
+      {/* The sections are direct children of <main> so the stylesheet can alternate their surfaces down the page. */}
       {settings.sections.map((section) => (
-        <div key={section.key}>{draw(section.key)}</div>
+        <Fragment key={section.key}>{draw(section.key)}</Fragment>
       ))}
 
       <SiteFooter contact={contact} rankingNote={settings.rankingNoteAr} />

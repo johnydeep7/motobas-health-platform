@@ -1233,6 +1233,19 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   { key: 'delete.s7.terms', group: 'delete-account', label: 'التواصل — نص رابط الشروط', defaultAr: 'اقرأ شروط الاستخدام' },
   { key: 'delete.link.booking', group: 'delete-account', label: 'نص رابط إدارة الحجز', defaultAr: 'إدارة الحجز' },
   // ——— إطارات الرئيسية
+  // «السطر الصغير» above a section's title: the category the section belongs to. Added 29 December with the section head,
+  // so every one of these lines is his to word in the panel like the title under it.
+  { key: 'home.slots.eyebrow', group: 'home', label: 'مواعيد متاحة — السطر الصغير', defaultAr: 'احجز من غير ما تستنى' },
+  { key: 'home.specialties.eyebrow', group: 'home', label: 'التخصصات — السطر الصغير', defaultAr: 'الدليل الطبي' },
+  { key: 'home.specialties.more', group: 'home', label: 'التخصصات — رابط «كل التخصصات»', defaultAr: 'كل التخصصات' },
+  { key: 'home.openNow.eyebrow', group: 'home', label: 'مفتوح الآن — السطر الصغير', defaultAr: 'دلوقتي' },
+  { key: 'home.offers.eyebrow', group: 'home', label: 'العروض — السطر الصغير', defaultAr: 'عروض' },
+  { key: 'home.steps.eyebrow', group: 'home', label: 'ثلاث خطوات — السطر الصغير', defaultAr: 'إزاي تحجز' },
+  { key: 'home.steps.title', group: 'home', label: 'ثلاث خطوات — العنوان', defaultAr: 'الحجز في ثلاث خطوات' },
+  { key: 'home.faq.eyebrow', group: 'home', label: 'الأسئلة الشائعة — السطر الصغير', defaultAr: 'مساعدة' },
+  { key: 'home.faq.title', group: 'home', label: 'الأسئلة الشائعة — العنوان', defaultAr: 'أسئلة شائعة' },
+  { key: 'home.best.eyebrow', group: 'home', label: 'الأفضل عندنا — السطر الصغير', defaultAr: 'اختيارات' },
+  { key: 'home.featured.eyebrow', group: 'home', label: 'المتميزين — السطر الصغير', defaultAr: 'المتميزين' },
   { key: 'home.slots.title.today', group: 'home', label: 'مواعيد النهاردة — العنوان', defaultAr: 'مواعيد متاحة النهاردة' },
   { key: 'home.slots.title.next', group: 'home', label: 'أقرب مواعيد — العنوان', defaultAr: 'أقرب مواعيد متاحة' },
   { key: 'home.slots.more', group: 'home', label: 'رابط «كل المواعيد»', defaultAr: 'كل المواعيد' },
@@ -1470,6 +1483,11 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   { key: 'book.sendCode', group: 'book', label: 'زرار إرسال رمز التحقق', defaultAr: 'أرسل رمز التحقق' },
   { key: 'book.field.code', group: 'book', label: 'رمز التحقق — العنوان', defaultAr: 'رمز التحقق (6 أرقام)' },
   { key: 'book.verify', group: 'book', label: 'زرار التحقق', defaultAr: 'تحقق' },
+  // «لسه ناقص»: the line above the button that names what is still missing, so a patient never has to guess why the
+  // button is dim. Added 29 December; every word of it is his to change in the panel.
+  { key: 'book.missing.line', group: 'book', label: 'سطر «لسه ناقص» قبل زرار التأكيد', defaultAr: 'لسه ناقص:' },
+  { key: 'book.field.slot', group: 'book', label: 'الموعد — الاسم في سطر «لسه ناقص»', defaultAr: 'الموعد' },
+  { key: 'book.field.consent', group: 'book', label: 'الموافقة — الاسم في سطر «لسه ناقص»', defaultAr: 'الموافقة على الإقرار' },
   { key: 'book.hint.serviceNotLoaded', group: 'book', label: 'تلميح — الخدمة مش محمّلة', defaultAr: 'الخدمة مش محمّلة. حدّث الصفحة.' },
   { key: 'book.hint.preparing', group: 'book', label: 'تلميح — بنجهّز الحجز', defaultAr: 'بنجهّز الحجز…' },
   { key: 'book.hint.fillAndVerify', group: 'book', label: 'تلميح — اكتب وتحقق', defaultAr: 'اكتب اسمك ورقمك وتحقق منه لإكمال الحجز.' },
