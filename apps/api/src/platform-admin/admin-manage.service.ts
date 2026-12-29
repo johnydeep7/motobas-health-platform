@@ -392,12 +392,17 @@ export class AdminManageService {
 
   async createOrganization(adminId: string, dto: OrganizationCreateDto) {
     const status = dto.status ?? 'UNVERIFIED';
+    // «المنشأة الجديدة تبدأ إزاي»: the add form can name this facility's policy, and left alone it takes the one the owner
+    // set for new facilities in «المنشآت والفروع». Before this, a facility added from here stored no policy at all, and
+    // every service it added afterwards fell back to «طلب حجز», so the patient picked a day and never a time.
+    const acceptance = dto.bookingAcceptance ?? (await this.rules.newFacilityBookingAcceptance());
     return this.prisma.$transaction(async (tx) => {
       const org = await tx.organization.create({
         data: {
           name: dto.name.trim(),
           type: dto.type,
           verificationStatus: status,
+          bookingAcceptance: acceptance,
           verifiedAt: status === 'VERIFIED' ? new Date() : null,
           lastReviewedAt: status === 'VERIFIED' ? new Date() : null,
         },

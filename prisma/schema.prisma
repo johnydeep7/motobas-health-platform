@@ -1829,6 +1829,11 @@ model PlatformRule {
   patientEmailStartPerPhonePerHour Int?     @map("patient_email_start_per_phone_per_hour")
   patientEmailConfirmPerHour       Int?     @map("patient_email_confirm_per_hour")
   patientClinicConfirmPerHour      Int?     @map("patient_clinic_confirm_per_hour")
+  /// «المنشأة الجديدة تبدأ إزاي»: the booking policy every new facility opens with. AUTO means the patient picks a
+  /// published time and the appointment is confirmed on the spot; CONFIRM means a request the clinic confirms later.
+  /// Null means AUTO, the promise «ميعاد» makes, so a database that never saved this rule behaves like the product.
+  /// It decides new rows only. No existing facility's policy is read from here or rewritten by it.
+  newFacilityBookingAcceptance     String?  @map("new_facility_booking_acceptance") @db.VarChar(10)
   updatedAt                        DateTime @updatedAt @map("updated_at")
   updatedBy                        String?  @map("updated_by") @db.Uuid
 

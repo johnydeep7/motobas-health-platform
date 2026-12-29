@@ -9,6 +9,7 @@ import { ClinicLimitsService } from '../common/clinic-limits.service';
 import { normalizePhone } from '../booking/phone';
 import { clientIp } from '../common/client-ip';
 import { hashIp } from '../common/security-events';
+import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 
 /**
  * Shape check for an email identifier: exactly one "@", text on both sides, a dot inside the domain
@@ -62,6 +63,7 @@ export class ClinicSignupController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly limits: ClinicLimitsService,
+    private readonly rules: PlatformRulesService,
   ) {}
 
   @Post()
@@ -120,17 +122,24 @@ export class ClinicSignupController {
     }
 
     const passwordHash = await argon2.hash(dto.password);
+    // «المنشأة الجديدة تبدأ إزاي»: read from «قواعد المنصة» instead of being written here, so the owner decides in
+    // «المنشآت والفروع» whether a new facility books directly or takes requests. Direct booking is the promise «ميعاد»
+    // makes: the patient picks a published time and leaves with a confirmed appointment. Until the clinic publishes
+    // working hours its services have no time to offer, and the patient gets «اطلب حجز» instead of a phone number, so
+    // nothing is lost in the first hour either. The owner can still choose a mode per service, and the platform admin
+    // can flip a whole facility with «قبول الحجز».
+    const bookingAcceptance = await this.rules.newFacilityBookingAcceptance();
     try {
       const result = await this.prisma.$transaction(async (tx) => {
         const user = await tx.user.create({ data: { email, phone, passwordHash, displayName: dto.ownerName.trim(), status: 'ACTIVE' } });
-        // A place that registers itself opens on «تلقائي»: a booking is a real appointment on a published time, which is
-        // the promise «ميعاد» makes. The owner was on «يحتاج تأكيد» from 18 December until 28 December 2026, and he
-        // reversed it: a new facility that makes patients wait for a confirmation is the opposite of the product.
-        // Until the clinic publishes working hours its services have no time to offer, and the patient gets «اطلب حجز»
-        // instead of a phone number, so nothing is lost in the first hour either. The owner can still choose a mode per
-        // service, and the platform admin can flip the whole facility to «يحتاج تأكيد من العيادة» with «قبول الحجز».
         const org = await tx.organization.create({
-          data: { name: dto.clinicName.trim(), type: dto.type, verificationStatus: 'PENDING', specialtyAr, bookingAcceptance: 'AUTO' },
+          data: {
+            name: dto.clinicName.trim(),
+            type: dto.type,
+            verificationStatus: 'PENDING',
+            specialtyAr,
+            bookingAcceptance,
+          },
         });
         // «حدود الباقة»: the first branch of a brand-new clinic. A new row has no stage, so this passes; it is here so
         // the signup path is guarded by the same rule as every other path rather than by a promise that it is safe.

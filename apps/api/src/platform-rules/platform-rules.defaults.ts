@@ -273,3 +273,28 @@ export function clockToMinute(value: string): number | null {
   if (hour > 23 || minute > 59) return null;
   return hour * 60 + minute;
 }
+
+/**
+ * «المنشأة الجديدة تبدأ إزاي»: the booking policy a facility opens with when it is created, from any of the three
+ * doors that create one (the panel, the public sign-up, an owner opening their own organisation).
+ *
+ * AUTO is the promise the product makes: the patient picks a published time and leaves with a confirmed appointment.
+ * CONFIRM is a request the clinic has to accept, which means the patient chooses a day and no time, so it is a choice
+ * the owner makes on purpose and not a default anyone falls into. It is stored in `platform_rules` beside the other
+ * numbers he writes, so changing it is a save in the panel rather than a deploy, and a column that was never saved
+ * reads as AUTO.
+ */
+export const NEW_FACILITY_BOOKING_ACCEPTANCE_VALUES = ['AUTO', 'CONFIRM'] as const;
+export type NewFacilityBookingAcceptance = (typeof NEW_FACILITY_BOOKING_ACCEPTANCE_VALUES)[number];
+export const NEW_FACILITY_BOOKING_ACCEPTANCE_DEFAULT: NewFacilityBookingAcceptance = 'AUTO';
+
+/** What the panel calls each choice, in the words the facility's own «قبول الحجز» switch uses. */
+export const NEW_FACILITY_BOOKING_ACCEPTANCE_AR: Record<NewFacilityBookingAcceptance, string> = {
+  AUTO: 'حجز مباشر (الميعاد بيتأكد على طول)',
+  CONFIRM: 'طلب حجز (العيادة بتأكد الميعاد)',
+};
+
+/** A saved value as the policy in force: anything that is not a known choice reads as the default. */
+export function effectiveNewFacilityBookingAcceptance(value: unknown): NewFacilityBookingAcceptance {
+  return value === 'CONFIRM' ? 'CONFIRM' : NEW_FACILITY_BOOKING_ACCEPTANCE_DEFAULT;
+}
