@@ -35,6 +35,8 @@ import { BOOKING_MODE_AR } from '../_lib/labels';
 import SiteHeader from './SiteHeader';
 import MapOnTap from './MapOnTap';
 import { PlaceName } from '../_lib/place-name';
+import LabRequestForm from './LabRequestForm';
+import { sampleLabel, turnaroundLabel } from '@motobas/contracts';
 import { WHATSAPP_TEMPLATE_DEFAULTS, renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
 import type { WhatsappTemplates } from '../_lib/whatsapp';
 
@@ -99,6 +101,9 @@ export default function ClinicView({
       <section id="catalog" className="result-card stack-card" key="catalog">
         <h2>{catalogHeading(shape).title}</h2>
         <p className="note">{catalogHeading(shape).hint}</p>
+        {shape === 'TESTS' && (
+          <LabRequestForm branchId={c.id} labName={c.organization.name} tests={items.filter((item) => item.isAvailable !== false)} />
+        )}
         {groupItems(items).map((group) => (
           <div key={group.category ?? 'other'} className="catalog-group">
             {group.category && <h3>{group.category}</h3>}
@@ -111,7 +116,16 @@ export default function ClinicView({
                   </div>
                   <div className="catalog-side">
                     <span className="catalog-price">{formatPrice(item.price, item.currency)}</span>
-                    <span className={`facility-badge${item.isAvailable ? ' ok' : ' off'}`}>{item.isAvailable ? 'متوفر' : 'غير متوفر'}</span>
+                    <span className={`facility-badge${item.isAvailable ? ' ok' : ' off'}`}>
+                      {item.isAvailable ? (shape === 'TESTS' ? 'متاح' : 'متوفر') : shape === 'TESTS' ? 'مش متاح' : 'غير متوفر'}
+                    </span>
+                    {/* «المعمل»: a test's sample and how long its result takes are the two things a patient asks before
+                        he comes, so they are on the card and not in a note at the bottom of the page. */}
+                    {shape === 'TESTS' && (
+                      <span className="catalog-lab-facts">
+                        {sampleLabel(item.sampleType)} · {turnaroundLabel(item.turnaroundHours)}
+                      </span>
+                    )}
                   </div>
                 </article>
               ))}

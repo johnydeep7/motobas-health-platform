@@ -68,6 +68,10 @@ export function catalogHeading(shape: FacilityShape): { title: string; hint: str
       return { title: 'المنتجات والأسعار', hint: 'المنتجات اللي المكان بيوفرها، والسعر لو مسجّل.' };
     case 'DEPARTMENTS':
       return { title: 'الأقسام والخدمات', hint: 'الأقسام اللي موجودة في المكان والخدمات اللي بتتقدم فيها.' };
+    case 'TESTS':
+      // «المعمل»: a laboratory's catalogue is the reason a patient opened the page, so it is named for what it holds
+      // instead of the «خدمات إضافية» a clinic's extra items get.
+      return { title: 'التحاليل والأسعار', hint: 'كل تحليل بسعره، والعينة اللي محتاجها، ومدة النتيجة.' };
     default:
       return { title: 'خدمات إضافية', hint: 'خدمات تانية بيقدمها المكان غير الحجز.' };
   }

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import MobileSheet from './MobileSheet';
 import MobileTabBar from './MobileTabBar';
 import NavIcon from './NavIcon';
-import { CLINIC_TABS, CLINIC_TAB_VIEW, clinicTabFor } from '../_lib/clinic-nav';
+import { CLINIC_TABS, CLINIC_TAB_VIEW, LAB_TABS, LAB_TAB_VIEW, clinicTabFor, labTabFor } from '../_lib/clinic-nav';
 import type { MobileTab } from './MobileTabBar';
 import type { SheetGroup } from './MobileSheet';
 import type { StaffView } from '../staff/page-title';
@@ -28,6 +28,8 @@ export default function ClinicPhoneNav({
   hasDoctor,
   placeWord,
   servicesTabWord,
+  lab = false,
+  labCounts,
   onView,
   onLogout,
 }: {
@@ -39,29 +41,51 @@ export default function ClinicPhoneNav({
   hasDoctor: boolean;
   placeWord: string;
   servicesTabWord: string;
+  /** «المعمل»: the bar is the three queues and the catalogue, not the clinic's five. */
+  lab?: boolean;
+  /** The number in each of the lab's three queues, so a tab says how much work is behind it. */
+  labCounts?: Record<string, number>;
   onView: (view: StaffView | 'clinicHome') => void;
   onLogout: () => void;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
-  const current = clinicTabFor(view);
+  const current = lab ? labTabFor(view as StaffView) : clinicTabFor(view);
 
-  const tabs: MobileTab[] = CLINIC_TABS.filter((tab) => (tab.key === 'reports' || tab.key === 'clinic' ? canManage : true)).map((tab) => ({
-    key: tab.key,
-    label: tab.label,
-    icon:
-      tab.key === 'today'
-        ? 'calendar'
-        : tab.key === 'bookings'
-          ? 'bookings'
-          : tab.key === 'reports'
-            ? 'reports'
-            : tab.key === 'clinic'
-              ? 'clinic'
-              : 'more',
-    active: current === tab.key,
-    // The bookings tab carries the count of what the bell is holding: a new booking, a cancellation, a reschedule.
-    badge: tab.key === 'bookings' ? unread : undefined,
-  }));
+  const tabs: MobileTab[] = lab
+    ? LAB_TABS.map((tab) => ({
+        key: tab.key,
+        label: tab.label,
+        icon:
+          tab.key === 'inbox'
+            ? 'bookings'
+            : tab.key === 'working'
+              ? 'reports'
+              : tab.key === 'ready'
+                ? 'calendar'
+                : tab.key === 'catalog'
+                  ? 'clinic'
+                  : 'more',
+        active: current === tab.key,
+        // The incoming queue carries its own count: a request nobody has looked at is the one number a lab must see.
+        badge: tab.key === 'inbox' ? (labCounts?.REQUESTED ?? 0) || undefined : undefined,
+      }))
+    : CLINIC_TABS.filter((tab) => (tab.key === 'reports' || tab.key === 'clinic' ? canManage : true)).map((tab) => ({
+        key: tab.key,
+        label: tab.label,
+        icon:
+          tab.key === 'today'
+            ? 'calendar'
+            : tab.key === 'bookings'
+              ? 'bookings'
+              : tab.key === 'reports'
+                ? 'reports'
+                : tab.key === 'clinic'
+                  ? 'clinic'
+                  : 'more',
+        active: current === tab.key,
+        // The bookings tab carries the count of what the bell is holding: a new booking, a cancellation, a reschedule.
+        badge: tab.key === 'bookings' ? unread : undefined,
+      }));
 
   // The clinic's own screens, by the names the panel already uses for them.
   const clinicScreens: { key: StaffView; label: string }[] = [
@@ -75,7 +99,39 @@ export default function ClinicPhoneNav({
   ];
 
   const groups: SheetGroup[] = [];
-  if (canManage) {
+  // A laboratory's sheet is the account and nothing else: its queues and its catalogue are the four tabs, and every
+  // clinic screen behind «المزيد» is a screen it does not have.
+  if (lab) {
+    groups.push({
+      title: 'الحساب',
+      rows: [
+        ...(canManage ? [{ key: 'team', label: 'فريق العمل', icon: 'team' as const, href: '/staff/team' }] : []),
+        { key: 'password', label: 'كلمة المرور', icon: 'lock' as const, onSelect: () => onView('password') },
+        {
+          key: 'logout',
+          label: 'خروج',
+          danger: true,
+          detail: {
+            title: 'خروج من الحساب',
+            body: (close) => (
+              <div className="m-sheet-confirm">
+                <p>هترجع لشاشة الدخول، وهتحتاج تكتب كلمة المرور تاني لما تدخل.</p>
+                <div className="m-sheet-confirm-actions">
+                  <button type="button" className="btn btn-ghost" onClick={close}>
+                    سيبها
+                  </button>
+                  <button type="button" className="btn btn-danger" onClick={onLogout}>
+                    خروج
+                  </button>
+                </div>
+              </div>
+            ),
+          },
+        },
+      ],
+    });
+  }
+  if (canManage && !lab) {
     groups.push({
       title: 'الظهور والسمعة',
       rows: [
@@ -119,7 +175,7 @@ export default function ClinicPhoneNav({
 
   return (
     <>
-      {view === 'clinicHome' && canManage && (
+      {!lab && view === 'clinicHome' && canManage && (
         <div className="m-list-card" aria-label="شاشات العيادة">
           {clinicScreens.map((screen) => (
             <button
@@ -136,11 +192,15 @@ export default function ClinicPhoneNav({
         </div>
       )}
       <MobileTabBar
-        label="أقسام لوحة العيادة"
+        label={lab ? 'أقسام لوحة المعمل' : 'أقسام لوحة العيادة'}
         tabs={tabs}
         onSelect={(key) => {
           if (key === 'more') {
             setMoreOpen(true);
+            return;
+          }
+          if (lab) {
+            onView(LAB_TAB_VIEW[key as 'inbox' | 'working' | 'ready' | 'catalog']);
             return;
           }
           onView(CLINIC_TAB_VIEW[key as 'today' | 'bookings' | 'reports' | 'clinic']);

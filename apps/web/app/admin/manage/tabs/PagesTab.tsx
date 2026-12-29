@@ -61,7 +61,14 @@ export function PagesTab({ setMsg }: { setMsg: (m: string) => void }) {
                       </a>
                     </div>
                     {open === b.id && (
-                      <FacilityPagePanel call={adminCall} branchId={b.id} organizationId={o.id} admin title={`صفحة ${b.name}`} />
+                      <FacilityPagePanel
+                        call={adminCall}
+                        branchId={b.id}
+                        organizationId={o.id}
+                        admin
+                        lab={o.type === 'LABORATORY'}
+                        title={o.type === 'LABORATORY' ? `تحاليل وأسعار ${b.name}` : `صفحة ${b.name}`}
+                      />
                     )}
                   </div>
                 ))

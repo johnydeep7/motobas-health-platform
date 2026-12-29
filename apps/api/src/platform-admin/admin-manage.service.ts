@@ -18,6 +18,7 @@ import { hideListingsForOrganization, publishSignupListing } from './directory-l
 import { generateStrongPassword, passwordProblem, passwordRuleText } from '../auth/password-policy';
 import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
+import { refuseForeignLabRole } from '../common/membership-roles';
 import { looksLikeCode } from '../common/name-guard';
 import { specialtyClaiming } from '../common/specialty-groups';
 import { decodeImagePayload } from '../common/image-payload';
@@ -2478,8 +2479,11 @@ export class AdminManageService {
   }
 
   async addMember(adminId: string, organizationId: string, dto: MemberAddDto) {
-    const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
+    const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, type: true } });
     if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    // «فني معمل» exists only where there is a result to hand over. The panel offers the role in the same list as the
+    // others, so the refusal is here rather than in a screen that could be bypassed.
+    refuseForeignLabRole(dto.role, org.type);
     const email = dto.email.trim().toLowerCase();
     if (dto.branchId) {
       const branch = await this.prisma.branch.findFirst({ where: { id: dto.branchId, organizationId }, select: { id: true } });

@@ -50,5 +50,52 @@ export function clinicTabFor(view: StaffView | 'clinicHome'): ClinicTabKey {
     case 'payments':
     case 'password':
       return 'more';
+    // A laboratory has no day, no bookings and no reports, so none of the five clinic tabs is ever lit for it. The lab's
+    // own bar is below, and this branch only keeps the types honest for a view that should never reach it.
+    case 'labInbox':
+    case 'labWorking':
+    case 'labReady':
+    case 'labNew':
+      return 'more';
+  }
+}
+
+/**
+ * «المعمل»: a laboratory's bar. Three queues and the catalogue, because that is the whole of the work — a request
+ * arrives, it is worked, it is handed over — and everything else about the place is one sheet away.
+ */
+export type LabTabKey = 'inbox' | 'working' | 'ready' | 'catalog' | 'more';
+
+export const LAB_TABS: { key: LabTabKey; label: string }[] = [
+  { key: 'inbox', label: 'طلبات واردة' },
+  { key: 'working', label: 'شغال عليها' },
+  { key: 'ready', label: 'جاهزة' },
+  { key: 'catalog', label: 'التحاليل' },
+  { key: 'more', label: 'المزيد' },
+];
+
+/** The screen each lab tab opens. «المزيد» opens the sheet, so it has no screen of its own. */
+export const LAB_TAB_VIEW: Record<Exclude<LabTabKey, 'more'>, StaffView> = {
+  inbox: 'labInbox',
+  working: 'labWorking',
+  ready: 'labReady',
+  catalog: 'facility',
+};
+
+/** Which lab tab is lit for the screen on show. A walk-in request is taken from the incoming queue, so it stays there. */
+export function labTabFor(view: StaffView): LabTabKey {
+  switch (view) {
+    case 'labInbox':
+    case 'labNew':
+      return 'inbox';
+    case 'labWorking':
+      return 'working';
+    case 'labReady':
+      return 'ready';
+    case 'facility':
+    case 'profile':
+      return 'catalog';
+    default:
+      return 'more';
   }
 }

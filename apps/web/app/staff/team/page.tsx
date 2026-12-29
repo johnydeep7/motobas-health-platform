@@ -26,7 +26,16 @@ type Member = {
 type Branch = { id: string; name: string };
 type Specialty = { id: string; nameAr: string };
 
-const ROLE_AR: Record<string, string> = { OWNER: 'صاحب المنشأة', MANAGER: 'مدير', DOCTOR: 'دكتور', RECEPTION: 'استقبال', STAFF: 'موظف' };
+const ROLE_AR: Record<string, string> = {
+  OWNER: 'صاحب المنشأة',
+  MANAGER: 'مدير',
+  DOCTOR: 'دكتور',
+  RECEPTION: 'استقبال',
+  STAFF: 'موظف',
+  // «فني معمل»: the lab's own role. It works the requests and reads the catalogue; the catalogue itself, the page and
+  // the team stay with the owner and the manager.
+  LABORATORY: 'فني معمل',
+};
 const STATUS_AR: Record<string, string> = { ACTIVE: 'شغال', REVOKED: 'موقوف', INVITED: 'مدعو' };
 
 const api = apiClient('');
@@ -41,6 +50,8 @@ const passwordReasonOf = (data: unknown): string | null => {
 export default function TeamPage() {
   const [checking, setChecking] = useState(true);
   const [memberships, setMemberships] = useState<Membership[] | null>(null);
+  /** The kind of place the team belongs to: a laboratory is the only one that can give «فني معمل». */
+  const [orgType, setOrgType] = useState('');
   // Signed in, but not as an owner or manager of this place: the screen is closed to them, and it has to look closed.
   // An empty list of places to manage used to fall through to the management section, leaving the add-member form on
   // screen for a doctor and inviting an action the server refuses.
@@ -92,7 +103,11 @@ export default function TeamPage() {
       setOrgId(first.organizationId);
       setOrgName(first.organization.name);
       const org = await api(`/organizations/${first.organizationId}`);
-      if (org.ok) setBranches((org.data as { branches: Branch[] }).branches ?? []);
+      if (org.ok) {
+        setBranches((org.data as { branches: Branch[] }).branches ?? []);
+        // The place's kind, so the role list offers «فني معمل» at a laboratory and nowhere else.
+        setOrgType((org.data as { type?: string }).type ?? '');
+      }
       const sp = await api(`/organizations/${first.organizationId}/specialties`);
       if (sp.ok) setSpecialties(sp.data as Specialty[]);
       await loadMembers(first.organizationId);
@@ -298,6 +313,9 @@ export default function TeamPage() {
               <option value="RECEPTION">استقبال</option>
               <option value="DOCTOR">دكتور</option>
               <option value="STAFF">موظف</option>
+              {/* A laboratory is the only place that can give this role; the API refuses it everywhere else, so the
+                  screen does not offer a choice that would come back as a refusal. */}
+              {orgType === 'LABORATORY' && <option value="LABORATORY">فني معمل</option>}
               {memberships?.some((m) => m.role === 'OWNER') && <option value="MANAGER">مدير</option>}
             </select>
             <select

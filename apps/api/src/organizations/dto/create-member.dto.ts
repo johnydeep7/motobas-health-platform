@@ -6,7 +6,8 @@ export class CreateMemberDto {
   /** Needed only when this email has no account yet. */
   @IsOptional() @IsString() @Length(2, 120) displayName?: string;
   /** OWNER is deliberately absent: ownership is not handed out or taken away from this screen. */
-  @IsIn(['MANAGER', 'DOCTOR', 'RECEPTION', 'STAFF']) role!: 'MANAGER' | 'DOCTOR' | 'RECEPTION' | 'STAFF';
+  /** «LABORATORY» is the lab's own role and is refused for every other kind of place, in the service. */
+  @IsIn(['MANAGER', 'DOCTOR', 'RECEPTION', 'STAFF', 'LABORATORY']) role!: 'MANAGER' | 'DOCTOR' | 'RECEPTION' | 'STAFF' | 'LABORATORY';
   /** Leave empty for a person who works across all the clinic's branches. */
   @IsOptional() @IsUUID() branchId?: string;
   /** Only for a new account: the temporary password the owner hands over in person. */
