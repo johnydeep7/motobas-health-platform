@@ -446,6 +446,9 @@ export default function StaffPage() {
       setUnlinked(false);
       const start = `${ms[0].organizationId}|${ms[0].branchId ?? 'ALL'}`;
       setScope(start);
+      // A laboratory opens on its incoming queue, set here and not in an effect after the first paint: until the screen
+      // is chosen, the panel below renders the clinic's day and asks for bookings that a laboratory does not have.
+      if (!pwPromptRef.current && ms[0]?.organization.type === 'LABORATORY') setView('labInbox');
       void load(start, '');
       // A membership with no branch is the whole clinic, not a broken account. Owners and managers of a whole
       // clinic also get one entry per branch, so they can run schedules, phone bookings and services there.
@@ -1191,7 +1194,7 @@ export default function StaffPage() {
                     المكان ملوش فروع لسه. لازم يبقى فيه فرع قبل ما تنشر خدمات أو مواعيد. اطلب من إدارة ميعاد تضيف فرع.
                   </p>
                 ))}
-              {view === 'today' && panelBranchId && !clinicWide ? (
+              {!isLab && view === 'today' && panelBranchId && !clinicWide ? (
                 <TodayPanel
                   call={api3}
                   organizationId={scope.split('|')[0]}
@@ -1215,7 +1218,7 @@ export default function StaffPage() {
                   onCounts={setLabCounts}
                 />
               ) : null}
-              {view === 'today' && panelBranchId && !clinicWide ? (
+              {!isLab && view === 'today' && panelBranchId && !clinicWide ? (
                 <WaitlistPanel
                   call={api3}
                   organizationId={scope.split('|')[0]}
