@@ -53,6 +53,26 @@ export type SiteTextEntry = {
 };
 
 export const SITE_TEXTS: readonly SiteTextEntry[] = [
+  // ——— «إزاي الميعاد بيتأكد»: كلمتين للبادج، وسطر في الرئيسية. البادج بياخد وضعه من بيانات المكان نفسها،
+  // فالنص هنا هو الكلمات بس، وأي عيادة تغيّر وضعها البادج بيتغيّر معاها.
+  {
+    key: 'book.mode.badge.direct',
+    group: 'book',
+    label: '«إزاي الميعاد بيتأكد» — الوضع المباشر',
+    defaultAr: 'ميعاد مؤكد على طول',
+  },
+  {
+    key: 'book.mode.badge.request',
+    group: 'book',
+    label: '«إزاي الميعاد بيتأكد» — وضع الطلب',
+    defaultAr: 'العيادة بتأكد الطلب',
+  },
+  {
+    key: 'home.bookMode',
+    group: 'home',
+    label: 'سطر «إزاي الميعاد بيتأكد» في الرئيسية',
+    defaultAr: 'احجز من غير حساب، وهتلاقي على كل عيادة مكتوب إذا كان الميعاد بيتثبت على طول ولا محتاج تأكيد.',
+  },
   // ——— عن ميعاد
   { key: 'about.meta.title', group: 'about', label: 'عنوان الصفحة في جوجل', defaultAr: 'عن ميعاد' },
   {

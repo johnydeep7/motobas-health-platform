@@ -1,6 +1,7 @@
 'use client';
 
 import { PAID_LABEL_FEATURED, PAID_REASON_FEATURED } from '../_lib/paid-labels';
+import BookingModeNote from './BookingModeNote';
 
 import { useState } from 'react';
 import TrackLink from './TrackLink';
@@ -139,6 +140,9 @@ export default function FacilityCard({
           <span className="result-type">{kind}</span>
           {/* The speciality is worth its own chip only when it says something the kind does not: «صيدلية · صيدلية» reads as a mistake. */}
           {place.specialtyAr && place.specialtyAr !== kind && <span className="facility-card-specialty">{place.specialtyAr}</span>}
+          {/* «إزاي الميعاد بيتأكد»: on the card, so the patient knows before opening the place whether the time is
+              confirmed on the spot or waits for the clinic. */}
+          <BookingModeNote mode={place.bookingMode} className="book-mode-on-card" />
           {open && <span className={`open-now ${open.tone}`}>{open.text}</span>}
           {typeof distanceMeters === 'number' && (
             <span className="open-now" data-distance>

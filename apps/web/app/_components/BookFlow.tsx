@@ -1,5 +1,6 @@
 'use client';
 
+import BookingModeNote from './BookingModeNote';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -842,6 +843,11 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
           phone, consent), and a patient who has filled it should not have to hunt for the button at the end of it.
           It is the same button, sticky in the form's own flow, so it is the last thing on the page and always in
           reach. */}
+      {/* «إزاي الميعاد بيتأكد»: the last thing read before the button, because it decides what the patient expects
+          after tapping it. */}
+      <p className="book-mode-line">
+        <BookingModeNote mode={mode} />
+      </p>
       <div className="book-submit-bar" data-book-submit-bar>
         <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}>
           {mode === 'DIRECT' ? t('book.submit.confirm') : t('book.submit.request')}
