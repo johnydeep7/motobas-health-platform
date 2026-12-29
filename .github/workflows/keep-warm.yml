@@ -1,0 +1,70 @@
+# Keep the free Render service warm during the hours the site is expected to be used.
+#
+# This file is the replacement for warm-window.yml, which GitHub's scheduler stopped running after that workflow
+# was disabled by hand and re-enabled: it stayed `active` and never produced a scheduled run again, while
+# workflows that were never disabled kept firing. A new file is a new workflow identity, so its schedule is
+# registered from scratch.
+#
+# It sends one GET to /healthz on motobas-web, which warms the Render container without querying the API or Neon.
+# It never calls UptimeRobot and never changes monitor state, so Neon can still scale to zero.
+name: Keep warm
+
+on:
+  schedule:
+    - cron: '7,22,37,52 5-20 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-warm
+  cancel-in-progress: false
+
+jobs:
+  window:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Warm Render only during the Cairo window
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cairo_hour=$(TZ=Africa/Cairo date +%-H)
+          cairo_minute=$(TZ=Africa/Cairo date +%-M)
+          if [ "$cairo_hour" -eq 8 ] && [ "$cairo_minute" -ge 52 ]; then
+            today=$(TZ=Africa/Cairo date +%Y-%m-%d)
+            start=$(date -d "TZ=\"Africa/Cairo\" ${today} 09:00" +%s)
+            now=$(date -u +%s)
+            delay=$(( start - now ))
+            if [ "$delay" -gt 0 ] && [ "$delay" -le 600 ]; then
+              echo "Cairo $(TZ=Africa/Cairo date '+%H:%M:%S'): waiting ${delay}s until 09:00"
+              sleep "$delay"
+            fi
+          fi
+
+          cairo_hour=$(TZ=Africa/Cairo date +%-H)
+          if [ "$cairo_hour" -lt 9 ] || [ "$cairo_hour" -ge 21 ]; then
+            echo "Cairo $(TZ=Africa/Cairo date '+%Y-%m-%d %H:%M:%S %Z'): outside 09:00-21:00; skipping"
+            exit 0
+          fi
+
+          url="https://motobas-web.onrender.com/healthz"
+          code=""
+          for attempt in 1 2; do
+            code=$(curl -sS --request GET -o /dev/null -w "%{http_code} %{time_total}s" --max-time 180 "$url" || echo "no-answer")
+            case "$code" in
+              200*) break ;;
+            esac
+            if [ "$attempt" = 1 ]; then
+              echo "keep-warm ${url} -> ${code}; retrying in 10s (a cold start can outlast one attempt)" >&2
+              sleep 10
+            fi
+          done
+
+          echo "keep-warm ${url} -> ${code}"
+          case "$code" in
+            200*) ;;
+            *) echo "keep-warm ${url} did not answer 200: ${code}" >&2; exit 1 ;;
+          esac
