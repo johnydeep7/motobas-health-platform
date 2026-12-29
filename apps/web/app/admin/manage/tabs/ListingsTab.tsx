@@ -40,6 +40,12 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [bulkReason, setBulkReason] = useState('');
   const [bulkNote, setBulkNote] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
+  // «حوّل المكان لمنشأة»: the count comes first (a dry run that writes nothing), then the batch itself.
+  const [convReason, setConvReason] = useState('');
+  const [convLimit, setConvLimit] = useState('20');
+  const [convNote, setConvNote] = useState('');
+  const [convBusy, setConvBusy] = useState(false);
+  const [convPreview, setConvPreview] = useState<string | null>(null);
   const [toggling, setToggling] = useState<Record<string, boolean>>({});
   // A place that was just deleted stays in the list for the length of one fade, so the row leaves instead of the whole
   // list blinking away under the hand that deleted it.
@@ -125,6 +131,82 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
     );
     setMsg(`اتوثّق ${ok} من ${targets.length} مكان من لوحة التحكم.`);
     setBulkReason('');
+    void load();
+  }
+  /** «حوّل المكان لمنشأة»: one place, from the row it sits on. The button asks for a reason, like every other write here. */
+  async function convertOne(listing: Listing, reason: string): Promise<string> {
+    const r = await api(`/manage/directory-listings/${listing.id}/convert`, 'POST', { reason });
+    if (!r.ok) return errOf(r.data as Json);
+    setMsg(`اتحوّل ${listing.nameAr} لمنشأة: منشأة + فرع + خدمة «تواصل فقط». الحجز عليها مقفول.`);
+    void load();
+    return '';
+  }
+  /**
+   * The dry run: how many facilities, branches and services a batch would make, and which places are held back because
+   * their village has no row yet. It writes nothing, so it is safe to ask at any time.
+   */
+  async function previewConversion() {
+    setConvBusy(true);
+    setConvNote('');
+    const r = await api('/manage/directory-listings/convert', 'POST', {
+      reason: convReason.trim().length >= 5 ? convReason.trim() : 'معاينة تحويل الأماكن لمنشآت',
+      dryRun: true,
+    });
+    setConvBusy(false);
+    if (!r.ok) {
+      setConvPreview(null);
+      setConvNote(errOf(r.data as Json));
+      return;
+    }
+    const d = r.data as {
+      considered: number;
+      ready: number;
+      already: number;
+      needsVillage: number;
+      addressFromVillage: number;
+      villagesNeeded: Array<{ villageNameAr: string; places: number }>;
+    };
+    setConvPreview(
+      `هيتعمل ${d.ready} منشأة و${d.ready} فرع و${d.ready} خدمة افتراضية من ${d.considered} مكان · متحوّل خلاص ${d.already} · ` +
+        `مش هينفع ${d.needsVillage} (قراهم ناقصة) · عنوان مبدئي من القرية ${d.addressFromVillage}` +
+        (d.villagesNeeded.length ? ` · القرى الناقصة: ${d.villagesNeeded.map((v) => `${v.villageNameAr} (${v.places})`).join('، ')}` : ''),
+    );
+  }
+  /** The batch itself: the next N places that are not facilities yet, one transaction each. */
+  async function convertBatch() {
+    const reason = convReason.trim();
+    if (reason.length < 5) {
+      setConvNote('اكتب سبب 5 حروف على الأقل.');
+      return;
+    }
+    const limit = Number(convLimit) || 20;
+    setConvBusy(true);
+    setConvNote(`جاري التحويل (${limit} مكان)...`);
+    const r = await api('/manage/directory-listings/convert', 'POST', { reason, limit });
+    setConvBusy(false);
+    if (!r.ok) {
+      setConvNote(errOf(r.data as Json));
+      return;
+    }
+    const d = r.data as {
+      considered: number;
+      converted: number;
+      already: number;
+      needsVillage: string[];
+      failed: Array<{ listingName: string; error: string }>;
+    };
+    setConvNote(
+      `اتعمل ${d.converted} منشأة (فرع + خدمة لكل واحدة) من ${d.considered} مكان` +
+        (d.already ? ` · ${d.already} كان متحوّل خلاص` : '') +
+        (d.needsVillage.length ? ` · ${d.needsVillage.length} محتاجين قرية: ${d.needsVillage.slice(0, 3).join('، ')}` : '') +
+        (d.failed.length
+          ? ` · فشل ${d.failed.length}: ${d.failed
+              .slice(0, 2)
+              .map((x) => x.listingName)
+              .join('، ')}`
+          : ''),
+    );
+    setMsg(`تحويل الأماكن لمنشآت: ${d.converted} منشأة جديدة، والحجز عليها مقفول (تواصل فقط).`);
     void load();
   }
   return (
@@ -334,6 +416,39 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
               )}
             </div>
           )}
+          {/* «حوّل المكان لمنشأة»: the whole directory becomes facilities, in batches the owner controls. The count comes
+              first and writes nothing; the batch after it converts the next N places, one transaction each. */}
+          <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <strong style={{ fontSize: 13 }}>تحويل الأماكن لمنشآت</strong>
+            <input
+              aria-label="سبب التحويل"
+              placeholder="سبب التحويل (5 حروف على الأقل)"
+              value={convReason}
+              onChange={(e) => setConvReason(e.target.value)}
+              style={{ padding: 6, flex: 1, minWidth: 220 }}
+            />
+            <input
+              aria-label="عدد الأماكن في الدفعة"
+              placeholder="عدد الدفعة"
+              value={convLimit}
+              onChange={(e) => setConvLimit(e.target.value.replace(/[^0-9]/g, ''))}
+              style={{ padding: 6, width: 90 }}
+            />
+            <button type="button" disabled={convBusy} onClick={() => void previewConversion()}>
+              {convBusy ? '...' : 'معاينة (مفيش كتابة)'}
+            </button>
+            <button type="button" disabled={convBusy} onClick={() => void convertBatch()}>
+              {convBusy ? 'جاري التحويل...' : 'حوّل الدفعة'}
+            </button>
+            {(convPreview || convNote) && (
+              <span className="note" role="status">
+                {convNote || convPreview}
+              </span>
+            )}
+            <span className="note" style={{ flexBasis: '100%' }}>
+              كل منشأة بتتعمل بفرع وخدمة افتراضية «تواصل فقط»: مفيش حجز ومفيش رسالة بتطلع لأي رقم.
+            </span>
+          </div>
           <div className="results-list">
             {shown.map((l) => (
               <article
@@ -418,6 +533,11 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                     <span className="note">مش مربوط بمنشأة (معلومات بس، مش بيتحجز منه).</span>
                   )}
                 </p>
+                {!l.organization && (
+                  <p>
+                    <ReasonBtn label="حوّل المكان لمنشأة" onRun={(reason) => convertOne(l, reason)} />
+                  </p>
+                )}
                 <ListingSources listing={l} />
                 <p className="note">المواعيد: {hoursSummary(l.hours)}</p>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' }}>

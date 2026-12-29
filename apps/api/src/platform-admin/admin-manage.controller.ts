@@ -38,6 +38,8 @@ import {
   DoctorUpdateDto,
   DoctorVisibilityDto,
   ListingCreateDto,
+  ListingConvertOneDto,
+  ListingConversionDto,
   ListingHoursDto,
   ListingUpdateDto,
   ListingVisibilityDto,
@@ -611,6 +613,26 @@ export class AdminManageController {
     @Body() body: { organizationId: string; reason: string; branchId?: string },
   ) {
     return this.manage.linkDirectoryListing(req.platformAdmin!.id, id, body.organizationId, body.reason, body.branchId);
+  }
+
+  /**
+   * «حوّل المكان لمنشأة»: one place becomes an organisation, a branch and one default service, and the place is linked
+   * to them. Idempotent: a place that is already a facility comes back as ALREADY with nothing written.
+   */
+  @Post('directory-listings/:id/convert') convertListing(
+    @Req() req: PlatformAdminRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: ListingConvertOneDto,
+  ) {
+    return this.manage.convertDirectoryListing(req.platformAdmin!.id, id, body);
+  }
+
+  /**
+   * The same for a batch, with `dryRun` for the count that comes before it: what would be made, what is already a
+   * facility, and which villages have no row yet. A dry run writes nothing.
+   */
+  @Post('directory-listings/convert') convertListings(@Req() req: PlatformAdminRequest, @Body() body: ListingConversionDto) {
+    return this.manage.convertDirectoryListings(req.platformAdmin!.id, body);
   }
 
   @Post('directory-listings/:id/unlink') unlinkListing(
