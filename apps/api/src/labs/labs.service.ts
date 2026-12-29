@@ -8,6 +8,8 @@ import { DeskLabRequestDto, LabRequestDto } from './labs.dto';
 export { LAB_MANAGE_ROLES, LAB_WORK_ROLES, canWorkLabOrders, roleAllowedForType, refuseForeignLabRole } from '../common/membership-roles';
 
 type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
+/** Who moved a request: the lab's own signed-in user, or the platform admin. Both land in the same log. */
+type LabActor = { kind: 'USER'; userId: string } | { kind: 'ADMIN'; adminId: string };
 
 /** How many requests one screen returns at once. The queues are worked from the top, so this is a day's work, not a year's. */
 export const LAB_QUEUE_PAGE_SIZE = 100;
@@ -198,7 +200,10 @@ export class LabsService {
         select: { id: true, createdAt: true },
       });
       if (input.actorUserId)
-        await this.audit(tx, input.actorUserId, 'LAB_ORDER_CREATED', order.id, undefined, { branchId, source: input.source });
+        await this.audit(tx, { kind: 'USER', userId: input.actorUserId }, 'LAB_ORDER_CREATED', order.id, undefined, {
+          branchId,
+          source: input.source,
+        });
       return order;
     });
   }
@@ -265,8 +270,32 @@ export class LabsService {
   /** The one move on a request, refused unless the state machine in the contracts package allows it. */
   async move(userId: string, organizationId: string, branchId: string, orderId: string, status: string, reason?: string) {
     await this.labBranch(branchId, organizationId);
+    return this.applyMove({ kind: 'USER', userId }, branchId, status, reason, orderId, organizationId);
+  }
+
+  /**
+   * The same move, made by the platform admin when a lab calls about a request it cannot find.
+   *
+   * The rules are the ones the lab's own screen uses: the contracts package's state machine, and no step backwards,
+   * because an admin who could walk a delivered result back to «طلب جديد» would make the patient's page lie. What is
+   * different is the row it leaves: the log says an administrator moved it, and which one.
+   */
+  async moveForAdmin(adminId: string, branchId: string, orderId: string, status: string, reason?: string) {
+    await this.labBranch(branchId);
+    return this.applyMove({ kind: 'ADMIN', adminId }, branchId, status, reason, orderId);
+  }
+
+  /** One move, whichever side asked for it: the same refusal, the same audit row, a different actor on it. */
+  private async applyMove(
+    actor: LabActor,
+    branchId: string,
+    status: string,
+    reason: string | undefined,
+    orderId: string,
+    organizationId?: string,
+  ) {
     const order = await this.prisma.labOrder.findFirst({
-      where: { id: orderId, organizationId, branchId },
+      where: { id: orderId, branchId, ...(organizationId ? { organizationId } : {}) },
       select: { id: true, status: true },
     });
     if (!order) throw new NotFoundException({ code: 'LAB_ORDER_NOT_FOUND', message: 'Request not found' });
@@ -288,7 +317,7 @@ export class LabsService {
     }
     await this.prisma.$transaction(async (tx) => {
       await tx.labOrder.update({ where: { id: orderId }, data });
-      await this.audit(tx, userId, `LAB_ORDER_${status}`, orderId, reason, { branchId, from: order.status, to: status });
+      await this.audit(tx, actor, `LAB_ORDER_${status}`, orderId, reason, { branchId, from: order.status, to: status });
     });
     return { id: orderId, status };
   }
@@ -313,15 +342,15 @@ export class LabsService {
     return this.list(branch.organizationId, branchId);
   }
 
-  private audit(tx: Tx, userId: string | null, action: string, entityId: string, reason?: string, metadata?: Record<string, unknown>) {
+  private audit(tx: Tx, actor: LabActor, action: string, entityId: string, reason?: string, metadata?: Record<string, unknown>) {
     return tx.auditLog.create({
       data: {
-        ...(userId ? { actorUserId: userId, actorType: AuditActorType.USER } : { actorType: AuditActorType.USER }),
+        ...(actor.kind === 'USER' ? { actorUserId: actor.userId, actorType: AuditActorType.USER } : { actorType: AuditActorType.ADMIN }),
         action,
         entityType: 'LabOrder',
         entityId,
         reason: reason?.slice(0, 500) ?? null,
-        metadata: (metadata ?? {}) as Prisma.InputJsonValue,
+        metadata: { ...(actor.kind === 'ADMIN' ? { platformAdminId: actor.adminId } : {}), ...(metadata ?? {}) } as Prisma.InputJsonValue,
       },
     });
   }

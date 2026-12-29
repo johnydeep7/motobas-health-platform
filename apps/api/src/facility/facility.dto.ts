@@ -1,11 +1,14 @@
 import {
   ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   Matches,
   Max,
@@ -52,6 +55,17 @@ export class FacilityItemUpdateDto {
   @IsOptional() @IsIn(LAB_SAMPLE_KEYS, { message: 'نوع العينة لازم يكون من القائمة.' }) sampleType?: string | null;
   /** null clears it, and the page says the lab will say how long the result takes. */
   @IsOptional() @IsInt() @Min(1) @Max(720) turnaroundHours?: number | null;
+}
+
+/**
+ * The catalogue in its new order, as the panel's drag sent it: every item the branch has, first to last.
+ *
+ * The whole list rather than a moved row, because a list of ids is the only shape that can be checked against what the
+ * branch really holds: a screen someone else changed meanwhile sends a list that no longer matches, and the write is
+ * refused instead of half-applied. The ceiling is the same 200 items a facility may keep.
+ */
+export class FacilityItemsOrderDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @IsUUID('4', { each: true }) ids!: string[];
 }
 
 export class FacilityOfferCreateDto {

@@ -37,6 +37,8 @@ import NavIcon from '../../_components/NavIcon';
 import { GROUPS, TAB_KEYS } from './groups';
 import type { AdminTab, SectionCounts } from './groups';
 import { PagesTab } from './tabs/PagesTab';
+import { ItemsTab } from './tabs/ItemsTab';
+import { LabQueueTab } from './tabs/LabQueueTab';
 import { OrgsTab } from './tabs/OrgsTab';
 import { ServicesTab } from './tabs/ServicesTab';
 import { DoctorsTab } from './tabs/DoctorsTab';
@@ -76,6 +78,8 @@ const SECTION_READS: Record<string, string[]> = {
   legal: ['/manage/legal-settings'],
   orgs: ['/manage/organizations', '/manage/places', '/manage/medical-services', '/manage/doctors'],
   pages: ['/manage/organizations'],
+  items: ['/manage/organizations'],
+  lab: ['/manage/organizations'],
   services: ['/manage/medical-services'],
   doctors: ['/manage/doctors', '/manage/organizations', '/manage/specialties'],
   specialties: ['/manage/specialties'],
@@ -471,6 +475,11 @@ export default function ManagePage() {
                   <PagesTab setMsg={setMsg} />
                 </TabPanel>
               )}
+              {openTabs.includes('items') && (
+                <TabPanel shown={tab === 'items'}>
+                  <ItemsTab setMsg={setMsg} />
+                </TabPanel>
+              )}
               {openTabs.includes('services') && (
                 <TabPanel shown={tab === 'services'}>
                   <ServicesTab setMsg={setMsg} />
@@ -524,6 +533,11 @@ export default function ManagePage() {
               {openTabs.includes('bookings') && (
                 <TabPanel shown={tab === 'bookings'}>
                   <BookingsTab setMsg={setMsg} />
+                </TabPanel>
+              )}
+              {openTabs.includes('lab') && (
+                <TabPanel shown={tab === 'lab'}>
+                  <LabQueueTab setMsg={setMsg} />
                 </TabPanel>
               )}
               {openTabs.includes('followups') && (

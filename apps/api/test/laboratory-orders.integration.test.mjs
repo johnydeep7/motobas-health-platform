@@ -593,6 +593,70 @@ test('a request that is not at this lab is not found, and a status the screen ca
   assert.equal(badStatus.status, 400);
 });
 
+test('the panel moves a request on the lab’s own rules, and the log says an administrator did it', async () => {
+  // A request the lab cannot find is often one sitting in the wrong queue, which is the case this move exists for.
+  const sent = await publicPost({
+    branchId: ctx.branch.id,
+    patientName: 'هدى سامي',
+    patientPhone: '01098765432',
+    itemIds: [ctx.sugar.id],
+  });
+  assert.equal(sent.status, 201);
+  const { reference } = await sent.json();
+  const { id } = await remember(reference);
+  const move = (status, headers = ctx.admin) =>
+    fetch(API + `/platform-admin/manage/branches/${ctx.branch.id}/lab/orders/${id}`, {
+      method: 'PATCH',
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+
+  // Nobody signed in cannot move anything, and a clinic's branch is not a lab.
+  assert.equal((await move('IN_PROGRESS', {})).status, 401);
+  const notALab = await fetch(API + `/platform-admin/manage/branches/${ctx.clinicBranch.id}/lab/orders/${id}`, {
+    method: 'PATCH',
+    headers: { ...ctx.admin, 'content-type': 'application/json' },
+    body: JSON.stringify({ status: 'IN_PROGRESS' }),
+  });
+  assert.equal(notALab.status, 400);
+  assert.equal((await notALab.json()).code, 'LAB_NOT_A_LABORATORY');
+  const missing = await fetch(API + `/platform-admin/manage/branches/${ctx.branch.id}/lab/orders/${randomUUID()}`, {
+    method: 'PATCH',
+    headers: { ...ctx.admin, 'content-type': 'application/json' },
+    body: JSON.stringify({ status: 'IN_PROGRESS' }),
+  });
+  assert.equal(missing.status, 404);
+  assert.equal((await missing.json()).code, 'LAB_ORDER_NOT_FOUND');
+
+  assert.equal((await move('IN_PROGRESS')).status, 200);
+  assert.equal((await move('READY')).status, 200);
+  // Backwards is refused, exactly as the lab's own screen refuses it.
+  const backwards = await move('IN_PROGRESS');
+  assert.equal(backwards.status, 409);
+  assert.equal((await backwards.json()).code, 'LAB_ORDER_INVALID_MOVE');
+  // A status the state machine has no word for never reaches it.
+  assert.equal((await move('DONE')).status, 400);
+
+  const row = await prisma.labOrder.findUniqueOrThrow({ where: { id }, select: { status: true } });
+  assert.equal(row.status, 'READY', 'a refused move leaves the request where it was');
+
+  const admin = await prisma.platformAdmin.findFirstOrThrow({ where: { email: { contains: tag } } });
+  const audits = await prisma.auditLog.findMany({
+    where: { entityType: 'LabOrder', entityId: id, action: { in: ['LAB_ORDER_IN_PROGRESS', 'LAB_ORDER_READY'] } },
+    select: { action: true, actorType: true, metadata: true },
+  });
+  assert.equal(audits.length, 2);
+  for (const audit of audits) {
+    assert.equal(audit.actorType, 'ADMIN', 'the log says an administrator moved it, not the lab');
+    assert.equal(audit.metadata.platformAdminId, admin.id);
+  }
+
+  // The lab's own queue is the same answer: the request left «طلبات واردة» for «جاهزة للتسليم».
+  const queue = await adminCall('GET', `/platform-admin/manage/branches/${ctx.branch.id}/lab/orders`);
+  const listed = (await queue.json()).orders.find((o) => o.id === id);
+  assert.equal(listed.status, 'READY');
+});
+
 test('the panel answers a lab that calls about a request it cannot find', async () => {
   const anonymous = await fetch(API + `/platform-admin/manage/branches/${ctx.branch.id}/lab/orders`);
   assert.equal(anonymous.status, 401);
