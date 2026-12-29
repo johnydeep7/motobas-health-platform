@@ -372,9 +372,18 @@ export function HomePartner({ section, texts }: { section: HomepageSection; text
  * attribute. Everything on it comes from the payload: the count is the platform's, the goal and the words are his, and
  * when there is nothing true to draw the API sends null and the section does not exist.
  */
+/**
+ * The counter speaks only when it has something true to say. Below this many counted units the figure is mostly test
+ * data, and a small number on the front page reads worse than no number at all. Nothing is deleted and nothing in the
+ * database changes: the section simply does not render until the count is real. 20 is the floor the owner picked on
+ * 29 December 2026.
+ */
+const CHALLENGE_MIN_VISIBLE = 20;
+
 export function HomeChallenge({ challenge, texts }: { challenge: HomepagePayload['challenge']; texts?: SiteTexts }) {
   const t = textReader(texts ?? {});
   if (!challenge) return null;
+  if (challenge.value < CHALLENGE_MIN_VISIBLE) return null;
   const n = (value: number) => value.toLocaleString('ar-EG');
   const vars = {
     value: n(challenge.value),
