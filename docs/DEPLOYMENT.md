@@ -1,5 +1,8 @@
 # Deployment
 
+Shipping needs a token that only the agent doing the work holds: see `docs/DEPLOY-ACCESS.md` for how to get one, how to
+push with it, and what to do when it expires.
+
 What runs in production, how a change reaches it, how to take it back, and the one dependency that can break the next
 deploy if it is removed without care. This describes the service as it stands after the cutover on 13 December 2026.
 `docs/SINGLE-SERVICE.md` has the reasoning and the measurements behind that change.
@@ -20,15 +23,15 @@ the API in one container:
 middleware still signs the visitor's address with `INTERNAL_PROXY_SECRET` for the API to verify before it counts a rate
 limit.
 
-| | |
-| --- | --- |
-| Service | `motobas-web`, id `srv-dc68a915efls73ari1u0`, Free, Frankfurt |
-| URL | https://motobas-web.onrender.com |
-| Source | `johnydeep7/motobas-health-platform`, branch `main`, auto-deploy on commit: **on** |
-| Build | `npm ci --include=dev && npm run db:generate && npm run build:api && API_INTERNAL_URL=http://127.0.0.1:4000 npm run build:web` |
-| Start | `node scripts/migrate-deploy.mjs && sh scripts/start-merged.sh` |
-| Health check | `/healthz`, answered by the site, and only when the API behind it reaches the database |
-| API health | `/api/v1/health`, which also reports the release that is serving |
+|              |                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Service      | `motobas-web`, id `srv-dc68a915efls73ari1u0`, Free, Frankfurt                                                                  |
+| URL          | https://motobas-web.onrender.com                                                                                               |
+| Source       | `johnydeep7/motobas-health-platform`, branch `main`, auto-deploy on commit: **on**                                             |
+| Build        | `npm ci --include=dev && npm run db:generate && npm run build:api && API_INTERNAL_URL=http://127.0.0.1:4000 npm run build:web` |
+| Start        | `node scripts/migrate-deploy.mjs && sh scripts/start-merged.sh`                                                                |
+| Health check | `/healthz`, answered by the site, and only when the API behind it reaches the database                                         |
+| API health   | `/api/v1/health`, which also reports the release that is serving                                                               |
 
 The `release` field is `<APP_VERSION or "motobas-api">@<first seven characters of the commit>`. The prefix still says
 `motobas-api` because that is the fallback name in `apps/api/src/common/sentry.ts`; the commit after the `@` is the one
@@ -94,11 +97,11 @@ is why the migration lives in the start command instead.
 
 Nothing secret is in the repository. Three groups, and it matters which is which:
 
-| Group | Keys | Where the value lives |
-| --- | --- | --- |
-| Fixed in the Blueprint | `NODE_ENV`, `TRUST_PROXY`, `DIRECTORY_SHOW_UNVERIFIED`, `OTP_REQUIRED`, `MESSAGING_PROVIDER`, `PUBLIC_DIRECTORY_ENABLED`, `DISABLE_AUTOMATION_JOBS`, `DISABLE_PATIENT_REMINDERS` | `render.yaml`, in the repository |
-| Set in the dashboard (`sync: false`) | `NEXT_PUBLIC_SITE_URL`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Render → `motobas-web` → Environment |
-| Resolved from `motobas-api` (`fromService`) | the nine listed in the next section | Render → `motobas-api` → Environment |
+| Group                                       | Keys                                                                                                                                                                             | Where the value lives                |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Fixed in the Blueprint                      | `NODE_ENV`, `TRUST_PROXY`, `DIRECTORY_SHOW_UNVERIFIED`, `OTP_REQUIRED`, `MESSAGING_PROVIDER`, `PUBLIC_DIRECTORY_ENABLED`, `DISABLE_AUTOMATION_JOBS`, `DISABLE_PATIENT_REMINDERS` | `render.yaml`, in the repository     |
+| Set in the dashboard (`sync: false`)        | `NEXT_PUBLIC_SITE_URL`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`                                                         | Render → `motobas-web` → Environment |
+| Resolved from `motobas-api` (`fromService`) | the nine listed in the next section                                                                                                                                              | Render → `motobas-api` → Environment |
 
 `API_INTERNAL_URL` is declared in `render.yaml` with the loopback address the site's rewrite and its server-side
 rendering use, which is the same value the build command and `start-merged.sh` pass. `NEXT_PUBLIC_API_BASE_URL` was
@@ -124,17 +127,17 @@ to a constant salt and the hashed visitor addresses in `security_events` can be 
 
 `render.yaml` declares only `motobas-web`, and nine of its keys are `fromService` references to `motobas-api`:
 
-| Key | What it is |
-| --- | --- |
-| `DATABASE_URL` | The Neon PostgreSQL URL (pooled). The migration strips `-pooler` for its own connection. |
-| `WEB_ORIGIN` | The site's public origin. Drives the CSRF origin check, the absolute links the API builds, and the CORS allowlist for non-browser callers. |
-| `OTP_SECRET` | Signs phone-verification codes. Unused while `OTP_REQUIRED=false`, needed the moment it is turned back on. |
-| `INTERNAL_PROXY_SECRET` | The site signs the visitor's address with it; the API verifies that signature before counting a rate limit. |
-| `WEB_PUSH_PUBLIC_KEY` | VAPID public key for the browser reminder button. Without it the site simply does not offer reminders. |
-| `WEB_PUSH_PRIVATE_KEY` | The matching private key, which the API signs push messages with. |
-| `WEB_PUSH_SUBJECT` | The VAPID contact (`mailto:` address) sent to the push service. |
-| `SECURITY_EVENT_SALT` | Salt for the hashed addresses in `security_events`. |
-| `STAFF_INITIAL_PASSWORD` | The initial password the admin panel gives a clinic or staff account it creates, when the admin does not type one. |
+| Key                      | What it is                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`           | The Neon PostgreSQL URL (pooled). The migration strips `-pooler` for its own connection.                                                   |
+| `WEB_ORIGIN`             | The site's public origin. Drives the CSRF origin check, the absolute links the API builds, and the CORS allowlist for non-browser callers. |
+| `OTP_SECRET`             | Signs phone-verification codes. Unused while `OTP_REQUIRED=false`, needed the moment it is turned back on.                                 |
+| `INTERNAL_PROXY_SECRET`  | The site signs the visitor's address with it; the API verifies that signature before counting a rate limit.                                |
+| `WEB_PUSH_PUBLIC_KEY`    | VAPID public key for the browser reminder button. Without it the site simply does not offer reminders.                                     |
+| `WEB_PUSH_PRIVATE_KEY`   | The matching private key, which the API signs push messages with.                                                                          |
+| `WEB_PUSH_SUBJECT`       | The VAPID contact (`mailto:` address) sent to the push service.                                                                            |
+| `SECURITY_EVENT_SALT`    | Salt for the hashed addresses in `security_events`.                                                                                        |
+| `STAFF_INITIAL_PASSWORD` | The initial password the admin panel gives a clinic or staff account it creates, when the admin does not type one.                         |
 
 **Why they still resolve today.** A Blueprint `fromService` reference is read from the service in the same workspace,
 and a suspended service still exists: its settings are still stored and still readable. So the values were resolved
@@ -286,12 +289,12 @@ a service's filters when the field is absent.
 The API process runs four loops. They belong to `motobas-web` now, because the old API is suspended and cannot run
 anything:
 
-| Job | Cadence | Code | Off switch |
-| --- | --- | --- | --- |
-| Outbox dispatcher | 30 s | `apps/api/src/messaging/outbox.dispatcher.ts` | `DISABLE_OUTBOX_DISPATCHER` |
-| Booking expiry | 5 min | `apps/api/src/booking/booking-expiry.job.ts` | `DISABLE_BOOKING_EXPIRY_JOB` |
-| Daily digest | 10 min, first pass about 20 s after boot | `apps/api/src/automation/automation.jobs.ts` | `DISABLE_AUTOMATION_JOBS` |
-| Patient browser reminders | 10 min, first pass about 45 s after boot | `apps/api/src/patient-push/patient-reminder.jobs.ts` | `DISABLE_PATIENT_REMINDERS` |
+| Job                       | Cadence                                  | Code                                                 | Off switch                   |
+| ------------------------- | ---------------------------------------- | ---------------------------------------------------- | ---------------------------- |
+| Outbox dispatcher         | 30 s                                     | `apps/api/src/messaging/outbox.dispatcher.ts`        | `DISABLE_OUTBOX_DISPATCHER`  |
+| Booking expiry            | 5 min                                    | `apps/api/src/booking/booking-expiry.job.ts`         | `DISABLE_BOOKING_EXPIRY_JOB` |
+| Daily digest              | 10 min, first pass about 20 s after boot | `apps/api/src/automation/automation.jobs.ts`         | `DISABLE_AUTOMATION_JOBS`    |
+| Patient browser reminders | 10 min, first pass about 45 s after boot | `apps/api/src/patient-push/patient-reminder.jobs.ts` | `DISABLE_PATIENT_REMINDERS`  |
 
 Both `DISABLE_AUTOMATION_JOBS` and `DISABLE_PATIENT_REMINDERS` are `"false"` in `render.yaml`, so the merged service
 owns them. They were `"true"` during the overlap with the old API, and they were turned back on only after it was
