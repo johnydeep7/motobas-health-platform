@@ -1089,6 +1089,7 @@ export function BranchServices({
           </button>{' '}
           <EditBtn
             small
+            clearable={['price']}
             fields={[
               { key: 'bookingMode', label: 'طريقة الحجز', value: s.bookingMode, type: 'select', options: Object.entries(BOOKING_MODE_AR) },
               {
@@ -1104,6 +1105,8 @@ export function BranchServices({
             ]}
             onSave={async (c, reason) => {
               const body: Record<string, unknown> = { ...c };
+              // Empty box = remove the price. The API reads null as «مفيش سعر», and a missing key as «متغيّرش».
+              if (body.price === '') body.price = null;
               if (typeof body.doctorId === 'string' && body.doctorId === '__none') {
                 delete body.doctorId;
                 body.clearDoctor = true;

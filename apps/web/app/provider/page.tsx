@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
 import { track } from '../_lib/track';
 import { addressMapLink, blockLabel, cairoWeekday, hoursForDay, mapLink } from '../_lib/clinic';
-import { bookingCta, bookingState, servicePrice } from '../_lib/facility';
+import { bookingCta, bookingState, facilityWord, servicePrice } from '../_lib/facility';
 import SiteHeader from '../_components/SiteHeader';
 import { doctorName } from '../_lib/names';
 
@@ -53,6 +53,8 @@ export default function ProviderPage() {
   const [state, setState] = useState<'loading' | 'ok' | 'missing'>('loading');
   const [href, setHref] = useState('');
   const [today] = useState(() => cairoWeekday());
+  // A laboratory's service page must not say «العيادة». A clinic's word is «العيادة», so its page is unchanged.
+  const word = d ? facilityWord(d.branch.organization.type) : 'العيادة';
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get('id');
     setHref(window.location.href);
@@ -107,7 +109,8 @@ export default function ProviderPage() {
               <strong>سعر الكشف:</strong> {servicePrice(d.price, d.currency, Boolean(d.priceVerifiedAt))}
             </p>
             <p>
-              <strong>الدفع:</strong> كاش في العيادة{d.onlinePaymentAvailable ? '، أو أونلاين وقت الحجز' : ''}. الحجز نفسه مجاني.
+              <strong>الدفع:</strong> كاش في {word}
+              {d.onlinePaymentAvailable ? '، أو أونلاين وقت الحجز' : ''}. الحجز نفسه مجاني.
             </p>
             {d.durationMinutes && (
               <p>
@@ -143,7 +146,7 @@ export default function ProviderPage() {
             })()}
             {d.branch.phone && (
               <a className="btn btn-ghost" href={`tel:${d.branch.phone}`}>
-                اتصل بالعيادة
+                اتصل ب{word}
               </a>
             )}
             <a
@@ -156,10 +159,10 @@ export default function ProviderPage() {
             </a>
           </div>
           <div className="booking-summary">
-            <h2>العيادة</h2>
+            <h2>{word}</h2>
             <p>
               <strong>مواعيد العمل النهاردة:</strong>{' '}
-              {todayHours.length ? todayHours.map(blockLabel).join('، ') : 'مش مسجلة. كلم العيادة قبل ما تروح.'}
+              {todayHours.length ? todayHours.map(blockLabel).join('، ') : `مش مسجلة. كلم ${word} قبل ما تروح.`}
             </p>
             {d.branch.directions && (
               <p>
@@ -181,7 +184,7 @@ export default function ProviderPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  العيادة على الخريطة
+                  {word} على الخريطة
                 </a>
               ) : (
                 <a
@@ -194,7 +197,7 @@ export default function ProviderPage() {
                 </a>
               )}
               <a className="btn btn-ghost" href={`/clinic/${d.branch.id}`}>
-                كل بيانات العيادة ومواعيدها
+                {word === 'العيادة' ? 'كل بيانات العيادة ومواعيدها' : `كل بيانات ${word} ومواعيد العمل`}
               </a>
             </div>
           </div>

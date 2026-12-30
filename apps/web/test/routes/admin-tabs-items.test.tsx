@@ -167,6 +167,25 @@ describe('the catalogue section', () => {
     expect(String(saved.init?.body)).toBe(JSON.stringify({ price: 150 }));
   });
 
+  it('clears a service price when he empties the box, so a price can be removed and not only set', async () => {
+    const api = panel((url, init) =>
+      url.includes('/branches/b1/services/s2') && init?.method === 'PATCH' ? { body: { id: 's2' } } : undefined,
+    );
+    render(<ManagePage />);
+    await openTab();
+
+    const row = document.querySelectorAll('[data-service]')[1] as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: 'تعديل' }));
+    fireEvent.change(within(row).getByLabelText('السعر'), { target: { value: '' } });
+    fireEvent.click(within(row).getByRole('button', { name: 'حفظ' }));
+
+    await waitFor(() => expect(api.calls.some((c) => c.url.includes('/branches/b1/services/s2'))).toBe(true));
+    const saved = api.calls.find((c) => c.url.includes('/branches/b1/services/s2'))!;
+    expect(saved.init?.method).toBe('PATCH');
+    // null, not 0 and not an empty string: the API reads it as «امسح السعر» and clears the confirmation with it.
+    expect(String(saved.init?.body)).toBe(JSON.stringify({ price: null }));
+  });
+
   it('hides an item, adds one, and deletes one with the reason the API records', async () => {
     const api = panel((url, init) => {
       if (url.includes('/branches/b1/items') && (init?.method ?? 'GET') === 'POST') return { body: { id: 'i3' } };

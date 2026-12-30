@@ -1162,6 +1162,8 @@ export class AdminManageService {
     // The platform admin has the final say on a price. An explicit switch wins; otherwise a price the admin types here
     // is itself a confirmation, so no path can leave a stored price permanently unreadable by patients.
     if (dto.priceVerified !== undefined) data.priceVerifiedAt = dto.priceVerified ? new Date() : null;
+    // Clearing a price clears its confirmation with it: a service with no price has nothing to confirm.
+    else if (dto.price === null) data.priceVerifiedAt = null;
     else if (dto.price !== undefined) data.priceVerifiedAt = new Date();
     if (dto.clearDoctor) data.doctorId = null;
     else if (dto.doctorId !== undefined) data.doctorId = dto.doctorId;

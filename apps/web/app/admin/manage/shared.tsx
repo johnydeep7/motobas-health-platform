@@ -158,12 +158,19 @@ export function EditBtn({
   needReason,
   small,
   label,
+  clearable,
 }: {
   fields: EField[];
   onSave: (changes: Record<string, string | number>, reason: string) => Promise<string>;
   needReason?: boolean;
   small?: boolean;
   label?: string;
+  /**
+   * Keys where an emptied box means «امسح القيمة», not «مفيش تغيير». Without it a value could be set and never
+   * unset: the diff below treated an empty box as an untouched one. The caller receives '' for that key and decides
+   * what clearing means for its own endpoint (the service price sends null).
+   */
+  clearable?: string[];
 }) {
   const init = () => Object.fromEntries(fields.map((f) => [f.key, f.value == null ? '' : String(f.value)]));
   const [open, setOpen] = useState(false);
@@ -237,7 +244,12 @@ export function EditBtn({
             for (const f of fields) {
               const nv = v[f.key].trim();
               const ov = f.value == null ? '' : String(f.value);
-              if (nv !== ov && nv !== '') changes[f.key] = f.type === 'number' ? Number(nv) : nv;
+              if (nv === ov) continue;
+              if (nv === '') {
+                if (clearable?.includes(f.key)) changes[f.key] = '';
+                continue;
+              }
+              changes[f.key] = f.type === 'number' ? Number(nv) : nv;
             }
             if (!Object.keys(changes).length) {
               setErr('مفيش تغيير.');

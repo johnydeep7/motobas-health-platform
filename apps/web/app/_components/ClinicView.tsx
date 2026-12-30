@@ -23,6 +23,7 @@ import {
   catalogHeading,
   cairoWeekdayToday,
   facilityShape,
+  facilityWord,
   formatPrice,
   groupItems,
   hoursToShow,
@@ -74,6 +75,9 @@ export default function ClinicView({
 
   const facility = c.facility;
   const shape = facilityShape(c.organization.type);
+  // The word the page uses for the place itself. A laboratory's page must not tell a patient to "contact the clinic";
+  // a clinic's own word is «العيادة», so its page reads exactly as it did before.
+  const placeWord = facilityWord(c.organization.type);
   const shown = useMemo(() => hoursToShow(facility?.publishedHours, c.hours), [facility, c]);
   const todayHours = useMemo(() => hoursForDay(shown.rows, today), [shown, today]);
   const gallery = useMemo(() => {
@@ -159,7 +163,8 @@ export default function ClinicView({
                   <strong>السعر:</strong> {servicePrice(s.price, s.currency, Boolean(s.priceVerifiedAt))}
                 </p>
                 <p>
-                  <strong>طريقة الحجز:</strong> {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode}
+                  <strong>طريقة الحجز:</strong>{' '}
+                  {s.bookingMode === 'CONTACT_ONLY' ? `تواصل مع ${placeWord}` : (BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode)}
                   {s.durationMinutes ? ` · مدة الكشف نحو ${arabicDigits(s.durationMinutes)} دقيقة` : ''}
                 </p>
                 {state === 'BOOKABLE' && s.nextSlotAt ? (
@@ -170,7 +175,9 @@ export default function ClinicView({
                   <p className="note">{cta.note}</p>
                 )}
                 <div className="result-meta">
-                  <span>{s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع نقدًا أو إلكترونيًا' : 'الحجز مجاني، والدفع نقدًا في العيادة'}</span>
+                  <span>
+                    {s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع نقدًا أو إلكترونيًا' : `الحجز مجاني، والدفع نقدًا في ${placeWord}`}
+                  </span>
                   <div className="result-links">
                     {cta.href ? <a href={cta.href}>{cta.label}</a> : c.phone ? <a href={`tel:${c.phone}`}>{cta.label}</a> : null}
                     <a href={`/provider?id=${s.id}`}>تفاصيل الخدمة</a>

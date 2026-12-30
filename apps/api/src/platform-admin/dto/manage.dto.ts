@@ -209,7 +209,8 @@ export class BranchServiceUpdateDto {
   @IsOptional() @IsInt() @Min(5) @Max(480) durationMinutes?: number;
   @IsOptional() @IsInt() @Min(0) @Max(120) bufferMinutes?: number;
   @IsOptional() @IsInt() @Min(1) @Max(100) capacity?: number;
-  @IsOptional() @IsNumber() @Min(0) @Max(1000000) price?: number;
+  /** null = امسح السعر (يرجع «مش مسجّل»). عدم إرسال الحقل = مفيش تغيير. */
+  @IsOptional() @IsNumber() @Min(0) @Max(1000000) price?: number | null;
   @IsOptional() @IsString() @MaxLength(1000) preparationInstructions?: string;
   @IsOptional() @IsBoolean() homeCollectionAvailable?: boolean;
   @IsOptional() @IsBoolean() acceptsOnlinePayment?: boolean;
