@@ -525,7 +525,9 @@ export class DirectoryListingsService {
     // list that asked for all of those rows only to keep the nearest of each would grow with the places themselves.
     // So the nearest time, the three a patient can book on the spot and the days the place has times on come back as
     // one grouped statement (placeCardSlots), and the rows behind the answer stay in the database.
-    const slots = await this.placeCardSlots([...bookingOrgs], now);
+    // An empty list is not "no times": the statement joins its ids into one row of parameters, and no ids is a
+    // statement it refuses to build. A page where every place is suspended is a page with no times at all.
+    const slots = bookingOrgs.size > 0 ? await this.placeCardSlots([...bookingOrgs], now) : [];
     // A price reaches a patient only after the clinic's own price was verified. An unverified price is not a promise,
     // so the card is handed null and says nothing about money rather than a number nobody confirmed. The statement
     // hands that price back with each time it belongs to.
