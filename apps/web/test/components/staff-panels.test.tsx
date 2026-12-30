@@ -115,7 +115,7 @@ describe('reports panel', () => {
     render(<ReportsPanel load={load} base="/reports" />);
 
     expect(await screen.findByText('تقرير اليوم')).toBeInTheDocument();
-    expect(screen.getByText('٢')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('مريض (بدون إلغاءات)')).toBeInTheDocument();
     expect(screen.getByText(/مؤكد: ٢ · قيد المراجعة: ١/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /حجوزات يوم 2026-12-07 بالساعة/ })).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe('reports panel', () => {
     expect(screen.getByText('تنزيل ملف (CSV)')).toBeInTheDocument();
     expect(screen.getByText('تنزيل ملف (Excel)')).toBeInTheDocument();
     expect(screen.getByText('أكتر يوم زحمة الأحد.')).toBeInTheDocument();
-    expect(screen.getByText('+١٢٪')).toBeInTheDocument();
+    expect(screen.getByText('+12% عن الفترة اللي قبلها')).toBeInTheDocument();
     expect(screen.getByText(/متوسط آخر ٤ أسابيع/)).toBeInTheDocument();
     expect(screen.getByText('كشف باطنة: ٢٠ (٥٠٪)')).toBeInTheDocument();
     expect(call).toBeTypeOf('function');
@@ -168,14 +168,15 @@ describe('reports panel', () => {
     render(<ReportsPanel load={load} base="/reports" />);
     await screen.findByText('تقرير اليوم');
 
-    fireEvent.change(screen.getByLabelText('الفترة'), { target: { value: 'custom' } });
+    // The window is a row of pills now, not a select: one press, and the custom dates appear beside it.
+    fireEvent.click(screen.getByRole('button', { name: 'فترة مخصصة' }));
     expect(screen.getByLabelText('من')).toBeInTheDocument();
     expect(screen.getByLabelText('إلى')).toBeInTheDocument();
 
     pickDate('من', '2026-11-01');
     await waitFor(() => expect(seen.some((p) => p.includes('from=2026-11-01'))).toBe(true));
 
-    fireEvent.change(screen.getByLabelText('الفترة'), { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'آخر ٧ أيام' }));
     await waitFor(() => expect(screen.queryByLabelText('من')).not.toBeInTheDocument());
   });
 

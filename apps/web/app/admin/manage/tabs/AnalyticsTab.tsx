@@ -6,7 +6,8 @@ import { CHANNEL_AR } from '../labels';
 import { errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Analytics } from '../types';
-import { PlaceName } from '../../../_lib/place-name';
+import { ReportStat, ReportStats } from '../../../_components/ReportBlocks';
+import { arabicDigits, figure } from '../../../_lib/digits';
 
 export function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [data, setData] = useState<Analytics | null>(null);
@@ -48,44 +49,31 @@ export function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
           <option value="90">آخر 90 يوم</option>
         </select>
       </div>
-      {/* The numbers are tiles, not a paragraph: this is the screen the owner reads to judge the site, and a rate or a
-        count has to be scannable in one glance. Every number uses tabular figures so a refresh never shifts the row. */}
-      <div className="report-cards">
-        <div className="report-card report-tile">
-          <p className="report-big tnum">{t.pageViews.WEBSITE ?? 0}</p>
-          <p>زيارات الموقع</p>
-        </div>
-        <div className="report-card report-tile">
-          <p className="report-big tnum">{t.pageViews.APP ?? 0}</p>
-          <p>زيارات التطبيق</p>
-        </div>
-        <div className="report-card report-tile">
-          <p className="report-big tnum">{(t.providerViews.WEBSITE ?? 0) + (t.providerViews.APP ?? 0)}</p>
-          <p>
-            زيارات صفحات مقدمي الخدمة (موقع {t.providerViews.WEBSITE ?? 0} · تطبيق {t.providerViews.APP ?? 0})
-          </p>
-        </div>
-        <div className="report-card report-tile">
-          <p className="report-big tnum">{t.contactTaps.CALL ?? 0}</p>
-          <p>ضغطات اتصال</p>
-        </div>
-        <div className="report-card report-tile">
-          <p className="report-big tnum">{t.contactTaps.WHATSAPP ?? 0}</p>
-          <p>ضغطات واتساب</p>
-        </div>
-        <div className="report-card report-tile">
-          <p className="report-big tnum">{t.contactTaps.DIRECTIONS ?? 0}</p>
-          <p>ضغطات الاتجاهات</p>
-        </div>
-        <div className="report-card report-tile">
-          <p className="report-big tnum">{[...bookingsBySource.values()].reduce((a, b) => a + b, 0)}</p>
-          <p>حجوزات ({[...bookingsBySource.entries()].map(([s, n]) => `${SRC[s] ?? s} ${n}`).join(' · ') || 'لا يوجد'})</p>
-        </div>
-        <div className="report-card report-tile">
-          <p className="report-big tnum">{[...confirmedBySource.values()].reduce((a, b) => a + b, 0)}</p>
-          <p>مؤكدة أو منفذة (بالمصدر)</p>
-        </div>
-      </div>
+      {/* The numbers are figures, not a paragraph: this is the screen the owner reads to judge the site, and a rate or a
+        count has to be scannable in one glance. Same block as the clinic's report (ReportBlocks), so the two screens
+        cannot drift apart. */}
+      <ReportStats>
+        {[
+          { label: 'زيارات الموقع', value: figure(t.pageViews.WEBSITE ?? 0) },
+          { label: 'زيارات التطبيق', value: figure(t.pageViews.APP ?? 0) },
+          {
+            label: 'زيارات صفحات مقدمي الخدمة',
+            value: figure((t.providerViews.WEBSITE ?? 0) + (t.providerViews.APP ?? 0)),
+            hint: `موقع ${arabicDigits(t.providerViews.WEBSITE ?? 0)} · تطبيق ${arabicDigits(t.providerViews.APP ?? 0)}`,
+          },
+          { label: 'ضغطات اتصال', value: figure(t.contactTaps.CALL ?? 0) },
+          { label: 'ضغطات واتساب', value: figure(t.contactTaps.WHATSAPP ?? 0) },
+          { label: 'ضغطات الاتجاهات', value: figure(t.contactTaps.DIRECTIONS ?? 0) },
+          {
+            label: 'حجوزات',
+            value: figure([...bookingsBySource.values()].reduce((a, b) => a + b, 0)),
+            hint: [...bookingsBySource.entries()].map(([s, n]) => `${SRC[s] ?? s} ${arabicDigits(n)}`).join(' · ') || 'لا يوجد',
+          },
+          { label: 'مؤكدة أو منفذة (بالمصدر)', value: figure([...confirmedBySource.values()].reduce((a, b) => a + b, 0)) },
+        ].map((stat) => (
+          <ReportStat key={stat.label} label={stat.label} value={stat.value} hint={stat.hint} />
+        ))}
+      </ReportStats>
       {confirmedBySource.size === 0 && data.funnel && data.funnel.bookingConfirmed > 0 && (
         <p className="report-note">
           الحجوزات المؤكدة دي جت من غير مصدر مسجل، فمش ظاهرة في خانة «بالمصدر». العدد الكلي في «من البحث للحجز» تحت:{' '}
@@ -95,24 +83,16 @@ export function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
       {data.funnel && (
         <>
           <h2>من البحث للحجز</h2>
-          <div className="report-cards">
-            <div className="report-card report-tile">
-              <p className="report-big tnum">{data.funnel.searches}</p>
-              <p>بحث</p>
-            </div>
-            <div className="report-card report-tile">
-              <p className="report-big tnum">{data.funnel.placeViews}</p>
-              <p>فتح صفحة مكان</p>
-            </div>
-            <div className="report-card report-tile">
-              <p className="report-big tnum">{data.funnel.bookingStarted}</p>
-              <p>بدأ حجز</p>
-            </div>
-            <div className="report-card report-tile">
-              <p className="report-big tnum">{data.funnel.bookingConfirmed}</p>
-              <p>حجز اتأكد</p>
-            </div>
-          </div>
+          <ReportStats>
+            {[
+              { label: 'بحث', value: figure(data.funnel.searches) },
+              { label: 'فتح صفحة مكان', value: figure(data.funnel.placeViews) },
+              { label: 'بدأ حجز', value: figure(data.funnel.bookingStarted) },
+              { label: 'حجز اتأكد', value: figure(data.funnel.bookingConfirmed) },
+            ].map((stat) => (
+              <ReportStat key={stat.label} label={stat.label} value={stat.value} />
+            ))}
+          </ReportStats>
           <p className="report-note">
             {/* A search opens more than one place, so that first step is a ratio, not a percentage: a conversion rate over
             100% is not a rate and reads as a bug. */}
