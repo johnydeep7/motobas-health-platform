@@ -275,7 +275,8 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
           <label htmlFor="home-headline">العنوان الرئيسي (السطر الأول والأكبر)</label>
           <input id="home-headline" value={form.headlineAr} onChange={(e) => set({ headlineAr: e.target.value })} />
           <p className="hint">
-            سيبه فاضي ومش هيظهر خالص، والعنوان المعتمد مش هيرجع لوحده. اسم المدينة مش لازم يكون هنا، هو في عنوان الصفحة ووصفها والبيانات المنظمة.
+            سيبه فاضي ومش هيظهر خالص، والعنوان المعتمد مش هيرجع لوحده. اسم المدينة مش لازم يكون هنا، هو في عنوان الصفحة ووصفها والبيانات
+            المنظمة.
           </p>
 
           <label htmlFor="home-subline">السطر الثاني، تحت العنوان</label>

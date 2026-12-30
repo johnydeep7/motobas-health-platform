@@ -373,8 +373,7 @@ export class HomepageService {
     const row = await this.prisma.homepageSettings.findUnique({ where: { id: HOMEPAGE_ID } });
     // Only null is a field that was never saved: an empty string is a line he emptied, and falling back on it put every
     // deleted line back on the page at the next load. Every line he can clear above the search box follows this one rule.
-    const kept = (value: string | null | undefined, fallback: string) =>
-      value === null || value === undefined ? fallback : value.trim();
+    const kept = (value: string | null | undefined, fallback: string) => (value === null || value === undefined ? fallback : value.trim());
     return {
       greetingAr: kept(row?.greetingAr, DEFAULT_GREETING),
       headlineAr: kept(row?.headlineAr, DEFAULT_HEADLINE),
@@ -573,8 +572,7 @@ export class HomepageService {
     // The same rule as read(): a null field was never saved and reads as the approved line, an empty string is a line he
     // cleared and stays empty. The answer he gets after a save is the one the page will read, or the panel would show a
     // line he had just deleted.
-    const kept = (value: string | null | undefined, fallback: string) =>
-      value === null || value === undefined ? fallback : value.trim();
+    const kept = (value: string | null | undefined, fallback: string) => (value === null || value === undefined ? fallback : value.trim());
     return {
       greetingAr: kept(row.greetingAr, DEFAULT_GREETING),
       headlineAr: kept(row.headlineAr, DEFAULT_HEADLINE),
