@@ -53,22 +53,26 @@ export function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
         count has to be scannable in one glance. Same block as the clinic's report (ReportBlocks), so the two screens
         cannot drift apart. */}
       <ReportStats>
-        <ReportStat label="زيارات الموقع" value={figure(t.pageViews.WEBSITE ?? 0)} />
-        <ReportStat label="زيارات التطبيق" value={figure(t.pageViews.APP ?? 0)} />
-        <ReportStat
-          label="زيارات صفحات مقدمي الخدمة"
-          value={figure((t.providerViews.WEBSITE ?? 0) + (t.providerViews.APP ?? 0))}
-          hint={`موقع ${arabicDigits(t.providerViews.WEBSITE ?? 0)} · تطبيق ${arabicDigits(t.providerViews.APP ?? 0)}`}
-        />
-        <ReportStat label="ضغطات اتصال" value={figure(t.contactTaps.CALL ?? 0)} />
-        <ReportStat label="ضغطات واتساب" value={figure(t.contactTaps.WHATSAPP ?? 0)} />
-        <ReportStat label="ضغطات الاتجاهات" value={figure(t.contactTaps.DIRECTIONS ?? 0)} />
-        <ReportStat
-          label="حجوزات"
-          value={figure([...bookingsBySource.values()].reduce((a, b) => a + b, 0))}
-          hint={[...bookingsBySource.entries()].map(([s, n]) => `${SRC[s] ?? s} ${arabicDigits(n)}`).join(' · ') || 'لا يوجد'}
-        />
-        <ReportStat label="مؤكدة أو منفذة (بالمصدر)" value={figure([...confirmedBySource.values()].reduce((a, b) => a + b, 0))} />
+        {[
+          { label: 'زيارات الموقع', value: figure(t.pageViews.WEBSITE ?? 0) },
+          { label: 'زيارات التطبيق', value: figure(t.pageViews.APP ?? 0) },
+          {
+            label: 'زيارات صفحات مقدمي الخدمة',
+            value: figure((t.providerViews.WEBSITE ?? 0) + (t.providerViews.APP ?? 0)),
+            hint: `موقع ${arabicDigits(t.providerViews.WEBSITE ?? 0)} · تطبيق ${arabicDigits(t.providerViews.APP ?? 0)}`,
+          },
+          { label: 'ضغطات اتصال', value: figure(t.contactTaps.CALL ?? 0) },
+          { label: 'ضغطات واتساب', value: figure(t.contactTaps.WHATSAPP ?? 0) },
+          { label: 'ضغطات الاتجاهات', value: figure(t.contactTaps.DIRECTIONS ?? 0) },
+          {
+            label: 'حجوزات',
+            value: figure([...bookingsBySource.values()].reduce((a, b) => a + b, 0)),
+            hint: [...bookingsBySource.entries()].map(([s, n]) => `${SRC[s] ?? s} ${arabicDigits(n)}`).join(' · ') || 'لا يوجد',
+          },
+          { label: 'مؤكدة أو منفذة (بالمصدر)', value: figure([...confirmedBySource.values()].reduce((a, b) => a + b, 0)) },
+        ].map((stat) => (
+          <ReportStat key={stat.label} label={stat.label} value={stat.value} hint={stat.hint} />
+        ))}
       </ReportStats>
       {confirmedBySource.size === 0 && data.funnel && data.funnel.bookingConfirmed > 0 && (
         <p className="report-note">
@@ -80,10 +84,14 @@ export function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
         <>
           <h2>من البحث للحجز</h2>
           <ReportStats>
-            <ReportStat label="بحث" value={figure(data.funnel.searches)} />
-            <ReportStat label="فتح صفحة مكان" value={figure(data.funnel.placeViews)} />
-            <ReportStat label="بدأ حجز" value={figure(data.funnel.bookingStarted)} />
-            <ReportStat label="حجز اتأكد" value={figure(data.funnel.bookingConfirmed)} />
+            {[
+              { label: 'بحث', value: figure(data.funnel.searches) },
+              { label: 'فتح صفحة مكان', value: figure(data.funnel.placeViews) },
+              { label: 'بدأ حجز', value: figure(data.funnel.bookingStarted) },
+              { label: 'حجز اتأكد', value: figure(data.funnel.bookingConfirmed) },
+            ].map((stat) => (
+              <ReportStat key={stat.label} label={stat.label} value={stat.value} />
+            ))}
           </ReportStats>
           <p className="report-note">
             {/* A search opens more than one place, so that first step is a ratio, not a percentage: a conversion rate over
