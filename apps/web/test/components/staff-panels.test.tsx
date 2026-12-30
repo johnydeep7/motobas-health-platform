@@ -115,7 +115,7 @@ describe('reports panel', () => {
     render(<ReportsPanel load={load} base="/reports" />);
 
     expect(await screen.findByText('تقرير اليوم')).toBeInTheDocument();
-    expect(screen.getByText('٢')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('مريض (بدون إلغاءات)')).toBeInTheDocument();
     expect(screen.getByText(/مؤكد: ٢ · قيد المراجعة: ١/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /حجوزات يوم 2026-12-07 بالساعة/ })).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe('reports panel', () => {
     expect(screen.getByText('تنزيل ملف (CSV)')).toBeInTheDocument();
     expect(screen.getByText('تنزيل ملف (Excel)')).toBeInTheDocument();
     expect(screen.getByText('أكتر يوم زحمة الأحد.')).toBeInTheDocument();
-    expect(screen.getByText('+١٢٪ عن الفترة اللي قبلها')).toBeInTheDocument();
+    expect(screen.getByText('+12% عن الفترة اللي قبلها')).toBeInTheDocument();
     expect(screen.getByText(/متوسط آخر ٤ أسابيع/)).toBeInTheDocument();
     expect(screen.getByText('كشف باطنة: ٢٠ (٥٠٪)')).toBeInTheDocument();
     expect(call).toBeTypeOf('function');

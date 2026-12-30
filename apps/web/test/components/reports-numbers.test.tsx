@@ -62,25 +62,25 @@ describe('the period report adds up', () => {
     await renderWith(statsWith(28, 9, 64.3));
 
     // The big figure is the period's total, not the active slice.
-    expect(await screen.findByText('٢٨')).toBeInTheDocument();
+    expect(await screen.findByText('28')).toBeInTheDocument();
     expect(screen.getByText('منهم ٩ فعّال')).toBeInTheDocument();
   });
 
   it('shows what each percentage was divided by', async () => {
     await renderWith(statsWith(28, 9, 64.3));
 
-    await waitFor(() => expect(screen.getByText('٦٤.٣٪')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('64.3%')).toBeInTheDocument());
     expect(screen.getAllByText('من أصل ٢٨').length).toBeGreaterThanOrEqual(1);
   });
 
   it('reads plainly when nothing was cancelled', async () => {
     await renderWith(statsWith(9, 9, 0));
 
-    expect(await screen.findByText('٩')).toBeInTheDocument();
+    expect(await screen.findByText('9')).toBeInTheDocument();
     expect(screen.getByText('منهم ٩ فعّال')).toBeInTheDocument();
     // Zero cancellations and zero no-shows both read «٠٪», so each is read inside its own tile.
-    expect(within(tile('إلغاء')).getByText('٠٪')).toBeInTheDocument();
-    expect(within(tile('عدم حضور')).getByText('٠٪')).toBeInTheDocument();
+    expect(within(tile('إلغاء')).getByText('0%')).toBeInTheDocument();
+    expect(within(tile('عدم حضور')).getByText('0%')).toBeInTheDocument();
     expect(screen.getAllByText('من أصل ٩').length).toBeGreaterThanOrEqual(1);
   });
 });
