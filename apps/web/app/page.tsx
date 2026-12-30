@@ -115,10 +115,14 @@ export default async function HomePage() {
           visitor should read, then the promise it makes, then the greeting, then the directory line as the smallest of
           them. They come from the settings row he edits, so their words are his and their order is the page's.
         */}
-        <h1 className="hero-line hero-slogan">{settings.headlineAr}</h1>
-        <p className="hero-line hero-promise">{settings.sublineAr}</p>
+        {/*
+          A line he cleared is not drawn at all: an empty heading leaves the gap of a line nobody wrote, and the panel
+          is the one place he can put the line back. Only a line that was never saved keeps the approved wording.
+        */}
+        {settings.headlineAr && <h1 className="hero-line hero-slogan">{settings.headlineAr}</h1>}
+        {settings.sublineAr && <p className="hero-line hero-promise">{settings.sublineAr}</p>}
         {settings.greetingAr && <p className="hero-line home-greeting">{settings.greetingAr}</p>}
-        <p className="hero-line home-kicker">{settings.kickerAr}</p>
+        {settings.kickerAr && <p className="hero-line home-kicker">{settings.kickerAr}</p>}
         <form className="search" action="/search" method="get" role="search">
           <label className="sr-only" htmlFor="home-search">
             ابحث في الدليل

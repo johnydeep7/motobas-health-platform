@@ -322,7 +322,7 @@ export const FALLBACK_HOMEPAGE: HomepagePayload = {
   ],
 };
 
-const str = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value.trim() : fallback);
+const keptLine = (value: unknown, fallback: string) => (typeof value === 'string' ? value : fallback);
 
 /** Reads the composed page. A failed read returns the approved copy and no figures, which the page renders as "no section". */
 export async function getHomepage(): Promise<HomepagePayload> {
@@ -335,16 +335,16 @@ export async function getHomepage(): Promise<HomepagePayload> {
     const sections = Array.isArray(settings.sections) && settings.sections.length ? settings.sections : FALLBACK_HOMEPAGE.settings.sections;
     return {
       settings: {
-        // A greeting he cleared stays cleared; only a setting that was never saved falls back to the approved line.
-        greetingAr: typeof settings.greetingAr === 'string' ? settings.greetingAr : FALLBACK_HOMEPAGE.settings.greetingAr,
-        headlineAr: str(settings.headlineAr, FALLBACK_HOMEPAGE.settings.headlineAr),
-        sublineAr: str(settings.sublineAr, FALLBACK_HOMEPAGE.settings.sublineAr),
-        kickerAr: str(settings.kickerAr, FALLBACK_HOMEPAGE.settings.kickerAr),
-        searchPlaceholderAr: str(settings.searchPlaceholderAr, FALLBACK_HOMEPAGE.settings.searchPlaceholderAr),
+        // A line he cleared stays cleared; only a setting that was never saved falls back to the approved wording.
+        greetingAr: keptLine(settings.greetingAr, FALLBACK_HOMEPAGE.settings.greetingAr),
+        headlineAr: keptLine(settings.headlineAr, FALLBACK_HOMEPAGE.settings.headlineAr),
+        sublineAr: keptLine(settings.sublineAr, FALLBACK_HOMEPAGE.settings.sublineAr),
+        kickerAr: keptLine(settings.kickerAr, FALLBACK_HOMEPAGE.settings.kickerAr),
+        searchPlaceholderAr: keptLine(settings.searchPlaceholderAr, FALLBACK_HOMEPAGE.settings.searchPlaceholderAr),
         quickChips: readChips(settings.quickChips),
         sections,
-        trustLineAr: str(settings.trustLineAr, FALLBACK_HOMEPAGE.settings.trustLineAr),
-        rankingNoteAr: str(settings.rankingNoteAr, FALLBACK_HOMEPAGE.settings.rankingNoteAr),
+        trustLineAr: keptLine(settings.trustLineAr, FALLBACK_HOMEPAGE.settings.trustLineAr),
+        rankingNoteAr: keptLine(settings.rankingNoteAr, FALLBACK_HOMEPAGE.settings.rankingNoteAr),
       },
       stats: { ...FALLBACK_HOMEPAGE.stats, ...(data.stats ?? {}) },
       // A bar drawn from a half-read answer would be a figure the page made up, so it is drawn only whole.

@@ -86,7 +86,7 @@ export function HomeStats({ stats, trustLine, texts }: { stats: HomepagePayload[
           </li>
         ))}
       </ul>
-      <p className="note">{trustLine}</p>
+      {trustLine && <p className="note">{trustLine}</p>}
       {stats.bookingsThisMonth !== null && (
         <p className="note">
           {fill(t('home.stats.bookings'), {
