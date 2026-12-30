@@ -257,10 +257,21 @@ export function ItemsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   <div className="result-meta">
                     <EditBtn
                       small
+                      clearable={['price']}
                       fields={[{ key: 'price', label: 'السعر', value: service.price, type: 'number' }]}
                       onSave={async (changes) => {
                         const price = String(changes.price ?? '').trim();
-                        if (!price) return 'اكتب السعر.';
+                        // An emptied box is a decision, not a missing value: the price goes back to «مش مسجّل»
+                        // instead of the row keeping a number nobody can remove.
+                        if (!price) {
+                          const cleared = await api(`/manage/branches/${picked.id}/services/${service.id}`, 'PATCH', {
+                            price: null,
+                          });
+                          if (!cleared.ok) return errOf(cleared.data as Json);
+                          setMsg('اتشال السعر. الصفحة بقت بتقول «السعر لسه مش مؤكد».');
+                          await load();
+                          return '';
+                        }
                         const value = Number(price);
                         if (!Number.isFinite(value) || value < 0) return 'السعر غير صحيح.';
                         const r = await api(`/manage/branches/${picked.id}/services/${service.id}`, 'PATCH', { price: value });
