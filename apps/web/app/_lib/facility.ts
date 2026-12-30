@@ -31,26 +31,5 @@ export function bookingCta(state: BookingState, serviceId: string): { label: str
   }
 }
 
-/** What the staff panel calls the place, so a laboratory is not sent looking for a clinic's screens. */
-export function facilityWord(type: string | null | undefined): string {
-  switch (type) {
-    case 'LABORATORY':
-      return 'المعمل';
-    case 'RADIOLOGY':
-      return 'مركز الأشعة';
-    case 'PHARMACY':
-      return 'الصيدلية';
-    case 'OPTICS':
-    case 'MEDICAL_SUPPLIES':
-      return 'المحل';
-    case 'HOSPITAL':
-      return 'المستشفى';
-    case 'MEDICAL_COMPLEX':
-      return 'المجمع';
-    default:
-      return 'العيادة';
-  }
-}
-
 /** The weekday today, in Cairo, as the clinic counts it (0 = Sunday). */
 export { cairoWeekday as cairoWeekdayToday } from './cairo';

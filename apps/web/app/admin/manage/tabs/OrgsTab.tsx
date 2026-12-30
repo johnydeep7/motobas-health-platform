@@ -6,7 +6,7 @@ import { DeleteBtn, ReasonBtn, EditBtn, parseMapLink, withLocation, errOf } from
 import { api } from '../shared';
 import type { Json, Gov, Branch, Org, MedSvc, Doctor, Member } from '../types';
 import PasswordAction from '../../../_components/PasswordAction';
-import { BOOKING_MODE_AR } from '../../../_lib/labels';
+import { BOOKING_MODE_AR, bookingModeLabelAr } from '../../../_lib/labels';
 import { PlaceName } from '../../../_lib/place-name';
 import { formatPrice } from '../../../_lib/facility';
 import { doctorName } from '../../../_lib/names';
@@ -523,7 +523,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                         }}
                       />
                     </div>
-                    <BranchServices branch={b} medSvcs={medSvcs} doctors={doctors} reload={load} setMsg={setMsg} />
+                    <BranchServices branch={b} placeType={o.type} medSvcs={medSvcs} doctors={doctors} reload={load} setMsg={setMsg} />
                   </div>
                 ))}
                 <AddBranch orgId={o.id} villages={allVillages} reload={load} setMsg={setMsg} />
@@ -1043,12 +1043,15 @@ export function AddBranch({
 
 export function BranchServices({
   branch,
+  placeType,
   medSvcs,
   doctors,
   reload,
   setMsg,
 }: {
   branch: Branch;
+  /** The facility's type: a laboratory's service is «تواصل مع المعمل», not «تواصل مع العيادة». */
+  placeType?: string | null;
   medSvcs: MedSvc[];
   doctors: Doctor[];
   reload: () => void;
@@ -1064,7 +1067,7 @@ export function BranchServices({
         <p key={s.id}>
           · {s.medicalService.nameAr}
           {s.doctor ? ` · د. ${doctorName(s.doctor.fullName)}` : ''} · {s.price !== null ? formatPrice(s.price, s.currency) : 'بدون سعر'} ·{' '}
-          {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode} · {s.isActive ? 'مفعّلة' : 'موقوفة'} · حجوزات: {s._count.bookings}
+          {bookingModeLabelAr(s.bookingMode, placeType)} · {s.isActive ? 'مفعّلة' : 'موقوفة'} · حجوزات: {s._count.bookings}
           {s.price !== null && (
             <>
               {' '}
@@ -1091,7 +1094,13 @@ export function BranchServices({
             small
             clearable={['price']}
             fields={[
-              { key: 'bookingMode', label: 'طريقة الحجز', value: s.bookingMode, type: 'select', options: Object.entries(BOOKING_MODE_AR) },
+              {
+                key: 'bookingMode',
+                label: 'طريقة الحجز',
+                value: s.bookingMode,
+                type: 'select',
+                options: Object.keys(BOOKING_MODE_AR).map((k) => [k, bookingModeLabelAr(k, placeType)] as [string, string]),
+              },
               {
                 key: 'doctorId',
                 label: 'الطبيب',

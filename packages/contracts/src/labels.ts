@@ -6,6 +6,8 @@
  * another way on the phone.
  */
 
+import { facilityWord } from './facility';
+
 /** A booking's status, in the words the panel shows. «تمت الزيارة» says what happened to the patient. */
 export const BOOKING_STATUS_AR: Record<string, string> = {
   PENDING: 'قيد المراجعة',
@@ -24,6 +26,17 @@ export const BOOKING_MODE_AR: Record<string, string> = {
   REQUEST: 'طلب حجز يأكده الاستقبال',
   CONTACT_ONLY: 'تواصل مع العيادة',
 };
+
+/**
+ * How a patient gets an appointment, in the place's own word.
+ *
+ * «تواصل مع العيادة» under a laboratory's test is the same mistake the page made: the mode is the same, the place is
+ * not. A clinic gets exactly the string it always had, letter for letter.
+ */
+export function bookingModeLabelAr(mode: string, type: string | null | undefined): string {
+  if (mode === 'CONTACT_ONLY') return `تواصل مع ${facilityWord(type)}`;
+  return BOOKING_MODE_AR[mode] ?? mode;
+}
 
 /** A payment's state in the words the report and the export use. */
 export const PAYMENT_STATUS_AR: Record<string, string> = {
