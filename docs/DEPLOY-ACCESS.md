@@ -53,3 +53,20 @@ to `main`: a change reaches it through a pull request that is merged.
 
 The current token expires **29 March 2027**. If a push answers **401**, the token is expired or was revoked — make a
 new one with the steps above. There is nothing to recover: an expired token cannot be renewed, only replaced.
+
+## لو GitHub رفض إنشاء التوكن (٣٠ ديسمبر ٢٠٢٦)
+
+اتجرب إنشاء توكن fine-grained من `config-h` مرتين في ٣٠ ديسمبر ٢٠٢٦، وGitHub رد في المرتين بـ«Sorry,
+something went wrong — You can't perform that action at this time» بعد ما الفورم اتكمل بالكامل (ريبو واحد،
+Contents وActions وPull requests كتابة، Metadata قراءة، وانتهاء ٢٩ مارس ٢٠٢٧). الرد جه من السيرفر، مش من
+الفورم، فمفيش بيانات ناقصة تتصلح.
+
+**الطريق الشغال في الحالة دي: الدمج والنشر من واجهة GitHub بالجلسة المسجّلة، من غير أي مفتاح.**
+
+- **الدمج:** صفحة الـpull request → «Squash and merge» → «Confirm squash and merge».
+- **النشر:** Actions → «Image build» → «Run workflow» → الفرع `main` → «Run workflow».
+- **التحقق:** `merge_commit_sha` من الـPR، ورقم الـrun اللي ظهر، وبعدها `GET /api/v1/health` بـ`release` مطابق
+  و`database: reachable`. رسالة نجاح على الشاشة مش دليل.
+
+ده مش بديل دائم عن التوكن: التوكن أسرع وأدق لما يكون فيه سكربت بيعمل حاجات كتير. بس لما GitHub يرفض إنشاؤه،
+الواجهة هي الطريق، مش إعادة المحاولة.
