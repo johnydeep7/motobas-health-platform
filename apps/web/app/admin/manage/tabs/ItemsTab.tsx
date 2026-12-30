@@ -228,8 +228,9 @@ export function ItemsTab({ setMsg }: { setMsg: (m: string) => void }) {
           */}
           <h3 style={{ marginTop: 10 }}>الخدمات القابلة للحجز ({bookable.length})</h3>
           <p className="note">
-            دي الخدمات اللي المرضى بيشوفوها في «الخدمات والحجز» ويحجزوا عليها. تعديل الاسم والسعر من هنا بيروح للخدمة نفسها. الترتيب والحذف
-            مش من هنا: الخدمة عليها مواعيد وحجوزات، فبتتدار من «المنشآت والفروع».
+            دي الخدمات اللي المرضى بيشوفوها في «الخدمات والحجز» ويحجزوا عليها. السعر ملك الفرع، فبيتعدل من هنا. الاسم صف واحد في كتالوج
+            الخدمات بيستخدمه كل فرع بيقدم نفس الخدمة، فبيتعدل من تاب «الخدمات» مش من هنا. والترتيب والحذف برضه مش من هنا: الخدمة عليها
+            مواعيد وحجوزات، فبتتدار من «المنشآت والفروع».
           </p>
           {services === null ? (
             <p className="note" role="status">
@@ -256,34 +257,23 @@ export function ItemsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   <div className="result-meta">
                     <EditBtn
                       small
-                      fields={[
-                        { key: 'nameAr', label: 'الاسم', value: service.nameAr },
-                        { key: 'price', label: 'السعر', value: service.price, type: 'number' },
-                      ]}
+                      fields={[{ key: 'price', label: 'السعر', value: service.price, type: 'number' }]}
                       onSave={async (changes) => {
-                        const body: Record<string, unknown> = {};
-                        const name = String(changes.nameAr ?? '').trim();
-                        if (name) body.nameAr = name;
                         const price = String(changes.price ?? '').trim();
-                        if (price) {
-                          const value = Number(price);
-                          if (!Number.isFinite(value) || value < 0) return 'السعر غير صحيح.';
-                          body.price = value;
-                        }
-                        if (!Object.keys(body).length) return 'مفيش حاجة تتعدل.';
-                        const r = await api(`/manage/branches/${picked.id}/services/${service.id}`, 'PATCH', body);
+                        if (!price) return 'اكتب السعر.';
+                        const value = Number(price);
+                        if (!Number.isFinite(value) || value < 0) return 'السعر غير صحيح.';
+                        const r = await api(`/manage/branches/${picked.id}/services/${service.id}`, 'PATCH', { price: value });
                         if (!r.ok) return errOf(r.data as Json);
-                        setMsg(
-                          body.nameAr
-                            ? `اتحفظت الخدمة. الاسم اتغير في ${service.sharedBranches} فرع بيقدموا نفس الخدمة.`
-                            : 'اتحفظ سعر الخدمة، والسعر بقى مؤكدًا للمرضى.',
-                        );
+                        setMsg('اتحفظ سعر الخدمة، والسعر بقى مؤكدًا للمرضى.');
                         await load();
                         return '';
                       }}
                     />{' '}
-                    {service.sharedBranches > 1 && <span className="note">الاسم مستخدم في {service.sharedBranches} فرع</span>}{' '}
-                    <a href="#orgs">روح عدّلها في «المنشآت والفروع»</a>
+                    {service.sharedBranches > 1 && (
+                      <span className="note">الاسم مستخدم في {service.sharedBranches} فرع، وبيتعدل من تاب «الخدمات»</span>
+                    )}{' '}
+                    <a href="#services">عدّل الاسم في «الخدمات»</a> <a href="#orgs">روح عدّلها في «المنشآت والفروع»</a>
                   </div>
                 </article>
               ))}

@@ -256,21 +256,22 @@ test('the catalogue tab lists the bookable services, and a rename reaches every 
   assert.equal(listed.isActive, true);
   assert.equal(listed.sharedBranches, 2, 'the panel knows the name is shared before it offers a rename');
 
-  // A rename from the branch's own row changes the one catalogue row both branches offer; the other branch's price is
-  // its own and stays where it was.
-  const patched = await call(H, 'PATCH', `/platform-admin/manage/branches/${branchA.id}/services/${offering.id}`, {
+  // The name is not the branch's to change: the row is one catalogue entry, so a rename here would rename the service at
+  // every branch that offers it. The API refuses it, and the name it would have changed stays as it was.
+  const renamed = await call(H, 'PATCH', `/platform-admin/manage/branches/${branchA.id}/services/${offering.id}`, {
     nameAr: `كشف عام ${tag}`,
-    price: 150,
   });
-  assert.equal(patched.status, 200);
-  assert.equal((await prisma.medicalService.findUnique({ where: { id: svc.id } })).nameAr, `كشف عام ${tag}`);
+  assert.equal(renamed.status, 400, 'the branch route does not rename the shared catalogue row');
+  assert.equal((await prisma.medicalService.findUnique({ where: { id: svc.id } })).nameAr, `كشف ${tag}`);
+
+  // The price is the branch's own, so it is edited here — and the other branch's price does not move.
+  const priced = await call(H, 'PATCH', `/platform-admin/manage/branches/${branchA.id}/services/${offering.id}`, { price: 150 });
+  assert.equal(priced.status, 200);
+  const mine = await prisma.branchService.findUnique({ where: { id: offering.id } });
+  assert.equal(Number(mine.price), 150);
+  assert.ok(mine.priceVerifiedAt, 'a price the admin types is a confirmed price');
   const other = await prisma.branchService.findFirst({ where: { branchId: branchB.id, medicalServiceId: svc.id } });
   assert.equal(Number(other.price), 130, "the other branch's own price is untouched");
-  const audit = await prisma.auditLog.findFirst({
-    where: { entityType: 'BranchService', entityId: offering.id, action: 'BRANCH_SERVICE_UPDATED' },
-    orderBy: { createdAt: 'desc' },
-  });
-  assert.equal(audit.metadata.renamed.sharedBranches, 2, 'the audit log records how far the rename reached');
 
   await prisma.branchService.deleteMany({ where: { branchId: { in: [branchA.id, branchB.id] } } });
   await prisma.branch.deleteMany({ where: { id: { in: [branchA.id, branchB.id] } } });

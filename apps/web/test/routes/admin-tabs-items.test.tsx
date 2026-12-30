@@ -150,19 +150,21 @@ describe('the catalogue section', () => {
     // A service is not deleted from here: its row has no delete button, because its bookings and slots belong to it.
     expect(within(serviceRows[0] as HTMLElement).queryByRole('button', { name: 'حذف' })).toBeNull();
     // And the name is one catalogue row, so the panel says how many branches a rename reaches before he saves.
-    expect(screen.getByText('الاسم مستخدم في 12 فرع')).toBeInTheDocument();
+    expect(screen.getByText(/الاسم مستخدم في ١٢ فرع|الاسم مستخدم في 12 فرع/)).toBeInTheDocument();
 
     const row = serviceRows[1] as HTMLElement;
     fireEvent.click(within(row).getByRole('button', { name: 'تعديل' }));
-    fireEvent.change(within(row).getByLabelText('الاسم'), { target: { value: 'كشف أطفال وحديثي الولادة' } });
+    // The name is one catalogue row shared by every branch that offers the service, so it is shown, not edited here.
+    expect(within(row).queryByLabelText('الاسم')).toBeNull();
+    expect(within(row).getByRole('link', { name: 'عدّل الاسم في «الخدمات»' })).toBeInTheDocument();
     fireEvent.change(within(row).getByLabelText('السعر'), { target: { value: '150' } });
     fireEvent.click(within(row).getByRole('button', { name: 'حفظ' }));
 
     await waitFor(() => expect(api.calls.some((c) => c.url.includes('/branches/b1/services/s2'))).toBe(true));
     const saved = api.calls.find((c) => c.url.includes('/branches/b1/services/s2'))!;
     expect(saved.init?.method).toBe('PATCH');
-    // The write goes to the service's own row: the price as a number, and the name as typed.
-    expect(String(saved.init?.body)).toBe(JSON.stringify({ nameAr: 'كشف أطفال وحديثي الولادة', price: 150 }));
+    // The write goes to the branch's own row: the price as a number, and nothing about the shared name.
+    expect(String(saved.init?.body)).toBe(JSON.stringify({ price: 150 }));
   });
 
   it('hides an item, adds one, and deletes one with the reason the API records', async () => {

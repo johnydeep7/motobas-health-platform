@@ -1140,10 +1140,7 @@ export class AdminManageService {
   }
 
   async updateBranchService(adminId: string, branchId: string, serviceId: string, dto: BranchServiceUpdateDto) {
-    const offering = await this.prisma.branchService.findFirst({
-      where: { id: serviceId, branchId },
-      select: { id: true, medicalServiceId: true, medicalService: { select: { nameAr: true } } },
-    });
+    const offering = await this.prisma.branchService.findFirst({ where: { id: serviceId, branchId }, select: { id: true } });
     if (!offering) throw new NotFoundException({ code: 'ADMIN_BRANCH_SERVICE_NOT_FOUND', message: 'Branch service not found' });
     if (dto.doctorId) {
       const doctor = await this.prisma.doctorProfile.findUnique({ where: { id: dto.doctorId }, select: { id: true } });
@@ -1162,15 +1159,6 @@ export class AdminManageService {
     ] as const) {
       if (dto[key] !== undefined) data[key] = dto[key];
     }
-    // «الاسم» is the catalogue's row, not this branch's: renaming it renames it for every branch that offers the same
-    // service. The count goes into the audit log with the change, so a later reader can see how far it reached.
-    let renamed: { from: string; to: string; sharedBranches: number } | null = null;
-    const name = dto.nameAr?.trim();
-    if (name && name !== offering.medicalService.nameAr) {
-      const sharedBranches = await this.prisma.branchService.count({ where: { medicalServiceId: offering.medicalServiceId } });
-      data.medicalService = { update: { nameAr: name } };
-      renamed = { from: offering.medicalService.nameAr, to: name, sharedBranches };
-    }
     // The platform admin has the final say on a price. An explicit switch wins; otherwise a price the admin types here
     // is itself a confirmation, so no path can leave a stored price permanently unreadable by patients.
     if (dto.priceVerified !== undefined) data.priceVerifiedAt = dto.priceVerified ? new Date() : null;
@@ -1180,11 +1168,7 @@ export class AdminManageService {
     if (!Object.keys(data).length) throw new BadRequestException({ code: 'NOTHING_TO_UPDATE', message: 'Nothing to update' });
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.branchService.update({ where: { id: serviceId }, data });
-      await this.audit(tx, adminId, 'BRANCH_SERVICE_UPDATED', 'BranchService', serviceId, undefined, {
-        branchId,
-        changes: data,
-        ...(renamed ? { renamed } : {}),
-      });
+      await this.audit(tx, adminId, 'BRANCH_SERVICE_UPDATED', 'BranchService', serviceId, undefined, { branchId, changes: data });
       return updated;
     });
   }
