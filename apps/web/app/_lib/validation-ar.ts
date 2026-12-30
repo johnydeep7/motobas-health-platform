@@ -50,7 +50,9 @@ const HAS_ARABIC = /[\u0600-\u06FF]/;
  * know: an untranslated sentence he can still read beats a blank refusal.
  */
 export function validationAr(message: string): string {
-  const line = message.trim();
+  // A rule that fired on a nested field arrives with its path in front («branch.اختار القرية من القائمة»), and the
+  // path is not part of the sentence: the screen showed that whole line as the error.
+  const line = message.trim().replace(/^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*\./, '');
   if (!line) return '';
   const known = BY_MESSAGE[line];
   if (known) return known;

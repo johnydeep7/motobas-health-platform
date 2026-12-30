@@ -180,7 +180,9 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                     </td>
                     <td data-label="الخدمة">
                       {b.service}
-                      {b.doctor ? <div className="cell-sub">د. {b.doctor}</div> : null}
+                      {/* The API sends the doctor's display name already titled («د. مني حسن سعد»), so the cell adds the
+                          title only when it is not there: it printed «د. د. مني حسن سعد» in the bookings table. */}
+                      {b.doctor ? <div className="cell-sub">{/^د\.?\s/.test(b.doctor) ? b.doctor : `د. ${b.doctor}`}</div> : null}
                       {b.operationalNote ? <div className="cell-sub">ملاحظة: {b.operationalNote}</div> : null}
                     </td>
                     <td data-label="الميعاد">
