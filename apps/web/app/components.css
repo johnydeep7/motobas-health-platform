@@ -3329,3 +3329,153 @@ textarea.field{min-height:calc(var(--h-field) * 2);padding-block:var(--sp-2)}
    actions, and competes with them. The header stays on the code-entry screen, where the visitor still needs the site's
    navigation; it steps aside once a booking is open, and the breadcrumb above the panel is the way back. */
 .manage-page.has-ticket .site-header{display:none}
+
+/* ---------------------------------------------------------------------------
+   The reports on the design system (30 December 2026).
+
+   The blocks in ReportBlocks.tsx already carry the figure, the card and the bar. This adds the two things the owner's
+   report still drew by hand: «أوقات الزحمة» as a grid that never scrolls sideways, and the entrance the rest of the
+   site already has, so a report arrives instead of appearing. Every value is a token; no colour or size is written
+   here.
+   --------------------------------------------------------------------------- */
+
+/* The head of a report block: the title on one side, the period and the export on the other, wrapping on a phone
+   instead of squeezing the buttons. */
+.report .section-heading {
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-block-end: var(--sp-3);
+}
+.report .section-heading h2 {
+  margin: 0;
+}
+.rep-head-tools label {
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-semi);
+  color: var(--c-muted);
+}
+
+/* The owner's notes: one line each, a bullet that is a dot and not a browser disc. */
+.rep-notes {
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--c-ink);
+}
+.rep-notes li {
+  display: grid;
+  grid-template-columns: 6px 1fr;
+  gap: var(--sp-2);
+  align-items: baseline;
+}
+.rep-notes li::before {
+  content: '';
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--r-pill);
+  background: var(--c-brand-700);
+}
+
+/* «أوقات الزحمة»: the week against the clock. The grid is one label column and one column per hour, and because the
+   page is dir="rtl" the first hour sits on the right, which is where an Arabic reader starts. */
+.rep-heat-block {
+  margin-block-start: var(--sp-3);
+}
+.rep-heat {
+  display: grid;
+  grid-template-columns: auto repeat(var(--heat-cols, 12), minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+}
+.rep-heat__corner {
+  inline-size: 44px;
+}
+.rep-heat__hour {
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  color: var(--c-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rep-heat__day {
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  color: var(--c-muted);
+  padding-inline-end: var(--sp-2);
+  white-space: nowrap;
+}
+.rep-heat__cell {
+  display: block;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--r-badge);
+  background: var(--c-surface-2);
+}
+.rep-heat__cell.l1 {
+  background: color-mix(in srgb, var(--c-brand-700) 16%, var(--c-surface));
+}
+.rep-heat__cell.l2 {
+  background: color-mix(in srgb, var(--c-brand-700) 36%, var(--c-surface));
+}
+.rep-heat__cell.l3 {
+  background: color-mix(in srgb, var(--c-brand-700) 58%, var(--c-surface));
+}
+.rep-heat__cell.l4 {
+  background: color-mix(in srgb, var(--c-brand-700) 84%, var(--c-surface));
+}
+/* The busiest square is the one thing on this grid worth pointing at, so it is the only one with a ring. */
+.rep-heat__cell.is-peak {
+  outline: 2px solid var(--c-brand-900);
+  outline-offset: 1px;
+}
+.rep-heat__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-2);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  color: var(--c-muted);
+}
+.rep-heat__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.rep-heat__legend .rep-heat__cell {
+  inline-size: 12px;
+  block-size: 12px;
+  aspect-ratio: auto;
+}
+
+/* A report arrives the way the rest of the site does: one rise, staggered by neighbour, and nothing at all for a
+   visitor who asked their system for less motion. The keyframes are the page's own (reveal-card). */
+@media (prefers-reduced-motion: no-preference) {
+  .report > .rep-stats > *,
+  .report > .rep-card {
+    animation: reveal-card var(--dur-reveal) var(--ease-reveal) both;
+  }
+  .report > .rep-stats > *:nth-child(2) {
+    animation-delay: calc(var(--reveal-stagger) * 1);
+  }
+  .report > .rep-stats > *:nth-child(3) {
+    animation-delay: calc(var(--reveal-stagger) * 2);
+  }
+  .report > .rep-stats > *:nth-child(4) {
+    animation-delay: calc(var(--reveal-stagger) * 3);
+  }
+  .report > .rep-card:nth-of-type(2) {
+    animation-delay: calc(var(--reveal-stagger) * 1);
+  }
+  .report > .rep-card:nth-of-type(3) {
+    animation-delay: calc(var(--reveal-stagger) * 2);
+  }
+  .report > .rep-card:nth-of-type(4) {
+    animation-delay: calc(var(--reveal-stagger) * 3);
+  }
+}
