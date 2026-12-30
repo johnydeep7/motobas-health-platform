@@ -1,0 +1,70 @@
+# Fails when a day ends with no backup in the backup repository.
+#
+# Why it exists: the backup workflow runs three times a day and each run exits early when a backup for
+# the current UTC day already exists. That makes a quiet day look exactly like a working day, so the only
+# way to tell them apart was for somebody to go and look. This job looks, once a day, after every slot the
+# backup workflow has has had its chance.
+#
+# The failure IS the alarm: a failed scheduled run makes GitHub email the repository owner. Nothing here
+# sends a message, opens an issue or calls an integration, and nothing here fixes or re-runs the backup —
+# it only reports what is missing.
+#
+# It reads the PRIVATE backup repository over the deploy key that already exists for the backup workflow
+# (`BACKUP_REPO_DEPLOY_KEY`). No new secret and no new access: the same read-only-by-nature key, used by a
+# job that only lists file names.
+name: Backup watch
+
+on:
+  schedule:
+    # 20:30 UTC, after the last backup slot (16:17 UTC) with room for the scheduler's own delay, so a day
+    # that is still in progress can never be reported as missing its backup.
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Day to check, as YYYYMMDD (default: today, UTC). Use a past day to exercise the check.'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  BACKUP_REPO: johnydeep7/motobas-db-backups
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Look for that day's backup in the backup repository
+        env:
+          BACKUP_REPO_DEPLOY_KEY: ${{ secrets.BACKUP_REPO_DEPLOY_KEY }}
+          REQUESTED_DAY: ${{ inputs.day }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$BACKUP_REPO_DEPLOY_KEY" > ~/.ssh/backup_key
+          chmod 600 ~/.ssh/backup_key
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new' \
+            git clone --depth 1 "git@github.com:${BACKUP_REPO}.git" "$RUNNER_TEMP/backups"
+
+          day="${REQUESTED_DAY:-$(date -u +%Y%m%d)}"
+          if ! printf '%s' "$day" | grep -qE '^[0-9]{8}$'; then
+            echo "::error::'${day}' is not a day in YYYYMMDD form."
+            exit 1
+          fi
+
+          if compgen -G "$RUNNER_TEMP/backups/backups/motobas-${day}*.tar.gz.gpg" > /dev/null; then
+            echo "A backup for ${day} is in ${BACKUP_REPO}."
+            exit 0
+          fi
+
+          echo "::error::No backup for ${day} in ${BACKUP_REPO}. The scheduled backup did not produce one."
+          echo "Files the repository does hold (newest names last):"
+          ls -1 "$RUNNER_TEMP/backups/backups" | tail -5 || true
+          exit 1
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/backups" ~/.ssh/backup_key
