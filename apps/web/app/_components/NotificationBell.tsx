@@ -171,7 +171,7 @@ export default function NotificationBell({
                   >
                     <span className="notif-item-head">
                       <strong>{item.title}</strong>
-                      <time dateTime={item.createdAt}>{sinceLabel(item.createdAt)}</time>
+                      <time dateTime={new Date(item.createdAt).toISOString()}>{sinceLabel(item.createdAt)}</time>
                     </span>
                     <span className="notif-item-body">{item.body}</span>
                     {item.publicReference && (
