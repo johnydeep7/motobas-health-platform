@@ -1140,7 +1140,10 @@ export class AdminManageService {
   }
 
   async updateBranchService(adminId: string, branchId: string, serviceId: string, dto: BranchServiceUpdateDto) {
-    const offering = await this.prisma.branchService.findFirst({ where: { id: serviceId, branchId }, select: { id: true } });
+    const offering = await this.prisma.branchService.findFirst({
+      where: { id: serviceId, branchId },
+      select: { id: true, medicalServiceId: true, medicalService: { select: { nameAr: true } } },
+    });
     if (!offering) throw new NotFoundException({ code: 'ADMIN_BRANCH_SERVICE_NOT_FOUND', message: 'Branch service not found' });
     if (dto.doctorId) {
       const doctor = await this.prisma.doctorProfile.findUnique({ where: { id: dto.doctorId }, select: { id: true } });
@@ -1159,6 +1162,15 @@ export class AdminManageService {
     ] as const) {
       if (dto[key] !== undefined) data[key] = dto[key];
     }
+    // «الاسم» is the catalogue's row, not this branch's: renaming it renames it for every branch that offers the same
+    // service. The count goes into the audit log with the change, so a later reader can see how far it reached.
+    let renamed: { from: string; to: string; sharedBranches: number } | null = null;
+    const name = dto.nameAr?.trim();
+    if (name && name !== offering.medicalService.nameAr) {
+      const sharedBranches = await this.prisma.branchService.count({ where: { medicalServiceId: offering.medicalServiceId } });
+      data.medicalService = { update: { nameAr: name } };
+      renamed = { from: offering.medicalService.nameAr, to: name, sharedBranches };
+    }
     // The platform admin has the final say on a price. An explicit switch wins; otherwise a price the admin types here
     // is itself a confirmation, so no path can leave a stored price permanently unreadable by patients.
     if (dto.priceVerified !== undefined) data.priceVerifiedAt = dto.priceVerified ? new Date() : null;
@@ -1168,9 +1180,64 @@ export class AdminManageService {
     if (!Object.keys(data).length) throw new BadRequestException({ code: 'NOTHING_TO_UPDATE', message: 'Nothing to update' });
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.branchService.update({ where: { id: serviceId }, data });
-      await this.audit(tx, adminId, 'BRANCH_SERVICE_UPDATED', 'BranchService', serviceId, undefined, { branchId, changes: data });
+      await this.audit(tx, adminId, 'BRANCH_SERVICE_UPDATED', 'BranchService', serviceId, undefined, {
+        branchId,
+        changes: data,
+        ...(renamed ? { renamed } : {}),
+      });
       return updated;
     });
+  }
+
+  /**
+   * A branch's bookable services, as «بنود الفروع والأسعار» lists them next to the catalogue.
+   *
+   * A clinic's real services are `BranchService` rows, not catalogue items, so a tab that reads only the catalogue says
+   * «٠ بند» for every clinic while its page shows three services to patients. Each row carries what the panel needs to
+   * edit it safely: whether it is switched on (a switched-off service is not on the page), and how many branches share
+   * the name (the name is one catalogue row, not one per branch).
+   */
+  async catalogueServices(branchId: string) {
+    const branch = await this.prisma.branch.findUnique({ where: { id: branchId }, select: { id: true } });
+    if (!branch) throw new NotFoundException({ code: 'ADMIN_BRANCH_NOT_FOUND', message: 'Branch not found' });
+    const rows = await this.prisma.branchService.findMany({
+      where: { branchId },
+      orderBy: [{ isActive: 'desc' }, { medicalService: { nameAr: 'asc' } }],
+      select: {
+        id: true,
+        isActive: true,
+        bookingMode: true,
+        durationMinutes: true,
+        price: true,
+        currency: true,
+        priceVerifiedAt: true,
+        medicalServiceId: true,
+        medicalService: { select: { nameAr: true, category: true, description: true, isActive: true } },
+        doctor: { select: { fullName: true } },
+      },
+    });
+    if (!rows.length) return [];
+    const shared = await this.prisma.branchService.groupBy({
+      by: ['medicalServiceId'],
+      where: { medicalServiceId: { in: rows.map((row) => row.medicalServiceId) } },
+      _count: { _all: true },
+    });
+    const sharedBranches = new Map(shared.map((row) => [row.medicalServiceId, row._count._all]));
+    return rows.map((row) => ({
+      id: row.id,
+      nameAr: row.medicalService.nameAr,
+      category: row.medicalService.category,
+      description: row.medicalService.description,
+      // What a patient sees: the branch's own switch and the catalogue's switch both have to be on.
+      isActive: row.isActive && row.medicalService.isActive,
+      bookingMode: row.bookingMode,
+      durationMinutes: row.durationMinutes,
+      price: row.price === null ? null : Number(row.price),
+      currency: row.currency,
+      priceVerified: row.priceVerifiedAt !== null,
+      doctorName: row.doctor?.fullName ?? null,
+      sharedBranches: sharedBranches.get(row.medicalServiceId) ?? 1,
+    }));
   }
 
   async deleteBranchService(adminId: string, branchId: string, serviceId: string, dto: DeleteDto) {

@@ -210,6 +210,11 @@ export class BranchServiceUpdateDto {
   @IsOptional() @IsInt() @Min(0) @Max(120) bufferMinutes?: number;
   @IsOptional() @IsInt() @Min(1) @Max(100) capacity?: number;
   @IsOptional() @IsNumber() @Min(0) @Max(1000000) price?: number;
+  /**
+   * «الاسم»: the name is one catalogue row shared by every branch that offers the service, so this renames it for all
+   * of them. The panel says how many before he saves, and the audit log records the number the rename reached.
+   */
+  @IsOptional() @IsString() @MaxLength(180) nameAr?: string;
   @IsOptional() @IsString() @MaxLength(1000) preparationInstructions?: string;
   @IsOptional() @IsBoolean() homeCollectionAvailable?: boolean;
   @IsOptional() @IsBoolean() acceptsOnlinePayment?: boolean;
