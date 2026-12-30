@@ -80,26 +80,27 @@ async function makeMessage({ answeredAt = null, kind = 'CONTACT', createdAt = nu
   });
 }
 
-async function makeClaim({ decidedAt = null, status = 'PENDING' } = {}) {
+async function makeClaim({ decidedAt = null, status = 'PENDING', createdAt = null, listingId = null } = {}) {
   return prisma.directoryClaim.create({
     data: {
-      listingId: ctx.listing.id,
+      listingId: listingId ?? ctx.listing.id,
       contactName: 'صاحب مكان',
       status,
       decidedAt,
+      ...(createdAt ? { createdAt } : {}),
     },
   });
 }
 
-async function makeBooking({ confirmedStartAt }) {
+async function makeBooking({ confirmedStartAt, branch = null, service = null }) {
   const token = randomUUID().replace(/-/g, '');
   return prisma.booking.create({
     data: {
       publicReference: `${tag}${Math.random().toString(36).slice(2, 5)}`.slice(0, 20).toUpperCase(),
       patientNameSnapshot: 'مريض احتفاظ',
       patientPhoneSnapshot: `0101${unique()}`,
-      branchId: ctx.branch.id,
-      branchServiceId: ctx.branchService.id,
+      branchId: branch ?? ctx.branch.id,
+      branchServiceId: service ?? ctx.branchService.id,
       status: 'COMPLETED',
       mode: 'REQUEST',
       idempotencyKey: randomUUID(),
@@ -135,7 +136,34 @@ before(async () => {
       sources: [],
     },
   });
-  ctx = { gov, dist, village, organization, branch, medicalService, branchService, listing };
+  // A second facility, suspended, for the clinic-account rule: its owner's login is what goes, never the facility.
+  const suspendedOrg = await prisma.organization.create({
+    data: {
+      name: `عيادة موقوفة ${tag}`,
+      type: 'CLINIC',
+      verificationStatus: 'SUSPENDED',
+      suspendedAt: new Date(ACCOUNT_CUTOFF.getTime() - 400 * DAY),
+    },
+  });
+  const suspendedBranch = await prisma.branch.create({
+    data: { organizationId: suspendedOrg.id, villageId: village.id, name: 'فرع موقوف', addressLine: 'شارع' },
+  });
+  const suspendedService = await prisma.branchService.create({
+    data: { branchId: suspendedBranch.id, medicalServiceId: medicalService.id, bookingMode: 'REQUEST' },
+  });
+  ctx = {
+    gov,
+    dist,
+    village,
+    organization,
+    branch,
+    medicalService,
+    branchService,
+    listing,
+    suspendedOrg,
+    suspendedBranch,
+    suspendedService,
+  };
 });
 
 after(async () => {
@@ -143,10 +171,10 @@ after(async () => {
   await prisma.directoryClaim.deleteMany({ where: { listingId: ctx.listing.id } });
   await prisma.auditLog.deleteMany({ where: { action: 'USER_ACCOUNT_DELETED', entityId: { in: madeUsers } } });
   await prisma.user.deleteMany({ where: { id: { in: madeUsers } } });
-  await prisma.booking.deleteMany({ where: { branchId: ctx.branch.id } });
-  await prisma.branchService.deleteMany({ where: { branchId: ctx.branch.id } });
-  await prisma.branch.deleteMany({ where: { organizationId: ctx.organization.id } });
-  await prisma.organization.deleteMany({ where: { id: ctx.organization.id } });
+  await prisma.booking.deleteMany({ where: { branchId: { in: [ctx.branch.id, ctx.suspendedBranch.id] } } });
+  await prisma.branchService.deleteMany({ where: { branchId: { in: [ctx.branch.id, ctx.suspendedBranch.id] } } });
+  await prisma.branch.deleteMany({ where: { organizationId: { in: [ctx.organization.id, ctx.suspendedOrg.id] } } });
+  await prisma.organization.deleteMany({ where: { id: { in: [ctx.organization.id, ctx.suspendedOrg.id] } } });
   await prisma.directoryListing.deleteMany({ where: { id: ctx.listing.id } });
   await prisma.medicalService.deleteMany({ where: { id: ctx.medicalService.id } });
   await prisma.village.deleteMany({ where: { id: ctx.village.id } });
@@ -174,31 +202,45 @@ test('a message replied to 11 months and 29 days ago stays; one replied to 12 mo
   assert.equal(await prisma.inboundMessage.findUnique({ where: { id: partner.id } }), null, 'a partner message ages the same way');
 });
 
-test('a message nobody replied to is never deleted, and the count says how many there are', async () => {
+test('a message nobody replied to is aged from the day it arrived: three years old goes, eleven months stays', async () => {
   const old = await makeMessage({ createdAt: new Date(NOW.getTime() - 3 * 365 * DAY) });
-  const readOnly = await makeMessage({ createdAt: new Date(NOW.getTime() - 2 * 365 * DAY) });
+  const recent = await makeMessage({ createdAt: new Date(MESSAGE_CUTOFF.getTime() + DAY) });
 
   const counts = await messages().count(NOW);
   assert.ok(counts.unanswered >= 2, 'the rows with no reply are visible in the numbers');
 
   await messages().run({ delete: true, now: NOW });
-  assert.ok(await prisma.inboundMessage.findUnique({ where: { id: old.id } }), 'no reply, no clock, no delete');
-  assert.ok(await prisma.inboundMessage.findUnique({ where: { id: readOnly.id } }));
+  assert.equal(await prisma.inboundMessage.findUnique({ where: { id: old.id } }), null, 'no reply still ages from arrival');
+  assert.ok(await prisma.inboundMessage.findUnique({ where: { id: recent.id } }), 'and one inside the period stays');
 });
 
-test('a claim request decided 12 months and a day ago goes; a pending one stays whatever its age', async () => {
+test('a claim request is aged from its decision, or from its arrival while nobody decided it', async () => {
   const decidedPast = await makeClaim({ status: 'APPROVED', decidedAt: new Date(MESSAGE_CUTOFF.getTime() - DAY) });
   const decidedInside = await makeClaim({ status: 'REJECTED', decidedAt: new Date(MESSAGE_CUTOFF.getTime() + DAY) });
-  const pending = await makeClaim({ status: 'PENDING' });
+  // One open request per place is a database rule, so the old undecided one gets a place of its own.
+  const otherListing = await prisma.directoryListing.create({
+    data: {
+      key: `listing-other-${tag}`,
+      kind: 'clinic',
+      nameAr: `مكان تاني ${tag}`,
+      specialtyAr: 'باطنة',
+      villageNameAr: 'مطوبس',
+      sources: [],
+    },
+  });
+  const pendingOld = await makeClaim({ status: 'PENDING', createdAt: new Date(NOW.getTime() - 2 * 365 * DAY), listingId: otherListing.id });
+  const pendingNew = await makeClaim({ status: 'PENDING' });
 
   const counts = await messages().count(NOW);
   assert.ok(counts.claims >= 1);
-  assert.ok(counts.undecidedClaims >= 1);
+  assert.ok(counts.undecidedClaims >= 2);
 
   await messages().run({ delete: true, now: NOW });
   assert.equal(await prisma.directoryClaim.findUnique({ where: { id: decidedPast.id } }), null);
   assert.ok(await prisma.directoryClaim.findUnique({ where: { id: decidedInside.id } }));
-  assert.ok(await prisma.directoryClaim.findUnique({ where: { id: pending.id } }), 'a request with no decision has no reply to count from');
+  assert.equal(await prisma.directoryClaim.findUnique({ where: { id: pendingOld.id } }), null, 'undecided ages from arrival');
+  assert.ok(await prisma.directoryClaim.findUnique({ where: { id: pendingNew.id } }));
+  await prisma.directoryListing.delete({ where: { id: otherListing.id } });
 });
 
 test('the dry run counts and deletes nothing', async () => {
@@ -275,15 +317,56 @@ test('deleting a staff account keeps every clinic record, and leaves one audit r
   assert.ok(!JSON.stringify(audit).includes('د. احتفاظ'), 'and it carries no name');
 });
 
-test('an owner account is counted and left alone: a clinic account is not this rule’s to remove', async () => {
-  const owner = await makeUser({ displayName: 'صاحب عيادة' });
-  await revoke(owner, new Date(ACCOUNT_CUTOFF.getTime() - 300 * DAY), { role: 'OWNER' });
+test('a clinic owner’s login goes 90 days after the facility was suspended, and the facility and its records stay', async () => {
+  const owner = await makeUser({ displayName: 'صاحب عيادة موقوفة' });
+  // Access here did not end by a revocation: the platform suspended the facility, and its people lost the door with it.
+  await revoke(owner, null, { role: 'OWNER', status: 'ACTIVE', organizationId: ctx.suspendedOrg.id });
+  const booking = await makeBooking({
+    confirmedStartAt: new Date(NOW.getTime() - 60 * DAY),
+    branch: ctx.suspendedBranch.id,
+    service: ctx.suspendedService.id,
+  });
+  const note = await prisma.visitNote.create({ data: { bookingId: booking.id, branchId: ctx.suspendedBranch.id, bodyAr: 'ملاحظة' } });
 
   const counts = await accounts().count(NOW);
-  assert.ok(counts.heldOwnerAccounts >= 1, 'the clinic account shows in the numbers as held');
+  assert.ok(counts.accounts >= 1, 'the owner login of a facility suspended 400 days ago is past the period');
 
   await accounts().run({ delete: true, now: NOW });
-  assert.ok(await prisma.user.findUnique({ where: { id: owner.id } }), 'the owner account waits for a decision');
+
+  assert.equal(await prisma.user.findUnique({ where: { id: owner.id } }), null, 'the login is gone');
+  assert.ok(await prisma.organization.findUnique({ where: { id: ctx.suspendedOrg.id } }), 'the facility stays');
+  assert.ok(await prisma.branch.findUnique({ where: { id: ctx.suspendedBranch.id } }), 'its branch stays');
+  assert.ok(await prisma.booking.findUnique({ where: { id: booking.id } }), 'its bookings stay');
+  assert.ok(await prisma.visitNote.findUnique({ where: { id: note.id } }), 'its visit notes stay');
+});
+
+test('a facility suspended inside the period keeps its people, and one suspended with no date is held', async () => {
+  const recentOrg = await prisma.organization.create({
+    data: {
+      name: `عيادة قريبة ${tag}`,
+      type: 'CLINIC',
+      verificationStatus: 'SUSPENDED',
+      suspendedAt: new Date(ACCOUNT_CUTOFF.getTime() + 5 * DAY),
+    },
+  });
+  const recentOwner = await makeUser({ displayName: 'صاحب عيادة قريبة' });
+  await revoke(recentOwner, null, { role: 'OWNER', status: 'ACTIVE', organizationId: recentOrg.id });
+
+  const undatedOrg = await prisma.organization.create({
+    data: { name: `عيادة بلا تاريخ ${tag}`, type: 'CLINIC', verificationStatus: 'SUSPENDED', suspendedAt: null },
+  });
+  const undatedOwner = await makeUser({ displayName: 'صاحب عيادة بلا تاريخ' });
+  await revoke(undatedOwner, null, { role: 'OWNER', status: 'ACTIVE', organizationId: undatedOrg.id });
+
+  const counts = await accounts().count(NOW);
+  assert.ok(counts.heldOwnerAccounts >= 1, 'the undated suspension shows in the numbers');
+
+  await accounts().run({ delete: true, now: NOW });
+  assert.ok(await prisma.user.findUnique({ where: { id: recentOwner.id } }), '89 days is not 90');
+  assert.ok(await prisma.user.findUnique({ where: { id: undatedOwner.id } }), 'no date, no deletion');
+
+  await prisma.organizationMembership.deleteMany({ where: { organizationId: { in: [recentOrg.id, undatedOrg.id] } } });
+  await prisma.organization.deleteMany({ where: { id: { in: [recentOrg.id, undatedOrg.id] } } });
 });
 
 test('an account that is also a patient account is held: the file is the patient’s', async () => {

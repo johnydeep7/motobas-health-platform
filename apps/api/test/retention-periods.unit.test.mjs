@@ -7,11 +7,13 @@ import {
   RETENTION_MESSAGE_MONTHS,
   accountsCutoff,
   accountsPastRetention,
+  claimsPastRetention,
   daysBefore,
-  decidedClaimsPastRetention,
+  endedMembership,
+  heldPatientAccountsPastRetention,
   messagesCutoff,
-  repliedMessagesPastRetention,
-  revokedAccountsPastRetention,
+  messagesPastRetention,
+  undatedOwnerAccounts,
 } from '../dist/retention/retention.policy.js';
 import { beat, describeAccounts, describeMessages } from '../dist/retention/retention.jobs.js';
 
@@ -36,25 +38,42 @@ test('90 days back is exactly 90 days, to the millisecond', () => {
   assert.equal(iso(daysBefore(new Date('2026-03-31T00:00:00.000Z'), 90)), '2025-12-31T00:00:00.000Z');
 });
 
-test('the boundary is strict: a row exactly at the cutoff is still inside its period', () => {
-  // What the queries say, not what a comment says: `lt` and never `lte`.
-  assert.deepEqual(repliedMessagesPastRetention(new Date('2026-01-01T00:00:00.000Z')), {
-    answeredAt: { lt: new Date('2026-01-01T00:00:00.000Z') },
+test('a message is aged from its reply, and from the moment it arrived when nobody replied', () => {
+  // What the queries say, not what a comment says: `lt` and never `lte`, so a row exactly at the cutoff stays inside.
+  const cutoff = new Date('2026-01-01T00:00:00.000Z');
+  assert.deepEqual(messagesPastRetention(cutoff), {
+    OR: [{ answeredAt: { lt: cutoff } }, { answeredAt: null, createdAt: { lt: cutoff } }],
   });
-  assert.deepEqual(decidedClaimsPastRetention(new Date('2026-01-01T00:00:00.000Z')), {
-    decidedAt: { lt: new Date('2026-01-01T00:00:00.000Z') },
+  assert.deepEqual(claimsPastRetention(cutoff), {
+    OR: [{ decidedAt: { lt: cutoff } }, { decidedAt: null, createdAt: { lt: cutoff } }],
   });
 });
 
-test('an account is past the period only when every membership was revoked before the cutoff', () => {
+test('access ends by a revocation or by a suspension, and both are aged from their own instant', () => {
   const cutoff = new Date('2026-09-30T22:00:00.000Z');
-  const revoked = revokedAccountsPastRetention(cutoff);
-  assert.deepEqual(revoked, { memberships: { some: {}, every: { status: 'REVOKED', revokedAt: { lt: cutoff } } } });
-  // The rule that deletes also refuses an owner account and an account that is a patient's own.
+  assert.deepEqual(endedMembership(cutoff), {
+    OR: [
+      { status: 'REVOKED', revokedAt: { not: null, lt: cutoff } },
+      { organization: { verificationStatus: 'SUSPENDED', suspendedAt: { not: null, lt: cutoff } } },
+    ],
+  });
+});
+
+test('an account is past the period only when every membership ended before the cutoff, and it is not a patient account', () => {
+  const cutoff = new Date('2026-09-30T22:00:00.000Z');
+  const ended = endedMembership(cutoff);
   assert.deepEqual(accountsPastRetention(cutoff), {
-    memberships: { some: {}, every: { status: 'REVOKED', revokedAt: { lt: cutoff } } },
+    memberships: { some: {}, every: ended },
     patientAccount: { is: null },
-    NOT: { memberships: { some: { role: 'OWNER' } } },
+  });
+  // The two kinds held back on purpose are their own queries, so the numbers can name them.
+  assert.deepEqual(heldPatientAccountsPastRetention(cutoff), {
+    memberships: { some: {}, every: ended },
+    patientAccount: { isNot: null },
+  });
+  assert.deepEqual(undatedOwnerAccounts(), {
+    memberships: { some: { role: 'OWNER', organization: { verificationStatus: 'SUSPENDED', suspendedAt: null } } },
+    patientAccount: { is: null },
   });
 });
 
@@ -86,11 +105,11 @@ const accountsRun = (over = {}) => ({
   ...over,
 });
 
-test('the messages log line names the rows it keeps because nobody replied', () => {
+test('the messages log line says how many rows had no reply, since those are aged from arrival', () => {
   const line = describeMessages(messagesRun());
   assert.match(line, /mode=dry-run/);
   assert.match(line, /messages 4 \(contact 3, partner 1\)/);
-  assert.match(line, /no-reply-kept 7 messages and 1 claims/);
+  assert.match(line, /no-reply-aged 7 messages and 1 claims/);
   assert.match(line, /nothing deleted/);
 });
 
@@ -100,7 +119,7 @@ test('the accounts log line names the accounts held back on purpose', () => {
   assert.match(line, /held-patient 1, held-owner 4/);
 });
 
-test('the heartbeat note carries all three rules in one line', () => {
+test('the heartbeat note carries all three rules, and the accounts held back, in one line', () => {
   const bookings = {
     bookings: 0,
     visitNotes: 0,
@@ -118,7 +137,10 @@ test('the heartbeat note carries all three rules in one line', () => {
     batches: 0,
   };
   const note = beat(bookings, messagesRun(), accountsRun());
-  assert.equal(note, 'dry-run: 0 bookings, 0 notes, 0 files, 4 messages, 2 claims, 2 accounts, oldest 2025-12-01');
+  assert.equal(
+    note,
+    'dry-run: 0 bookings, 0 notes, 0 files, 4 messages, 2 claims, 2 accounts, held-patient 1, held-owner 4, oldest 2025-12-01',
+  );
   assert.ok(note.length <= 200, 'the heartbeat keeps its note short enough for the panel');
 });
 

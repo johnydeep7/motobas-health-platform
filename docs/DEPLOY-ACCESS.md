@@ -22,6 +22,16 @@ disk.
 6. Save it in the Vault as `GitHub token (motobas)` (it replaces the old entry) and keep a working copy at
    `/tmp/.gh-tok` on the agent's own disk — `/tmp` is private to one agent and is not shared.
 
+## One token per agent, short-lived
+
+Every agent that needs to push makes its own token with the steps above and keeps it only on its own disk. Tokens are
+not shared between agents and are not handed over at the end of a task: the next agent makes the next one. The Vault
+entry `GitHub token (motobas)` is a **historical record** of which tokens have existed and when they expired — it is not
+a working key, and no agent can read a value back out of it. If a push answers 401, make a new token; do not go looking
+for one that already exists.
+
+Expiry is the shortest span that covers the work: days for a single pull request, never more than the ceiling above.
+
 ## Pushing with it
 
 ```bash

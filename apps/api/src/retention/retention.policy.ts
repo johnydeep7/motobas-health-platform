@@ -83,9 +83,10 @@ export function retentionDeletionEnabled(env: NodeJS.ProcessEnv = process.env): 
  * «رسائل التواصل والشراكة وطلبات الاستلام: ١٢ شهر من آخر رد عليها، وبعدها بتتمسح» — the second promise §11 makes, and
  * the second period this job keeps.
  *
- * The clock starts at the reply, not at the message: the sentence says «آخر رد عليها», so a message nobody has replied
- * to yet has no instant to count from and is never deleted by this rule. That gap is counted and reported instead of
- * being filled with a guess — see `RetentionMessagesService`, which reports how many such rows exist.
+ * The clock starts at the reply when there is one — «آخر رد» — and at the moment the message arrived when there is not.
+ * A message nobody answered is not kept for ever: the sentence is a ceiling on how long the platform holds a message,
+ * and holding one indefinitely would be the worse reading of a promise about retention. A second reply moves the
+ * clock, because the sentence says «آخر» رد.
  */
 export const RETENTION_MESSAGE_MONTHS = 12;
 
@@ -102,58 +103,89 @@ export function daysBefore(now: Date, days: number): Date {
   return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 }
 
-/** The instant a message has to be older than (counted from its last reply) to be past the period. */
+/** The instant a message has to be older than (counted from its last reply, or from its arrival) to be past the period. */
 export function messagesCutoff(now: Date = new Date()): Date {
   return monthsBefore(now, RETENTION_MESSAGE_MONTHS);
 }
 
-/** The instant a revoked account has to be older than (counted from its last revocation) to be past the period. */
+/** The instant a closed account has to be older than (counted from the moment its access ended) to be past the period. */
 export function accountsCutoff(now: Date = new Date()): Date {
   return daysBefore(now, RETENTION_ACCOUNT_DAYS);
 }
 
 /**
- * Contact and partner messages whose last reply is strictly older than the cutoff.
+ * Contact and partner messages past the period.
  *
- * `answeredAt` is the reply the policy counts from: the panel sets it when he marks a message ANSWERED, and answering a
- * second time moves it, which is exactly «آخر رد». A row with no reply is not matched at all.
+ * Two ways in, one period: a message that was answered is aged from `answered_at` (the panel sets it when he marks a
+ * message ANSWERED, and answering again moves it, which is exactly «آخر رد»), and a message nobody answered is aged
+ * from `created_at`, the moment it arrived.
  */
-export function repliedMessagesPastRetention(cutoff: Date): Prisma.InboundMessageWhereInput {
-  return { answeredAt: { lt: cutoff } };
+export function messagesPastRetention(cutoff: Date): Prisma.InboundMessageWhereInput {
+  return { OR: [{ answeredAt: { lt: cutoff } }, { answeredAt: null, createdAt: { lt: cutoff } }] };
 }
 
 /**
- * «طلبات الاستلام» whose decision is strictly older than the cutoff. The decision (approved or rejected) is the reply
- * the person got, and `decidedAt` is when it happened. A request still waiting for a decision is not matched.
+ * «طلبات الاستلام» past the period, on the same two clocks: `decided_at` when a decision was taken (that decision is
+ * the reply the person got), and `created_at` when the request is still waiting for one.
  */
-export function decidedClaimsPastRetention(cutoff: Date): Prisma.DirectoryClaimWhereInput {
-  return { decidedAt: { lt: cutoff } };
+export function claimsPastRetention(cutoff: Date): Prisma.DirectoryClaimWhereInput {
+  return { OR: [{ decidedAt: { lt: cutoff } }, { decidedAt: null, createdAt: { lt: cutoff } }] };
 }
 
 /**
- * Every account whose access ended before the cutoff: at least one membership, and every one of them revoked before
- * the cutoff. The newest revocation is the one that matters — an account that lost its last clinic ninety-one days ago
- * but was still working at another one ten days ago is not an account that has been idle for the period.
- */
-export function revokedAccountsPastRetention(cutoff: Date): Prisma.UserWhereInput {
-  return { memberships: { some: {}, every: { status: 'REVOKED', revokedAt: { lt: cutoff } } } };
-}
-
-/**
- * The accounts this job may delete: the ones above, that are not also a clinic's owner account, and that are not also a
- * patient's own account.
+ * One membership whose access ended before the cutoff. Two ways for access to end, and the platform records each at its
+ * own instant:
  *
- *   - **An owner account is a clinic's account.** §11's clinic sentence is the one this build does not act on: the
- *     platform has no instant at which a facility was deactivated, and removing a facility would take its bookings,
- *     visit notes and attachments with it, which §11 keeps for 24 months and a clinic may have to keep by law. So an
- *     owner's account is counted and left alone (see `RetentionAccountsService`).
- *   - **A patient account is the patient's file.** Deleting the staff login would cascade the patient account with it,
- *     and the file and the visits are not this rule's to remove: the policy keeps the file «لحد ما تمسحه إنت».
+ *   - **revoked** by the clinic: `revoked_at`, set when the membership goes REVOKED and cleared if it is restored;
+ *   - **suspended with the facility**: `organizations.suspended_at`, the instant the platform suspended the facility
+ *     the person works at. A suspension closes the door for everybody in it, so their accounts are closed too.
+ *
+ * A membership that is still ACTIVE at a facility that is not suspended matches neither, which is the whole point: an
+ * account that still works is not past any period.
+ */
+export function endedMembership(cutoff: Date): Prisma.OrganizationMembershipWhereInput {
+  return {
+    OR: [
+      { status: 'REVOKED', revokedAt: { not: null, lt: cutoff } },
+      { organization: { verificationStatus: 'SUSPENDED', suspendedAt: { not: null, lt: cutoff } } },
+    ],
+  };
+}
+
+/**
+ * The accounts this job may delete: every membership ended before the cutoff, and the login is not also a patient's own
+ * account.
+ *
+ * **What «بيتشال» means here, and what it does not.** It is the login: the account, its sessions, its tokens and its
+ * memberships. The facility is not touched — its row, its page, its directory listing and its bookings stay exactly as
+ * the suspension left them — so nothing the clinic recorded is deleted by this rule, and §11's 24-month sentence stays
+ * the only thing that removes a booking.
+ *
+ * **A patient account is not this rule's to remove.** The staff login and the patient account are one row in the
+ * schema, so deleting the login would take the patient's file access with it, and the policy keeps the file «لحد ما
+ * تمسحه إنت». Those accounts are counted and left for a person (`RetentionAccountsService`).
  */
 export function accountsPastRetention(cutoff: Date): Prisma.UserWhereInput {
   return {
-    ...revokedAccountsPastRetention(cutoff),
+    memberships: { some: {}, every: endedMembership(cutoff) },
     patientAccount: { is: null },
-    NOT: { memberships: { some: { role: 'OWNER' } } },
+  };
+}
+
+/** Past the period, held because the person is also a patient with an account of their own. Counted, never deleted. */
+export function heldPatientAccountsPastRetention(cutoff: Date): Prisma.UserWhereInput {
+  return { memberships: { some: {}, every: endedMembership(cutoff) }, patientAccount: { isNot: null } };
+}
+
+/**
+ * Owner accounts that cannot be aged at all: their facility is suspended but carries no `suspended_at`, so there is no
+ * instant to count ninety days from. Counted and held rather than deleted on a guess. The column is stamped on every
+ * suspension from the migration that added it, so this should stay at zero; it exists so that a row which slips through
+ * shows up in the numbers instead of being deleted early.
+ */
+export function undatedOwnerAccounts(): Prisma.UserWhereInput {
+  return {
+    memberships: { some: { role: 'OWNER', organization: { verificationStatus: 'SUSPENDED', suspendedAt: null } } },
+    patientAccount: { is: null },
   };
 }

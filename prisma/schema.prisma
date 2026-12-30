@@ -541,6 +541,11 @@ model Organization {
   verificationStatus VerificationStatus        @default(UNVERIFIED) @map("verification_status")
   verifiedAt         DateTime?                 @map("verified_at")
   lastReviewedAt     DateTime?                 @map("last_reviewed_at")
+  /// «إمتى اتوقف»: the instant the platform suspended this facility, and null whenever it is not suspended.
+  /// §11 keeps a clinic's account 90 days after it was deactivated, and a rule that counts ninety days needs the day
+  /// it started: the status alone says «موقوفة» without saying since when, and a status column that changes under a
+  /// later review cannot stand in for the instant. Set when the status becomes SUSPENDED and cleared when it leaves.
+  suspendedAt        DateTime?                 @map("suspended_at")
   createdAt          DateTime                  @default(now()) @map("created_at")
   updatedAt          DateTime                  @updatedAt @map("updated_at")
   branches           Branch[]

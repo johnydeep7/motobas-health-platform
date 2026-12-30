@@ -206,41 +206,45 @@ and the tables cannot drift apart.
 ## The other two periods
 
 **Messages and claim requests (`privacy.b13.l4`).** «رسائل التواصل والشراكة وطلبات الاستلام: ١٢ شهر من آخر رد عليها،
-وبعدها بتتمسح.» The clock starts at the reply, not at the message: a contact or partner message is aged from its
-`answered_at` (the moment he marked it ANSWERED in the inbox), and a «طلب استلام» from its `decided_at` (the moment it was
-approved or rejected). Twelve calendar months, in UTC, the same clamped arithmetic as the booking period; a row exactly
-at the boundary is still inside, only strictly older is deleted.
+وبعدها بتتمسح.» A contact or partner message is aged from its `answered_at` — the moment he marked it ANSWERED in the
+inbox, and a second answer moves it, which is exactly «آخر رد» — and a «طلب استلام» from its `decided_at`, the moment it
+was approved or rejected. Twelve calendar months, in UTC, the same clamped arithmetic as the booking period; a row
+exactly at the boundary is still inside, only strictly older is deleted.
 
-A row with **no reply is never deleted**, whatever its age. That is what the sentence says — there is no reply to count
-from — and it is also the safe reading: nothing this rule cannot date is thrown away. The counts carry those rows as
-`unanswered` and `undecidedClaims` so the gap is visible in the numbers, and changing the rule is a decision with a
-number in front of it.
+**الرسالة اللي محدش رد عليها بتتحسب من تاريخ وصولها، وده أشد من النص المنشور مش أخف.** The sentence is a ceiling on how
+long a message is held, not a promise to hold it for ever: a message with no reply is aged from `created_at`, and so is
+a claim request nobody decided. That reading was the owner's decision on 30 December 2026, and it is deliberately the
+stricter side of the published words. The counts still carry those rows apart from the rest — `unanswered` and
+`undecidedClaims` — so the volume of mail nobody ever answered is visible on every pass.
 
-**Staff accounts (`privacy.b13.l3`).** «حساب العيادة أو الموظف: طول ما الحساب شغال، وبيتشال بعد ٩٠ يوم من إيقافه.» Access
-ends when a clinic revokes the membership, and `organization_memberships.revoked_at` is that instant. An account is past
-the period when it has at least one membership, every one of them is `REVOKED`, and the newest revocation is older than
-90 days — an account that lost one clinic long ago but was working at another last week is not idle for the period.
-Ninety days is 90 × 24 h in UTC, and a row exactly at the boundary is still inside.
+**Accounts (`privacy.b13.l3`).** «حساب العيادة أو الموظف: طول ما الحساب شغال، وبيتشال بعد ٩٠ يوم من إيقافه.» Access ends in
+one of two ways, and the platform records the instant of each:
 
-What goes: the login, its sessions, its refresh tokens, its device tokens and its revoked memberships. What stays:
-everything the clinic recorded. Bookings, visit notes and attachments are held by the clinic, not the account; a
-booking consent that names the person who took it keeps its row with `attested_by_user_id` set to null; a doctor
-profile keeps its page with no login behind it. The one row written is an `audit_logs` entry, `USER_ACCOUNT_DELETED`
-with `deletedBy: 'RETENTION_90_DAYS'`, carrying no name, email or phone — the same shape the staff member's own
-self-service deletion writes.
+- **a clinic revokes the membership**: `organization_memberships.revoked_at`, cleared if the membership is restored;
+- **the platform suspends the facility**: `organizations.suspended_at`, stamped by the admin panel on the suspension
+  itself. A suspension closes the door for everybody working there, so their accounts are closed by the same rule.
 
-**Two kinds of account are counted and never deleted**, because removing them would take something that has to stay:
+An account is past the period when it has at least one membership, every one of them ended before the cutoff, and the
+newest end is older than 90 days — an account that lost one clinic long ago but was working at another last week is not
+idle for the period. Ninety days is 90 × 24 h in UTC, and a row exactly at the boundary is still inside.
 
-- **an owner account**, because it is a clinic's account. The platform has no column for "this facility was deactivated
-  at", so there is no instant to count 90 days from; and removing a facility would cascade its branches, services,
-  bookings, visit notes and attachments — the records §11 keeps for 24 months and a clinic may have to keep by law. The
-  admin panel already refuses to delete a facility that has bookings and says to suspend it instead. So these accounts
-  are reported as `held-owner` and left for a decision (whether a facility's *login* is removed while the facility and
-  its records stay, and what the deactivation instant is).
+**What goes is the login, and only the login.** The account, its sessions, its refresh tokens, its device tokens and its
+memberships. **The facility is not touched**: its row, its page, its directory listing, its branches and every booking,
+visit note and attachment stay exactly as the suspension left them, so nothing a clinic recorded is removed by this
+rule and §11's 24-month sentence stays the only thing that deletes a booking. A doctor profile keeps its page with no
+login behind it, and a booking consent that names the person who took it keeps its row with `attested_by_user_id` set to
+null. The one row written is an `audit_logs` entry, `USER_ACCOUNT_DELETED` with `deletedBy: 'RETENTION_90_DAYS'`,
+carrying no name, email or phone — the same shape the staff member's own self-service deletion writes.
+
+**Two kinds of account are counted and never deleted:**
+
 - **an account that is also a patient's own account**, because in the schema the staff login and the patient account are
   one row: deleting it would take the patient's access to their file with it, and §11 keeps the file «لحد ما تمسحه إنت».
-
-Reported as `held-patient`.
+  Reported as `held-patient` on the heartbeat, and **these need a person to look at them**: a patient who was once staff
+  keeps a login the policy would otherwise close, and the number is the list.
+- **an owner account whose facility is suspended but carries no `suspended_at`**, so the ninety days have no instant to
+  count from. Reported as `held-owner`. The column is stamped on every suspension from the migration that added it, so
+  this should stay at zero; it exists so a row that slips through is counted instead of being deleted early.
 
 **Deletion is off until the owner opens it.** `RETENTION_DELETE_ENABLED` has to be the exact string `true`; unset, empty,
 `1`, `yes` and `TRUE` all leave the job counting only. With it closed every pass is a dry run: it counts and logs, and
@@ -277,19 +281,24 @@ To see the same boundary by hand from a database console:
       AND NOT EXISTS (SELECT 1 FROM dental_cases d WHERE d.booking_id = b.id)
       AND NOT EXISTS (SELECT 1 FROM physio_plans p WHERE p.booking_id = b.id);
 
-    -- messages and claim requests: 12 months from the last reply, rows with no reply never counted
-    SELECT count(*) FROM inbound_messages WHERE answered_at < (now() AT TIME ZONE 'UTC') - interval '12 months';
+    -- messages and claim requests: 12 months from the last reply, or from arrival when nobody replied
+    SELECT count(*) FROM inbound_messages
+    WHERE answered_at < (now() AT TIME ZONE 'UTC') - interval '12 months'
+       OR (answered_at IS NULL AND created_at < (now() AT TIME ZONE 'UTC') - interval '12 months');
     SELECT count(*) FROM inbound_messages WHERE answered_at IS NULL;
-    SELECT count(*) FROM directory_claims WHERE decided_at < (now() AT TIME ZONE 'UTC') - interval '12 months';
+    SELECT count(*) FROM directory_claims
+    WHERE decided_at < (now() AT TIME ZONE 'UTC') - interval '12 months'
+       OR (decided_at IS NULL AND created_at < (now() AT TIME ZONE 'UTC') - interval '12 months');
 
-    -- staff accounts: 90 days from the newest revocation, never an owner account, never a patient account
+    -- accounts: 90 days from the newest end of access, never a patient account
     SELECT count(*) FROM users u
     WHERE EXISTS (SELECT 1 FROM organization_memberships m WHERE m.user_id = u.id)
-      AND NOT EXISTS (SELECT 1 FROM organization_memberships m
+      AND NOT EXISTS (SELECT 1 FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id
                       WHERE m.user_id = u.id
-                        AND (m.status <> 'REVOKED' OR m.revoked_at IS NULL
-                             OR m.revoked_at >= (now() AT TIME ZONE 'UTC') - interval '90 days'))
-      AND NOT EXISTS (SELECT 1 FROM organization_memberships m WHERE m.user_id = u.id AND m.role = 'OWNER')
+                        AND NOT ((m.status = 'REVOKED' AND m.revoked_at < (now() AT TIME ZONE 'UTC') - interval '90 days')
+                              OR (o.verification_status = 'SUSPENDED'
+                                  AND o.suspended_at IS NOT NULL
+                                  AND o.suspended_at < (now() AT TIME ZONE 'UTC') - interval '90 days')))
       AND NOT EXISTS (SELECT 1 FROM patient_accounts p WHERE p.user_id = u.id);
 
 ## Bookings in the admin panel

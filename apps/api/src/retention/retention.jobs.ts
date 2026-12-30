@@ -110,7 +110,7 @@ export function describe(run: RetentionRun): string {
 /** The same line for the 12-month rule: the two tables, the dates, and the rows with no reply that stay. */
 export function describeMessages(run: MessageRetentionRun): string {
   const head = `mode=${run.mode} messages ${run.messages} (contact ${run.contact}, partner ${run.partner}), claims ${run.claims}`;
-  const kept = `no-reply-kept ${run.unanswered} messages and ${run.undecidedClaims} claims`;
+  const kept = `no-reply-aged ${run.unanswered} messages and ${run.undecidedClaims} claims`;
   if (run.mode === 'dry-run') return `${head}, oldest ${run.oldest ?? '-'}, ${kept}, nothing deleted`;
   return `${head}, deleted ${run.deletedMessages} messages and ${run.deletedClaims} claims in ${run.batches} batches, ${kept}`;
 }
@@ -151,7 +151,13 @@ export function beat(
       `${messages.mode === 'delete' ? messages.deletedMessages : messages.messages} messages`,
       `${messages.mode === 'delete' ? messages.deletedClaims : messages.claims} claims`,
     );
-  if (accounts) parts.push(`${accounts.mode === 'delete' ? accounts.deletedAccounts : accounts.accounts} accounts`);
+  if (accounts) {
+    parts.push(`${accounts.mode === 'delete' ? accounts.deletedAccounts : accounts.accounts} accounts`);
+    // The two kinds of account held back on purpose are on the note, not only in the log: a number that only appears in
+    // a log nobody reads is a backlog that grows in silence.
+    if (accounts.heldPatientAccounts > 0) parts.push(`held-patient ${accounts.heldPatientAccounts}`);
+    if (accounts.heldOwnerAccounts > 0) parts.push(`held-owner ${accounts.heldOwnerAccounts}`);
+  }
   if (parts.length === 0) {
     // Nothing was counted at all: the note is the failure itself, so a red beat says why in the panel.
     return failures.length > 0 ? failures[0].replace(/^[a-z]+: /, '') : 'nothing to report';

@@ -540,6 +540,10 @@ export class AdminManageService {
           verificationStatus: dto.status as VerificationStatus,
           verifiedAt: dto.status === 'VERIFIED' ? new Date() : null,
           lastReviewedAt: new Date(),
+          // The instant the 90-day retention period for this facility's accounts counts from: stamped when the status
+          // becomes SUSPENDED, and cleared when the facility leaves SUSPENDED, so the column always answers "since
+          // when" and never describes a facility that is running.
+          suspendedAt: dto.status === 'SUSPENDED' ? (current.verificationStatus === 'SUSPENDED' ? undefined : new Date()) : null,
         },
       });
       // The facility's verification is the one switch that decides whether it takes bookings at all: the public page,

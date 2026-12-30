@@ -1,12 +1,18 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { accountsCutoff, accountsPastRetention, revokedAccountsPastRetention, RETENTION_ACCOUNT_DAYS } from './retention.policy';
+import {
+  accountsCutoff,
+  accountsPastRetention,
+  heldPatientAccountsPastRetention,
+  RETENTION_ACCOUNT_DAYS,
+  undatedOwnerAccounts,
+} from './retention.policy';
 
 /** What one look at the accounts says, and what the owner reads before he decides anything. */
 export interface AccountRetentionCounts {
   /** Staff accounts past the period: the rows this rule may delete. */
   accounts: number;
-  /** The revoked memberships those accounts still carry, which go with them. */
+  /** The ended memberships those accounts still carry, which go with them. */
   memberships: number;
   /**
    * Accounts past the period that are held back because the person is also a patient with an account of their own.
@@ -14,8 +20,9 @@ export interface AccountRetentionCounts {
    */
   heldPatientAccounts: number;
   /**
-   * Accounts past the period that are held back because they are a clinic's owner account. §11's clinic sentence has
-   * no deactivation instant in this platform and no safe removal, so these are counted and left for a decision.
+   * Owner accounts whose facility is suspended but carries no `suspended_at`, so the ninety days have no instant to
+   * start from. Counted and held rather than deleted on a guess; the column is stamped on every suspension, so this
+   * should stay at zero.
    */
   heldOwnerAccounts: number;
   /** The oldest revocation among the accounts past the period, so the numbers have a date on them. */
@@ -36,24 +43,32 @@ const positive = (value: string | undefined, fallback: number): number => {
 };
 
 /**
- * «حساب العيادة أو الموظف: طول ما الحساب شغال، وبيتشال بعد ٩٠ يوم من إيقافه» — the rule behind that sentence, for the
- * half of it that can be carried out without a decision.
+ * «حساب العيادة أو الموظف: طول ما الحساب شغال، وبيتشال بعد ٩٠ يوم من إيقافه» — the rule behind that sentence.
  *
- * **A staff account.** Access ends when the clinic revokes the membership, and `organization_memberships.revoked_at` is
- * that instant. Ninety days later the login is gone: the account, its sessions, its refresh tokens, its device tokens
- * and its revoked memberships. What stays is everything the clinic recorded — a booking, a visit note, a consent row
- * that names the person who took it — because the schema holds those with `onDelete: SetNull` or no relation at all.
- * The one row written is an `audit_logs` entry saying an account was deleted, with no name, email or phone in it, which
- * is the same shape the self-service deletion already uses (`auth.service.ts`, `USER_ACCOUNT_DELETED`).
+ * **When the ninety days start.** Access ends in one of two ways, and the platform records the instant of each:
+ *
+ *   - a clinic revokes the membership: `organization_memberships.revoked_at`;
+ *   - the platform suspends the facility: `organizations.suspended_at`, stamped by the admin panel on the suspension
+ *     itself. A suspension closes the door for everybody working there, so their accounts are closed by the same rule.
+ *
+ * An account is past the period when it has at least one membership, every one of them ended before the cutoff, and its
+ * newest end is older than ninety days. An account with one membership still running anywhere is not past any period.
+ *
+ * **What «بيتشال» means: the login, and nothing else.** The account, its sessions, its refresh tokens, its device tokens
+ * and its memberships go. The facility does not: its row, its page, its directory listing and every booking, visit note
+ * and attachment stay exactly as the suspension left them, and §11's 24-month sentence stays the only thing that
+ * removes a booking. A doctor's profile keeps its page with no login behind it, and a booking consent that names the
+ * person who took it keeps its row with `attested_by_user_id` set to null. The one row written is an `audit_logs`
+ * entry, `USER_ACCOUNT_DELETED` with `deletedBy: 'RETENTION_90_DAYS'`, carrying no name, email or phone — the same
+ * shape the staff member's own self-service deletion writes.
  *
  * **Two accounts that are not this rule's to delete**, counted instead of guessed at:
  *
- *   - an owner account, because it is a clinic's account and removing a facility would take its bookings, notes and
- *     attachments with it — the records §11 keeps for 24 months and a clinic may have to keep by law. The platform also
- *     has no column for "this facility was deactivated at", so there is no instant to count 90 days from.
  *   - an account that is also a patient's own account, because the login and the patient account are one row in the
  *     schema: deleting it would take the patient's file access with it, and the policy keeps the file until the patient
- *     removes it.
+ *     removes it. Counted as `held-patient`, and the numbers say so on every pass.
+ *   - an owner account whose facility is suspended with no `suspended_at`, so there is no instant to count from. Counted
+ *     as `held-owner`; the column is stamped on every suspension, so this should stay at zero.
  *
  * The two modes are the same as the other rules: a dry run that counts, and a delete pass behind
  * `RETENTION_DELETE_ENABLED=true`, in batches.
@@ -66,26 +81,33 @@ export class RetentionAccountsService {
 
   async count(now: Date = new Date()): Promise<AccountRetentionCounts> {
     const cutoff = accountsCutoff(now);
-    const revoked = revokedAccountsPastRetention(cutoff);
+    const deletable = accountsPastRetention(cutoff);
 
-    const [accounts, heldPatientAccounts, heldOwnerAccounts, memberships, oldest] = await Promise.all([
-      this.prisma.user.count({ where: accountsPastRetention(cutoff) }),
-      this.prisma.user.count({ where: { ...revoked, patientAccount: { isNot: null } } }),
-      this.prisma.user.count({ where: { ...revoked, memberships: { some: { role: 'OWNER' } } } }),
-      this.prisma.organizationMembership.count({ where: { status: 'REVOKED', revokedAt: { lt: cutoff }, user: revoked } }),
+    const [accounts, heldPatientAccounts, heldOwnerAccounts, memberships, oldestRevoked, oldestSuspended] = await Promise.all([
+      this.prisma.user.count({ where: deletable }),
+      this.prisma.user.count({ where: heldPatientAccountsPastRetention(cutoff) }),
+      this.prisma.user.count({ where: undatedOwnerAccounts() }),
+      this.prisma.organizationMembership.count({ where: { user: deletable } }),
       this.prisma.organizationMembership.findFirst({
-        where: { status: 'REVOKED', revokedAt: { lt: cutoff }, user: accountsPastRetention(cutoff) },
+        where: { status: 'REVOKED', revokedAt: { lt: cutoff }, user: deletable },
         orderBy: { revokedAt: 'asc' },
         select: { revokedAt: true },
       }),
+      this.prisma.organization.findFirst({
+        where: { verificationStatus: 'SUSPENDED', suspendedAt: { lt: cutoff }, memberships: { some: { user: deletable } } },
+        orderBy: { suspendedAt: 'asc' },
+        select: { suspendedAt: true },
+      }),
     ]);
+
+    const ends = [oldestRevoked?.revokedAt, oldestSuspended?.suspendedAt].filter((d): d is Date => !!d);
 
     return {
       accounts,
       memberships,
       heldPatientAccounts,
       heldOwnerAccounts,
-      oldest: oldest?.revokedAt ? oldest.revokedAt.toISOString() : null,
+      oldest: ends.length ? new Date(Math.min(...ends.map((d) => d.getTime()))).toISOString() : null,
     };
   }
 
@@ -107,9 +129,9 @@ export class RetentionAccountsService {
     if (!options.delete) {
       this.logger.log(
         `retention accounts dry run: ${counts.accounts} staff accounts past ${RETENTION_ACCOUNT_DAYS} days ` +
-          `(${counts.memberships} revoked memberships), oldest revocation ${counts.oldest ?? '-'}, ` +
-          `${counts.heldPatientAccounts} held as patient accounts, ${counts.heldOwnerAccounts} held as clinic owner ` +
-          `accounts, deletion off`,
+          `(${counts.memberships} ended memberships), oldest end ${counts.oldest ?? '-'}, ` +
+          `${counts.heldPatientAccounts} held as patient accounts, ${counts.heldOwnerAccounts} held with no suspension ` +
+          `date, deletion off`,
       );
       return run;
     }
@@ -166,7 +188,7 @@ export class RetentionAccountsService {
     this.logger.log(
       `retention accounts delete pass: counted ${counts.accounts} accounts, deleted ${run.deletedAccounts} in ` +
         `${run.batches} batches, failed ${run.failedAccounts}, ${counts.heldPatientAccounts} held as patient accounts, ` +
-        `${counts.heldOwnerAccounts} held as clinic owner accounts`,
+        `${counts.heldOwnerAccounts} held with no suspension date`,
     );
     return run;
   }
