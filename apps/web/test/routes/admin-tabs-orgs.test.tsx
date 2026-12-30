@@ -175,7 +175,7 @@ describe('«المنشآت» - the list and its decisions', () => {
     expect(setMsg.mock.calls[0][0]).toContain('واتضاف «عيادة النور - أسنان» للدليل');
   });
 
-  it('suspends a facility and says its page stopped and it left the directory', async () => {
+  it('suspends a facility and says its page stayed up and it left the directory', async () => {
     panel([org()], { onWrite: () => ({ body: { listingsHidden: 1 } }) });
     const setMsg = vi.fn();
     render(<OrgsTab setMsg={setMsg} />);
@@ -186,7 +186,7 @@ describe('«المنشآت» - the list and its decisions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
 
     await waitFor(() => expect(setMsg).toHaveBeenCalled());
-    expect(setMsg.mock.calls[0][0]).toContain('صفحته وقفت');
+    expect(setMsg.mock.calls[0][0]).toContain('صفحته في الدليل فضلت شغالة');
     expect(setMsg.mock.calls[0][0]).toContain('واتشال من الدليل');
   });
 
