@@ -888,7 +888,7 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
       {/* The booking page carries the notice the policy's §9 promises: what a visit's notes and attachments are, and
           who reads them. One line, next to the button that sends the booking, not buried in a footer. */}
       <p className="note" data-visit-records-notice>
-        ملاحظات الدكتور والمرفقات بتتحفظ على الزيارة، وبتتشوف من العيادة اللي كتبتها وإنت بس.
+        ملاحظات الدكتور والمرفقات بتتحفظ على الزيارة، وبيشوفها العيادة اللي كتبتها، وبتظهر ليك في سجل زياراتك لما يبقى عندك حساب.
       </p>
       <div className="book-submit-bar" data-book-submit-bar>
         {!busy && missing.length > 0 && (

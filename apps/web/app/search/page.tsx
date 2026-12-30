@@ -304,7 +304,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                     </span>
                     <h2>{item.medicalService.nameAr}</h2>
                     <p>
-                      {item.branch.organization.name} · {item.branch.name}
+                      {item.branch.organization.name}
+                      {/* Same rule as the booking summary: the branch line is only drawn when it names a branch the
+                          organisation's own name does not — otherwise the card read «صيدلية د. رائف شمس · صيدلية د. رائف شمس». */}
+                      {item.branch.name.trim() !== item.branch.organization.name.trim() ? ` · ${item.branch.name}` : ''}
                     </p>
                     <p>
                       {item.branch.village.nameAr}، مركز {item.branch.village.district.nameAr}
