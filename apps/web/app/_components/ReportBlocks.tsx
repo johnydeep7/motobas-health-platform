@@ -82,7 +82,7 @@ export function ReportCard({
         </p>
       ) : null}
       {children}
-      {footer ? <footer className="rep-card__foot">{footer}</footer> : null}
+      {footer ? <div className="rep-card__foot">{footer}</div> : null}
     </section>
   );
 }
