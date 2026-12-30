@@ -5,6 +5,7 @@ import { DeleteBtn, EditBtn, errOf } from '../shared';
 import { api } from '../shared';
 import { ORG_TYPES } from '../labels';
 import { formatPrice } from '../../../_lib/facility';
+import { BOOKING_MODE_AR } from '../../../_lib/labels';
 import { LAB_SAMPLE_AR, LAB_SAMPLE_KEYS, sampleLabel, turnaroundLabel } from '@motobas/contracts';
 import BranchPicker from './BranchPicker';
 import type { PickedBranch } from './BranchPicker';
@@ -28,6 +29,29 @@ type Item = {
 const emptyForm = { nameAr: '', categoryAr: '', price: '', description: '', sampleType: '', turnaroundHours: '' };
 
 /**
+ * One bookable service of the branch: the rows a patient sees under «الخدمات والحجز» and books from.
+ *
+ * It lives in another table than the catalogue (`BranchService`, not `FacilityItem`), which is why the section lists it
+ * with its own badge: a clinic's real services are these, and a tab that showed only the catalogue said «٠ بند» for a
+ * clinic whose page carries three services.
+ */
+type Service = {
+  id: string;
+  nameAr: string;
+  category: string;
+  description: string | null;
+  isActive: boolean;
+  bookingMode: string;
+  durationMinutes: number | null;
+  price: number | null;
+  currency: string;
+  priceVerified: boolean;
+  doctorName: string | null;
+  /** How many branches offer the same service: the name is one catalogue row, so a rename reaches all of them. */
+  sharedBranches: number;
+};
+
+/**
  * «بنود الفروع والأسعار»: every branch's catalogue, from the panel.
  *
  * The catalogue is what a patient reads before he picks a place: the tests a laboratory offers and what they cost, the
@@ -44,6 +68,7 @@ const emptyForm = { nameAr: '', categoryAr: '', price: '', description: '', samp
 export function ItemsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [picked, setPicked] = useState<PickedBranch | null>(null);
   const [items, setItems] = useState<Item[] | null>(null);
+  const [services, setServices] = useState<Service[] | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
   const [dragId, setDragId] = useState('');
@@ -54,18 +79,23 @@ export function ItemsTab({ setMsg }: { setMsg: (m: string) => void }) {
     const r = await api(`/manage/branches/${picked.id}/page`);
     if (!r.ok) {
       setItems([]);
+      setServices([]);
       setMsg('مقدرناش نحمّل بنود الفرع. جرّب تحديث الصفحة.');
       return;
     }
-    setItems((r.data as { items?: Item[] }).items ?? []);
+    const body = r.data as { items?: Item[]; services?: Service[] };
+    setItems(body.items ?? []);
+    setServices(body.services ?? []);
   }, [picked, setMsg]);
 
   useEffect(() => {
     setItems(null);
+    setServices(null);
     void load();
   }, [load]);
 
   const rows = items ?? [];
+  const bookable = services ?? [];
 
   /** The whole list, in its new order: what the API checks against the branch before it writes anything. */
   async function saveOrder(ids: string[]) {
@@ -187,9 +217,68 @@ export function ItemsTab({ setMsg }: { setMsg: (m: string) => void }) {
           <h2>
             {picked.organizationName} · {picked.name}{' '}
             <span className="result-type">
-              {ORG_TYPES[picked.type] ?? picked.type} · {rows.length} بند
+              {ORG_TYPES[picked.type] ?? picked.type} · {bookable.length} خدمة قابلة للحجز · {rows.length} بند
             </span>
           </h2>
+
+          {/*
+            The bookable services first: they are what a patient books from, and they are the reason a clinic's catalogue
+            looked empty. A row carries its own badge because what he can do with it is different — it is edited here,
+            but it is not dragged and not deleted from here, since its order and its bookings belong to the service.
+          */}
+          <h3 style={{ marginTop: 10 }}>الخدمات القابلة للحجز ({bookable.length})</h3>
+          <p className="note">
+            دي الخدمات اللي المرضى بيشوفوها في «الخدمات والحجز» ويحجزوا عليها. السعر ملك الفرع، فبيتعدل من هنا. الاسم صف واحد في كتالوج
+            الخدمات بيستخدمه كل فرع بيقدم نفس الخدمة، فبيتعدل من تاب «الخدمات» مش من هنا. والترتيب والحذف برضه مش من هنا: الخدمة عليها
+            مواعيد وحجوزات، فبتتدار من «المنشآت والفروع».
+          </p>
+          {services === null ? (
+            <p className="note" role="status">
+              بيحمّل الخدمات…
+            </p>
+          ) : bookable.length === 0 ? (
+            <div className="empty-state">
+              <p>الفرع ده مفيهوش خدمات قابلة للحجز، فالمريض مش هيشوف قسم «الخدمات والحجز».</p>
+            </div>
+          ) : (
+            <div className="results-list">
+              {bookable.map((service) => (
+                <article className="result-card" key={service.id} data-service={service.id}>
+                  <h2>
+                    {service.nameAr} <span className="result-type">خدمة قابلة للحجز</span>{' '}
+                    <span className="result-type">
+                      {formatPrice(service.price, service.currency)}
+                      {` · ${BOOKING_MODE_AR[service.bookingMode] ?? service.bookingMode}`}
+                      {service.doctorName ? ` · د. ${service.doctorName}` : ''}
+                      {service.isActive ? '' : ' · مقفولة، مش ظاهرة للمرضى'}
+                    </span>
+                  </h2>
+                  {service.description && <p className="note">{service.description}</p>}
+                  <div className="result-meta">
+                    <EditBtn
+                      small
+                      fields={[{ key: 'price', label: 'السعر', value: service.price, type: 'number' }]}
+                      onSave={async (changes) => {
+                        const price = String(changes.price ?? '').trim();
+                        if (!price) return 'اكتب السعر.';
+                        const value = Number(price);
+                        if (!Number.isFinite(value) || value < 0) return 'السعر غير صحيح.';
+                        const r = await api(`/manage/branches/${picked.id}/services/${service.id}`, 'PATCH', { price: value });
+                        if (!r.ok) return errOf(r.data as Json);
+                        setMsg('اتحفظ سعر الخدمة، والسعر بقى مؤكدًا للمرضى.');
+                        await load();
+                        return '';
+                      }}
+                    />{' '}
+                    {service.sharedBranches > 1 && (
+                      <span className="note">الاسم مستخدم في {service.sharedBranches} فرع، وبيتعدل من تاب «الخدمات»</span>
+                    )}{' '}
+                    <a href="#services">عدّل الاسم في «الخدمات»</a> <a href="#orgs">روح عدّلها في «المنشآت والفروع»</a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
 
           <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <input
@@ -246,10 +335,10 @@ export function ItemsTab({ setMsg }: { setMsg: (m: string) => void }) {
             </button>
           </div>
 
-          <h3 style={{ marginTop: 10 }}>البنود ({rows.length})</h3>
+          <h3 style={{ marginTop: 10 }}>بنود الكتالوج ({rows.length})</h3>
           <p className="note">
-            اسحب الصف من المقبض وحطه في مكانه، أو استخدم السهمين فوق وتحت. الترتيب بيتحفظ لوحده، وهو نفس الترتيب اللي المرضى هيشوفوه على
-            صفحة المكان.
+            البنود دي كتالوج المكان نفسه (منتجات الصيدلية، تحاليل المعمل، خدمات إضافية للعيادة). اسحب الصف من المقبض وحطه في مكانه، أو
+            استخدم السهمين فوق وتحت. الترتيب بيتحفظ لوحده، وهو نفس الترتيب اللي المرضى هيشوفوه على صفحة المكان.
           </p>
 
           {items === null ? (

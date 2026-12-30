@@ -1173,6 +1173,57 @@ export class AdminManageService {
     });
   }
 
+  /**
+   * A branch's bookable services, as «بنود الفروع والأسعار» lists them next to the catalogue.
+   *
+   * A clinic's real services are `BranchService` rows, not catalogue items, so a tab that reads only the catalogue says
+   * «٠ بند» for every clinic while its page shows three services to patients. Each row carries what the panel needs to
+   * edit it safely: whether it is switched on (a switched-off service is not on the page), and how many branches share
+   * the name (the name is one catalogue row, not one per branch).
+   */
+  async catalogueServices(branchId: string) {
+    const branch = await this.prisma.branch.findUnique({ where: { id: branchId }, select: { id: true } });
+    if (!branch) throw new NotFoundException({ code: 'ADMIN_BRANCH_NOT_FOUND', message: 'Branch not found' });
+    const rows = await this.prisma.branchService.findMany({
+      where: { branchId },
+      orderBy: [{ isActive: 'desc' }, { medicalService: { nameAr: 'asc' } }],
+      select: {
+        id: true,
+        isActive: true,
+        bookingMode: true,
+        durationMinutes: true,
+        price: true,
+        currency: true,
+        priceVerifiedAt: true,
+        medicalServiceId: true,
+        medicalService: { select: { nameAr: true, category: true, description: true, isActive: true } },
+        doctor: { select: { fullName: true } },
+      },
+    });
+    if (!rows.length) return [];
+    const shared = await this.prisma.branchService.groupBy({
+      by: ['medicalServiceId'],
+      where: { medicalServiceId: { in: rows.map((row) => row.medicalServiceId) } },
+      _count: { _all: true },
+    });
+    const sharedBranches = new Map(shared.map((row) => [row.medicalServiceId, row._count._all]));
+    return rows.map((row) => ({
+      id: row.id,
+      nameAr: row.medicalService.nameAr,
+      category: row.medicalService.category,
+      description: row.medicalService.description,
+      // What a patient sees: the branch's own switch and the catalogue's switch both have to be on.
+      isActive: row.isActive && row.medicalService.isActive,
+      bookingMode: row.bookingMode,
+      durationMinutes: row.durationMinutes,
+      price: row.price === null ? null : Number(row.price),
+      currency: row.currency,
+      priceVerified: row.priceVerifiedAt !== null,
+      doctorName: row.doctor?.fullName ?? null,
+      sharedBranches: sharedBranches.get(row.medicalServiceId) ?? 1,
+    }));
+  }
+
   async deleteBranchService(adminId: string, branchId: string, serviceId: string, dto: DeleteDto) {
     const offering = await this.prisma.branchService.findFirst({
       where: { id: serviceId, branchId },

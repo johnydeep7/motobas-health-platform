@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { mockFetch } from '../helpers/fetch';
 
@@ -47,11 +47,34 @@ const item = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/** One bookable service of the branch: a clinic's real rows, which live in another table than the catalogue. */
+const service = (over: Record<string, unknown> = {}) => ({
+  id: 's1',
+  nameAr: 'كشف باطنة',
+  category: 'CONSULTATION',
+  description: null,
+  isActive: true,
+  bookingMode: 'DIRECT',
+  durationMinutes: 20,
+  price: 100,
+  currency: 'EGP',
+  priceVerified: true,
+  doctorName: null,
+  sharedBranches: 1,
+  ...over,
+});
+
 const panel = (extra: (url: string, init?: RequestInit) => { status?: number; body?: unknown } | undefined = () => undefined) =>
   mockFetch((url, init) => {
     if (url.includes('/platform-admin/health')) return { body: { authenticated: true, csrfToken: 't' } };
     if (url.includes('/manage/organizations')) return { body: [lab] };
-    if (url.includes('/branches/b1/page')) return { body: { items: [item(), item({ id: 'i2', nameAr: 'سكر صايم', position: 1 })] } };
+    if (url.includes('/branches/b1/page'))
+      return {
+        body: {
+          items: [item(), item({ id: 'i2', nameAr: 'سكر صايم', position: 1 })],
+          services: [service(), service({ id: 's2', nameAr: 'كشف أطفال', sharedBranches: 12 })],
+        },
+      };
     const answer = extra(url, init);
     if (answer) return answer;
     if (url.includes('/manage/')) return { body: [] };
@@ -70,7 +93,7 @@ describe('the catalogue section', () => {
     render(<ManagePage />);
     await openTab();
 
-    expect(screen.getByText('البنود (2)')).toBeInTheDocument();
+    expect(screen.getByText('بنود الكتالوج (2)')).toBeInTheDocument();
     // The price is written the way every price on the site is: Arabic-Indic digits and the currency in words.
     expect(screen.getAllByText(/١٢٠/).length).toBeGreaterThan(0);
     // A laboratory's row carries the two facts a test needs, in the same words the patient's page uses.
@@ -108,6 +131,40 @@ describe('the catalogue section', () => {
     await waitFor(() => expect(api.calls.some((c) => c.url.includes('/branches/b1/items/reorder'))).toBe(true));
     const call = api.calls.find((c) => c.url.includes('/branches/b1/items/reorder'))!;
     expect(String(call.init?.body)).toBe(JSON.stringify({ ids: ['i2', 'i1'] }));
+  });
+
+  it('lists the bookable services in the same tab, edits them where they live, and never deletes them from here', async () => {
+    const api = panel((url, init) =>
+      url.includes('/branches/b1/services/s2') && init?.method === 'PATCH' ? { body: { id: 's2' } } : undefined,
+    );
+    render(<ManagePage />);
+    await openTab();
+
+    // A clinic's services are in the tab now, so it no longer says «٠ بند» over a page the patient can book from.
+    expect(screen.getByText('الخدمات القابلة للحجز (2)')).toBeInTheDocument();
+    expect(screen.getByText('كشف أطفال')).toBeInTheDocument();
+    expect(screen.getAllByText('خدمة قابلة للحجز')).toHaveLength(2);
+
+    const serviceRows = document.querySelectorAll('[data-service]');
+    expect(serviceRows).toHaveLength(2);
+    // A service is not deleted from here: its row has no delete button, because its bookings and slots belong to it.
+    expect(within(serviceRows[0] as HTMLElement).queryByRole('button', { name: 'حذف' })).toBeNull();
+    // And the name is one catalogue row, so the panel says how many branches a rename reaches before he saves.
+    expect(screen.getByText(/الاسم مستخدم في ١٢ فرع|الاسم مستخدم في 12 فرع/)).toBeInTheDocument();
+
+    const row = serviceRows[1] as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: 'تعديل' }));
+    // The name is one catalogue row shared by every branch that offers the service, so it is shown, not edited here.
+    expect(within(row).queryByLabelText('الاسم')).toBeNull();
+    expect(within(row).getByRole('link', { name: 'عدّل الاسم في «الخدمات»' })).toBeInTheDocument();
+    fireEvent.change(within(row).getByLabelText('السعر'), { target: { value: '150' } });
+    fireEvent.click(within(row).getByRole('button', { name: 'حفظ' }));
+
+    await waitFor(() => expect(api.calls.some((c) => c.url.includes('/branches/b1/services/s2'))).toBe(true));
+    const saved = api.calls.find((c) => c.url.includes('/branches/b1/services/s2'))!;
+    expect(saved.init?.method).toBe('PATCH');
+    // The write goes to the branch's own row: the price as a number, and nothing about the shared name.
+    expect(String(saved.init?.body)).toBe(JSON.stringify({ price: 150 }));
   });
 
   it('hides an item, adds one, and deletes one with the reason the API records', async () => {

@@ -82,13 +82,17 @@ export class AdminManageController {
   /** The same page content the facility sees in its own account, so the admin can fix anything the facility left wrong. */
   @Get('branches/:branchId/page')
   async facilityPage(@Param('branchId', new ParseUUIDPipe()) branchId: string) {
-    const [items, offers, photos, seo] = await Promise.all([
+    const [items, offers, photos, seo, services] = await Promise.all([
       this.facility.listItems(branchId),
       this.facility.listOffers(branchId),
       this.facility.listPhotos(branchId),
       this.facility.seoReadiness(branchId),
+      // The bookable services live in another table, but a panel that shows a place's catalogue without them shows an
+      // empty screen for every clinic. They come with the catalogue, labelled by source, so one tab lists what a patient
+      // actually sees and each row is edited where it lives.
+      this.manage.catalogueServices(branchId),
     ]);
-    return { items, offers, photos, seo };
+    return { items, offers, photos, seo, services };
   }
 
   @Post('branches/:branchId/items')

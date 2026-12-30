@@ -219,6 +219,66 @@ test('catalog services and branch offerings: create, update, delete guards', asy
   await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
 });
 
+test('the catalogue tab lists the bookable services, and a rename reaches every branch that offers the service', async () => {
+  const H = ctx.H;
+  const org = await prisma.organization.create({ data: { name: `Org3 ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+  const branchA = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: ctx.village.id, name: `BrA ${tag}`, addressLine: 'شارع ٣' },
+  });
+  const branchB = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: ctx.village.id, name: `BrB ${tag}`, addressLine: 'شارع ٤' },
+  });
+  const svc = await (
+    await call(H, 'POST', '/platform-admin/manage/medical-services', { nameAr: `كشف ${tag}`, category: 'CONSULTATION' })
+  ).json();
+  const offering = await (
+    await call(H, 'POST', `/platform-admin/manage/branches/${branchA.id}/services`, {
+      medicalServiceId: svc.id,
+      bookingMode: 'DIRECT',
+      price: 120,
+      durationMinutes: 20,
+    })
+  ).json();
+  await call(H, 'POST', `/platform-admin/manage/branches/${branchB.id}/services`, {
+    medicalServiceId: svc.id,
+    bookingMode: 'REQUEST',
+    price: 130,
+  });
+
+  // The tab's read: a clinic whose page shows a service is not an empty catalogue any more, and the row carries the two
+  // facts the panel needs — whether it is on, and how many branches share the name it would rename.
+  const pageA = await (await call(H, 'GET', `/platform-admin/manage/branches/${branchA.id}/page`)).json();
+  assert.equal(pageA.items.length, 0, 'a clinic has no catalogue items');
+  const listed = pageA.services.find((s) => s.id === offering.id);
+  assert.ok(listed, 'the bookable service is listed in the tab');
+  assert.equal(listed.nameAr, `كشف ${tag}`);
+  assert.equal(listed.price, 120);
+  assert.equal(listed.isActive, true);
+  assert.equal(listed.sharedBranches, 2, 'the panel knows the name is shared before it offers a rename');
+
+  // The name is not the branch's to change: the row is one catalogue entry, so a rename here would rename the service at
+  // every branch that offers it. The API refuses it, and the name it would have changed stays as it was.
+  const renamed = await call(H, 'PATCH', `/platform-admin/manage/branches/${branchA.id}/services/${offering.id}`, {
+    nameAr: `كشف عام ${tag}`,
+  });
+  assert.equal(renamed.status, 400, 'the branch route does not rename the shared catalogue row');
+  assert.equal((await prisma.medicalService.findUnique({ where: { id: svc.id } })).nameAr, `كشف ${tag}`);
+
+  // The price is the branch's own, so it is edited here — and the other branch's price does not move.
+  const priced = await call(H, 'PATCH', `/platform-admin/manage/branches/${branchA.id}/services/${offering.id}`, { price: 150 });
+  assert.equal(priced.status, 200);
+  const mine = await prisma.branchService.findUnique({ where: { id: offering.id } });
+  assert.equal(Number(mine.price), 150);
+  assert.ok(mine.priceVerifiedAt, 'a price the admin types is a confirmed price');
+  const other = await prisma.branchService.findFirst({ where: { branchId: branchB.id, medicalServiceId: svc.id } });
+  assert.equal(Number(other.price), 130, "the other branch's own price is untouched");
+
+  await prisma.branchService.deleteMany({ where: { branchId: { in: [branchA.id, branchB.id] } } });
+  await prisma.branch.deleteMany({ where: { id: { in: [branchA.id, branchB.id] } } });
+  await prisma.medicalService.delete({ where: { id: svc.id } });
+  await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+});
+
 test('doctors, specialties, places, listings, users, payments and analytics', async () => {
   const H = ctx.H;
   // Specialty + doctor
