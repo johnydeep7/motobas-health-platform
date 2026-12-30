@@ -285,6 +285,16 @@ test('the catalogue tab lists the bookable services, and a rename reaches every 
     'and the stored price did not move',
   );
 
+  // An emptied price box in the panel is a decision, not a missing value: null clears the price and the confirmation
+  // that went with it, so the page goes back to «السعر لسه مش مؤكد» instead of keeping a number nobody can remove.
+  const cleared = await call(H, 'PATCH', `/platform-admin/manage/branches/${branchA.id}/services/${offering.id}`, {
+    price: null,
+  });
+  assert.equal(cleared.status, 200, 'a null price is accepted');
+  const clearedRow = await prisma.branchService.findUnique({ where: { id: offering.id } });
+  assert.equal(clearedRow.price, null, 'the price is gone');
+  assert.equal(clearedRow.priceVerifiedAt, null, 'and its confirmation went with it');
+
   await prisma.branchService.deleteMany({ where: { branchId: { in: [branchA.id, branchB.id] } } });
   await prisma.branch.deleteMany({ where: { id: { in: [branchA.id, branchB.id] } } });
   await prisma.medicalService.delete({ where: { id: svc.id } });
