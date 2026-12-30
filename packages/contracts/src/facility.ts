@@ -163,7 +163,12 @@ export function offerValidity(offer: { startsOn: string | null; endsOn: string |
   return '';
 }
 
-export type BookingState = 'BOOKABLE' | 'REQUEST' | 'CONTACT_ONLY' | 'NO_SLOTS';
+/**
+ * PAUSED is a facility the platform suspended: its page still works and its services and prices are still shown, but it
+ * is not taking bookings. The place is a real clinic in Mutubas and hiding it would lose a patient a place that exists;
+ * closing the booking is the part a suspension actually means.
+ */
+export type BookingState = 'BOOKABLE' | 'REQUEST' | 'CONTACT_ONLY' | 'NO_SLOTS' | 'PAUSED';
 
 export type BookableService = {
   bookingMode: string;
@@ -172,7 +177,7 @@ export type BookableService = {
   slots?: unknown[] | null;
 };
 
-const STATES: BookingState[] = ['BOOKABLE', 'REQUEST', 'CONTACT_ONLY', 'NO_SLOTS'];
+const STATES: BookingState[] = ['BOOKABLE', 'REQUEST', 'CONTACT_ONLY', 'NO_SLOTS', 'PAUSED'];
 
 /**
  * What the patient can do with this service. The API sends `bookingState`; a page that only has the mode and the

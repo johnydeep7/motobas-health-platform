@@ -488,8 +488,19 @@ export class DirectoryListingsService {
   private async placeCardExtras(organizationIds: string[], withPhoto: boolean, now: Date): Promise<Map<string, PlaceCardExtras>> {
     const out = new Map<string, PlaceCardExtras>();
     if (!organizationIds.length) return out;
+    // The card's photo is the place's own picture, so it stays for a suspended facility; its times do not, because a
+    // suspended facility takes no bookings and a card promising one is a button that cannot work.
+    const statuses = await this.prisma.organization.findMany({
+      where: { id: { in: organizationIds } },
+      select: { id: true, verificationStatus: true },
+    });
+    const bookingOrgs = new Set(statuses.filter((o) => o.verificationStatus === VerificationStatus.VERIFIED).map((o) => o.id));
     const branches = await this.prisma.branch.findMany({
-      where: { organizationId: { in: organizationIds }, isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+      where: {
+        organizationId: { in: organizationIds },
+        isActive: true,
+        organization: { verificationStatus: { in: [VerificationStatus.VERIFIED, VerificationStatus.SUSPENDED] } },
+      },
       orderBy: { name: 'asc' },
       select: {
         id: true,
@@ -514,7 +525,7 @@ export class DirectoryListingsService {
     // list that asked for all of those rows only to keep the nearest of each would grow with the places themselves.
     // So the nearest time, the three a patient can book on the spot and the days the place has times on come back as
     // one grouped statement (placeCardSlots), and the rows behind the answer stay in the database.
-    const slots = await this.placeCardSlots(organizationIds, now);
+    const slots = await this.placeCardSlots([...bookingOrgs], now);
     // A price reaches a patient only after the clinic's own price was verified. An unverified price is not a promise,
     // so the card is handed null and says nothing about money rather than a number nobody confirmed. The statement
     // hands that price back with each time it belongs to.
@@ -642,7 +653,11 @@ export class DirectoryListingsService {
 
   async listPublicPlaces() {
     const rows = await this.prisma.branch.findMany({
-      where: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+      // The sitemap lists a place exactly when its page answers, so a suspended facility is in it: its page still works.
+      where: {
+        isActive: true,
+        organization: { verificationStatus: { in: [VerificationStatus.VERIFIED, VerificationStatus.SUSPENDED] } },
+      },
       orderBy: [{ organization: { name: 'asc' } }, { name: 'asc' }],
       select: {
         id: true,
