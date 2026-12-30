@@ -1025,6 +1025,10 @@ html{font-size:var(--fs-body)}
    4. Every action in a service card is a 48px target, not a 30px text pill.
    --------------------------------------------------------------------------- */
 .facility-page .clinic-hero{background:var(--c-grad);border-color:transparent;border-radius:0 0 26px 26px;box-shadow:var(--shadow-card);margin:0 -18px;padding:var(--sp-5) 18px}
+/* The band bleeds to the screen edge by cancelling the shell's own padding, so it has to cancel the padding that is
+   actually there: on a phone the shell's padding is 14px, and -18px made the band 8px wider than the screen (a
+   horizontal scroll and the breadcrumb's first crumb cut off). */
+@media(max-width:700px){.facility-page .clinic-hero{margin:0 -14px;padding:var(--sp-5) 14px}}
 @media(min-width:900px){.facility-page .clinic-hero{margin:0 -24px;padding:var(--sp-6) 24px;border-radius:0 0 36px 36px}}
 .facility-page .clinic-hero .page-title{color:var(--c-on-grad);margin:var(--sp-1) 0 0;font-size:var(--fs-display);line-height:var(--lh-display)}
 .facility-page .clinic-hero .eyebrow{background:none;border:0;padding:0;color:var(--c-on-grad-soft);letter-spacing:0;font-size:var(--fs-micro)}
