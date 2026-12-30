@@ -183,6 +183,34 @@ test('a greeting the owner cleared stays cleared on the public page', async () =
   assert.equal((await page()).settings.greetingAr, 'كن حامدا فقد سمع الله لمن حمده');
 });
 
+test('every line he can clear stays cleared, and only a line never saved reads as the approved one', async () => {
+  // The greeting's bug in the six lines around it: the panel wrote an empty string, the read answered with the approved
+  // default, and the line he deleted came back on the next page load.
+  const cleared = await save({
+    headlineAr: '',
+    sublineAr: '',
+    kickerAr: '',
+    searchPlaceholderAr: '',
+    trustLineAr: '',
+    rankingNoteAr: '',
+  });
+  assert.equal(cleared.status, 200, JSON.stringify(cleared.body));
+  // The panel's own answer carries the same values the page will read, so the field he just emptied cannot fill itself
+  // back in under his cursor.
+  for (const field of ['headlineAr', 'sublineAr', 'kickerAr', 'searchPlaceholderAr', 'trustLineAr', 'rankingNoteAr']) {
+    assert.equal(cleared.body[field], '', `${field} reads back empty right after he cleared it`);
+    assert.equal((await page()).settings[field], '', `${field} stays empty on the public page`);
+  }
+
+  // And the other half of the rule: a line that was never saved is a missing line, not a cleared one, so a row written
+  // before a field existed still shows the approved wording instead of a blank page.
+  await prisma.homepageSettings.deleteMany({ where: { id: 'home' } });
+  const unsaved = await page();
+  assert.equal(unsaved.settings.headlineAr, 'من البيت للعيادة على ميعاد');
+  assert.equal(unsaved.settings.sublineAr, 'وقتك محفوظ ودورك معروف');
+  assert.equal(unsaved.settings.kickerAr, 'دليل مطوبس الطبي');
+});
+
 test('with no settings row the page still renders the approved wording', async () => {
   await prisma.homepageSettings.deleteMany({ where: { id: 'home' } });
   const body = await page();
