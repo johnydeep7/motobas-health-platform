@@ -206,7 +206,11 @@ describe('«المنشآت» - the facility list and what the owner changes on i
     fireEvent.change(screen.getByLabelText('سبب القرار'), { target: { value: 'شكاوى متكررة' } });
     fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
 
-    await waitFor(() => expect(setMsg).toHaveBeenCalledWith('تم الإيقاف: المكان مش هيستقبل حجوزات، وصفحته وقفت. واتشال من الدليل.'));
+    await waitFor(() =>
+      expect(setMsg).toHaveBeenCalledWith(
+        'تم الإيقاف: المكان مش هيستقبل حجوزات إلكترونية. صفحته في الدليل فضلت شغالة، والحجوزات القائمة زي ما هي. واتشال من الدليل.',
+      ),
+    );
     expect(sent(calls, 'POST', '/manage/organizations/o1/status')).toEqual({ status: 'SUSPENDED', reason: 'شكاوى متكررة' });
   });
 
