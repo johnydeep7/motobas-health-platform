@@ -252,6 +252,7 @@ test('the catalogue tab lists the bookable services, and a rename reaches every 
   const listed = pageA.services.find((s) => s.id === offering.id);
   assert.ok(listed, 'the bookable service is listed in the tab');
   assert.equal(listed.nameAr, `كشف ${tag}`);
+  assert.equal(typeof listed.price, 'number', 'a price reaches the panel as a number, not as text');
   assert.equal(listed.price, 120);
   assert.equal(listed.isActive, true);
   assert.equal(listed.sharedBranches, 2, 'the panel knows the name is shared before it offers a rename');
@@ -272,6 +273,17 @@ test('the catalogue tab lists the bookable services, and a rename reaches every 
   assert.ok(mine.priceVerifiedAt, 'a price the admin types is a confirmed price');
   const other = await prisma.branchService.findFirst({ where: { branchId: branchB.id, medicalServiceId: svc.id } });
   assert.equal(Number(other.price), 130, "the other branch's own price is untouched");
+
+  // The panel's edit form sends a price as a number (`EditBtn` converts a `type: 'number'` field with `Number()`), and the
+  // API refuses a string instead of storing one. Pinned here so a screen that started sending text would fail loudly
+  // rather than write «١٥٠» into a numeric column and leave a price nobody can trust.
+  const asText = await call(H, 'PATCH', `/platform-admin/manage/branches/${branchA.id}/services/${offering.id}`, { price: '175' });
+  assert.equal(asText.status, 400, 'a price sent as text is refused');
+  assert.equal(
+    Number((await prisma.branchService.findUnique({ where: { id: offering.id } })).price),
+    150,
+    'and the stored price did not move',
+  );
 
   await prisma.branchService.deleteMany({ where: { branchId: { in: [branchA.id, branchB.id] } } });
   await prisma.branch.deleteMany({ where: { id: { in: [branchA.id, branchB.id] } } });
