@@ -5,7 +5,7 @@ import { DeleteBtn, EditBtn, errOf } from '../shared';
 import { api } from '../shared';
 import { ORG_TYPES } from '../labels';
 import { formatPrice } from '../../../_lib/facility';
-import { BOOKING_MODE_AR } from '../../../_lib/labels';
+import { bookingModeLabelAr } from '../../../_lib/labels';
 import { LAB_SAMPLE_AR, LAB_SAMPLE_KEYS, sampleLabel, turnaroundLabel } from '@motobas/contracts';
 import BranchPicker from './BranchPicker';
 import type { PickedBranch } from './BranchPicker';
@@ -248,7 +248,7 @@ export function ItemsTab({ setMsg }: { setMsg: (m: string) => void }) {
                     {service.nameAr} <span className="result-type">خدمة قابلة للحجز</span>{' '}
                     <span className="result-type">
                       {formatPrice(service.price, service.currency)}
-                      {` · ${BOOKING_MODE_AR[service.bookingMode] ?? service.bookingMode}`}
+                      {` · ${bookingModeLabelAr(service.bookingMode, picked?.type)}`}
                       {service.doctorName ? ` · د. ${service.doctorName}` : ''}
                       {service.isActive ? '' : ' · مقفولة، مش ظاهرة للمرضى'}
                     </span>

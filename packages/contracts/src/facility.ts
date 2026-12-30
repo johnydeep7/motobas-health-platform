@@ -44,6 +44,32 @@ export function blockLabel(h: { opensAt: string; closesAt: string }): string {
 }
 
 /** The page leads with whatever this kind of place actually offers. */
+/**
+ * What the place calls itself: a laboratory is «المعمل», a pharmacy «الصيدلية», a hospital «المستشفى».
+ *
+ * The site, the panel and the phone all read this one function. A screen that said «العيادة» to a patient standing on a
+ * laboratory's page was wrong wherever it appeared, so the word follows the type and nothing else.
+ */
+export function facilityWord(type: string | null | undefined): string {
+  switch (type) {
+    case 'LABORATORY':
+      return 'المعمل';
+    case 'RADIOLOGY':
+      return 'مركز الأشعة';
+    case 'PHARMACY':
+      return 'الصيدلية';
+    case 'OPTICS':
+    case 'MEDICAL_SUPPLIES':
+      return 'المحل';
+    case 'HOSPITAL':
+      return 'المستشفى';
+    case 'MEDICAL_COMPLEX':
+      return 'المجمع';
+    default:
+      return 'العيادة';
+  }
+}
+
 export function facilityShape(type: string | null | undefined): FacilityShape {
   switch (type) {
     case 'LABORATORY':
