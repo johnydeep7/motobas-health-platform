@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { useCancelledRead } from '../_lib/use-cancelled-read';
 import { BOOKING_STATUS_AR, PAYMENT_STATUS_AR } from '../_lib/labels';
 import { addDaysToKey as addDaysKey, cairoDayKey } from '../_lib/cairo';
-import { arabicDate, arabicDateTime, arabicDigits } from '../_lib/digits';
+import { arabicDate, arabicDigits, figure } from '../_lib/digits';
 import { formatPrice, PRICE_UNVERIFIED_TAG_AR } from '../_lib/facility';
 import DateField from './DateField';
 import { ReportCard, ReportEmpty, ReportHeat, ReportSkeleton, ReportStat, ReportStats } from './ReportBlocks';
@@ -71,9 +71,13 @@ type Stats = {
 };
 export type Loader = (path: string, method?: string, body?: unknown, signal?: AbortSignal) => Promise<{ ok: boolean; data: unknown }>;
 
-/** A count that is zero reads as a word: Arabic-Indic zero is a dot, and a dot in a big tile says nothing. */
+/**
+ * A figure standing on its own is written in Western digits (`figure`), while the sentence around it keeps the site's
+ * Arabic-Indic digits: «منهم ٩ فعّال» stays as it is, the number above it reads 28. Zero keeps its word, because «مفيش» is
+ * what a clinic owner says, and a lone 0 in a tile is not a sentence.
+ */
 function big(value: number) {
-  return value === 0 ? 'مفيش' : arabicDigits(value);
+  return value === 0 ? 'مفيش' : figure(value);
 }
 
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
@@ -249,12 +253,6 @@ export default function ReportsPanel({
   // reports the clinic is used to rather than a screen that flickers as blocks disappear.
   const [hidden, setHidden] = useState<string[]>([]);
   const show = (key: string) => !hidden.includes(key);
-  // Every percentage shows what it was divided by. «٦٤٪ إلغاء» beside a figure of 9 read as six cancellations out of nine;
-  // the real base was 28 bookings.
-  const baseLine = (key: 'cancel' | 'noShow' | 'expired') => {
-    const n = stats?.rates.bases?.[key];
-    return typeof n === 'number' ? <p className="report-note">من أصل {arabicDigits(n)}</p> : null;
-  };
   // The clinic's own list when the caller knows which clinic this is (the owner's list is the ceiling inside it), and
   // the owner's list alone for a screen that is not tied to one clinic.
   const loadSwitches = useCallback(
@@ -456,7 +454,7 @@ export default function ReportsPanel({
                 stats.trendPct === null
                   ? undefined
                   : {
-                      text: `${stats.trendPct > 0 ? '+' : ''}${arabicDigits(stats.trendPct)}٪ عن الفترة اللي قبلها`,
+                      text: `${stats.trendPct > 0 ? '+' : ''}${figure(stats.trendPct)}% عن الفترة اللي قبلها`,
                       direction: stats.trendPct > 0 ? 'up' : stats.trendPct < 0 ? 'down' : 'flat',
                     }
               }
@@ -469,14 +467,14 @@ export default function ReportsPanel({
             {show('rates') && (
               <ReportStat
                 label="عدم حضور"
-                value={stats.rates.noShowPct === null ? '-' : `${arabicDigits(stats.rates.noShowPct)}٪`}
+                value={stats.rates.noShowPct === null ? '-' : `${figure(stats.rates.noShowPct)}%`}
                 hint={typeof stats.rates.bases?.noShow === 'number' ? `من أصل ${arabicDigits(stats.rates.bases.noShow)}` : undefined}
               />
             )}
             {show('rates') && (
               <ReportStat
                 label="إلغاء"
-                value={stats.rates.cancelPct === null ? '-' : `${arabicDigits(stats.rates.cancelPct)}٪`}
+                value={stats.rates.cancelPct === null ? '-' : `${figure(stats.rates.cancelPct)}%`}
                 hint={typeof stats.rates.bases?.cancel === 'number' ? `من أصل ${arabicDigits(stats.rates.bases.cancel)}` : undefined}
               />
             )}
