@@ -78,3 +78,82 @@ export function pastRetention(input: { cutoff: Date; blockedIds?: string[] }): P
 export function retentionDeletionEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.RETENTION_DELETE_ENABLED === 'true';
 }
+
+/**
+ * «رسائل التواصل والشراكة وطلبات الاستلام: ١٢ شهر من آخر رد عليها، وبعدها بتتمسح» — the second promise §11 makes, and
+ * the second period this job keeps.
+ *
+ * The clock starts at the reply, not at the message: the sentence says «آخر رد عليها», so a message nobody has replied
+ * to yet has no instant to count from and is never deleted by this rule. That gap is counted and reported instead of
+ * being filled with a guess — see `RetentionMessagesService`, which reports how many such rows exist.
+ */
+export const RETENTION_MESSAGE_MONTHS = 12;
+
+/**
+ * «حساب العيادة أو الموظف: طول ما الحساب شغال، وبيتشال بعد ٩٠ يوم من إيقافه» — the third promise.
+ *
+ * Days, not calendar months: the policy says ٩٠ يوم, and a day here is 24 hours in UTC, so the boundary is one instant
+ * rather than a month whose length depends on where it falls.
+ */
+export const RETENTION_ACCOUNT_DAYS = 90;
+
+/** The same instant `days` days earlier, in UTC. */
+export function daysBefore(now: Date, days: number): Date {
+  return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+}
+
+/** The instant a message has to be older than (counted from its last reply) to be past the period. */
+export function messagesCutoff(now: Date = new Date()): Date {
+  return monthsBefore(now, RETENTION_MESSAGE_MONTHS);
+}
+
+/** The instant a revoked account has to be older than (counted from its last revocation) to be past the period. */
+export function accountsCutoff(now: Date = new Date()): Date {
+  return daysBefore(now, RETENTION_ACCOUNT_DAYS);
+}
+
+/**
+ * Contact and partner messages whose last reply is strictly older than the cutoff.
+ *
+ * `answeredAt` is the reply the policy counts from: the panel sets it when he marks a message ANSWERED, and answering a
+ * second time moves it, which is exactly «آخر رد». A row with no reply is not matched at all.
+ */
+export function repliedMessagesPastRetention(cutoff: Date): Prisma.InboundMessageWhereInput {
+  return { answeredAt: { lt: cutoff } };
+}
+
+/**
+ * «طلبات الاستلام» whose decision is strictly older than the cutoff. The decision (approved or rejected) is the reply
+ * the person got, and `decidedAt` is when it happened. A request still waiting for a decision is not matched.
+ */
+export function decidedClaimsPastRetention(cutoff: Date): Prisma.DirectoryClaimWhereInput {
+  return { decidedAt: { lt: cutoff } };
+}
+
+/**
+ * Every account whose access ended before the cutoff: at least one membership, and every one of them revoked before
+ * the cutoff. The newest revocation is the one that matters — an account that lost its last clinic ninety-one days ago
+ * but was still working at another one ten days ago is not an account that has been idle for the period.
+ */
+export function revokedAccountsPastRetention(cutoff: Date): Prisma.UserWhereInput {
+  return { memberships: { some: {}, every: { status: 'REVOKED', revokedAt: { lt: cutoff } } } };
+}
+
+/**
+ * The accounts this job may delete: the ones above, that are not also a clinic's owner account, and that are not also a
+ * patient's own account.
+ *
+ *   - **An owner account is a clinic's account.** §11's clinic sentence is the one this build does not act on: the
+ *     platform has no instant at which a facility was deactivated, and removing a facility would take its bookings,
+ *     visit notes and attachments with it, which §11 keeps for 24 months and a clinic may have to keep by law. So an
+ *     owner's account is counted and left alone (see `RetentionAccountsService`).
+ *   - **A patient account is the patient's file.** Deleting the staff login would cascade the patient account with it,
+ *     and the file and the visits are not this rule's to remove: the policy keeps the file «لحد ما تمسحه إنت».
+ */
+export function accountsPastRetention(cutoff: Date): Prisma.UserWhereInput {
+  return {
+    ...revokedAccountsPastRetention(cutoff),
+    patientAccount: { is: null },
+    NOT: { memberships: { some: { role: 'OWNER' } } },
+  };
+}

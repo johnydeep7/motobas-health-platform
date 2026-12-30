@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { RetentionAccountsService } from './retention.accounts.service';
 import { RetentionJobs } from './retention.jobs';
+import { RetentionMessagesService } from './retention.messages.service';
 import { RetentionService } from './retention.service';
 
 /**
@@ -8,7 +10,7 @@ import { RetentionService } from './retention.service';
  * environment variable the owner sets on the server.
  */
 @Module({
-  providers: [RetentionService, RetentionJobs],
-  exports: [RetentionService],
+  providers: [RetentionService, RetentionMessagesService, RetentionAccountsService, RetentionJobs],
+  exports: [RetentionService, RetentionMessagesService, RetentionAccountsService],
 })
 export class RetentionModule {}

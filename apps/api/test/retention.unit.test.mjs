@@ -46,6 +46,34 @@ test('only the exact string true opens deletion: unset, empty, 1, yes and TRUE a
   assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: 'true' }), true);
 });
 
+const messageRun = (over = {}) => ({
+  messages: 0,
+  contact: 0,
+  partner: 0,
+  claims: 0,
+  unanswered: 0,
+  undecidedClaims: 0,
+  oldest: null,
+  mode: 'dry-run',
+  deletedMessages: 0,
+  deletedClaims: 0,
+  batches: 0,
+  ...over,
+});
+
+const accountRun = (over = {}) => ({
+  accounts: 0,
+  memberships: 0,
+  heldPatientAccounts: 0,
+  heldOwnerAccounts: 0,
+  oldest: null,
+  mode: 'dry-run',
+  deletedAccounts: 0,
+  failedAccounts: 0,
+  batches: 0,
+  ...over,
+});
+
 const run = (over = {}) => ({
   bookings: 3,
   visitNotes: 1,
@@ -96,7 +124,21 @@ function jobsWith(answer, seen = []) {
     },
   };
   const heartbeat = { seen, beat: (name, ok, note) => seen.push({ name, ok, note }) };
-  return { jobs: new RetentionJobs(service, heartbeat), service, seen };
+  // The other two rules answer with nothing past their periods, so these questions stay about the switch and the beat.
+  const failure = answer instanceof Error ? answer : null;
+  const messages = {
+    async run() {
+      if (failure) throw failure;
+      return messageRun();
+    },
+  };
+  const accounts = {
+    async run() {
+      if (failure) throw failure;
+      return accountRun();
+    },
+  };
+  return { jobs: new RetentionJobs(service, messages, accounts, heartbeat), service, seen };
 }
 
 test('with the switch closed the job asks for a dry run and beats green', async () => {
@@ -138,7 +180,20 @@ test('two passes do not overlap: the second returns while the first is still cou
     },
   };
   const seen = [];
-  const jobs = new RetentionJobs(service, { seen, beat: (name, ok, note) => seen.push({ name, ok, note }) });
+  const jobs = new RetentionJobs(
+    service,
+    {
+      async run() {
+        return messageRun();
+      },
+    },
+    {
+      async run() {
+        return accountRun();
+      },
+    },
+    { seen, beat: (name, ok, note) => seen.push({ name, ok, note }) },
+  );
   const first = jobs.runOnce('cadence');
   await jobs.runOnce('cadence');
   assert.equal(service.calls, 1);

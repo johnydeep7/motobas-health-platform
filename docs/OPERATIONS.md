@@ -165,12 +165,20 @@ left with nobody who can manage it.
 `entity_id`, no name, email or phone. It exists so the clinic can see why an account disappeared. Everything else that
 identified the person is deleted, not deactivated.
 
-## Data retention (bookings, visit notes, attachments)
+## Data retention (bookings, messages, accounts)
 
-The published privacy policy states, in the patient's own words, that booking data is kept 24 months from the
-appointment and then deleted (`privacy.b13.l1`) and that visit forms and attachments are deleted with the booking
-(`privacy.b13.l1b`), both in `packages/contracts/src/texts.ts`. `RetentionJobs` (`apps/api/src/retention/`) is the job
-behind those two sentences, and the period itself lives in one place: `RETENTION_MONTHS` in `retention.policy.ts`.
+The published privacy policy states three periods, in the reader's own words, and `RetentionJobs`
+(`apps/api/src/retention/`) is the job behind all three. Every period lives in one place, `retention.policy.ts`, beside
+the sentence it comes from; a second copy of "24" or "90" in a query is how the promise drifts away from the page:
+
+| §11 line | Period | Rule |
+| --- | --- | --- |
+| `privacy.b13.l1`, `privacy.b13.l1b` | 24 months from the appointment | the booking, its visit note, its form, its attachments |
+| `privacy.b13.l3` | 90 days from deactivation | a staff account whose access ended |
+| `privacy.b13.l4` | 12 months from the last reply | contact and partner messages, «طلبات الاستلام» |
+
+The text of each is in `packages/contracts/src/texts.ts` and the owner can edit it in «النصوص»; the periods below are
+the ones the published text states as of version ٢٫٢, and changing one without changing the other is a bug.
 
 **The age.** The appointment is the confirmed time, else the time the patient asked for, else the moment the request was
 made. The period is 24 calendar months in UTC, clamped to the last day of a shorter month, so 29 February never rolls
@@ -195,22 +203,63 @@ and the tables cannot drift apart.
   dry run counts the profiles that would be left with no booking, so the gap is visible in the numbers instead of being
   discovered later.
 
+## The other two periods
+
+**Messages and claim requests (`privacy.b13.l4`).** «رسائل التواصل والشراكة وطلبات الاستلام: ١٢ شهر من آخر رد عليها،
+وبعدها بتتمسح.» The clock starts at the reply, not at the message: a contact or partner message is aged from its
+`answered_at` (the moment he marked it ANSWERED in the inbox), and a «طلب استلام» from its `decided_at` (the moment it was
+approved or rejected). Twelve calendar months, in UTC, the same clamped arithmetic as the booking period; a row exactly
+at the boundary is still inside, only strictly older is deleted.
+
+A row with **no reply is never deleted**, whatever its age. That is what the sentence says — there is no reply to count
+from — and it is also the safe reading: nothing this rule cannot date is thrown away. The counts carry those rows as
+`unanswered` and `undecidedClaims` so the gap is visible in the numbers, and changing the rule is a decision with a
+number in front of it.
+
+**Staff accounts (`privacy.b13.l3`).** «حساب العيادة أو الموظف: طول ما الحساب شغال، وبيتشال بعد ٩٠ يوم من إيقافه.» Access
+ends when a clinic revokes the membership, and `organization_memberships.revoked_at` is that instant. An account is past
+the period when it has at least one membership, every one of them is `REVOKED`, and the newest revocation is older than
+90 days — an account that lost one clinic long ago but was working at another last week is not idle for the period.
+Ninety days is 90 × 24 h in UTC, and a row exactly at the boundary is still inside.
+
+What goes: the login, its sessions, its refresh tokens, its device tokens and its revoked memberships. What stays:
+everything the clinic recorded. Bookings, visit notes and attachments are held by the clinic, not the account; a
+booking consent that names the person who took it keeps its row with `attested_by_user_id` set to null; a doctor
+profile keeps its page with no login behind it. The one row written is an `audit_logs` entry, `USER_ACCOUNT_DELETED`
+with `deletedBy: 'RETENTION_90_DAYS'`, carrying no name, email or phone — the same shape the staff member's own
+self-service deletion writes.
+
+**Two kinds of account are counted and never deleted**, because removing them would take something that has to stay:
+
+- **an owner account**, because it is a clinic's account. The platform has no column for "this facility was deactivated
+  at", so there is no instant to count 90 days from; and removing a facility would cascade its branches, services,
+  bookings, visit notes and attachments — the records §11 keeps for 24 months and a clinic may have to keep by law. The
+  admin panel already refuses to delete a facility that has bookings and says to suspend it instead. So these accounts
+  are reported as `held-owner` and left for a decision (whether a facility's *login* is removed while the facility and
+  its records stay, and what the deactivation instant is).
+- **an account that is also a patient's own account**, because in the schema the staff login and the patient account are
+  one row: deleting it would take the patient's access to their file with it, and §11 keeps the file «لحد ما تمسحه إنت».
+
+Reported as `held-patient`.
+
 **Deletion is off until the owner opens it.** `RETENTION_DELETE_ENABLED` has to be the exact string `true`; unset, empty,
 `1`, `yes` and `TRUE` all leave the job counting only. With it closed every pass is a dry run: it counts and logs, and
 writes nothing at all.
 
-**Batches.** `RETENTION_BATCH_SIZE` (default 200) bookings per batch and `RETENTION_MAX_BATCHES` (default 20) batches per
-pass. A large backlog ends over a few passes rather than holding locks on the clinic's tables for one long delete.
+**Batches.** `RETENTION_BATCH_SIZE` (default 200) rows per batch and `RETENTION_MAX_BATCHES` (default 20) batches per
+pass, for each of the three rules. A large backlog ends over a few passes rather than holding locks on the clinic's
+tables for one long delete.
 
 **Cadence.** Every `RETENTION_INTERVAL_MS` (default 6 hours), with a first pass `RETENTION_BOOT_DELAY_MS` (default 5
 minutes) after the process starts, because the free server sleeps when nobody visits it and a run fixed at 03:00 would
 be missed. `DISABLE_RETENTION_JOB=true` switches it off entirely.
 
-**Where the numbers are.** One log line per pass (`retention pass trigger=… mode=…`), and the pass is a beat named
-`data-retention` in the admin panel's «حالة الأتمتة» list. The beat's own line carries the counts and the oldest date
-(`dry-run: N bookings, N notes, N files, oldest YYYY-MM-DD`), so the number is readable from the panel without opening a
-log, and a stopped job shows as a stale beat rather than as silence. The panel shows this job and never switches it:
-opening the delete side stays a deploy.
+**Where the numbers are.** Three log lines per pass (`retention pass trigger=… mode=…`, one for each rule), and the
+pass is a beat named `data-retention` in the admin panel's «حالة الأتمتة» list. The beat's own line carries all three
+counts and the oldest date (`dry-run: N bookings, N notes, N files, N messages, N claims, N accounts, oldest
+YYYY-MM-DD`), so the number is readable from the panel without opening a log, and a stopped job shows as a stale beat
+rather than as silence. One rule failing does not stop the other two; the beat then carries `failed N` and the log says
+which rule and why. The panel shows this job and never switches it: opening the delete side stays a deploy.
 
 To open the delete side, after the dry-run numbers have been read and approved, set on the API service:
 
@@ -227,6 +276,21 @@ To see the same boundary by hand from a database console:
       AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.booking_id = b.id)
       AND NOT EXISTS (SELECT 1 FROM dental_cases d WHERE d.booking_id = b.id)
       AND NOT EXISTS (SELECT 1 FROM physio_plans p WHERE p.booking_id = b.id);
+
+    -- messages and claim requests: 12 months from the last reply, rows with no reply never counted
+    SELECT count(*) FROM inbound_messages WHERE answered_at < (now() AT TIME ZONE 'UTC') - interval '12 months';
+    SELECT count(*) FROM inbound_messages WHERE answered_at IS NULL;
+    SELECT count(*) FROM directory_claims WHERE decided_at < (now() AT TIME ZONE 'UTC') - interval '12 months';
+
+    -- staff accounts: 90 days from the newest revocation, never an owner account, never a patient account
+    SELECT count(*) FROM users u
+    WHERE EXISTS (SELECT 1 FROM organization_memberships m WHERE m.user_id = u.id)
+      AND NOT EXISTS (SELECT 1 FROM organization_memberships m
+                      WHERE m.user_id = u.id
+                        AND (m.status <> 'REVOKED' OR m.revoked_at IS NULL
+                             OR m.revoked_at >= (now() AT TIME ZONE 'UTC') - interval '90 days'))
+      AND NOT EXISTS (SELECT 1 FROM organization_memberships m WHERE m.user_id = u.id AND m.role = 'OWNER')
+      AND NOT EXISTS (SELECT 1 FROM patient_accounts p WHERE p.user_id = u.id);
 
 ## Bookings in the admin panel
 `/admin/manage` → الحجوزات lists every booking on the platform across all clinics: one search box (reference, patient name or phone, service, doctor, clinic), and filters for status, clinic and a Cairo date range. Cancelling there is the clinic's own cancellation, so the slot goes back to available and any payment is settled the same way. Deleting needs a reason and the booking's reference typed, and is refused while the booking still holds a time (cancel first) or has a paid or refund-due payment; the audit entry keeps the reference, the patient, the clinic and the status it had. The public booking flow and the clinic panel are unchanged.

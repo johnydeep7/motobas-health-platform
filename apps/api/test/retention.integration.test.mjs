@@ -8,7 +8,9 @@ import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { RetentionService } from '../dist/retention/retention.service.js';
+import { RetentionAccountsService } from '../dist/retention/retention.accounts.service.js';
 import { RetentionJobs } from '../dist/retention/retention.jobs.js';
+import { RetentionMessagesService } from '../dist/retention/retention.messages.service.js';
 import { retentionCutoff } from '../dist/retention/retention.policy.js';
 
 const prisma = new PrismaClient({
@@ -156,7 +158,9 @@ test('with the switch closed the job counts and says so, and deletes nothing eve
   const old = await makeBooking({ confirmedStartAt: daysBefore(CUTOFF, 400) });
   delete process.env.RETENTION_DELETE_ENABLED;
   const beats = [];
-  const jobs = new RetentionJobs(service(), { beat: (name, ok, note) => beats.push({ name, ok, note }) });
+  const jobs = new RetentionJobs(service(), new RetentionMessagesService(prisma), new RetentionAccountsService(prisma), {
+    beat: (name, ok, note) => beats.push({ name, ok, note }),
+  });
   await jobs.runOnce('cadence');
   assert.equal(beats.length, 1);
   assert.match(beats[0].note, /^dry-run:/);
