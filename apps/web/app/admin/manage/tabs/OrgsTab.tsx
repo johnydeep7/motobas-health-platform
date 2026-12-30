@@ -408,7 +408,9 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'SUSPENDED', reason });
                   if (!r.ok) return errOf(r.data as Json);
                   const hidden = (r.data as { listingsHidden?: number }).listingsHidden ?? 0;
-                  setMsg(`تم الإيقاف: المكان مش هيستقبل حجوزات، وصفحته وقفت.${hidden ? ' واتشال من الدليل.' : ''}`);
+                  setMsg(
+                    `تم الإيقاف: المكان مش هيستقبل حجوزات إلكترونية. صفحته في الدليل فضلت شغالة، والحجوزات القائمة زي ما هي.${hidden ? ' واتشال من الدليل.' : ''}`,
+                  );
                   void load();
                   return '';
                 }}
