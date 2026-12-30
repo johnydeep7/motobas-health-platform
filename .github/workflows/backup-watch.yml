@@ -1,17 +1,18 @@
 # Fails when a day ends with no backup in the backup repository.
 #
-# Why it exists: the backup workflow runs three times a day and each run exits early when a backup for
-# the current UTC day already exists. That makes a quiet day look exactly like a working day, so the only
-# way to tell them apart was for somebody to go and look. This job looks, once a day, after every slot the
+# Why it exists: the backup workflow runs three times a day and each run exits early when a backup for the
+# current UTC day already exists. That makes a quiet day look exactly like a working day, so the only way
+# to tell them apart was for somebody to go and look. This job looks, once a day, after every slot the
 # backup workflow has has had its chance.
 #
-# The failure IS the alarm: a failed scheduled run makes GitHub email the repository owner. Nothing here
-# sends a message, opens an issue or calls an integration, and nothing here fixes or re-runs the backup —
-# it only reports what is missing.
+# The failure IS the alarm: a failed scheduled run makes GitHub email the repository owner, the same
+# channel the database and security watches use. Nothing here sends a message, opens an issue or calls an
+# integration, and nothing here fixes or re-runs the backup. It only reports what is missing.
 #
-# It reads the PRIVATE backup repository over the deploy key that already exists for the backup workflow
-# (`BACKUP_REPO_DEPLOY_KEY`). No new secret and no new access: the same read-only-by-nature key, used by a
-# job that only lists file names.
+# No secret, and no access to the backup repository: it reads the backup workflow's own run history on this
+# public repository with the run's automatic token. A run of that workflow can only succeed after the
+# encrypted copy is pushed, or after it skipped because the copy for that day was already there, so a
+# successful run on a day means that day's backup is in the private repository.
 name: Backup watch
 
 on:
@@ -22,49 +23,70 @@ on:
   workflow_dispatch:
     inputs:
       day:
-        description: 'Day to check, as YYYYMMDD (default: today, UTC). Use a past day to exercise the check.'
+        description: 'Day to check, as YYYYMMDD (default: today, UTC). A finished day exercises the check for real.'
         type: string
         required: false
 
 permissions:
   contents: read
-
-env:
-  BACKUP_REPO: johnydeep7/motobas-db-backups
+  # The run list of this repository's own workflows, read with the automatic token. No stored secret.
+  actions: read
 
 jobs:
   watch:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Look for that day's backup in the backup repository
+      - name: A successful run of the backup workflow exists for that day
         env:
-          BACKUP_REPO_DEPLOY_KEY: ${{ secrets.BACKUP_REPO_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
           REQUESTED_DAY: ${{ inputs.day }}
         run: |
           set -euo pipefail
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$BACKUP_REPO_DEPLOY_KEY" > ~/.ssh/backup_key
-          chmod 600 ~/.ssh/backup_key
-          GIT_SSH_COMMAND='ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new' \
-            git clone --depth 1 "git@github.com:${BACKUP_REPO}.git" "$RUNNER_TEMP/backups"
-
           day="${REQUESTED_DAY:-$(date -u +%Y%m%d)}"
           if ! printf '%s' "$day" | grep -qE '^[0-9]{8}$'; then
             echo "::error::'${day}' is not a day in YYYYMMDD form."
             exit 1
           fi
+          date_of="${day:0:4}-${day:4:2}-${day:6:2}"
 
-          if compgen -G "$RUNNER_TEMP/backups/backups/motobas-${day}*.tar.gz.gpg" > /dev/null; then
-            echo "A backup for ${day} is in ${BACKUP_REPO}."
+          # A day is only judged once it is over. The last backup slot is 16:17 UTC; before 20:00 UTC the
+          # day can still produce its copy, so a miss here is not news yet.
+          hour=$((10#$(date -u +%H)))
+          if [ "$day" = "$(date -u +%Y%m%d)" ] && [ "$hour" -lt 20 ]; then
+            echo "Today (UTC) is not over yet (${hour}:00 UTC). The backup workflow still has a slot to run, so there is nothing to judge."
             exit 0
           fi
 
-          echo "::error::No backup for ${day} in ${BACKUP_REPO}. The scheduled backup did not produce one."
-          echo "Files the repository does hold (newest names last):"
-          ls -1 "$RUNNER_TEMP/backups/backups" | tail -5 || true
-          exit 1
+          url="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/backup-db.yml/runs?per_page=40"
+          body=""
+          for attempt in 1 2 3; do
+            if body=$(curl -sS --max-time 60 \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "$url") && printf '%s' "$body" | jq -e 'has("workflow_runs")' > /dev/null 2>&1; then
+              break
+            fi
+            body=""
+            echo "attempt ${attempt}: the run list did not come back; retrying." >&2
+            sleep 15
+          done
+          if [ -z "$body" ]; then
+            echo "::error::Could not read the backup workflow's run list from ${url}."
+            exit 1
+          fi
 
-      - name: Remove the key
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/backups" ~/.ssh/backup_key
+          printf '%s' "$body" | jq -r --arg d "$date_of" '
+            [.workflow_runs[] | select(.created_at | startswith($d))] as $runs
+            | "backup runs on \($d): \($runs | length) (success: \([ $runs[] | select(.conclusion == "success") ] | length))"
+              + (if ($runs | length) > 0 then ", conclusions: \([ $runs[] | .conclusion // .status ] | join(", "))" else "" end)'
+
+          if printf '%s' "$body" | jq -e --arg d "$date_of" \
+            '[.workflow_runs[] | select((.created_at | startswith($d)) and .conclusion == "success")] | length > 0' > /dev/null; then
+            echo "The backup workflow finished successfully on ${date_of}: that day's encrypted copy was pushed (or was already there)."
+            exit 0
+          fi
+
+          echo "::error::No successful backup run on ${date_of}: that day has no encrypted backup in johnydeep7/motobas-db-backups."
+          exit 1
