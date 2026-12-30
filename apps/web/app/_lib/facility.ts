@@ -22,6 +22,12 @@ export function bookingCta(state: BookingState, serviceId: string): { label: str
       };
     case 'CONTACT_ONLY':
       return { label: 'اتصل بالمكان', href: null, note: 'تُقدَّم هذه الخدمة بالتواصل مع المكان، ولا يوجد حجز إلكتروني.' };
+    case 'PAUSED':
+      return {
+        label: 'تواصل مع المكان',
+        href: null,
+        note: 'المكان مش بيستقبل حجز إلكتروني حاليًا. كلمه على التليفون أو واتساب، وميعادك بيتفق معاه على طول.',
+      };
     default:
       return {
         label: 'اطلب حجز',

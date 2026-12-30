@@ -8,11 +8,18 @@ import { DirectoryListingsService } from '../dist/directory/directory-listings.s
 const ORG = '11111111-1111-1111-1111-111111111111';
 const OTHER = '22222222-2222-2222-2222-222222222222';
 
-/** The service with only what this answer reads: the grouped statement, and the branches that carry the photos. */
-function serviceWith(rows, branches = []) {
+/**
+ * The service with only what this answer reads: the grouped statement, the branches that carry the photos, and the
+ * statuses that decide whether a place still shows times. `suspended` names the places the platform has suspended.
+ */
+function serviceWith(rows, branches = [], suspended = []) {
   const prisma = {
     $queryRaw: async () => rows,
     branch: { findMany: async () => branches },
+    organization: {
+      findMany: async ({ where }) =>
+        where.id.in.map((id) => ({ id, verificationStatus: suspended.includes(id) ? 'SUSPENDED' : 'VERIFIED' })),
+    },
   };
   const facility = { photoPath: (branchId, photoId) => `/facilities/${branchId}/${photoId}` };
   return new DirectoryListingsService(prisma, facility, {}, {});
@@ -60,6 +67,20 @@ test("the nearest time of any kind is the card's next time, even when it is a re
     ['direct-1', 'direct-2'],
   );
   assert.equal(card.nearestSlot.id, 'request');
+});
+
+test('a suspended place keeps its photo and loses its times: a card must not promise a booking that cannot be made', async () => {
+  const extras = await serviceWith(
+    [row({ rnAny: 1n, rnMode: 1n })],
+    [{ id: 'branch-1', organizationId: ORG, photos: [{ id: 'photo-1', thumbByteSize: 900 }] }],
+    [ORG],
+  ).placeCardExtras([ORG], true, new Date('2026-12-29T08:00:00.000Z'));
+
+  const card = extras.get(ORG);
+  assert.equal(card.nextSlotAt, null);
+  assert.deepEqual(card.nextSlots, []);
+  assert.equal(card.openDays.length, 0);
+  assert.equal(card.photoUrl, '/facilities/branch-1/photo-1', 'the place is still shown as the place it is');
 });
 
 test('three is the most times the card carries, whatever the statement answered', async () => {

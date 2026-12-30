@@ -564,12 +564,15 @@ export class AdminManageService {
       // that signs itself up is visible where patients browse instead of only on its own page. A claim already
       // linked its place, and publishSignupListing leaves that alone.
       const listing = dto.status === 'VERIFIED' ? await publishSignupListing(tx, id, { type: 'ADMIN', id: adminId }) : null;
-      // A facility the platform rejects or suspends stops being a place in the directory in the same action, so the
-      // two never disagree: no live listing with nothing behind it.
-      const hidden =
-        dto.status === 'REJECTED' || dto.status === 'SUSPENDED'
-          ? await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason)
-          : 0;
+      // A rejected facility stops being a place in the directory in the same action, so the two never disagree: no
+      // live listing with nothing behind it.
+      //
+      // A **suspended** one does not. Suspension and hiding are two different statements: a clinic that stops paying is
+      // still a real place in Mutubas, and a directory that drops it loses a patient the place it exists for. What a
+      // suspension closes is the booking — serviceIsBookable reads the status, so no new booking is taken — and the
+      // place keeps its page. Hiding stays the owner's own switch on the listing (isPublished), which is the one thing
+      // that takes a place out of the directory.
+      const hidden = dto.status === 'REJECTED' ? await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason) : 0;
       await this.audit(tx, adminId, `ORGANIZATION_STATUS_${dto.status}`, 'Organization', id, dto.reason, {
         previousStatus: current.verificationStatus,
         // What this decision did to the place as a patient sees it: whether it takes bookings, and how many directory

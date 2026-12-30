@@ -30,6 +30,8 @@ export type ClinicPageData = Omit<SeoClinic, 'services' | 'organization' | 'vill
   village: SeoClinic['village'] & { district: { nameAr: string; governorate: { nameAr: string } } };
   doctors: Array<{ id: string; fullName: string; professionalBio: string | null; specialties: string[]; publicProfileEnabled?: boolean }>;
   organization: SeoClinic['organization'] & { verifiedAt: string | null };
+  /** False while the platform has the facility suspended: the page still works, the booking does not. */
+  acceptsBookings?: boolean;
   services: ClinicServiceRow[];
   facility?: {
     shape: string;

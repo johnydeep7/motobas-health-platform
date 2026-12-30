@@ -74,6 +74,9 @@ export default function ClinicView({
   }, [c.organization.id]);
 
   const facility = c.facility;
+  // A suspended facility keeps its page and loses only the booking. An older API answer carries no field at all, and a
+  // page that treated a missing field as "closed" would close every facility the moment this shipped.
+  const acceptsBookings = c.acceptsBookings !== false;
   const shape = facilityShape(c.organization.type);
   // The word the page uses for the place itself. A laboratory's page must not tell a patient to "contact the clinic";
   // a clinic's own word is «العيادة», so its page reads exactly as it did before.
@@ -226,6 +229,7 @@ export default function ClinicView({
           <p className="place-head-address">
             {c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}
           </p>
+          {!acceptsBookings && <p className="place-head-status">المكان مش بيستقبل حجز إلكتروني حاليًا. كلمه على التليفون أو واتساب.</p>}
           {todayHours.length ? (
             <p className="place-head-status is-open">اليوم: {todayHours.map(blockLabel).join('، ')}</p>
           ) : shown.source === 'none' ? (
@@ -236,11 +240,23 @@ export default function ClinicView({
         </div>
         {/* The facility's page keeps the same one-lead-action shape as the place page: booking first, the rest quiet. */}
         <div className="place-actions">
-          {c.services.some((s) => ['BOOKABLE', 'REQUEST'].includes(bookingState(s))) && (
+          {/* A suspended facility keeps its page and loses only the booking: the lead action becomes the phone, and the
+              line above it says why, so nobody thinks the place is closed or gone. */}
+          {acceptsBookings && c.services.some((s) => ['BOOKABLE', 'REQUEST'].includes(bookingState(s))) && (
             <a className="btn btn-accent" href="#services">
               احجز
             </a>
           )}
+          {!acceptsBookings &&
+            (c.phone ? (
+              <a className="btn btn-accent" href={`tel:${c.phone}`}>
+                تواصل مع المكان
+              </a>
+            ) : c.whatsapp ? (
+              <a className="btn btn-accent" href={whatsappLink(c.whatsapp, introMessage)} target="_blank" rel="noopener noreferrer">
+                تواصل مع المكان
+              </a>
+            ) : null)}
           {items.length > 0 && (
             <a className="btn btn-ghost" href="#catalog">
               {shape === 'PRODUCTS' ? 'المنتجات' : 'الأقسام'}
