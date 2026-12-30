@@ -438,7 +438,11 @@ function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: Sit
         <strong>{t('book.summary.service')}</strong> {detail.medicalService.nameAr}
       </p>
       <p>
-        <strong>{t('book.summary.clinic')}</strong> <PlaceName name={detail.branch.organization.name} /> · {detail.branch.name}
+        <strong>{t('book.summary.clinic')}</strong> <PlaceName name={detail.branch.organization.name} />
+        {/* The branch line is there to say which branch, so it only earns its place when it says something the
+            organisation's name does not: a single-branch clinic names both rows the same, and the summary read
+            «عيادة د. سامي عبد العاطي - باطنة · عيادة د. سامي عبد العاطي - باطنة». */}
+        {detail.branch.name.trim() !== detail.branch.organization.name.trim() ? ` · ${detail.branch.name}` : ''}
       </p>
       <p>
         <strong>{t('book.summary.address')}</strong> {detail.branch.addressLine}، {detail.branch.village.nameAr}
