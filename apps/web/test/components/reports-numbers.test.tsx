@@ -42,7 +42,7 @@ const statsWith = (bookings: number, activeBookings: number, cancelPct: number |
 });
 
 const tile = (label: string) => {
-  const t = screen.getByText(label).closest('.report-tile');
+  const t = screen.getByText(label).closest('.rep-stat');
   if (!t) throw new Error(`no tile labelled ${label}`);
   return t as HTMLElement;
 };
