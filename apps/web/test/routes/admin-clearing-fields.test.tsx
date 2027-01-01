@@ -15,6 +15,17 @@ import { inVisiblePanel } from '../helpers/admin-tab';
 
 type Reply = { status?: number; body?: unknown };
 
+const org = {
+  id: 'o1',
+  name: 'عيادة النور',
+  type: 'CLINIC',
+  verificationStatus: 'VERIFIED',
+  paymentDestination: 'CLINIC',
+  paymentAccount: null,
+  branches: [],
+  _count: { memberships: 1 },
+};
+
 const listing = {
   id: 'l1',
   kind: 'CLINIC',
@@ -72,7 +83,7 @@ const bodySentTo = (calls: { url: string; init?: RequestInit }[], path: string) 
 
 describe('admin panel: emptying an optional field saves null', () => {
   it('clears the address, the phone and the notes of a place', async () => {
-    const api = panel({ listings: { items: [listing] } }, (url, init) =>
+    const api = panel({ organizations: [org], listings: { items: [listing] } }, (url, init) =>
       init?.method === 'PATCH' && url.endsWith('/manage/directory-listings/l1') ? { body: {} } : undefined,
     );
     await openTab('الأماكن');
@@ -97,7 +108,7 @@ describe('admin panel: emptying an optional field saves null', () => {
   });
 
   it('clears the doctor bio and licence reference, and sends an emptied photo link as it is', async () => {
-    const api = panel({ doctors: [doctor] }, (url, init) =>
+    const api = panel({ organizations: [org], doctors: [doctor] }, (url, init) =>
       init?.method === 'PATCH' && url.endsWith('/manage/doctors/d1') ? { body: {} } : undefined,
     );
     await openTab('الأطباء');
@@ -118,7 +129,7 @@ describe('admin panel: emptying an optional field saves null', () => {
   });
 
   it('clears the English name of a section', async () => {
-    const api = panel({ specialties: [specialty] }, (url, init) =>
+    const api = panel({ organizations: [org], specialties: [specialty] }, (url, init) =>
       init?.method === 'PATCH' && url.endsWith('/manage/specialties/sp1') ? { body: {} } : undefined,
     );
     await openTab('التخصصات');
