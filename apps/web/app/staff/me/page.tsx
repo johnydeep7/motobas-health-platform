@@ -384,7 +384,7 @@ export default function DoctorMePage() {
     setNoteFor('');
     setNoteText('');
     setNoteTag('');
-    setMsg('اتحفظت الملاحظة، وهتظهر للمريض في سجل زياراته.');
+    setMsg('اتحفظت الملاحظة على الزيارة.');
     await load();
   }
 
@@ -548,7 +548,7 @@ export default function DoctorMePage() {
                       </li>
                     </ul>
                     <p className="note">
-                      من {arabicDigits(n!.month.distinctPatients)} مريض شفتهم في {arabicDigits(n!.windowDays)} يوم،{' '}
+                      من {arabicDigits(n!.month.distinctPatients)} مريض حجزوا عندك في {arabicDigits(n!.windowDays)} يوم،{' '}
                       {arabicDigits(n!.month.returningPatients)} رجعوا لك تاني.
                     </p>
                     <div className="income-line">
@@ -592,7 +592,8 @@ export default function DoctorMePage() {
                     <section className="card panel-card">
                       <h2>ملاحظات الزيارات</h2>
                       <p className="note">
-                        اكتب على كل زيارة خلصت كلمتك: الحالة والكلام والوصية، في سطرين. المريض بيشوفها في سجل زياراته هو بس، ومحدش تاني.
+                        اكتب على كل زيارة خلصت كلمتك: الحالة والكلام والوصية، في سطرين. الملاحظة بتتحفظ على الزيارة، وبتظهر للمريض في سجل
+                        زياراته لما يبقى عنده حساب.
                       </p>
                       <div className="results-list">
                         {past.map((v) => (

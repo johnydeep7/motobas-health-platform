@@ -92,11 +92,15 @@ function Bars({
   label,
   tone = 'brand',
   highlight,
+  tick,
 }: {
   data: Array<{ k: string; v: number }>;
   label: string;
   tone?: 'brand' | 'soft' | 'deep';
   highlight?: string;
+  /** What the axis writes under a bar. The default keeps the last five characters, which is right for a clock time
+   *  («10:00») and wrong for a day: it cut «الثلاثاء» down to «لاثاء» and «الخميس» to «لخميس». */
+  tick?: (k: string) => string;
 }) {
   const max = Math.max(1, ...data.map((d) => d.v));
   const w = 300,
@@ -121,7 +125,7 @@ function Bars({
               </rect>
               {i % Math.ceil(data.length / 6) === 0 && (
                 <text className="bar-label" x={i * bw} y={h + 13}>
-                  {d.k.slice(-5)}
+                  {(tick ?? ((k: string) => k.slice(-5)))(d.k)}
                 </text>
               )}
             </g>
@@ -496,14 +500,20 @@ export default function ReportsPanel({
             <Bars label="الحجوزات كل يوم" highlight={date} data={stats.daily.map((d) => ({ k: d.date, v: d.bookings }))} />
           </ReportCard>
           <ReportCard title="متوسط الحجوزات حسب يوم الأسبوع" subtitle="كل يوم في الأسبوع، متوسط حجوزاته في الفترة">
-            <Bars label="متوسط الحجوزات حسب يوم الأسبوع" tone="soft" data={stats.weekdays.map((d) => ({ k: d.name, v: d.avgBookings }))} />
+            <Bars
+              label="متوسط الحجوزات حسب يوم الأسبوع"
+              tone="soft"
+              data={stats.weekdays.map((d) => ({ k: d.name, v: d.avgBookings }))}
+              tick={(k) => k.replace(/^ال/, '')}
+            />
             <p className="report-note">{stats.weekdays.map((d) => `${d.name} ${arabicDigits(d.avgBookings)}`).join(' · ')}</p>
           </ReportCard>
           <ReportCard title="الحجوزات حسب الساعة" subtitle="كل ساعات اليوم، بتوقيت القاهرة">
             <Bars
               label="الحجوزات حسب الساعة (توقيت القاهرة)"
               tone="deep"
-              data={stats.hours.map((h) => ({ k: `${String(h.hour).padStart(2, '0')}:00`, v: h.bookings }))}
+              data={stats.hours.map((h) => ({ k: `${arabicDigits(String(h.hour).padStart(2, '0'))}:٠٠`, v: h.bookings }))}
+              tick={(k) => k}
             />
           </ReportCard>
           {show('peak') && (

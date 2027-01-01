@@ -419,3 +419,39 @@ describe('«المنشآت» - the facility list and what the owner changes on i
     expect(sent(calls, 'DELETE', '/manage/organizations/o1')).toEqual({ reason: 'اتقفلت', confirmName: 'عيادة النور' });
   });
 });
+
+describe('a facility that was suspended and comes back', () => {
+  it('offers «إعادة التفعيل» instead of «توثيق», and says it is taking bookings again and linked to its place', async () => {
+    const setMsg = vi.fn();
+    const { calls } = routes({
+      orgs: [org({ verificationStatus: 'SUSPENDED' })],
+      status: { body: { listing: { created: false, listingName: 'عيادة النور' } } },
+    });
+    render(<OrgsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /عيادة النور/ });
+
+    expect(screen.queryByRole('button', { name: 'توثيق' })).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'إعادة التفعيل' })[0]);
+    fireEvent.change(screen.getByLabelText('سبب القرار'), { target: { value: 'خلصت الشكاوى' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
+
+    await waitFor(() =>
+      expect(setMsg).toHaveBeenCalledWith('تمت إعادة التفعيل: المنشأة رجعت موثقة وبتستقبل حجوزات، ومربوطة بـ«عيادة النور» في الدليل.'),
+    );
+    expect(sent(calls, 'POST', '/manage/organizations/o1/status')).toEqual({ status: 'VERIFIED', reason: 'خلصت الشكاوى' });
+  });
+
+  it('says only what happened when the facility has no place in the directory', async () => {
+    const setMsg = vi.fn();
+    const { calls } = routes({ orgs: [org({ verificationStatus: 'SUSPENDED' })], status: { body: { listing: null } } });
+    render(<OrgsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /عيادة النور/ });
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'إعادة التفعيل' })[0]);
+    fireEvent.change(screen.getByLabelText('سبب القرار'), { target: { value: 'خلصت الشكاوى' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
+
+    await waitFor(() => expect(setMsg).toHaveBeenCalledWith('تمت إعادة التفعيل: المنشأة رجعت موثقة وبتستقبل حجوزات.'));
+    expect(sent(calls, 'POST', '/manage/organizations/o1/status')).toEqual({ status: 'VERIFIED', reason: 'خلصت الشكاوى' });
+  });
+});

@@ -237,3 +237,14 @@ describe('«الحجوزات» in the panel', () => {
     expect(screen.getByText('أوافق على حفظ بياناتي لتنفيذ الحجز.')).toBeInTheDocument();
   });
 });
+
+describe('«الحجوزات» and the doctor name the API already titled', () => {
+  it('adds «د.» only when the name does not carry it, so the cell never reads «د. د.»', async () => {
+    panel([booking({ id: 'b2', doctor: 'د. مني حسن سعد' })]);
+    render(<BookingsTab setMsg={() => {}} />);
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('د. مني حسن سعد')).toBeInTheDocument();
+    expect(within(table).queryByText(/د\. د\./)).toBeNull();
+  });
+});
