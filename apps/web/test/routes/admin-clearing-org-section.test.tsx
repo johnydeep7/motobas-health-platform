@@ -42,6 +42,9 @@ describe('admin panel: emptying a facility section', () => {
     fireEvent.click((await inVisiblePanel().findAllByText('تعديل'))[0]);
     const section = (await inVisiblePanel().findByLabelText('التخصص (القسم في الدليل)')) as HTMLInputElement;
     fireEvent.change(section, { target: { value: '' } });
+    // If the box did not take the empty value, the save below has nothing to send and the test would blame the wrong
+    // thing. Say so here, where the reason is visible.
+    expect(section).toHaveValue('');
     saveBoxOf(section);
 
     // The tab's own answer that the save landed: waiting for it is waiting for the outcome, not for a timer. Polling
