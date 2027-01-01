@@ -226,6 +226,9 @@ Every route here needs a platform administrator session, which a clinic login ca
 | Contact details | `GET`, `PATCH /site-contact` |
 | Feature switches | `GET /features`, `PATCH /features/:key` |
 | Ad spaces | `GET`, `POST /ads`, `PATCH`/`DELETE /ads/:id`, `POST /ads/preview` |
+| Follow-ups | `GET /follow-ups` (the reminders, by status), `GET`, `PATCH /follow-up-settings` (the default gap in days, the shortest and the longest, and the reminder's title and text) |
+| Counts and rules | `GET /section-counts` (what is waiting in each tab), `GET`, `PATCH /rules` (the booking acceptance a new facility starts with) |
+| Booking settings per facility | `PATCH /organizations/:id/booking-acceptance`, `PATCH /organizations/:id/cancel-cutoff` |
 | Own account | `PATCH /profile`, `POST /change-password` |
 
 ### The owner's own alerts and automation
