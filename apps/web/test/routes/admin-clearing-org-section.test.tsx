@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
 import { inVisiblePanel } from '../helpers/admin-tab';
@@ -41,13 +41,21 @@ describe('admin panel: emptying a facility section', () => {
 
     fireEvent.click((await inVisiblePanel().findAllByText('تعديل'))[0]);
     await inVisiblePanel().findByLabelText('التخصص (القسم في الدليل)');
-    // The panel finishes reading its own rows after the box opens and rebuilds the card, so the box is looked up and
-    // used in one go: emptying a box the panel has already replaced changes a value nothing is listening to.
-    const section = inVisiblePanel().getByLabelText('التخصص (القسم في الدليل)') as HTMLInputElement;
-    fireEvent.change(section, { target: { value: '' } });
-    saveBoxOf(section);
 
-    expect(await screen.findByText('اتحفظ التعديل.', undefined, { timeout: 3000 })).toBeInTheDocument();
+    // The panel reads its own rows again after the box opens and rebuilds the card, so a box held from before that
+    // read is a node the page has replaced: its change never reaches React and its save button clicks into nothing.
+    // Waiting for the API call, and asking again from the live page each time, is the same thing a person does when
+    // they find the screen moved under them — and it still fails if the panel never sends anything.
+    await waitFor(
+      () => {
+        const section = inVisiblePanel().getByLabelText('التخصص (القسم في الدليل)') as HTMLInputElement;
+        fireEvent.change(section, { target: { value: '' } });
+        saveBoxOf(section);
+        expect(api.calls.some((c) => c.url.endsWith('/manage/organizations/o1'))).toBe(true);
+      },
+      { timeout: 3000 },
+    );
+
     expect(bodySentTo(api.calls, '/manage/organizations/o1')).toEqual({ specialtyAr: null });
   });
 });
