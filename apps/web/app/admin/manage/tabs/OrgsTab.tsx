@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ORG_TYPES, ORG_STATUS, ORG_SOURCE, ORG_FILTERS, ROLES } from '../labels';
 import { DeleteBtn, ReasonBtn, EditBtn, parseMapLink, withLocation, errOf } from '../shared';
 import { api } from '../shared';
@@ -122,6 +122,10 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   useEffect(() => {
     void load();
   }, [load]);
+  // A row that fades out asks for a re-read 180ms later. If the screen is gone by then the timer is cleared, so no
+  // request is left running against a page nobody is looking at.
+  const rowTimers = useRef<number[]>([]);
+  useEffect(() => () => rowTimers.current.forEach((t) => window.clearTimeout(t)), []);
   const allVillages = places.flatMap((g) => g.districts.flatMap((d) => d.villages.map((v) => ({ ...v, district: d.nameAr }))));
   /**
    * The platform's answer for new facilities, saved from the screen where they are created. Existing facilities are not
@@ -385,15 +389,18 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                 }}
               />
               <ReasonBtn
-                label="توثيق"
+                label={o.verificationStatus === 'SUSPENDED' ? 'إعادة التفعيل' : 'توثيق'}
                 onRun={async (reason) => {
+                  const wasSuspended = o.verificationStatus === 'SUSPENDED';
                   const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'VERIFIED', reason });
                   if (!r.ok) return errOf(r.data as Json);
                   // Approval is also what puts the place in the directory, so the message says which of the two happened:
                   // a new place listed, or the place already in the directory linked to this facility.
                   const listing = (r.data as { listing?: { created: boolean; listingName: string } | null }).listing;
                   setMsg(
-                    `تم التوثيق${listing ? (listing.created ? `، واتضاف «${listing.listingName}» للدليل.` : `، واتربط بـ«${listing.listingName}» اللي في الدليل.`) : '.'} تحت، جنب كل عضو، تقدر تحدد كلمة مرور المالك دلوقتي.`,
+                    wasSuspended
+                      ? `تمت إعادة التفعيل: المنشأة رجعت موثقة وبتستقبل حجوزات${listing ? `، ومربوطة بـ«${listing.listingName}» في الدليل` : ''}.`
+                      : `تم التوثيق${listing ? (listing.created ? `، واتضاف «${listing.listingName}» للدليل.` : `، واتربط بـ«${listing.listingName}» اللي في الدليل.`) : '.'} تحت، جنب كل عضو، تقدر تحدد كلمة مرور المالك دلوقتي.`,
                   );
                   setExpanded(o.id);
                   void loadMembers(o.id);
@@ -428,16 +435,16 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                 }}
               />
               <EditBtn
+                clearable={['specialtyAr']}
                 fields={[
                   { key: 'name', label: 'الاسم', value: o.name },
                   { key: 'type', label: 'النوع', value: o.type, type: 'select', options: Object.entries(ORG_TYPES) },
                   { key: 'specialtyAr', label: 'التخصص (القسم في الدليل)', value: o.specialtyAr ?? '' },
                 ]}
-                clearable={['specialtyAr']}
                 onSave={async (c, reason) => {
-                  // An emptied box is a decision: the facility goes back to having no section, so the key is sent as
-                  // null. The name stays required, so it is not in the clearable list and cannot be emptied.
-                  const body = { ...c, ...(c.specialtyAr === '' ? { specialtyAr: null } : {}) };
+                  // An emptied section is a decision: it goes out as null, not as an empty string the API would keep.
+                  const body: Record<string, unknown> = { ...c };
+                  if (body.specialtyAr === '') body.specialtyAr = null;
                   const r = await api(`/manage/organizations/${o.id}`, 'PATCH', body);
                   if (!r.ok) return errOf(r.data as Json);
                   setMsg('اتحفظ التعديل.');
@@ -454,7 +461,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   setLeaving((prev) => [...prev, o.id]);
                   // The row fades first, then the list is read again; deleting on top of the fade would take the row
                   // away before the eye had caught which row it was.
-                  window.setTimeout(() => void load(), 180);
+                  rowTimers.current.push(window.setTimeout(() => void load(), 180));
                   return '';
                 }}
               />
