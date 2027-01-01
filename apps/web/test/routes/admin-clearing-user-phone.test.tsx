@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
 import { inVisiblePanel } from '../helpers/admin-tab';
-
-/**
- * موبايل المستخدم: بيتفضّى لو فيه إيميل، ومبيتعرضش للتفريغ لو هو الطريق الوحيد للدخول.
- *
- * The email is the other way into the account, so it is never clearable. The phone can be emptied only when an email
- * exists: the API refuses the update otherwise with `ADMIN_USER_NEEDS_A_LOGIN`, and the screen that offers the box
- * follows the same rule so the refusal is never the first thing he hears about it.
- */
 
 type Reply = { status?: number; body?: unknown };
 
@@ -41,8 +33,15 @@ const userWithoutEmail = { ...userWithEmail, id: 'u2', displayName: 'سامي', 
 const panel = (rows: Parameters<typeof adminPanelFetch>[0], overrides?: (url: string, init?: RequestInit) => Reply | undefined) =>
   adminPanelFetch(rows, overrides);
 
+/** The box whose label matches and whose value is the row's current one, so the row under test is the one edited. */
 const editField = (label: string, current: string) =>
   (inVisiblePanel().getAllByLabelText(label) as HTMLInputElement[]).filter((i) => i.value === current).at(-1) as HTMLInputElement;
+
+/** The save button that belongs to this field: the tab has other save buttons, so the click is scoped to its own box. */
+const saveBoxOf = (input: HTMLInputElement) => {
+  const box = input.closest('label')?.parentElement as HTMLElement;
+  fireEvent.click(within(box).getByRole('button', { name: 'حفظ' }));
+};
 
 async function openTab(name: string) {
   render(<ManagePage />);
@@ -50,6 +49,7 @@ async function openTab(name: string) {
   fireEvent.click(screen.getByRole('link', { name }));
 }
 
+/** The JSON body the panel sent to a path, so a test can say exactly what the API received. */
 const bodySentTo = (calls: { url: string; init?: RequestInit }[], path: string) =>
   JSON.parse(String(calls.find((c) => c.url.endsWith(path))?.init?.body ?? '{}'));
 
@@ -61,9 +61,10 @@ describe('admin panel: emptying a user phone', () => {
     await openTab('المستخدمين');
 
     fireEvent.click((await inVisiblePanel().findAllByText('تعديل'))[0]);
-    fireEvent.change(editField('الموبايل', '01004419520'), { target: { value: '' } });
+    const phone = editField('الموبايل', '01004419520');
+    fireEvent.change(phone, { target: { value: '' } });
     fireEvent.change(inVisiblePanel().getByLabelText('سبب التعديل'), { target: { value: 'الرقم اتغير' } });
-    fireEvent.click(inVisiblePanel().getByRole('button', { name: 'حفظ' }));
+    saveBoxOf(phone);
 
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/users/u1'))).toBe(true));
     const body = bodySentTo(api.calls, '/manage/users/u1');
@@ -78,9 +79,10 @@ describe('admin panel: emptying a user phone', () => {
     await openTab('المستخدمين');
 
     fireEvent.click((await inVisiblePanel().findAllByText('تعديل'))[0]);
-    fireEvent.change(editField('الموبايل', '01000000005'), { target: { value: '' } });
+    const phone = editField('الموبايل', '01000000005');
+    fireEvent.change(phone, { target: { value: '' } });
     fireEvent.change(inVisiblePanel().getByLabelText('سبب التعديل'), { target: { value: 'الرقم اتغير' } });
-    fireEvent.click(inVisiblePanel().getByRole('button', { name: 'حفظ' }));
+    saveBoxOf(phone);
 
     // An emptied box on a field that is not clearable is «no change»: nothing is sent, and the screen says so.
     expect(await screen.findByText('مفيش تغيير.')).toBeInTheDocument();
