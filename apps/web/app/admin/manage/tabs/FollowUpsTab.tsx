@@ -5,7 +5,7 @@ import { apiClient } from '../../../_lib/api-client';
 import { serverErrorText } from '../../../_lib/server-error';
 import { arabicDigits } from '../../../_lib/digits';
 
-const api = apiClient('/manage');
+const api = apiClient('/platform-admin/manage');
 
 type Json = Record<string, unknown>;
 type Item = {
