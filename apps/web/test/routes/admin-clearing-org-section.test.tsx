@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
 import { inVisiblePanel } from '../helpers/admin-tab';
@@ -44,7 +44,9 @@ describe('admin panel: emptying a facility section', () => {
     fireEvent.change(section, { target: { value: '' } });
     saveBoxOf(section);
 
-    await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/organizations/o1'))).toBe(true));
+    // The tab's own answer that the save landed: waiting for it is waiting for the outcome, not for a timer. Polling
+    // the recorded calls alone passed on one machine and failed on the next, because a second is not a promise.
+    expect(await screen.findByText('اتحفظ التعديل.', undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(bodySentTo(api.calls, '/manage/organizations/o1')).toEqual({ specialtyAr: null });
   });
 });
