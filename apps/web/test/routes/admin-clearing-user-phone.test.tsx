@@ -14,6 +14,17 @@ import { inVisiblePanel } from '../helpers/admin-tab';
 
 type Reply = { status?: number; body?: unknown };
 
+const org = {
+  id: 'o1',
+  name: 'عيادة النور',
+  type: 'CLINIC',
+  verificationStatus: 'VERIFIED',
+  paymentDestination: 'CLINIC',
+  paymentAccount: null,
+  branches: [],
+  _count: { memberships: 1 },
+};
+
 const userWithEmail = {
   id: 'u1',
   displayName: 'منى حسن',
@@ -44,7 +55,7 @@ const bodySentTo = (calls: { url: string; init?: RequestInit }[], path: string) 
 
 describe('admin panel: emptying a user phone', () => {
   it('clears the phone when the account still has an email to sign in with', async () => {
-    const api = panel({ users: [userWithEmail] }, (url, init) =>
+    const api = panel({ organizations: [org], users: [userWithEmail] }, (url, init) =>
       init?.method === 'PATCH' && url.endsWith('/manage/users/u1') ? { body: {} } : undefined,
     );
     await openTab('المستخدمين');
@@ -63,7 +74,7 @@ describe('admin panel: emptying a user phone', () => {
   });
 
   it('offers no emptying for a phone that is the only way into the account', async () => {
-    const api = panel({ users: [userWithoutEmail] }, () => undefined);
+    const api = panel({ organizations: [org], users: [userWithoutEmail] }, () => undefined);
     await openTab('المستخدمين');
 
     fireEvent.click((await inVisiblePanel().findAllByText('تعديل'))[0]);
