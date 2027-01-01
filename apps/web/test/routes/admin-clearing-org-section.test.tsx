@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
 import { inVisiblePanel } from '../helpers/admin-tab';
@@ -40,11 +40,14 @@ describe('admin panel: emptying a facility section', () => {
     await screen.findByText('المنشآت (1)');
 
     fireEvent.click((await inVisiblePanel().findAllByText('تعديل'))[0]);
-    const section = (await inVisiblePanel().findByLabelText('التخصص (القسم في الدليل)')) as HTMLInputElement;
+    await inVisiblePanel().findByLabelText('التخصص (القسم في الدليل)');
+    // The panel finishes reading its own rows after the box opens and rebuilds the card, so the box is looked up and
+    // used in one go: emptying a box the panel has already replaced changes a value nothing is listening to.
+    const section = inVisiblePanel().getByLabelText('التخصص (القسم في الدليل)') as HTMLInputElement;
     fireEvent.change(section, { target: { value: '' } });
     saveBoxOf(section);
 
-    await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/organizations/o1'))).toBe(true));
+    expect(await screen.findByText('اتحفظ التعديل.', undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(bodySentTo(api.calls, '/manage/organizations/o1')).toEqual({ specialtyAr: null });
   });
 });

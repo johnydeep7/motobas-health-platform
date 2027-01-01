@@ -23,6 +23,8 @@ export type OrgSummary = {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Twenty rows a page: the list is 159 facilities, and one scroll that long is not a list anyone reads. */
+const PAGE_SIZE = 20;
 
 /**
  * The list as the owner asked to read it: a search box and four ways to cut it. The source and the usage are asked
@@ -33,16 +35,20 @@ export function filterOrgs<
   T extends {
     id: string;
     name: string;
+    type?: string;
     specialtyAr?: string | null;
     verificationStatus: string;
     createdAt?: string;
     branches: { village?: { nameAr: string } }[];
   },
->(orgs: T[], summary: Record<string, OrgSummary | undefined>, q: string, filter: string, now = Date.now()): T[] {
+>(orgs: T[], summary: Record<string, OrgSummary | undefined>, q: string, filter: string, now = Date.now(), type = ''): T[] {
   const needle = q.trim();
-  const rows = needle
+  const searched = needle
     ? orgs.filter((o) => [o.name, o.specialtyAr ?? '', ...o.branches.map((b) => b.village?.nameAr ?? '')].some((v) => v.includes(needle)))
     : orgs;
+  // The kind is a filter like the others: a pharmacy and a lab are not the same row to look through, and the list
+  // mixes every kind in one place.
+  const rows = type ? searched.filter((o) => o.type === type) : searched;
   if (filter === 'PENDING') return rows.filter((o) => o.verificationStatus === 'PENDING');
   if (filter === 'MOST_BOOKED') return [...rows].sort((a, b) => (summary[b.id]?.bookings ?? 0) - (summary[a.id]?.bookings ?? 0));
   if (filter === 'INACTIVE')
@@ -90,6 +96,8 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [expanded, setExpanded] = useState('');
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('NEWEST');
+  const [orgType, setOrgType] = useState('');
+  const [page, setPage] = useState(1);
   const [summary, setSummary] = useState<Record<string, OrgSummary | undefined>>({});
   const [fileId, setFileId] = useState('');
   const [members, setMembers] = useState<Member[]>([]);
@@ -172,7 +180,12 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   // «ملف المنشأة» takes the whole section rather than opening a drawer: it is a page of history, and the list stays
   // one click behind it.
   if (fileId) return <FacilityFile orgId={fileId} onBack={() => setFileId('')} />;
-  const shown = filterOrgs(orgs, summary, q, filter);
+  const shown = filterOrgs(orgs, summary, q, filter, Date.now(), orgType);
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  // The page number is kept while the list shrinks under it (a facility deleted on the last page), so the screen
+  // shows the last page that still has rows instead of an empty one.
+  const current = Math.min(page, pages);
+  const pageRows = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   return (
     <>
       <h2>إضافة منشأة جديدة</h2>
@@ -304,16 +317,38 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
           aria-label="بحث في المنشآت"
           placeholder="بحث بالاسم أو التخصص أو القرية"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
           style={{ padding: 8, flex: 1, minWidth: 200 }}
         />
+        <select
+          aria-label="نوع المنشأة"
+          value={orgType}
+          onChange={(e) => {
+            setOrgType(e.target.value);
+            setPage(1);
+          }}
+          style={{ padding: 8 }}
+        >
+          <option value="">كل الأنواع</option>
+          {Object.entries(ORG_TYPES).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
         {ORG_FILTERS.map(([key, label]) => (
           <button
             key={key}
             type="button"
             className={filter === key ? 'admin-submit' : undefined}
             aria-pressed={filter === key}
-            onClick={() => setFilter(key)}
+            onClick={() => {
+              setFilter(key);
+              setPage(1);
+            }}
           >
             {label}
           </button>
@@ -322,6 +357,19 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <p className="hint">
         {shown.length.toLocaleString('ar-EG')} من {orgs.length.toLocaleString('ar-EG')} منشأة
       </p>
+      {pages > 1 ? (
+        <div className="manage-panel result-meta" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button type="button" onClick={() => setPage(Math.max(1, current - 1))} disabled={current === 1}>
+            السابق
+          </button>
+          <span className="hint">
+            صفحة {current.toLocaleString('ar-EG')} من {pages.toLocaleString('ar-EG')}
+          </span>
+          <button type="button" onClick={() => setPage(Math.min(pages, current + 1))} disabled={current === pages}>
+            التالي
+          </button>
+        </div>
+      ) : null}
       {orgsErr ? (
         <p className="manage-message" role="alert">
           {orgsErr}
@@ -343,7 +391,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
         </div>
       ) : null}
       <div className="results-list">
-        {shown.map((o) => (
+        {pageRows.map((o) => (
           <article className={`result-card${leaving.includes(o.id) ? ' is-leaving' : ''}`} key={o.id}>
             <h2>
               {o.name}{' '}
