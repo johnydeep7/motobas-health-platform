@@ -50,19 +50,24 @@ export default function MedicalRecordPanel({
   busyLabel?: string;
   saveLabel?: string;
 }) {
-  const [draft, setDraft] = useState<Record<string, string>>(values);
+  const [draft, setDraft] = useState<Record<string, string>>(values ?? {});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
   // A save answers with the file as the server stored it, so the form follows that answer instead of its own guess.
-  useEffect(() => setDraft(values), [values]);
+  useEffect(() => setDraft(values ?? {}), [values]);
 
-  if (fields.length === 0) {
+  // The questions come from the API, so a body that is not the shape this screen expects draws an empty file instead of
+  // taking the whole page down with it: a patient's file must never be a blank screen because a read came back thin.
+  const questions = Array.isArray(fields) ? fields : [];
+  const answers = values ?? {};
+
+  if (questions.length === 0) {
     return <p className="note">مفيش أسئلة في الملف الطبي دلوقتي.</p>;
   }
 
-  const filled = fields.filter((field) => (values[field.key] ?? '').trim() !== '');
+  const filled = questions.filter((field) => (answers[field.key] ?? '').trim() !== '');
 
   if (!editable) {
     if (filled.length === 0) return <p className="note">{emptyText}</p>;
@@ -71,7 +76,7 @@ export default function MedicalRecordPanel({
         {filled.map((field) => (
           <div key={field.key} className="medical-record-row">
             <dt>{field.labelAr}</dt>
-            <dd dir={typeOf(field) === 'DATE' ? 'ltr' : undefined}>{values[field.key]}</dd>
+            <dd dir={typeOf(field) === 'DATE' ? 'ltr' : undefined}>{answers[field.key]}</dd>
           </div>
         ))}
       </dl>
@@ -97,7 +102,7 @@ export default function MedicalRecordPanel({
 
   return (
     <div className="medical-record-form" data-medical-record-form>
-      {fields.map((field) => {
+      {questions.map((field) => {
         const type = typeOf(field);
         const id = `medical-${field.key}`;
         const value = draft[field.key] ?? '';

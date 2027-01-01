@@ -306,35 +306,44 @@ test('a hidden question stops being asked and keeps its answers, and a deleted q
   await complete(atA.id);
   const account = await register(p);
   await confirmNumber(ctx.a, atA.id);
-  await call(account, 'PUT', '/patient/medical-record', { values: { allergies: 'أسبرين' } });
+  // Its own question, because this test deletes the one it uses. Deleting a seeded question here would leave every
+  // later test in this file writing to a key the file no longer draws — which is exactly how the account-closing test
+  // below started failing: it wrote two answers and the deleted question's key was ignored, so only one row landed.
+  const created = await adminCall('POST', '/platform-admin/manage/medical-record/fields', {
+    labelAr: 'حساسية مؤقتة',
+    fieldType: 'TEXT',
+  });
+  assert.equal(created.status, 201);
+  const key = (await created.json()).fields.find((field) => field.labelAr === 'حساسية مؤقتة').key;
+  await call(account, 'PUT', '/patient/medical-record', { values: { [key]: 'أسبرين' } });
 
   const listed = await (await adminCall('GET', '/platform-admin/manage/medical-record')).json();
-  const allergies = listed.fields.find((field) => field.key === 'allergies');
-  assert.equal(allergies.answered >= 1, true);
+  const question = listed.fields.find((field) => field.key === key);
+  assert.equal(question.answered >= 1, true);
 
-  assert.equal((await adminCall('PATCH', `/platform-admin/manage/medical-record/fields/${allergies.id}`, { isActive: false })).status, 200);
+  assert.equal((await adminCall('PATCH', `/platform-admin/manage/medical-record/fields/${question.id}`, { isActive: false })).status, 200);
   const patientView = await (await call(account, 'GET', '/patient/medical-record')).json();
   assert.equal(
-    patientView.fields.some((field) => field.key === 'allergies'),
+    patientView.fields.some((field) => field.key === key),
     false,
     'a hidden question is not drawn',
   );
-  assert.equal(patientView.values.allergies, 'أسبرين', 'and its answer is still there');
+  assert.equal(patientView.values[key], 'أسبرين', 'and its answer is still there');
 
   // Deleting the question needs its name typed, keeps the answers, and says how many it left unread.
-  const wrongName = await adminCall('DELETE', `/platform-admin/manage/medical-record/fields/${allergies.id}`, {
+  const wrongName = await adminCall('DELETE', `/platform-admin/manage/medical-record/fields/${question.id}`, {
     reason: 'تجربة الحذف',
     confirmName: 'مش الاسم',
   });
   assert.equal(wrongName.status, 400);
-  const removed = await adminCall('DELETE', `/platform-admin/manage/medical-record/fields/${allergies.id}`, {
+  const removed = await adminCall('DELETE', `/platform-admin/manage/medical-record/fields/${question.id}`, {
     reason: 'السؤال مش محتاجينه',
-    confirmName: allergies.labelAr,
+    confirmName: question.labelAr,
   });
   assert.equal(removed.status, 200);
   const removedBody = await removed.json();
   assert.ok(removedBody.keptAnswers >= 1);
-  const stillThere = await prisma.patientMedicalRecordValue.count({ where: { fieldKey: 'allergies' } });
+  const stillThere = await prisma.patientMedicalRecordValue.count({ where: { fieldKey: key } });
   assert.ok(stillThere >= 1, 'the answers stay in the table with nothing drawing them');
   // The panel's own answer never carries a value.
   assert.equal(JSON.stringify(removedBody).includes('أسبرين'), false);
