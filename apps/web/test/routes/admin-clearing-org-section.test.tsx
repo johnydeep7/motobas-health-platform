@@ -26,9 +26,6 @@ const saveBoxOf = (input: HTMLInputElement) => {
   fireEvent.click(within(box).getByRole('button', { name: 'حفظ' }));
 };
 
-);
-}
-
 /** The JSON body the panel sent to a path, so a test can say exactly what the API received. */
 const bodySentTo = (calls: { url: string; init?: RequestInit }[], path: string) =>
   JSON.parse(String(calls.find((c) => c.url.endsWith(path))?.init?.body ?? '{}'));
