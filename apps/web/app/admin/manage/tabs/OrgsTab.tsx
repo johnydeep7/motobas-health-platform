@@ -385,18 +385,15 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                 }}
               />
               <ReasonBtn
-                label={o.verificationStatus === 'SUSPENDED' ? 'إعادة التفعيل' : 'توثيق'}
+                label="توثيق"
                 onRun={async (reason) => {
-                  const wasSuspended = o.verificationStatus === 'SUSPENDED';
                   const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'VERIFIED', reason });
                   if (!r.ok) return errOf(r.data as Json);
                   // Approval is also what puts the place in the directory, so the message says which of the two happened:
                   // a new place listed, or the place already in the directory linked to this facility.
                   const listing = (r.data as { listing?: { created: boolean; listingName: string } | null }).listing;
                   setMsg(
-                    wasSuspended
-                      ? `تمت إعادة التفعيل: المنشأة رجعت موثقة وبتستقبل حجوزات${listing ? `، ومربوطة بـ«${listing.listingName}» في الدليل` : ''}.`
-                      : `تم التوثيق${listing ? (listing.created ? `، واتضاف «${listing.listingName}» للدليل.` : `، واتربط بـ«${listing.listingName}» اللي في الدليل.`) : '.'} تحت، جنب كل عضو، تقدر تحدد كلمة مرور المالك دلوقتي.`,
+                    `تم التوثيق${listing ? (listing.created ? `، واتضاف «${listing.listingName}» للدليل.` : `، واتربط بـ«${listing.listingName}» اللي في الدليل.`) : '.'} تحت، جنب كل عضو، تقدر تحدد كلمة مرور المالك دلوقتي.`,
                   );
                   setExpanded(o.id);
                   void loadMembers(o.id);
@@ -436,8 +433,12 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   { key: 'type', label: 'النوع', value: o.type, type: 'select', options: Object.entries(ORG_TYPES) },
                   { key: 'specialtyAr', label: 'التخصص (القسم في الدليل)', value: o.specialtyAr ?? '' },
                 ]}
+                clearable={['specialtyAr']}
                 onSave={async (c, reason) => {
-                  const r = await api(`/manage/organizations/${o.id}`, 'PATCH', c);
+                  // An emptied box is a decision: the facility goes back to having no section, so the key is sent as
+                  // null. The name stays required, so it is not in the clearable list and cannot be emptied.
+                  const body = { ...c, ...(c.specialtyAr === '' ? { specialtyAr: null } : {}) };
+                  const r = await api(`/manage/organizations/${o.id}`, 'PATCH', body);
                   if (!r.ok) return errOf(r.data as Json);
                   setMsg('اتحفظ التعديل.');
                   void load();
