@@ -47,7 +47,9 @@ describe('admin panel: emptying a facility section', () => {
     // A tick between editing and saving: the box's own state is what the save reads, and a click in the same tick can
     // still see the value from before the edit. A person does not type and click in one frame either.
     await waitFor(() => expect(section).toHaveValue(''));
-    saveBoxOf(section);
+    // Look the box up again at the moment of the click: the panel reads its list twice on open, and a node held from
+    // before that read can be the one the panel replaced, whose clicks go nowhere.
+    saveBoxOf(inVisiblePanel().getByLabelText('التخصص (القسم في الدليل)') as HTMLInputElement);
 
     // The tab's own answer that the save landed: waiting for it is waiting for the outcome, not for a timer. Polling
     // the recorded calls alone passed on one machine and failed on the next, because a second is not a promise.
