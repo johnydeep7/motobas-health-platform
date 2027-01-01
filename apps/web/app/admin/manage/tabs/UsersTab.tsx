@@ -107,8 +107,12 @@ export function UsersTab({ setMsg }: { setMsg: (m: string) => void }) {
                   { key: 'email', label: 'الإيميل', value: u.email },
                   { key: 'phone', label: 'الموبايل', value: u.phone },
                 ]}
+                clearable={u.email ? ['phone'] : []}
                 onSave={async (c, reason) => {
-                  const r = await api(`/manage/users/${u.id}`, 'PATCH', { ...c, reason });
+                  // The email is the other way in, so it is never clearable. The phone can be emptied only when an email
+                  // exists; the API refuses it otherwise, and this is the same rule on the screen that offers the box.
+                  const body = { ...c, ...(c.phone === '' ? { phone: null } : {}) };
+                  const r = await api(`/manage/users/${u.id}`, 'PATCH', { ...body, reason });
                   if (!r.ok) return errOf(r.data as Json);
                   setMsg('اتحفظ التعديل.');
                   void load();
