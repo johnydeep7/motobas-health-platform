@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
 import { inVisiblePanel } from '../helpers/admin-tab';
@@ -44,7 +44,9 @@ describe('admin panel: emptying a facility section', () => {
     fireEvent.change(section, { target: { value: '' } });
     // If the box did not take the empty value, the save below has nothing to send and the test would blame the wrong
     // thing. Say so here, where the reason is visible.
-    expect(section).toHaveValue('');
+    // A tick between editing and saving: the box's own state is what the save reads, and a click in the same tick can
+    // still see the value from before the edit. A person does not type and click in one frame either.
+    await waitFor(() => expect(section).toHaveValue(''));
     saveBoxOf(section);
 
     // The tab's own answer that the save landed: waiting for it is waiting for the outcome, not for a timer. Polling
