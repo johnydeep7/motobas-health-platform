@@ -27,7 +27,7 @@ describe('the admin sections screen', () => {
     render(<AdminSections counts={COUNTS} onSelect={vi.fn()} />);
 
     expect(screen.getByRole('heading', { name: 'كل الأقسام' })).toBeInTheDocument();
-    expect(screen.getByText('43 قسم')).toBeInTheDocument();
+    expect(screen.getByText('44 قسم')).toBeInTheDocument();
     for (const group of ['تحكم الموقع', 'الصفحة الرئيسية', 'المنشآت والخدمات', 'الأماكن', 'الحجوزات والناس والمدفوعات']) {
       expect(screen.getByRole('heading', { name: group })).toBeInTheDocument();
     }
