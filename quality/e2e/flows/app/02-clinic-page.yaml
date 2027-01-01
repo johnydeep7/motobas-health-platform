@@ -109,9 +109,15 @@ tags:
 - tapOn:
     id: "service-branch-details"
     index: 0
-- extendedWaitUntil:
-    visible: "عن المكان"
+# «عن المكان» هي الكارت التالت في الشاشة، وبعد ما المكان بيبقى عنده كارت خدمات طويل بتقع تحت الشاشة على إيمولاتور
+# 320x640. الانتظار إنها تبقى *ظاهرة* كان بيخلص بـtimeout والشاشة مفتوحة عادي (run 53213318488 وإعادته
+# 164796357106). بننزل لها بدل ما نستنى ظهورها، والنزول نفسه بيغطي أول تحميل، اللي على الهوست المجاني ممكن ياخد دقيقة.
+- scrollUntilVisible:
+    element:
+      text: "عن المكان"
+    direction: DOWN
     timeout: 90000
+- assertVisible: "عن المكان"
 - takeScreenshot: 03-clinic-page
 # The hours sit below the fold, so scroll to them rather than asserting them straight away.
 - scrollUntilVisible:
