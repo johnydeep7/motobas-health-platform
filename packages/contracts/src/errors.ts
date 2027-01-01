@@ -1106,7 +1106,6 @@ export const API_ERRORS: Record<string, Entry> = {
     ar: 'العرض ده مش موجود.',
     en: 'Offer not found',
   },
-
 };
 
 /** The sentence for a code, with its values filled in, or null when the code is not known here yet. */
