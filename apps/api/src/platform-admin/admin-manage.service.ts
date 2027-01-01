@@ -2809,12 +2809,20 @@ export class AdminManageService {
 
   // ---------- Admin's own password ----------
   async updateUser(adminId: string, id: string, dto: UserUpdateDto) {
-    const current = await this.prisma.user.findUnique({ where: { id }, select: { id: true } });
+    const current = await this.prisma.user.findUnique({ where: { id }, select: { id: true, email: true } });
     if (!current) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND', message: 'User not found' });
     const data: Record<string, unknown> = {};
     if (dto.displayName !== undefined) data.displayName = dto.displayName.trim();
     if (dto.email !== undefined) data.email = dto.email.trim().toLowerCase();
-    if (dto.phone !== undefined) data.phone = dto.phone.trim();
+    // An emptied phone is a decision, not a missing value: the number goes away instead of the row keeping one nobody
+    // can remove. The sign-in screen accepts an email or a phone, so a number that is the only way in is refused:
+    // clearing it would lock the person out of their own account.
+    if (dto.phone !== undefined) {
+      const phone = dto.phone?.trim() || null;
+      if (!phone && !current.email)
+        throw new BadRequestException({ code: 'ADMIN_USER_NEEDS_A_LOGIN', message: 'User has no other way to sign in' });
+      data.phone = phone;
+    }
     if (!Object.keys(data).length) throw new BadRequestException({ code: 'NOTHING_TO_UPDATE', message: 'Nothing to update' });
     if (typeof data.email === 'string') {
       const clash = await this.prisma.user.findFirst({ where: { email: data.email, id: { not: id } }, select: { id: true } });

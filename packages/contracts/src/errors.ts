@@ -1017,6 +1017,10 @@ export const API_ERRORS: Record<string, Entry> = {
     ar: 'الطلب ده اتقرر فيه قبل كده.',
     en: 'This submission was already decided',
   },
+  ADMIN_USER_NEEDS_A_LOGIN: {
+    ar: 'الحساب ده بيدخل بالموبايل، ومفيش عليه بريد. ضيف بريد الأول قبل ما تفضّي الموبايل، وإلا الحساب هيتقفل على صاحبه.',
+    en: 'This account signs in by phone and has no email. Add an email before clearing the phone.',
+  },
   // ---- refusals the API sent in English only, so the screen showed its own words (2027-01-01) ----
   ADMIN_BRANCH_NOT_FOUND: {
     ar: 'الفرع ده مش موجود. حدّث الصفحة وجرّب تاني.',

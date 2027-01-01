@@ -425,7 +425,8 @@ export class DistrictUpdateDto {
 export class UserUpdateDto {
   @IsOptional() @IsString() @Length(2, 120) displayName?: string;
   @IsOptional() @IsEmail() @MaxLength(254) email?: string;
-  @IsOptional() @IsString() @Matches(/^\+?[0-9]{8,15}$/) phone?: string;
+  /** Null clears the number; the API refuses it when the number is the account's only way in (see updateUser). */
+  @IsOptional() @IsString() @Matches(/^\+?[0-9]{8,15}$/) phone?: string | null;
   @IsString() @Length(5, 500) reason!: string;
 }
 
