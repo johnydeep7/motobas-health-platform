@@ -128,6 +128,7 @@ export const FEATURE_LINE_AR: Record<FeatureKey, string> = {
   DIRECTORY_MAP: 'الخريطة في الدليل',
   VISIT_LOG: 'سجل الزيارات وملاحظة الدكتور',
   PATIENT_ACCOUNT: 'حساب المريض وملف زياراته',
+  PATIENT_MEDICAL_RECORD: 'الملف الطبي للمريض (فصيلة الدم والحساسية والأمراض والأدوية)',
   VISIT_BIRTH_FACTS: 'تاريخ الميلاد والنوع على الزيارة',
   VISIT_DIAGNOSIS_TAG: 'وسم التشخيص على الزيارة',
   DOCTOR_VIDEOS: 'فيديو قصير على صفحة الطبيب',

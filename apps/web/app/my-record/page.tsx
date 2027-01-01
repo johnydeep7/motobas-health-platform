@@ -8,6 +8,7 @@ import { doctorName } from '../_lib/names';
 import { phoneDisplay } from '../_lib/clinic';
 import { serverErrorText } from '../_lib/server-error';
 import SiteHeader from '../_components/SiteHeader';
+import MedicalRecordPanel, { type MedicalRecord } from '../_components/MedicalRecordPanel';
 import EntryScreen from './EntryScreen';
 import { useConfirm } from '../_lib/use-confirm';
 
@@ -95,6 +96,7 @@ export default function MyRecordPage() {
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [record, setRecord] = useState<RecordData | null>(null);
+  const [medical, setMedical] = useState<MedicalRecord | null>(null);
   const [devices, setDevices] = useState<Device[]>([]);
   const [identities, setIdentities] = useState<Identity[]>([]);
   const [msg, setMsg] = useState('');
@@ -114,10 +116,18 @@ export default function MyRecordPage() {
     const health = await api('/health');
     if (health.ok) setCsrfToken((health.data as { csrfToken?: string | null }).csrfToken ?? '');
     setMe(who.data as Me);
-    const [rec, dev, ids] = await Promise.all([api('/patient/record'), api('/patient/devices'), api('/patient/identities')]);
+    const [rec, dev, ids, med] = await Promise.all([
+      api('/patient/record'),
+      api('/patient/devices'),
+      api('/patient/identities'),
+      api('/patient/medical-record'),
+    ]);
     if (rec.ok) setRecord(rec.data as RecordData);
     if (dev.ok) setDevices((dev.data as { devices?: Device[] }).devices ?? []);
     if (ids.ok) setIdentities((ids.data as { identities?: Identity[] }).identities ?? []);
+    // The medical file is its own switch: a closed file leaves the page exactly as it was before this section existed.
+    if (med.ok) setMedical(med.data as MedicalRecord);
+    else setMedical(null);
   }, []);
 
   useEffect(() => {
@@ -256,6 +266,17 @@ export default function MyRecordPage() {
     setMsg('مقدرناش نمسح الملف دلوقتي. جرّب تاني.');
   }
 
+  /**
+   * «الملف الطبي»: the patient's own answers. The server checks each one against its question and answers with the file
+   * as it now stands, so the form follows the stored version rather than what was typed.
+   */
+  async function saveMedical(values: Record<string, string>) {
+    const r = await api('/patient/medical-record', 'PUT', { values });
+    if (!r.ok) return serverErrorText(r.data, 'مقدرناش نحفظ الملف الطبي. جرّب تاني.');
+    setMedical(r.data as MedicalRecord);
+    return null;
+  }
+
   if (checking)
     return (
       <main className="shell">
@@ -380,6 +401,17 @@ export default function MyRecordPage() {
             تانية.
           </p>
         </>
+      )}
+
+      {medical && (
+        <section className="card panel-card" aria-label="ملفك الطبي" data-medical-section>
+          <h2>ملفك الطبي</h2>
+          <p className="note">اكتب هنا اللي أي دكتور محتاج يعرفه عنك قبل الزيارة. كل حقل اختياري، وتقدر ترجع تعدله أو تمسحه في أي وقت.</p>
+          {!record?.verified && (
+            <p className="note">الدكتور مش هيشوف الملف ده غير لما رقمك يتأكد من عيادة وإنت قدامها. قبلكده الملف محفوظ ليك إنت بس.</p>
+          )}
+          <MedicalRecordPanel fields={medical.fields} values={medical.values} editable onSave={saveMedical} />
+        </section>
       )}
 
       {record?.verified && (

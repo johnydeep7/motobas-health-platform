@@ -39,6 +39,7 @@ import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.mo
 import { SpecialtyFormsModule } from './specialty-forms/specialty-forms.module';
 import { LabsModule } from './labs/labs.module';
 import { RetentionModule } from './retention/retention.module';
+import { MedicalRecordModule } from './medical-record/medical-record.module';
 
 @Module({
   imports: [
@@ -82,6 +83,7 @@ import { RetentionModule } from './retention/retention.module';
     SpecialtyFormsModule,
     LabsModule,
     RetentionModule,
+    MedicalRecordModule,
   ],
 })
 export class AppModule {}

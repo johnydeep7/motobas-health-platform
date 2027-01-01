@@ -66,6 +66,7 @@ export const SECTION_GROUPS = [
       ['inbox', 'الرسائل والطلبات'],
       ['users', 'المستخدمين'],
       ['patients', 'حسابات المرضى'],
+      ['medicalrecord', 'الملف الطبي'],
       ['payments', 'المدفوعات'],
     ],
   },

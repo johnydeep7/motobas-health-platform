@@ -9,13 +9,14 @@ import { PatientEntryService } from './patient-entry.service';
 import { GoogleIdentityService } from './google-identity.service';
 import { PatientMailerService } from '../messaging/patient-mailer.service';
 import { PlatformRulesModule } from '../platform-rules/platform-rules.module';
+import { MedicalRecordModule } from '../medical-record/medical-record.module';
 
 /**
  * «حساب المريض»: the patient's own account and record, and the desk's confirmation of a number. It needs the platform
  * login (one session for everyone) and the switches (one key turns the whole feature off), and nothing else.
  */
 @Module({
-  imports: [AuthModule, GrowthModule, PlatformRulesModule],
+  imports: [AuthModule, GrowthModule, PlatformRulesModule, MedicalRecordModule],
   controllers: [PatientController, PatientClinicController, PatientEntryController],
   providers: [PatientService, PatientEntryService, GoogleIdentityService, PatientMailerService],
   exports: [PatientService, PatientEntryService],

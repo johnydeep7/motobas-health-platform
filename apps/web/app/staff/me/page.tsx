@@ -15,6 +15,8 @@ import SiteHeader from '../../_components/SiteHeader';
 import DoctorVideosPanel from '../../_components/DoctorVideosPanel';
 import VisitFormPanel from '../../_components/VisitFormPanel';
 import VisitFormPrint from '../../_components/VisitFormPrint';
+import MedicalRecordPanel, { type MedicalRecord } from '../../_components/MedicalRecordPanel';
+import { serverErrorText } from '../../_lib/server-error';
 import type { VisitForm } from '../../_components/VisitFormPanel';
 
 type Slot = { id: string; startsAt: string; endsAt: string; capacity: number; bookedCount: number };
@@ -55,6 +57,8 @@ type DayItem = {
   branch: string;
   branchId: string;
   organizationId: string;
+  /** «الملف الطبي»: the server says whether this visit opens the file, and why not. The screen never counts the days. */
+  medicalRecord?: { open: boolean; reason: string | null; windowDays: number } | null;
 };
 type Patient = { name: string; phone?: string; phoneTail: string; visits: number; lastVisit: string | null };
 /** One of his own past visits, with the short note he writes on it. */
@@ -76,6 +80,8 @@ type PastVisit = {
   diagnosisTag?: { id: string; nameAr: string } | null;
   /** «نموذج التخصص»: what he answered on this visit, when the owner has the form open. */
   formAnswers?: Record<string, unknown> | null;
+  /** «الملف الطبي»: the server's answer for this visit, so a closed one says why instead of opening a dead screen. */
+  medicalRecord?: { open: boolean; reason: string | null; windowDays: number } | null;
 };
 type Review = {
   id: string;
@@ -182,6 +188,16 @@ export default function DoctorMePage() {
   const [visitForm, setVisitForm] = useState<VisitForm | null>(null);
   /** The visit whose printed card is open. The browser prints it; nothing leaves the machine. */
   const [printFor, setPrintFor] = useState<PastVisit | null>(null);
+  /**
+   * «الملف الطبي»: the patient's own file, read on one of this doctor's visits. It opens only through a booking of his,
+   * only when the patient has an account and a clinic has confirmed the number; anything else answers with the reason
+   * to say plainly instead of an empty box.
+   */
+  const [recordFor, setRecordFor] = useState('');
+  const [recordData, setRecordData] = useState<{
+    bookingId: string;
+    record: MedicalRecord & { available: boolean; reason: string | null };
+  } | null>(null);
 
   const load = useCallback(async () => {
     const [r, s] = await Promise.all([api('/me/doctor'), api('/me/doctor/summary')]);
@@ -397,6 +413,33 @@ export default function DoctorMePage() {
     if (r.ok) await load();
   }
 
+  /** Opening one patient's file on one of his visits. The booking id is the whole permission the server asks for. */
+  async function openMedicalRecord(bookingId: string) {
+    if (recordFor === bookingId) {
+      setRecordFor('');
+      setRecordData(null);
+      return;
+    }
+    setRecordFor(bookingId);
+    setRecordData(null);
+    setMsg('');
+    const r = await api(`/me/doctor/bookings/${bookingId}/medical-record`);
+    if (!r.ok) {
+      setMsg(serverErrorText(r.data, 'مقدرناش نفتح الملف الطبي. جرّب تاني.'));
+      setRecordFor('');
+      return;
+    }
+    setRecordData({ bookingId, record: r.data as MedicalRecord & { available: boolean; reason: string | null } });
+  }
+
+  /** What the screen says when there is no file to draw, and why. */
+  const recordAbsent = (reason: string | null) =>
+    reason === 'NOT_CONFIRMED'
+      ? 'المريض عنده ملف طبي، بس رقمه لسه ما اتأكدش من عيادة، فالملف ما بيتفتحش من هنا.'
+      : reason === 'ERASED'
+        ? 'الحجز ده اتمسحت منه بيانات المريض، فمفيش ملف يتفتح.'
+        : 'المريض ده مالوش ملف طبي. الملف بيتفتح لما المريض يعمل حساب ويكتب فيه.';
+
   /** The card is a pregnancy card when the specialty's form works a due date out of the last period. */
   const pregnancyCard = Boolean(visitForm?.sections.some((section) => section.fields.some((f) => f.ruleKey === 'EDD_FROM_LMP')));
   const n = summary?.numbers;
@@ -515,6 +558,42 @@ export default function DoctorMePage() {
                                 <button type="button" disabled={busy} onClick={() => void mark(item, 'complete')}>
                                   خلصت
                                 </button>
+                              </div>
+                            )}
+                            {/* «الملف الطبي»: drawn only when the server says this visit opens it. */}
+                            {item.medicalRecord?.open && (
+                              <div className="inline-actions">
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm"
+                                  aria-expanded={recordFor === item.id}
+                                  onClick={() => void openMedicalRecord(item.id)}
+                                >
+                                  {recordFor === item.id ? 'اقفل الملف الطبي' : 'الملف الطبي'}
+                                </button>
+                              </div>
+                            )}
+                            {item.medicalRecord?.reason === 'WINDOW_CLOSED' && (
+                              <p className="note">
+                                الملف الطبي بيتقفل بعد {item.medicalRecord.windowDays} يوم من ميعاد الزيارة، فمش بيتفتح من الزيارة دي.
+                              </p>
+                            )}
+                            {recordFor === item.id && (
+                              <div className="manage-message" data-doctor-medical-record>
+                                {!recordData ? (
+                                  <p className="note">جاري فتح الملف...</p>
+                                ) : recordData.record.available ? (
+                                  <>
+                                    <strong>الملف الطبي · {item.patientName}</strong>
+                                    <MedicalRecordPanel
+                                      fields={recordData.record.fields}
+                                      values={recordData.record.values}
+                                      emptyText="المريض لسه ما كتبش حاجة في ملفه الطبي."
+                                    />
+                                  </>
+                                ) : (
+                                  <p className="note">{recordAbsent(recordData.record.reason)}</p>
+                                )}
                               </div>
                             )}
                           </article>
@@ -684,6 +763,42 @@ export default function DoctorMePage() {
                                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPrintFor(v)}>
                                   {pregnancyCard ? 'اطبع كارت متابعة الحمل' : 'اطبع ملخص الزيارة'}
                                 </button>
+                              </div>
+                            )}
+                            {/* «الملف الطبي»: drawn only when the server says this visit opens it. */}
+                            {v.medicalRecord?.open && (
+                              <div className="inline-actions">
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm"
+                                  aria-expanded={recordFor === v.id}
+                                  onClick={() => void openMedicalRecord(v.id)}
+                                >
+                                  {recordFor === v.id ? 'اقفل الملف الطبي' : 'الملف الطبي'}
+                                </button>
+                              </div>
+                            )}
+                            {v.medicalRecord?.reason === 'WINDOW_CLOSED' && (
+                              <p className="note">
+                                الملف الطبي بيتقفل بعد {v.medicalRecord.windowDays} يوم من ميعاد الزيارة، فمش بيتفتح من الزيارة دي.
+                              </p>
+                            )}
+                            {recordFor === v.id && (
+                              <div className="manage-message" data-doctor-medical-record>
+                                {!recordData ? (
+                                  <p className="note">جاري فتح الملف...</p>
+                                ) : recordData.record.available ? (
+                                  <>
+                                    <strong>الملف الطبي · {v.patientName}</strong>
+                                    <MedicalRecordPanel
+                                      fields={recordData.record.fields}
+                                      values={recordData.record.values}
+                                      emptyText="المريض لسه ما كتبش حاجة في ملفه الطبي."
+                                    />
+                                  </>
+                                ) : (
+                                  <p className="note">{recordAbsent(recordData.record.reason)}</p>
+                                )}
                               </div>
                             )}
                             {visitForm && (

@@ -351,6 +351,9 @@ export class PatientService {
     await this.prisma.$transaction(async (tx) => {
       await tx.authSession.deleteMany({ where: { userId } });
       await tx.refreshToken.deleteMany({ where: { userId } });
+      // The medical file goes with the account, explicitly as well as by the foreign key: closing an account is the
+      // moment a person takes their health data back, and it must not depend on a cascade a later migration could drop.
+      await tx.patientMedicalRecordValue.deleteMany({ where: { accountId: account.id } });
       await tx.patientAccount.delete({ where: { id: account.id } });
       await tx.user.delete({ where: { id: userId } });
     });
