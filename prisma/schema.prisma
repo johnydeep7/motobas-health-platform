@@ -350,8 +350,10 @@ model PatientAccount {
   updatedAt                        DateTime  @updatedAt @map("updated_at")
   user                             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  devices    PatientDevice[]
-  identities PatientIdentity[]
+  devices              PatientDevice[]
+  identities           PatientIdentity[]
+  /// «الملف الطبي»: what this patient wrote about their own health, read by a doctor only through a booking with him.
+  medicalRecordValues  PatientMedicalRecordValue[]
 
   @@map("patient_accounts")
 }
@@ -430,6 +432,55 @@ model PatientCode {
   @@index([phone, kind, expiresAt])
   @@index([accountId, kind])
   @@map("patient_codes")
+}
+
+/// «الملف الطبي»: the questions a doctor wants answered before he treats somebody — blood type, allergies, long-term
+/// conditions, current medicines, past operations, a child's vaccinations — and the owner writes the list in the panel.
+///
+/// Two tables, because the questions and the answers have two different owners. This one is the owner's: he adds a
+/// question, renames it, moves it, hides it or deletes it, and the panel never shows him an answer. Nothing here is
+/// required: a patient who fills nothing still has a valid file, and an empty field reads as «مش مكتوب» and nothing
+/// worse. `fieldKey` is minted once and never shown to anybody, so renaming a label keeps the answers written under it.
+model MedicalRecordField {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// The name an answer is stored under. Permanent, because an answer is filed against it.
+  fieldKey  String   @unique @map("field_key") @db.VarChar(40)
+  labelAr   String   @map("label_ar") @db.VarChar(120)
+  /// TEXT, LONG_TEXT, SELECT or DATE. Checked in the service, never by the database.
+  fieldType String   @map("field_type") @db.VarChar(20)
+  /// The choices of a SELECT, and empty on every other shape.
+  options   String[] @default([])
+  helpAr    String?  @map("help_ar") @db.VarChar(300)
+  /// Where the question sits on the patient's form, low first.
+  sortOrder Int      @default(0) @map("sort_order")
+  /// A hidden question keeps the answers already written under it and stops being asked. Deleting the row takes the
+  /// question away and leaves those answers in the table with nothing drawing them, rather than destroying what a
+  /// patient wrote about their own health.
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([sortOrder])
+  @@map("medical_record_fields")
+}
+
+/// One answer in one patient's medical file. It belongs to the patient account, not to a clinic: the file is the
+/// patient's own, and a clinic only ever reads it through a booking of its own doctor. The row is keyed by the field's
+/// own key rather than its id, so a question the owner deletes or replaces can never hand one patient's answer to
+/// another field. Closing the account deletes the file with it; the visits stay with the clinics that recorded them.
+model PatientMedicalRecordValue {
+  id        String         @id @default(uuid()) @db.Uuid
+  accountId String         @map("account_id") @db.Uuid
+  fieldKey  String         @map("field_key") @db.VarChar(40)
+  /// What the patient wrote, or the choice they picked, or a date as YYYY-MM-DD. Never longer than the type allows.
+  valueAr   String         @map("value_ar") @db.VarChar(1000)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+  account   PatientAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, fieldKey])
+  @@index([fieldKey])
+  @@map("patient_medical_record_values")
 }
 
 model Governorate {

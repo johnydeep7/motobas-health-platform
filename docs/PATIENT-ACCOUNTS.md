@@ -43,6 +43,8 @@ Instead:
 
 ## What it does not do
 
+- It does not hold the patient's medical file. That is «الملف الطبي» — the answers the patient writes about their own
+  health — and it is its own feature with its own switch: `docs/PATIENT-MEDICAL-RECORD.md`.
 - It does not merge identities. The record is the bookings already filed under the number; nothing is copied.
 - It does not let a doctor at one clinic read another clinic's note. That stays a legal question (see the open decision
   on identity and consent), and this feature deliberately does not answer it.

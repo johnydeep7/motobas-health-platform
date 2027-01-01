@@ -1,719 +1,1035 @@
 'use client';
 
-import SiteHeader from '../../_components/SiteHeader';
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import { apiBase } from '../../_lib/api-base';
-import { BOOKING_SOURCE, BOOKING_STATUS, CATEGORIES, CHANNEL_AR, KINDS, ORG_STATUS, ORG_TYPES, ROLES, WEEKDAYS } from './labels';
-import { filterListings, hoursSummary } from '../../_lib/directory-admin';
+import { useCallback, useEffect, useState } from 'react';
 import LoginForm from '../../_components/LoginForm';
-import FacilityPagePanel from '../../_components/FacilityPagePanel';
-import SecurityPanel from '../../_components/SecurityPanel';
-import AnnouncementsPanel from '../../_components/AnnouncementsPanel';
-import GrowthPanel from '../../_components/GrowthPanel';
-import ReviewQueuePanel from '../../_components/ReviewQueuePanel';
-import PasswordAction from '../../_components/PasswordAction';
-import AdminInboxPanel from '../../_components/AdminInboxPanel';
-import SiteContactSettingsPanel from '../../_components/SiteContactSettingsPanel';
-import SiteNavSettingsPanel from '../../_components/SiteNavSettingsPanel';
-import SiteAppearancePanel from '../../_components/SiteAppearancePanel';
-import SiteVisibilityPanel from '../../_components/SiteVisibilityPanel';
-import ReportSwitchesPanel from '../../_components/ReportSwitchesPanel';
-import PlanSettingsPanel from '../../_components/PlanSettingsPanel';
-import PlatformRulesPanel from '../../_components/PlatformRulesPanel';
-import SiteTextsPanel from '../../_components/SiteTextsPanel';
-import BookingCodesPanel from '../../_components/BookingCodesPanel';
-import WhatsappTemplatesPanel from '../../_components/WhatsappTemplatesPanel';
-import LegalPublishPanel from '../../_components/LegalPublishPanel';
-import PlanStagesPanel from '../../_components/PlanStagesPanel';
-import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
-import { ADMIN_RECOVERY } from '../../_components/LoginForm';
+import { STAFF_RECOVERY } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
-import { api, onSessionLost, openPanel, prefetchReads } from './shared';
-import AdminSections from './AdminSections';
-import NavIcon from '../../_components/NavIcon';
-import { GROUPS, TAB_KEYS } from './groups';
-import type { AdminTab, SectionCounts } from './groups';
-import { PagesTab } from './tabs/PagesTab';
-import { ItemsTab } from './tabs/ItemsTab';
-import { LabQueueTab } from './tabs/LabQueueTab';
-import { OrgsTab } from './tabs/OrgsTab';
-import { ServicesTab } from './tabs/ServicesTab';
-import { DoctorsTab } from './tabs/DoctorsTab';
-import { SpecialtiesTab } from './tabs/SpecialtiesTab';
-import { DiagnosisTagsTab } from './tabs/DiagnosisTagsTab';
-import { SpecialtyFormsTab } from './tabs/SpecialtyFormsTab';
-import { HomeBlocksTab } from './tabs/HomeBlocksTab';
-import { FeaturedTab } from './tabs/FeaturedTab';
-import { ListingsTab } from './tabs/ListingsTab';
-import { ClaimsTab } from './tabs/ClaimsTab';
-import { PlacesTab } from './tabs/PlacesTab';
-import { UsersTab } from './tabs/UsersTab';
-import { PatientsTab } from './tabs/PatientsTab';
-import { PaymentsTab } from './tabs/PaymentsTab';
-import { BookingsTab } from './tabs/BookingsTab';
-import { AnalyticsTab } from './tabs/AnalyticsTab';
-import { AuditTab } from './tabs/AuditTab';
-import { ReviewsTab } from './tabs/ReviewsTab';
-import { AccountTab } from './tabs/AccountTab';
-import { SeoTab } from './tabs/SeoTab';
-import { WaitlistTab } from './tabs/WaitlistTab';
-import { FollowUpsTab } from './tabs/FollowUpsTab';
+import { checkSession } from '../../_lib/session-check';
+import { BOOKING_MODE_AR, BOOKING_STATUS_AR } from '../../_lib/labels';
+import { arabicDigits, arabicDateTime, figure } from '../../_lib/digits';
+import { RATING_SCALE, ratingFigure, stars } from '../../_lib/ratings';
+import { doctorName } from '../../_lib/names';
+import { formatPrice } from '../../_lib/facility';
+import SiteHeader from '../../_components/SiteHeader';
+import DoctorVideosPanel from '../../_components/DoctorVideosPanel';
+import VisitFormPanel from '../../_components/VisitFormPanel';
+import VisitFormPrint from '../../_components/VisitFormPrint';
+import MedicalRecordPanel, { type MedicalRecord } from '../../_components/MedicalRecordPanel';
+import { serverErrorText } from '../../_lib/server-error';
+import type { VisitForm } from '../../_components/VisitFormPanel';
 
-/**
- * The reads each section opens with, as its own component asks for them.
- *
- * Opening the panel used to wait for the session check and only then let the section mount and fetch, so every open
- * paid two waits one after the other. These start in the same tick as the session check, which makes the open one
- * wait, and makes a section opened from a link (#bookings) as quick to fill as the default one. A path a section does
- * not actually read costs nothing but is worth keeping exact: the section's own fetch joins the request in flight.
- */
-const SECTION_READS: Record<string, string[]> = {
-  plans: ['/manage/plan-settings'],
-  rules: ['/manage/rules'],
-  waitlist: ['/manage/waitlist/settings', '/manage/waitlist'],
-  stages: ['/manage/plan-stages'],
-  legal: ['/manage/legal-settings'],
-  orgs: ['/manage/organizations', '/manage/places', '/manage/medical-services', '/manage/doctors'],
-  pages: ['/manage/organizations'],
-  items: ['/manage/organizations'],
-  lab: ['/manage/organizations'],
-  services: ['/manage/medical-services'],
-  doctors: ['/manage/doctors', '/manage/organizations', '/manage/specialties'],
-  specialties: ['/manage/specialties'],
-  forms: ['/manage/specialty-forms'],
-  blocks: ['/manage/home-blocks'],
-  featured: ['/manage/directory-listings'],
-  listings: ['/manage/directory-listings', '/manage/organizations'],
-  claims: ['/manage/directory-claims?status=PENDING'],
-  places: ['/manage/places'],
-  bookings: ['/manage/bookings?', '/manage/organizations'],
-  bookingcodes: ['/manage/booking-codes'],
-  whatsapp: ['/manage/whatsapp'],
-  users: ['/manage/users'],
-  patients: ['/manage/patient-accounts'],
-  payments: ['/manage/payments?days=30'],
-  analytics: ['/manage/analytics?days=30'],
-  audit: ['/audit-log?limit=25&page=1'],
+type Slot = { id: string; startsAt: string; endsAt: string; capacity: number; bookedCount: number };
+type Schedule = { id: string; weekday: number; startTime: string; endTime: string; effectiveFrom: string; effectiveTo: string | null };
+type Service = {
+  id: string;
+  isActive: boolean;
+  bookingMode: string;
+  durationMinutes: number | null;
+  capacity: number;
+  medicalService: { nameAr: string };
+  branch: { name: string; organization: { name: string } };
+  schedules: Schedule[];
+};
+type Me = {
+  id: string;
+  fullName: string;
+  professionalBio: string | null;
+  photoUrl: string | null;
+  defaultAppointmentMinutes: number;
+  verification: string;
+  specialties: Array<{ specialty: { nameAr: string } }>;
+  services: Service[];
+  upcomingSlots: Slot[];
+};
+type DayItem = {
+  id: string;
+  publicReference: string;
+  patientName: string;
+  /** The doctor calls his own patient back, so the day list carries the whole number, not only the last four digits. */
+  patientPhone?: string;
+  phoneTail: string;
+  time: string | null;
+  status: string;
+  mode: string;
+  checkedIn: boolean;
+  service: string;
+  branch: string;
+  branchId: string;
+  organizationId: string;
+};
+type Patient = { name: string; phone?: string; phoneTail: string; visits: number; lastVisit: string | null };
+/** One of his own past visits, with the short note he writes on it. */
+type PastVisit = {
+  id: string;
+  publicReference: string;
+  patientName: string;
+  patientPhone?: string;
+  phoneTail: string;
+  status: string;
+  mode: string;
+  time: string | null;
+  checkedIn: boolean;
+  service: string;
+  branch: string;
+  note: string | null;
+  noteUpdatedAt: string | null;
+  /** «وسم التشخيص» on the note, when the doctor picked one from the owner's list. */
+  diagnosisTag?: { id: string; nameAr: string } | null;
+  /** «نموذج التخصص»: what he answered on this visit, when the owner has the form open. */
+  formAnswers?: Record<string, unknown> | null;
+};
+type Review = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  patientLabel: string;
+  createdAt: string;
+  replyText: string | null;
+  repliedAt: string | null;
+};
+type Summary = {
+  date: string;
+  doctor: {
+    id: string;
+    fullName: string;
+    photoUrl: string | null;
+    verification: string;
+    specialties: string[];
+    branches: Array<{ id: string; name: string; clinic: string; organizationId: string }>;
+  };
+  today: { bookings: number; completed: number; remaining: number; items: DayItem[] };
+  numbers: {
+    windowDays: number;
+    today: { booked: number; completed: number };
+    week: { completed: number; revenue: number };
+    month: {
+      booked: number;
+      completed: number;
+      cancelled: number;
+      noShow: number;
+      distinctPatients: number;
+      returningPatients: number;
+      revenue: number;
+    };
+    income: {
+      basis: 'PER_VISIT' | 'SHARE';
+      sharePercent: number | null;
+      completedVisits: number;
+      revenue: number;
+      amount: number;
+      unitPrice: number | null;
+      averagePrice: number | null;
+    };
+  };
+  patients: Patient[];
+  reviews: { count: number; average: number | null; items: Review[] };
 };
 
-/** How many sections the panel keeps on the page at once. Each one holds its own rows, so the list has a ceiling. */
-const MAX_OPEN_TABS = 8;
+/* The name after «د.» comes from _lib/names, so the clinic's reviews panel writes his name the same way. */
 
-export default function ManagePage() {
-  const [authed, setAuthed] = useState(false);
+const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
+const dayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayLabelFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' });
+
+/**
+ * The free slots of the next two weeks, one day at a time.
+ *
+ * Hour by hour, fourteen days of slots is a column of chips thousands of pixels long on a phone: the doctor scrolls
+ * past it and learns nothing. Grouped per day, the head says how many free times the day has and the day opens to
+ * show them, so nothing is hidden and the page stays readable.
+ */
+function slotsByDay(slots: Slot[]) {
+  const days = new Map<string, Slot[]>();
+  for (const slot of slots) {
+    const at = new Date(slot.startsAt);
+    const key = dayKeyFmt.format(at);
+    const list = days.get(key);
+    if (list) list.push(slot);
+    else days.set(key, [slot]);
+  }
+  return [...days.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, list]) => ({ key, label: dayLabelFmt.format(new Date(`${key}T12:00:00Z`)), slots: list }));
+}
+
+const api = apiClient('');
+
+/** A doctor's own page: his day, his numbers, the patients who come back to him, what they said about him, and his hours. */
+export default function DoctorMePage() {
   const [checking, setChecking] = useState(true);
-  // Why the panel is back on the login screen, when it was a session that ended rather than a fresh visit.
-  const [sessionNote, setSessionNote] = useState('');
-  const [tab, setTab] = useState<AdminTab>('orgs');
-  // A section that was opened once stays on the page, hidden, instead of being thrown away and read again on every
-  // visit. Eight is the ceiling: each open section holds its own rows, and the panel has forty-three of them, so the oldest
-  // one leaves when a ninth is opened. The one on screen is never the one that leaves.
-  const [openTabs, setOpenTabs] = useState<AdminTab[]>(['orgs']);
-  // Where each section was left, so coming back to it lands where it was left rather than at the top of the page.
-  const scrollByTab = useRef<Record<string, number>>({});
-  const lastTab = useRef<AdminTab>('orgs');
-  const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
-  const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+  const [me, setMe] = useState<Me | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [bio, setBio] = useState('');
+  const [photo, setPhoto] = useState('');
+  const [minutes, setMinutes] = useState('20');
+  const [hours, setHours] = useState({ weekday: '', start: '', end: '' });
+  const [lineMsg, setLineMsg] = useState('');
   const [msg, setMsg] = useState('');
-  // What is waiting in each section, as the API counts it. Null until it answers: the sections screen draws no numbers
-  // it does not have, so a slow answer is a screen without a queue block, not a block of zeros.
-  const [counts, setCounts] = useState<SectionCounts | null>(null);
-  // A phone opens on the sections screen, a wide screen on the tab strip it always had. A section named in the address
-  // (#places) opens on itself at either width, which is what a link into the panel means.
-  const [narrow, setNarrow] = useState(false);
-  const [sectionsOpen, setSectionsOpen] = useState(() => typeof window !== 'undefined' && !window.location.hash.replace(/^#/, ''));
-  // The panel's own element. Choosing a section brings what it opened into view: on a phone the row of sections is
-  // taller than the screen, and a press that changes a panel nobody can see reads as a press that did nothing.
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  const selectTab = (k: AdminTab) => {
-    setTab(k);
-    setMsg('');
-    // Choosing a section is leaving the screen of sections: the next look at the panel is the section he is in.
-    setSectionsOpen(false);
-  };
-  const backToSections = () => {
-    setSectionsOpen(true);
-    setMsg('');
-    if (typeof window !== 'undefined' && window.location.hash) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  const [busy, setBusy] = useState(false);
+  const [replyFor, setReplyFor] = useState('');
+  const [replyText, setReplyText] = useState('');
+  /** His own completed visits and the note draft on each: the patient reads the saved note on their visit log. */
+  const [past, setPast] = useState<PastVisit[]>([]);
+  const [noteFor, setNoteFor] = useState('');
+  const [noteText, setNoteText] = useState('');
+  /** The tag picked for the note being written, and the owner's list it is picked from. */
+  const [noteTag, setNoteTag] = useState('');
+  const [tags, setTags] = useState<Array<{ id: string; nameAr: string }>>([]);
+  // «أنت على باقة …»: one line, read once with the rest of the page, from the stages the panel owns.
+  const [packageName, setPackageName] = useState('');
+  /** «نموذج التخصص»: the fields the owner wrote for this doctor's specialty, or nothing when it is closed. */
+  const [visitForm, setVisitForm] = useState<VisitForm | null>(null);
+  /** The visit whose printed card is open. The browser prints it; nothing leaves the machine. */
+  const [printFor, setPrintFor] = useState<PastVisit | null>(null);
+  /**
+   * «الملف الطبي»: the patient's own file, read on one of this doctor's visits. It opens only through a booking of his,
+   * only when the patient has an account and a clinic has confirmed the number; anything else answers with the reason
+   * to say plainly instead of an empty box.
+   */
+  const [recordFor, setRecordFor] = useState('');
+  const [recordData, setRecordData] = useState<{
+    bookingId: string;
+    record: MedicalRecord & { available: boolean; reason: string | null };
+  } | null>(null);
+
+  const load = useCallback(async () => {
+    const [r, s] = await Promise.all([api('/me/doctor'), api('/me/doctor/summary')]);
+    if (r.ok) {
+      const d = r.data as Me;
+      setMe(d);
+      setBio(d.professionalBio ?? '');
+      setPhoto(d.photoUrl ?? '');
+      setMinutes(String(d.defaultAppointmentMinutes ?? 20));
+      setMsg('');
+    } else
+      setMsg(
+        r.status === 404 ? 'الحساب ده مش مربوط بملف طبيب. اطلب من إدارة ميعاد تربطه بملفك.' : 'مقدرناش نحمّل بياناتك. جرّب تحديث الصفحة.',
+      );
+    if (s.ok && (s.data as Summary)?.today) setSummary(s.data as Summary);
+    // «سجل الزيارات»: only what the owner switched on is drawn; with the switch off the API answers 404 and the list stays empty.
+    const [p, t, vf] = await Promise.all([
+      api('/me/doctor/bookings?filter=past'),
+      api('/me/doctor/diagnosis-tags'),
+      api('/me/doctor/visit-form'),
+    ]);
+    const form = vf.ok
+      ? (vf.data as { open?: boolean; formId?: string; specialty?: { id: string; nameAr: string }; sections?: VisitForm['sections'] })
+      : null;
+    setVisitForm(
+      form?.open && form.formId && form.specialty
+        ? { formId: form.formId, specialty: form.specialty, sections: form.sections ?? [] }
+        : null,
+    );
+    const mine = await api('/plan-stages/mine');
+    if (mine.ok) {
+      const first = ((mine.data as { stages?: Array<{ stageNameAr: string; priceText?: string | null }> }).stages ?? [])[0];
+      // The name and the price are one line, read once: the price is null while the owner keeps prices off the site.
+      setPackageName(first ? [first.stageNameAr, first.priceText].filter(Boolean).join(' · ') : '');
     }
-  };
-  // The one width the phone layout owns, the same ceiling the stylesheet uses: below it the panel is a screen of
-  // sections, above it the strip of tabs. 1023px, not 700px, because a tablet in portrait has no room for 37 tabs either.
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(max-width: 1023px)');
-    const sync = () => setNarrow(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
+    // The owner's tag list, read once: an empty list simply means he has not written one yet.
+    if (t.ok) setTags(Array.isArray(t.data) ? (t.data as Array<{ id: string; nameAr: string }>) : []);
+    setPast(p.ok ? ((p.data as { bookings?: PastVisit[] }).bookings ?? []).filter((b) => b.status === 'COMPLETED').slice(0, 20) : []);
   }, []);
-  // Leaving the panel. The session ends on the server first - the API revokes the token and clears both cookies - so
-  // the browser has nothing left to present on a refresh. The replace() then throws this page out of history: the back
-  // button lands on whatever came before the panel, never on the signed-in screen.
+
+  // The same deadline the staff door runs under: a session check that never answers opens the door instead of holding
+  // the doctor on a waiting line. A late answer still signs him in.
+  useEffect(() => {
+    let alive = true;
+    const stop = checkSession(api('/auth/me'), {
+      onAnswer: (r) => {
+        if (!alive || !r.ok) return;
+        setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
+        setSignedIn(true);
+        void load();
+      },
+      onSettled: () => {
+        if (alive) setChecking(false);
+      },
+    });
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, [load]);
+
+  /**
+   * Ending the session from this page. A doctor's screen had no way out at all: the only links were back to the
+   * bookings list, which sends a doctor straight back here. On a shared clinic computer that left the doctor signed in.
+   */
   async function logout() {
-    setMsg('');
-    const r = await api('/logout', 'DELETE').catch(() => null);
-    if (!r || (!r.ok && r.status !== 401)) {
-      setMsg('مقدرتش أسجل الخروج. اتأكد من الاتصال وجرب تاني.');
-      return;
-    }
+    await api('/auth/logout', 'POST').catch(() => null);
     setCsrfToken('');
-    setAuthed(false);
-    window.location.replace('/admin/manage');
+    setSignedIn(false);
+    window.location.replace('/staff');
   }
-  // The section being opened joins the ones kept on the page, and the oldest one leaves when the list is full.
-  useEffect(() => {
-    setOpenTabs((prev) => {
-      if (prev[prev.length - 1] === tab) return prev;
-      const next = [...prev.filter((t) => t !== tab), tab];
-      return next.length > MAX_OPEN_TABS ? next.slice(next.length - MAX_OPEN_TABS) : next;
-    });
-  }, [tab]);
 
-  // Where the section being left was left. It is read here, before the next one is drawn, because reading it after the
-  // switch reads the new layout instead of the old one.
-  useEffect(() => {
-    const previous = lastTab.current;
-    if (previous !== tab) scrollByTab.current[previous] = window.scrollY;
-    lastTab.current = tab;
-  }, [tab]);
+  async function login(identifier: string, password: string): Promise<LoginResult> {
+    setMsg('');
+    let r: Awaited<ReturnType<typeof api>>;
+    try {
+      r = await api('/auth/login', 'POST', { identifier, password });
+    } catch {
+      return { ok: false, status: 0, networkError: true };
+    }
+    const data = r.data as { csrfToken?: string; totpChallenge?: string } | null;
+    if (!r.ok) return { ok: false, status: r.status };
+    // Same as the desk's door: a challenge is answered out loud, never dropped on the floor.
+    if (data?.totpChallenge) return { ok: false, status: r.status, totpChallenge: data.totpChallenge };
+    setCsrfToken(data?.csrfToken ?? '');
+    setSignedIn(true);
+    await load();
+    return { ok: true, status: r.status };
+  }
 
-  // After the panel for the chosen section has been committed, put it at the top and put the page back at its left
-  // edge. It runs on the committed DOM rather than inside the click, because the click also focuses the link and the
-  // browser scrolls that focus into view on both axes - which on a phone left the page 45px sideways, panel clipped.
-  const firstPanelRun = useRef(true);
-  useEffect(() => {
-    if (firstPanelRun.current) {
-      firstPanelRun.current = false;
+  async function saveProfile() {
+    setBusy(true);
+    setMsg('');
+    const r = await api('/me/doctor', 'PATCH', { professionalBio: bio, photoUrl: photo });
+    setBusy(false);
+    setMsg(r.ok ? 'اتحفظت بياناتك.' : 'مش اتحفظ. جرّب تاني.');
+    if (r.ok) await load();
+  }
+
+  async function saveMinutes() {
+    const n = Number(minutes);
+    if (!Number.isInteger(n) || n < 5 || n > 240) {
+      setMsg('مدة الكشف لازم تكون بين 5 و240 دقيقة.');
       return;
     }
-    // Put the panel at the top, and keep putting it there while its data arrives. A section that loads its rows after
-    // it is drawn is only a few hundred pixels tall at that moment, so the scroll is clamped and the page never moves
-    // again once the rows land - the panel then sits most of a screen down. Watching the panel's own height covers
-    // that, and any input from him cancels it so the page never fights his finger.
-    // Back on a section that was already open: the page goes to where he left it, and nothing chases the top while the
-    // rows settle, because they are the same rows that were already there.
-    const saved = scrollByTab.current[tab];
-    if (typeof saved === 'number') {
-      const restore = () => window.scrollTo({ top: saved, left: 0, behavior: 'auto' });
-      restore();
-      const frame = window.requestAnimationFrame(restore);
-      return () => window.cancelAnimationFrame(frame);
-    }
-    // A section opened for the first time: put the panel at the top, and keep putting it there while its data arrives.
-    let pending = true;
-    const put = () => {
-      const panel = panelRef.current;
-      if (!panel) return;
-      const top = panel.getBoundingClientRect().top + window.scrollY - 8;
-      window.scrollTo({ top, left: 0, behavior: 'auto' });
-      document.documentElement.scrollLeft = 0;
-      document.body.scrollLeft = 0;
-    };
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(() => {
-            if (pending) put();
-          });
-    const stop = () => {
-      pending = false;
-      observer?.disconnect();
-      window.clearTimeout(timer);
-      window.removeEventListener('wheel', stop);
-      window.removeEventListener('touchstart', stop);
-      window.removeEventListener('keydown', stop);
-    };
-    put();
-    const panel = panelRef.current;
-    if (panel) observer?.observe(panel);
-    const timer = window.setTimeout(stop, 4000);
-    window.addEventListener('wheel', stop, { passive: true });
-    window.addEventListener('touchstart', stop, { passive: true });
-    window.addEventListener('keydown', stop);
-    return stop;
-  }, [tab]);
+    setBusy(true);
+    setMsg('');
+    const r = await api('/me/doctor', 'PATCH', { defaultAppointmentMinutes: n });
+    setBusy(false);
+    setMsg(r.ok ? 'اتحفظت مدة الكشف.' : 'مش اتحفظت. جرّب تاني.');
+    if (r.ok) await load();
+  }
 
-  // The address names the section, so every section can be linked, bookmarked and reloaded, and the panel opens on it.
-  useEffect(() => {
-    const fromHash = () => {
-      const key = window.location.hash.replace(/^#/, '');
-      if (key === 'password') {
-        setTab('account');
-        setSectionsOpen(false);
-        return;
-      }
-      if ((TAB_KEYS as readonly string[]).includes(key)) {
-        setTab(key as AdminTab);
-        setSectionsOpen(false);
-      }
-    };
-    fromHash();
-    window.addEventListener('hashchange', fromHash);
-    return () => window.removeEventListener('hashchange', fromHash);
-  }, []);
-  // The two banners above the panel: a security alert that is running, and messages that came in through /contact or
-  // /partner and have to be answered. Both are asked beside the session check rather than after it, and then every
-  // minute the panel stays open: no email, no push service, nothing to buy. Neither is ever why the panel waits.
-  const loadAlerts = useCallback(async () => {
-    const [s, i, c] = await Promise.all([api('/security/status'), api('/manage/inbox/unread'), api('/manage/section-counts')]);
-    if (c.ok) setCounts(c.data as SectionCounts);
-    if (s.ok) {
-      const tripped = (s.data as { tripped?: Array<{ title: string }> }).tripped ?? [];
-      setSecAlert(tripped.length ? { count: tripped.length, first: tripped[0].title } : null);
-    }
-    if (i.ok) {
-      const data = i.data as { new?: number; latest?: { name?: string; kind?: string } | null };
-      setInboxAlert(data.new ? { count: data.new, who: data.latest?.name ?? '' } : null);
-    }
-  }, []);
-  useEffect(() => {
-    if (!authed) return;
-    void loadAlerts();
-    const timer = setInterval(() => {
-      void loadAlerts();
-    }, 60_000);
-    return () => clearInterval(timer);
-  }, [authed, loadAlerts]);
-
-  // Opening the panel: one request carries the session, the two banners above it, and the rows of the section he lands
-  // on, because seven requests on this instance cost most of a second more than one. A section opened from a link
-  // starts its own reads beside it. If the answer does not come, the panel opens the old way rather than not at all:
-  // the session check, then the section's own reads, which is what every other path here already does.
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account');
-    const section = window.location.hash.replace(/^#/, '') || 'orgs';
-    const opening = openPanel('manage');
-    if (section !== 'orgs') prefetchReads(SECTION_READS[section] ?? []);
-    void (async () => {
-      const r = await opening;
-      if (r.ok && r.data?.health) {
-        setCsrfToken(r.data.health.csrfToken ?? '');
-        const tripped = (r.data.alerts?.security as { tripped?: Array<{ title: string }> } | undefined)?.tripped ?? [];
-        setSecAlert(tripped.length ? { count: tripped.length, first: tripped[0].title } : null);
-        const inbox = r.data.alerts?.inbox as { new?: number; latest?: { name?: string } | null } | undefined;
-        setInboxAlert(inbox?.new ? { count: inbox.new, who: inbox.latest?.name ?? '' } : null);
-        setAuthed(true);
-        setChecking(false);
-        return;
-      }
-      void loadAlerts();
-      const h = await api('/health');
-      if (h.ok) {
-        setCsrfToken((h.data as { csrfToken?: string | null }).csrfToken ?? '');
-        setAuthed(true);
-      }
-      setChecking(false);
-    })();
-  }, [loadAlerts]);
-
-  // A read that comes back 401 means the session behind this screen is gone: the panel goes back to the login form
-  // with the reason, instead of leaving the sections to render empty lists that look like zeros.
-  useEffect(() => {
-    onSessionLost(() => {
-      setAuthed(false);
-      setSessionNote('انتهت جلستك. ادخل تاني عشان تكمل.');
+  async function addHours(serviceId: string) {
+    if (!hours.weekday || !hours.start || !hours.end) return;
+    setBusy(true);
+    setLineMsg('');
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    const r = await api(`/me/doctor/services/${serviceId}/hours`, 'POST', {
+      weekday: Number(hours.weekday),
+      startTime: hours.start,
+      endTime: hours.end,
+      effectiveFrom: today,
     });
-  }, []);
+    setBusy(false);
+    setLineMsg(
+      r.ok
+        ? 'اتسجلت ساعات العمل. اضغط «ولّد المواعيد» عشان تبقى متاحة للمرضى.'
+        : r.status === 409
+          ? 'فيه تعارض مع مواعيد تانية لنفس الخدمة.'
+          : 'مش اتسجلت. اتأكد إن البداية قبل النهاية.',
+    );
+    if (r.ok) {
+      setHours({ weekday: '', start: '', end: '' });
+      await load();
+    }
+  }
 
-  async function login(email: string, password: string): Promise<LoginResult> {
-    let r: Awaited<ReturnType<typeof api>>;
-    try {
-      r = await api('/login', 'POST', { email, password });
-    } catch {
-      return { ok: false, status: 0, networkError: true };
-    }
-    if (!r.ok) return { ok: false, status: r.status };
-    // Password accepted, second factor required: hand the challenge back to the form, which asks for the code.
-    const challenge = (r.data as { challenge?: string }).challenge;
-    if ((r.data as { totpRequired?: boolean }).totpRequired && challenge) return { ok: false, status: r.status, totpChallenge: challenge };
-    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
-    setAuthed(true);
-    return { ok: true, status: r.status };
+  async function removeHours(serviceId: string, ruleId: string) {
+    setBusy(true);
+    setLineMsg('');
+    const r = await api(`/me/doctor/services/${serviceId}/hours/${ruleId}`, 'DELETE');
+    setBusy(false);
+    setLineMsg(r.ok ? 'اتشالت ساعات العمل دي.' : 'مش اتحذفت. جرّب تاني.');
+    if (r.ok) await load();
   }
-  async function loginTotp(challenge: string, code: string): Promise<LoginResult> {
-    let r: Awaited<ReturnType<typeof api>>;
-    try {
-      r = await api('/login/totp', 'POST', { challenge, code });
-    } catch {
-      return { ok: false, status: 0, networkError: true };
-    }
-    if (!r.ok) return { ok: false, status: r.status };
-    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
-    setAuthed(true);
-    return { ok: true, status: r.status };
+
+  async function generate(serviceId: string) {
+    setBusy(true);
+    setLineMsg('');
+    const from = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    const to = new Date(Date.now() + 14 * 86400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    const r = await api(`/me/doctor/services/${serviceId}/slots/generate`, 'POST', { fromDate: from, toDate: to });
+    setBusy(false);
+    const d = r.data as { inserted?: number; attempted?: number };
+    setLineMsg(
+      r.ok
+        ? `اتولّد ${d.inserted ?? 0} ميعاد فاضي من ${d.attempted ?? 0}.`
+        : 'مش اتعملوا. اتأكد إن فيه ساعات عمل مسجلة وإن مدة الكشف متظبطة على الخدمة.',
+    );
+    if (r.ok) await load();
   }
-  if (checking)
-    return (
-      <main className="shell manage-page">
-        <p className="manage-message">جاري التحميل...</p>
-      </main>
-    );
-  if (!authed)
-    return (
-      <main className="shell manage-page">
-        <SiteHeader nav="none" cta={false} />
-        {sessionNote && (
-          <p className="manage-message" role="alert">
-            {sessionNote}
-          </p>
-        )}
-        <LoginForm
-          title="دخول الإدارة"
-          idLabel="البريد الإلكتروني"
-          idKind="email"
-          submit={login}
-          submitTotp={loginTotp}
-          checking={checking}
-          recovery={ADMIN_RECOVERY}
-        />
-      </main>
-    );
+
+  /** «وصل» and «خلصت» from his own day: the same two actions the desk has, for his patients only. */
+  async function mark(item: DayItem, action: 'check-in' | 'complete') {
+    setBusy(true);
+    setMsg('');
+    const r = await api(`/bookings/organizations/${item.organizationId}/branches/${item.branchId}/${item.id}/${action}`, 'POST');
+    setBusy(false);
+    if (!r.ok) {
+      setMsg(action === 'complete' ? 'مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.' : 'مقدرناش نسجل الوصول.');
+      return;
+    }
+    await load();
+  }
+
+  async function reply(reviewId: string) {
+    setBusy(true);
+    setMsg('');
+    const r = await api(`/me/doctor/reviews/${reviewId}/reply`, 'PATCH', { text: replyText });
+    setBusy(false);
+    if (!r.ok) {
+      setMsg('مقدرناش نحفظ الرد. جرّب تاني.');
+      return;
+    }
+    setReplyFor('');
+    setReplyText('');
+    await load();
+  }
+
+  async function saveNote(bookingId: string) {
+    setBusy(true);
+    setMsg('');
+    const r = await api(`/me/doctor/bookings/${bookingId}/note`, 'PUT', { text: noteText, diagnosisTagId: noteTag || null });
+    setBusy(false);
+    if (!r.ok) {
+      setMsg('مقدرناش نحفظ الملاحظة. جرّب تاني.');
+      return;
+    }
+    setNoteFor('');
+    setNoteText('');
+    setNoteTag('');
+    setMsg('اتحفظت الملاحظة على الزيارة.');
+    await load();
+  }
+
+  async function clearNote(bookingId: string) {
+    setBusy(true);
+    setMsg('');
+    const r = await api(`/me/doctor/bookings/${bookingId}/note`, 'DELETE');
+    setBusy(false);
+    setMsg(r.ok ? 'اتشالت الملاحظة.' : 'مش اتحذفت. جرّب تاني.');
+    if (r.ok) await load();
+  }
+
+  /** Opening one patient's file on one of his visits. The booking id is the whole permission the server asks for. */
+  async function openMedicalRecord(bookingId: string) {
+    if (recordFor === bookingId) {
+      setRecordFor('');
+      setRecordData(null);
+      return;
+    }
+    setRecordFor(bookingId);
+    setRecordData(null);
+    setMsg('');
+    const r = await api(`/me/doctor/bookings/${bookingId}/medical-record`);
+    if (!r.ok) {
+      setMsg(serverErrorText(r.data, 'مقدرناش نفتح الملف الطبي. جرّب تاني.'));
+      setRecordFor('');
+      return;
+    }
+    setRecordData({ bookingId, record: r.data as MedicalRecord & { available: boolean; reason: string | null } });
+  }
+
+  /** What the screen says when there is no file to draw, and why. */
+  const recordAbsent = (reason: string | null) =>
+    reason === 'NOT_CONFIRMED'
+      ? 'المريض عنده ملف طبي، بس رقمه لسه ما اتأكدش من عيادة، فالملف ما بيتفتحش من هنا.'
+      : reason === 'ERASED'
+        ? 'الحجز ده اتمسحت منه بيانات المريض، فمفيش ملف يتفتح.'
+        : 'المريض ده مالوش ملف طبي. الملف بيتفتح لما المريض يعمل حساب ويكتب فيه.';
+
+  /** The card is a pregnancy card when the specialty's form works a due date out of the last period. */
+  const pregnancyCard = Boolean(visitForm?.sections.some((section) => section.fields.some((f) => f.ruleKey === 'EDD_FROM_LMP')));
+  const n = summary?.numbers;
+  /** The figure as arithmetic he can check, not only the name of the rule: visits, price, result. */
+  const incomeLine = (income: Summary['numbers']['income']) => {
+    if (!income.completedVisits) return 'لسه مفيش كشوف في الفترة دي.';
+    const visits = arabicDigits(income.completedVisits);
+    if (income.basis === 'SHARE')
+      return `${arabicDigits(income.sharePercent ?? 0)}٪ من إيراد ${visits} كشف (${formatPrice(income.revenue, 'EGP')}) = ${formatPrice(income.amount, 'EGP')}`;
+    if (income.unitPrice !== null) return `${visits} كشف × ${formatPrice(income.unitPrice, 'EGP')} = ${formatPrice(income.amount, 'EGP')}`;
+    return `${visits} كشف بإجمالي ${formatPrice(income.revenue, 'EGP')}، يعني ${formatPrice(income.averagePrice ?? 0, 'EGP')} للكشف في المتوسط = ${formatPrice(income.amount, 'EGP')}`;
+  };
+
   return (
-    <main className="shell manage-page">
-      {/* On a phone the screen of sections is the top of the panel, so it carries no «رجوع»: the way out of the panel
-          is «خروج» in the row below. Inside a section the row is back. */}
-      <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} nav="none" cta={false} back={!(narrow && sectionsOpen)} />
-      <section className="results-head page-head">
-        {/* Leaving, where he lands rather than where he has to hunt for it: the first row under the header, before the
-          sections. The staff pages keep theirs in their own tab row; this one is here because the panel has 29 sections
-          and no single row that is always on screen. */}
+    <main className="shell search-page">
+      <SiteHeader
+        extra={[{ href: '/staff', label: 'الحجوزات' }, ...(signedIn && me ? [{ href: '#doctor-hours', label: 'مواعيد العمل' }] : [])]}
+        nav="none"
+        cta={false}
+      />
+      {signedIn && (
         <p
           className="admin-session-row"
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, margin: '0 0 10px' }}
         >
-          <span className="note">داخل لوحة الإدارة</span>
           <button
             type="button"
             className="danger-button"
             style={{ marginTop: 0 }}
-            aria-label="خروج من لوحة الإدارة"
+            aria-label="خروج من صفحة الطبيب"
             onClick={() => void logout()}
           >
             خروج
           </button>
         </p>
-        {/* A phone gets the screen of sections, and nothing else: no tab strip under it, no panel behind it. */}
-        {narrow && sectionsOpen ? (
-          <AdminSections counts={counts} onSelect={selectTab} />
-        ) : (
-          <>
-            {/* Inside a section, the way back to the sections. It sits above the section and says where it goes; «خروج»
-                in the header is the account, and the two never look alike. */}
-            {narrow && (
-              <button type="button" className="admin-back" onClick={backToSections} data-admin-back>
-                <NavIcon name="back" size={18} />
-                كل الأقسام
-              </button>
-            )}
-            <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">
-              {GROUPS.map((g) => (
-                <div className="admin-tab-group" key={g.title}>
-                  <h3>{g.title}</h3>
-                  <div className="admin-tab-row">
-                    {g.tabs.map(([k, l]) => (
-                      <a
-                        key={k}
-                        href={`#${k}`}
-                        className={`admin-tab${tab === k ? ' active' : ''}`}
-                        aria-current={tab === k ? 'page' : undefined}
-                        data-admin-tab={k}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          window.history.replaceState(null, '', `#${k}`);
-                          selectTab(k);
-                        }}
+      )}
+      {checking && <p className="manage-message">جاري التحقق...</p>}
+      {!checking && !signedIn && (
+        <LoginForm
+          title="دخول الأطباء"
+          idLabel="الإيميل"
+          idKind="email"
+          submit={login}
+          checking={checking}
+          intro="سجّل دخولك بالإيميل وكلمة المرور اللي إدارة المكان عملتهم لك."
+          recovery={STAFF_RECOVERY}
+        />
+      )}
+      {!checking && signedIn && (
+        <>
+          {msg && <p className="manage-message">{msg}</p>}
+          {me && (
+            <>
+              <section className="card panel-card doctor-head">
+                {me.photoUrl && <img className="doctor-photo" src={me.photoUrl} alt={`صورة د. ${me.fullName}`} width={72} height={72} />}
+                <div>
+                  <p className="eyebrow">د. {doctorName(me.fullName)}</p>
+                  {packageName && (
+                    <p className="note" data-package-line>
+                      أنت على باقة {packageName}.
+                    </p>
+                  )}
+                  <p>
+                    {me.specialties.map((s) => s.specialty.nameAr).join('، ') || 'بدون تخصص مسجل'} ·{' '}
+                    {me.verification === 'VERIFIED' ? 'موثق' : 'لسه بيتأكد'}
+                  </p>
+                  {summary?.doctor && summary.doctor.branches.length > 0 && (
+                    <p className="note">{summary.doctor.branches.map((b) => `${b.clinic} - ${b.name}`).join(' · ')}</p>
+                  )}
+                </div>
+              </section>
+
+              {summary?.today && (
+                <>
+                  <section className="card panel-card">
+                    <h2>النهاردة</h2>
+                    <ul className="stat-strip stat-strip-compact">
+                      <li className="stat-tile">
+                        <strong className="stat-figure">{figure(summary.today.bookings)}</strong>
+                        <span>حجز</span>
+                      </li>
+                      <li className="stat-tile">
+                        <strong className="stat-figure">{figure(summary.today.remaining)}</strong>
+                        <span>لسه جايين</span>
+                      </li>
+                      <li className="stat-tile">
+                        <strong className="stat-figure">{figure(summary.today.completed)}</strong>
+                        <span>خلصوا</span>
+                      </li>
+                    </ul>
+                    {summary.today.items.length === 0 ? (
+                      <p>مفيش حجوزات عليك النهاردة. أول ما حد يحجز معاك هتلاقيه هنا.</p>
+                    ) : (
+                      <div className="results-list">
+                        {summary.today.items.map((item) => (
+                          <article className="card booking-card" key={item.id}>
+                            <div className="booking-head">
+                              <strong>
+                                {item.time ? timeOnly.format(new Date(item.time)) : 'وقت مطلوب'} · {item.patientName}
+                              </strong>
+                              <span className="member-tag">{BOOKING_STATUS_AR[item.status] ?? item.status}</span>
+                            </div>
+                            <p className="note">
+                              {item.service} · {item.branch} · رقم الحجز {item.publicReference} · تليفون المريض{' '}
+                              <a href={`tel:${item.patientPhone ?? item.phoneTail}`} dir="ltr">
+                                {arabicDigits(item.patientPhone ?? item.phoneTail)}
+                              </a>
+                            </p>
+                            {['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(item.status) && (
+                              <div className="inline-actions booking-actions">
+                                {item.status !== 'CHECKED_IN' && (
+                                  <button type="button" disabled={busy} onClick={() => void mark(item, 'check-in')}>
+                                    وصل
+                                  </button>
+                                )}
+                                <button type="button" disabled={busy} onClick={() => void mark(item, 'complete')}>
+                                  خلصت
+                                </button>
+                              </div>
+                            )}
+                            <div className="inline-actions">
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                aria-expanded={recordFor === item.id}
+                                onClick={() => void openMedicalRecord(item.id)}
+                              >
+                                {recordFor === item.id ? 'اقفل الملف الطبي' : 'الملف الطبي'}
+                              </button>
+                            </div>
+                            {recordFor === item.id && (
+                              <div className="manage-message" data-doctor-medical-record>
+                                {!recordData ? (
+                                  <p className="note">جاري فتح الملف...</p>
+                                ) : recordData.record.available ? (
+                                  <>
+                                    <strong>الملف الطبي · {item.patientName}</strong>
+                                    <MedicalRecordPanel
+                                      fields={recordData.record.fields}
+                                      values={recordData.record.values}
+                                      emptyText="المريض لسه ما كتبش حاجة في ملفه الطبي."
+                                    />
+                                  </>
+                                ) : (
+                                  <p className="note">{recordAbsent(recordData.record.reason)}</p>
+                                )}
+                              </div>
+                            )}
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="card panel-card">
+                    <h2>أرقامك</h2>
+                    <ul className="stat-strip stat-strip-compact">
+                      <li className="stat-tile">
+                        <strong className="stat-figure">{figure(n!.today.completed)}</strong>
+                        <span>كشف النهاردة</span>
+                      </li>
+                      <li className="stat-tile">
+                        <strong className="stat-figure">{figure(n!.week.completed)}</strong>
+                        <span>كشف آخر ٧ أيام</span>
+                      </li>
+                      <li className="stat-tile">
+                        <strong className="stat-figure">{figure(n!.month.completed)}</strong>
+                        <span>كشف آخر {arabicDigits(n!.windowDays)} يوم</span>
+                      </li>
+                      <li className="stat-tile">
+                        <strong className="stat-figure">{figure(n!.month.returningPatients)}</strong>
+                        <span>مريض رجع لك</span>
+                      </li>
+                      <li className="stat-tile">
+                        <strong className="stat-figure">{figure(n!.month.noShow)}</strong>
+                        <span>مجاش</span>
+                      </li>
+                    </ul>
+                    <p className="note">
+                      من {arabicDigits(n!.month.distinctPatients)} مريض حجزوا عندك في {arabicDigits(n!.windowDays)} يوم،{' '}
+                      {arabicDigits(n!.month.returningPatients)} رجعوا لك تاني.
+                    </p>
+                    <div className="income-line">
+                      {/* «٠» في الأرقام العربية نقطة صغيرة: على الشاشة بتتقري فراغ، والرقم ده هو اللي الدكتور بيبص
+                          عليه. الصفر بيتكتب كلمة عشان يبان. */}
+                      <strong>دخلك من الكشوف: {n!.income.amount === 0 ? 'صفر جنيه' : formatPrice(n!.income.amount, 'EGP')}</strong>
+                      <p className="note">
+                        {n!.income.basis === 'SHARE'
+                          ? 'طريقة الحساب: نسبة متفق عليها من إيراد الكشوف'
+                          : 'طريقة الحساب: سعر الكشف كامل × عدد الكشوف'}
+                      </p>
+                      <p className="note">{incomeLine(n!.income)}</p>
+                    </div>
+                  </section>
+
+                  <section className="card panel-card">
+                    <h2>مرضاك ({arabicDigits(summary.patients.length)})</h2>
+                    {summary.patients.length === 0 ? (
+                      <p>لسه مفيش مرضى اتكشفوا عندك.</p>
+                    ) : (
+                      <div className="results-list">
+                        {summary.patients.map((p) => (
+                          <div className="member-card" key={`${p.name}-${p.phoneTail}`}>
+                            <div className="member-top">
+                              <strong>{p.name}</strong>
+                              {p.visits >= 2 && <span className="member-tag">رجع لك {arabicDigits(p.visits)} مرات</span>}
+                            </div>
+                            <p className="note">
+                              {p.visits >= 2 ? `آخر زيارة: ${p.lastVisit ? arabicDateTime(p.lastVisit) : '—'}` : 'أول زيارة'} ·{' '}
+                              <a href={`tel:${p.phone ?? p.phoneTail}`} dir="ltr">
+                                {arabicDigits(p.phone ?? p.phoneTail)}
+                              </a>
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {past.length > 0 && (
+                    <section className="card panel-card">
+                      <h2>ملاحظات الزيارات</h2>
+                      <p className="note">
+                        اكتب على كل زيارة خلصت كلمتك: الحالة والكلام والوصية، في سطرين. الملاحظة بتتحفظ على الزيارة، وبتظهر للمريض في سجل
+                        زياراته لما يبقى عنده حساب.
+                      </p>
+                      <div className="results-list">
+                        {past.map((v) => (
+                          <div className="member-card" key={v.id}>
+                            <div className="member-top">
+                              <strong>{v.patientName}</strong>
+                              <span className="member-tag">{v.time ? timeOnly.format(new Date(v.time)) : '—'}</span>
+                            </div>
+                            <p className="note">
+                              {v.service} · {v.branch} · رقم الحجز {v.publicReference} · آخر ٣ أرقام {arabicDigits(v.phoneTail)}
+                            </p>
+                            {v.note ? (
+                              <p className="note">
+                                <strong>ملاحظتك:</strong> {v.note}
+                                {v.diagnosisTag ? <span className="chip soft">{v.diagnosisTag.nameAr}</span> : null}
+                              </p>
+                            ) : (
+                              <p className="note">لسه مفيش ملاحظة على الزيارة دي.</p>
+                            )}
+                            {noteFor === v.id ? (
+                              <div>
+                                <textarea
+                                  className="field-area"
+                                  aria-label="ملاحظتك على الزيارة"
+                                  rows={3}
+                                  maxLength={1200}
+                                  value={noteText}
+                                  onChange={(e) => setNoteText(e.target.value)}
+                                  placeholder="الحالة، الكلام، والوصية في سطرين"
+                                />
+                                <label className="field-inline">
+                                  <span>وسم التشخيص (اختياري)</span>
+                                  <select value={noteTag} onChange={(e) => setNoteTag(e.target.value)}>
+                                    <option value="">بدون وسم</option>
+                                    {tags.map((tag) => (
+                                      <option key={tag.id} value={tag.id}>
+                                        {tag.nameAr}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                                <div className="inline-actions">
+                                  <button
+                                    type="button"
+                                    className="btn btn-brand btn-sm"
+                                    disabled={busy}
+                                    onClick={() => void saveNote(v.id)}
+                                  >
+                                    حفظ الملاحظة
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm"
+                                    onClick={() => {
+                                      setNoteFor('');
+                                      setNoteText('');
+                                    }}
+                                  >
+                                    إلغاء
+                                  </button>
+                                  {v.note && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-ghost btn-sm"
+                                      disabled={busy}
+                                      onClick={() => void clearNote(v.id)}
+                                    >
+                                      امسح الملاحظة
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => {
+                                  setNoteFor(v.id);
+                                  setNoteText(v.note ?? '');
+                                  setNoteTag(v.diagnosisTag?.id ?? '');
+                                }}
+                              >
+                                {v.note ? 'عدّل الملاحظة' : 'اكتب ملاحظة'}
+                              </button>
+                            )}
+                            {visitForm && v.formAnswers && (
+                              <div className="inline-actions" style={{ marginTop: 6 }}>
+                                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPrintFor(v)}>
+                                  {pregnancyCard ? 'اطبع كارت متابعة الحمل' : 'اطبع ملخص الزيارة'}
+                                </button>
+                              </div>
+                            )}
+                            <div className="inline-actions">
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                aria-expanded={recordFor === v.id}
+                                onClick={() => void openMedicalRecord(v.id)}
+                              >
+                                {recordFor === v.id ? 'اقفل الملف الطبي' : 'الملف الطبي'}
+                              </button>
+                            </div>
+                            {recordFor === v.id && (
+                              <div className="manage-message" data-doctor-medical-record>
+                                {!recordData ? (
+                                  <p className="note">جاري فتح الملف...</p>
+                                ) : recordData.record.available ? (
+                                  <>
+                                    <strong>الملف الطبي · {v.patientName}</strong>
+                                    <MedicalRecordPanel
+                                      fields={recordData.record.fields}
+                                      values={recordData.record.values}
+                                      emptyText="المريض لسه ما كتبش حاجة في ملفه الطبي."
+                                    />
+                                  </>
+                                ) : (
+                                  <p className="note">{recordAbsent(recordData.record.reason)}</p>
+                                )}
+                              </div>
+                            )}
+                            {visitForm && (
+                              <VisitFormPanel
+                                key={`${v.id}-${visitForm.formId}`}
+                                form={visitForm}
+                                bookingId={v.id}
+                                initialAnswers={v.formAnswers ?? null}
+                                call={api}
+                                onSaved={load}
+                              />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
+                  <section className="card panel-card">
+                    <h2>تقييمات المرضى</h2>
+                    {summary.reviews.count === 0 ? (
+                      <p>لسه محدش قيّمك. المريض بيقيّم بعد الزيارة من صفحة متابعة حجزه، والتقييم بيظهر هنا.</p>
+                    ) : (
+                      <>
+                        <p className="note">
+                          {arabicDigits(summary.reviews.count)} تقييم ·{' '}
+                          <span aria-hidden="true">{stars(Math.round(summary.reviews.average ?? 0))}</span> المتوسط{' '}
+                          {ratingFigure(summary.reviews.average)} من {RATING_SCALE}
+                        </p>
+                        <div className="results-list">
+                          {summary.reviews.items.map((r) => (
+                            <div className="member-card" key={r.id}>
+                              <div className="member-top">
+                                <strong>
+                                  {'★'.repeat(r.rating)}
+                                  {'☆'.repeat(5 - r.rating)}
+                                </strong>
+                                <span className="member-tag">{r.patientLabel}</span>
+                              </div>
+                              {r.comment && <p>{r.comment}</p>}
+                              <p className="note">{arabicDateTime(r.createdAt)}</p>
+                              {r.replyText ? (
+                                <p className="note">
+                                  <strong>ردك:</strong> {r.replyText}
+                                </p>
+                              ) : replyFor === r.id ? (
+                                <div className="inline-actions">
+                                  <input
+                                    className="field-inline"
+                                    aria-label="ردك"
+                                    value={replyText}
+                                    maxLength={600}
+                                    onChange={(e) => setReplyText(e.target.value)}
+                                    placeholder="اكتب ردك للمريض"
+                                  />
+                                  <button type="button" disabled={busy || !replyText.trim()} onClick={() => void reply(r.id)}>
+                                    حفظ الرد
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm"
+                                    onClick={() => {
+                                      setReplyFor('');
+                                      setReplyText('');
+                                    }}
+                                  >
+                                    إلغاء
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm"
+                                  onClick={() => {
+                                    setReplyFor(r.id);
+                                    setReplyText('');
+                                  }}
+                                >
+                                  رد على التقييم
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </section>
+                </>
+              )}
+
+              <section className="card panel-card">
+                <h2>بياناتك</h2>
+                <label className="field-label" htmlFor="photo">
+                  رابط صورتك (اختياري)
+                </label>
+                <input
+                  className="field-inline"
+                  id="photo"
+                  dir="ltr"
+                  value={photo}
+                  maxLength={500}
+                  onChange={(e) => setPhoto(e.target.value)}
+                  placeholder="https://..."
+                />
+                <label className="field-label" htmlFor="bio">
+                  نبذة عنك (بتظهر للمرضى)
+                </label>
+                <textarea className="field-area" id="bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={4} maxLength={1500} />
+                <button type="button" className="btn btn-brand btn-sm" onClick={() => void saveProfile()} disabled={busy}>
+                  {busy ? 'جاري الحفظ...' : 'حفظ البيانات'}
+                </button>
+                <label className="field-label" htmlFor="mins">
+                  مدة الكشف (بالدقايق)
+                </label>
+                <p className="note field-hint">دي المدة الافتراضية لكل ميعاد. الإدارة تقدر تغيّرها لكل خدمة لو حبت.</p>
+                <input
+                  className="field-narrow"
+                  id="mins"
+                  type="number"
+                  min={5}
+                  max={240}
+                  value={minutes}
+                  onChange={(e) => setMinutes(e.target.value)}
+                />
+                <button type="button" className="btn btn-brand btn-sm" onClick={() => void saveMinutes()} disabled={busy}>
+                  حفظ المدة
+                </button>
+              </section>
+
+              <section className="card panel-card">
+                <h2>فيديوهات صفحتك</h2>
+                <p className="note">
+                  فيديو قصير بيظهر على صفحتك العامة. لينك يوتيوب بس، والصفحة مش بتحمّل حاجة منه غير لما المريض يدوس تشغيل.
+                </p>
+                <DoctorVideosPanel
+                  path="/me/doctor/videos"
+                  call={(path, method, body, signal) => api(path, method, body, undefined, signal)}
+                />
+              </section>
+
+              <section id="doctor-hours" className="card panel-card doctor-hours">
+                <h2>خدماتك ومواعيد العمل</h2>
+                {me.services.length === 0 && <p>لسه مفيش خدمات مربوطة بيك. إدارة المكان بتربط الخدمات بالفروع.</p>}
+                {me.services.map((s) => (
+                  <div className="service-row" key={s.id}>
+                    <p>
+                      <strong>{s.medicalService.nameAr}</strong> · {s.branch.organization.name} / {s.branch.name} ·{' '}
+                      {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode}
+                      {s.durationMinutes ? ` · ${s.durationMinutes} دقيقة` : ''}
+                      {s.isActive ? '' : ' · موقوفة'}
+                    </p>
+                    {s.schedules.length ? (
+                      <div>
+                        {s.schedules.map((h) => (
+                          <p key={h.id}>
+                            {WD[h.weekday]} {h.startTime}-{h.endTime}{' '}
+                            <button type="button" className="btn-link" disabled={busy} onClick={() => void removeHours(s.id, h.id)}>
+                              شيل
+                            </button>
+                          </p>
+                        ))}
+                      </div>
+                    ) : (
+                      <p>مفيش ساعات عمل مسجلة للخدمة دي.</p>
+                    )}
+                    <div className="inline-actions">
+                      <select
+                        className="field-inline"
+                        aria-label="اليوم"
+                        value={hours.weekday}
+                        onChange={(e) => setHours({ ...hours, weekday: e.target.value })}
                       >
-                        {l}
-                      </a>
+                        <option value="">اختار اليوم</option>
+                        {WD.map((w, i) => (
+                          <option key={w} value={i}>
+                            {w}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        className="field-inline"
+                        aria-label="من"
+                        type="time"
+                        value={hours.start}
+                        onChange={(e) => setHours({ ...hours, start: e.target.value })}
+                      />
+                      <input
+                        className="field-inline"
+                        aria-label="إلى"
+                        type="time"
+                        value={hours.end}
+                        onChange={(e) => setHours({ ...hours, end: e.target.value })}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-brand btn-sm"
+                        disabled={busy || !hours.weekday || !hours.start || !hours.end}
+                        onClick={() => void addHours(s.id)}
+                      >
+                        أضف ساعات عمل
+                      </button>
+                      <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void generate(s.id)}>
+                        ولّد المواعيد (14 يوم)
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {lineMsg && <p className="manage-message">{lineMsg}</p>}
+              </section>
+
+              <section className="card panel-card">
+                <h2>المواعيد الفاضية الجاية (14 يوم)</h2>
+                {me.upcomingSlots.length ? (
+                  <div className="slot-days">
+                    {slotsByDay(me.upcomingSlots).map((day, index) => (
+                      <details className="slot-day" key={day.key} open={index === 0}>
+                        <summary>
+                          <strong>{day.label}</strong> · {arabicDigits(day.slots.length)} ميعاد فاضي
+                        </summary>
+                        <p>
+                          {day.slots.map((s) => (
+                            <span key={s.id} className="chip">
+                              {timeOnly.format(new Date(s.startsAt))}
+                              {s.capacity > 1 ? ` (${arabicDigits(s.capacity - s.bookedCount)} متاح)` : ''}
+                            </span>
+                          ))}
+                        </p>
+                      </details>
                     ))}
                   </div>
-                </div>
-              ))}
-            </nav>
-            {secAlert && (
-              <p
-                role="alert"
-                className="manage-message admin-msg"
-                style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}
-              >
-                فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
-                <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('security')}>
-                  افتح
-                </button>
-              </p>
-            )}
-            {inboxAlert && (
-              <p
-                role="status"
-                className="manage-message admin-msg"
-                style={{ borderColor: '#0f6b4f', background: '#eef7f5', fontWeight: 700 }}
-              >
-                وصلتك {inboxAlert.count} رسالة جديدة{inboxAlert.who ? `، آخرها من ${inboxAlert.who}` : ''}.
-                <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('inbox')}>
-                  افتح الرسائل
-                </button>
-              </p>
-            )}
-            {msg && (
-              <p className="manage-message admin-msg" role="status">
-                {msg}
-              </p>
-            )}
-            <div ref={panelRef} id="admin-panel" tabIndex={-1}>
-              {openTabs.includes('orgs') && (
-                <TabPanel shown={tab === 'orgs'}>
-                  <OrgsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('pages') && (
-                <TabPanel shown={tab === 'pages'}>
-                  <PagesTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('items') && (
-                <TabPanel shown={tab === 'items'}>
-                  <ItemsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('services') && (
-                <TabPanel shown={tab === 'services'}>
-                  <ServicesTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('doctors') && (
-                <TabPanel shown={tab === 'doctors'}>
-                  <DoctorsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('specialties') && (
-                <TabPanel shown={tab === 'specialties'}>
-                  <SpecialtiesTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('diagnosis') && (
-                <TabPanel shown={tab === 'diagnosis'}>
-                  <DiagnosisTagsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('forms') && (
-                <TabPanel shown={tab === 'forms'}>
-                  <SpecialtyFormsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('blocks') && (
-                <TabPanel shown={tab === 'blocks'}>
-                  <HomeBlocksTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('featured') && (
-                <TabPanel shown={tab === 'featured'}>
-                  <FeaturedTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('listings') && (
-                <TabPanel shown={tab === 'listings'}>
-                  <ListingsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('claims') && (
-                <TabPanel shown={tab === 'claims'}>
-                  <ClaimsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('places') && (
-                <TabPanel shown={tab === 'places'}>
-                  <PlacesTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('bookings') && (
-                <TabPanel shown={tab === 'bookings'}>
-                  <BookingsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('lab') && (
-                <TabPanel shown={tab === 'lab'}>
-                  <LabQueueTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('followups') && (
-                <TabPanel shown={tab === 'followups'}>
-                  <FollowUpsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('bookingcodes') && (
-                <TabPanel shown={tab === 'bookingcodes'}>
-                  <BookingCodesPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('whatsapp') && (
-                <TabPanel shown={tab === 'whatsapp'}>
-                  <WhatsappTemplatesPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('users') && (
-                <TabPanel shown={tab === 'users'}>
-                  <UsersTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('patients') && (
-                <TabPanel shown={tab === 'patients'}>
-                  <PatientsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('payments') && (
-                <TabPanel shown={tab === 'payments'}>
-                  <PaymentsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('analytics') && (
-                <TabPanel shown={tab === 'analytics'}>
-                  <AnalyticsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('reviews') && (
-                <TabPanel shown={tab === 'reviews'}>
-                  <ReviewsTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('audit') && (
-                <TabPanel shown={tab === 'audit'}>
-                  <AuditTab />
-                </TabPanel>
-              )}
-              {openTabs.includes('announcements') && (
-                <TabPanel shown={tab === 'announcements'}>
-                  <AnnouncementsPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('growth') && (
-                <TabPanel shown={tab === 'growth'}>
-                  <GrowthPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('review') && (
-                <TabPanel shown={tab === 'review'}>
-                  <ReviewQueuePanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('inbox') && (
-                <TabPanel shown={tab === 'inbox'}>
-                  <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('site') && (
-                <TabPanel shown={tab === 'site'}>
-                  <SiteAppearancePanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('visibility') && (
-                <TabPanel shown={tab === 'visibility'}>
-                  <SiteVisibilityPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('seo') && (
-                <TabPanel shown={tab === 'seo'}>
-                  <SeoTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-              {openTabs.includes('reports') && (
-                <TabPanel shown={tab === 'reports'}>
-                  <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('plans') && (
-                <TabPanel shown={tab === 'plans'}>
-                  <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('rules') && (
-                <TabPanel shown={tab === 'rules'}>
-                  <PlatformRulesPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('waitlist') && (
-                <TabPanel shown={tab === 'waitlist'}>
-                  <WaitlistTab
-                    call={async (path, method, body) => {
-                      const r = await api(path, method, body);
-                      return { ok: r.ok, data: r.data as Record<string, unknown> };
-                    }}
-                  />
-                </TabPanel>
-              )}
-              {openTabs.includes('texts') && (
-                <TabPanel shown={tab === 'texts'}>
-                  <SiteTextsPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('legal') && (
-                <TabPanel shown={tab === 'legal'}>
-                  <LegalPublishPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('stages') && (
-                <TabPanel shown={tab === 'stages'}>
-                  <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {/* The same panel the home tab draws: the words, the chips and the order of the sections. It lives here too so
-          «تحكم الموقع» is the one place he has to remember, and both screens write the same settings row. */}
-              {openTabs.includes('sitehome') && (
-                <TabPanel shown={tab === 'sitehome'}>
-                  <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('contact') && (
-                <TabPanel shown={tab === 'contact'}>
-                  <SiteNavSettingsPanel call={(path, method, body) => api(path, method, body)} />
-                  <SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('home') && (
-                <TabPanel shown={tab === 'home'}>
-                  <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('security') && (
-                <TabPanel shown={tab === 'security'}>
-                  <SecurityPanel call={(path, method, body) => api(path, method, body)} />
-                </TabPanel>
-              )}
-              {openTabs.includes('account') && (
-                <TabPanel shown={tab === 'account'}>
-                  <AccountTab setMsg={setMsg} />
-                </TabPanel>
-              )}
-            </div>
-          </>
-        )}
-      </section>
+                ) : (
+                  <p>مفيش مواعيد فاضية متاحة للحجز دلوقتي. المواعيد بتتولد من مواعيد العمل المسجلة، فلما تتسجل هتظهر هنا.</p>
+                )}
+              </section>
+            </>
+          )}
+        </>
+      )}
+      {printFor && visitForm && (
+        <VisitFormPrint
+          title={pregnancyCard ? 'كارت متابعة الحمل' : 'ملخص الزيارة'}
+          doctorName={me?.fullName ?? ''}
+          clinicName={printFor.branch}
+          specialtyName={visitForm.specialty.nameAr}
+          patientLabel={`${printFor.patientName} · حجز ${printFor.publicReference}`}
+          visitDate={printFor.time}
+          sections={visitForm.sections}
+          answers={printFor.formAnswers ?? {}}
+          onClose={() => setPrintFor(null)}
+        />
+      )}
     </main>
-  );
-}
-
-/**
- * A section of the panel, kept on the page while another one is on screen. `display: none` rather than a conditional
- * render: the section keeps its rows, its open row, its filters and its place, so coming back to it costs nothing and
- * looks like nothing happened. `hidden` is set as well so a screen reader skips it.
- */
-function TabPanel({ shown, children }: { shown: boolean; children: ReactNode }) {
-  return (
-    <div
-      hidden={!shown}
-      // Kept on the page but out of everything else: `inert` keeps a kept section out of the tab order, out of the
-      // accessibility tree and out of the way of the pointer, and `aria-hidden` says the same to a screen reader that
-      // reads the attributes rather than the tree. Without them a hidden section is still clickable by a keyboard.
-      aria-hidden={!shown}
-      inert={!shown}
-      style={{ display: shown ? undefined : 'none' }}
-      data-admin-panel={shown ? 'shown' : 'hidden'}
-    >
-      {children}
-    </div>
   );
 }
