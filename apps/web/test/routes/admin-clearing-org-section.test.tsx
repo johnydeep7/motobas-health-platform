@@ -40,19 +40,13 @@ describe('admin panel: emptying a facility section', () => {
     await screen.findByText('المنشآت (1)');
 
     fireEvent.click((await inVisiblePanel().findAllByText('تعديل'))[0]);
-    const section = (await inVisiblePanel().findByLabelText('التخصص (القسم في الدليل)')) as HTMLInputElement;
+    await inVisiblePanel().findByLabelText('التخصص (القسم في الدليل)');
+    // The panel finishes reading its own rows after the box opens and rebuilds the card, so the box is looked up and
+    // used in one go: emptying a box the panel has already replaced changes a value nothing is listening to.
+    const section = inVisiblePanel().getByLabelText('التخصص (القسم في الدليل)') as HTMLInputElement;
     fireEvent.change(section, { target: { value: '' } });
-    // If the box did not take the empty value, the save below has nothing to send and the test would blame the wrong
-    // thing. Say so here, where the reason is visible.
-    // A tick between editing and saving: the box's own state is what the save reads, and a click in the same tick can
-    // still see the value from before the edit. A person does not type and click in one frame either.
-    await waitFor(() => expect(section).toHaveValue(''));
-    // Look the box up again at the moment of the click: the panel reads its list twice on open, and a node held from
-    // before that read can be the one the panel replaced, whose clicks go nowhere.
-    saveBoxOf(inVisiblePanel().getByLabelText('التخصص (القسم في الدليل)') as HTMLInputElement);
+    saveBoxOf(section);
 
-    // The tab's own answer that the save landed: waiting for it is waiting for the outcome, not for a timer. Polling
-    // the recorded calls alone passed on one machine and failed on the next, because a second is not a promise.
     expect(await screen.findByText('اتحفظ التعديل.', undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(bodySentTo(api.calls, '/manage/organizations/o1')).toEqual({ specialtyAr: null });
   });
