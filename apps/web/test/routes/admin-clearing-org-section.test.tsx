@@ -49,7 +49,17 @@ describe('admin panel: emptying a facility section', () => {
     await waitFor(() => expect(section).toHaveValue(''));
     // Look the box up again at the moment of the click: the panel reads its list twice on open, and a node held from
     // before that read can be the one the panel replaced, whose clicks go nowhere.
-    saveBoxOf(inVisiblePanel().getByLabelText('التخصص (القسم في الدليل)') as HTMLInputElement);
+    const live = inVisiblePanel().getByLabelText('التخصص (القسم في الدليل)') as HTMLInputElement;
+    const dbgBox = live.closest('label')?.parentElement as HTMLElement;
+    const dbgBefore = api.calls.length;
+    // eslint-disable-next-line no-console
+    console.log('DBG_BOX', dbgBox ? dbgBox.outerHTML.slice(0, 900) : 'NO BOX');
+    saveBoxOf(live);
+    await new Promise((r) => setTimeout(r, 300));
+    // eslint-disable-next-line no-console
+    console.log('DBG_CALLS', api.calls.length - dbgBefore, JSON.stringify(api.calls.map((c) => c.url)).slice(0, 400));
+    // eslint-disable-next-line no-console
+    console.log('DBG_AFTER', dbgBox ? dbgBox.outerHTML.slice(0, 400) : 'NO BOX');
 
     // The tab's own answer that the save landed: waiting for it is waiting for the outcome, not for a timer. Polling
     // the recorded calls alone passed on one machine and failed on the next, because a second is not a promise.
