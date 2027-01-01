@@ -51,7 +51,13 @@ export function MedicalRecordTab({ setMsg }: { setMsg: (m: string) => void }) {
 
   const load = useCallback(async () => {
     const r = await api('/manage/medical-record');
-    if (r.ok) setData(r.data as Answer);
+    if (!r.ok) return;
+    const body = r.data as Partial<Answer>;
+    setData({
+      fields: Array.isArray(body.fields) ? body.fields : [],
+      patients: typeof body.patients === 'number' ? body.patients : 0,
+      fieldTypes: Array.isArray(body.fieldTypes) ? body.fieldTypes : [],
+    });
   }, []);
   useEffect(() => {
     void load();
