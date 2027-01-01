@@ -436,9 +436,7 @@ describe('a facility that was suspended and comes back', () => {
     fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
 
     await waitFor(() =>
-      expect(setMsg).toHaveBeenCalledWith(
-        'تمت إعادة التفعيل: المنشأة رجعت موثقة وبتستقبل حجوزات، ومربوطة بـ«عيادة النور» في الدليل.',
-      ),
+      expect(setMsg).toHaveBeenCalledWith('تمت إعادة التفعيل: المنشأة رجعت موثقة وبتستقبل حجوزات، ومربوطة بـ«عيادة النور» في الدليل.'),
     );
     expect(sent(calls, 'POST', '/manage/organizations/o1/status')).toEqual({ status: 'VERIFIED', reason: 'خلصت الشكاوى' });
   });
