@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Pos
 import { ANNOUNCEMENT_CACHE_SECONDS, AnnouncementsService } from './announcements.service';
 import { AnnouncementActiveDto, AnnouncementCreateDto, AnnouncementDeleteDto, AnnouncementUpdateDto } from './announcements.dto';
 import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/platform-admin.guard';
+import { FeaturesService } from '../growth/features.service';
 
 /**
  * The public read the site and the app make after the page has already painted.
@@ -11,11 +12,16 @@ import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/plat
  */
 @Controller('announcements')
 export class AnnouncementsController {
-  constructor(private readonly announcements: AnnouncementsService) {}
+  constructor(
+    private readonly announcements: AnnouncementsService,
+    private readonly features: FeaturesService,
+  ) {}
 
   @Get()
   @Header('Cache-Control', `public, max-age=${ANNOUNCEMENT_CACHE_SECONDS}`)
-  list(@Query('audience') audience?: string) {
+  async list(@Query('audience') audience?: string) {
+    // مقفول = مفيش إعلان بيوصل للزوار. الإعلانات نفسها بتفضل محفوظة في اللوحة.
+    if (!(await this.features.isOn('ANNOUNCEMENTS'))) return [];
     return this.announcements.listLive(audience?.toLowerCase() === 'app' ? 'APP' : 'WEB');
   }
 }
