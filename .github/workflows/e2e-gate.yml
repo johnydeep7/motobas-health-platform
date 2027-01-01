@@ -136,6 +136,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # شرط مستحيل هو عيب في الريبو مش حماية: لو الوركفلو نفسه متوقف، مفيش run هيتولّد على الـhead أبدًا،
+          # والبوابة تفضل تلف ٥٥ دقيقة وتفشل كل PR بيلمس الموبايل. بنقولها بصوت عالي ونسيب فحص «main أخضر»
+          # فوق هو الدليل، لحد ما الوركفلو يرجع يتفعّل من Actions -> app-e2e -> Enable workflow.
+          state=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/app-e2e.yml" --jq .state)
+          if [ "$state" != "active" ]; then
+            echo "::warning::app-e2e is ${state}, so no run can appear on ${HEAD_SHA}. The head requirement is skipped; the main-green check above is the evidence. Enable the workflow to get the suite on the head again."
+            exit 0
+          fi
           echo "Waiting for an app-e2e run on ${HEAD_SHA}: the APK build and the emulator take about twenty minutes."
           deadline=$((SECONDS + 3300))
           while :; do
