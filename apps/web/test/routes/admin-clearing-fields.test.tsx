@@ -1,17 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
 import { inVisiblePanel } from '../helpers/admin-tab';
-
-/**
- * تفريغ حقل اختياري: الخانة الفاضية قرار، والـAPI لازم يستقبل `null`.
- *
- * The shared edit box treats an emptied box as «no change» unless the tab names the key as clearable, and the tab then
- * has to send `null` instead of an empty string: the API validates text with a minimum length, so `''` is refused, and a
- * column that keeps `''` draws an empty line where the screen should show nothing at all. Each test below walks the
- * real path — open the row, empty the box, save — and reads the body the panel actually sent.
- */
 
 type Reply = { status?: number; body?: unknown };
 
@@ -71,6 +62,12 @@ const panel = (rows: Parameters<typeof adminPanelFetch>[0], overrides?: (url: st
 const editField = (label: string, current: string) =>
   (inVisiblePanel().getAllByLabelText(label) as HTMLInputElement[]).filter((i) => i.value === current).at(-1) as HTMLInputElement;
 
+/** The save button that belongs to this field: the tab has other save buttons, so the click is scoped to its own box. */
+const saveBoxOf = (input: HTMLInputElement) => {
+  const box = input.closest('label')?.parentElement as HTMLElement;
+  fireEvent.click(within(box).getByRole('button', { name: 'حفظ' }));
+};
+
 async function openTab(name: string) {
   render(<ManagePage />);
   await screen.findByText('المنشآت (1)');
@@ -90,11 +87,12 @@ describe('admin panel: emptying an optional field saves null', () => {
     await screen.findByText(/مش مربوط بمنشأة/);
 
     fireEvent.click((await inVisiblePanel().findAllByText('تعديل'))[0]);
-    fireEvent.change(editField('العنوان', 'شارع البحر'), { target: { value: '' } });
+    const address = editField('العنوان', 'شارع البحر');
+    fireEvent.change(address, { target: { value: '' } });
     fireEvent.change(editField('التليفون', '01000000000'), { target: { value: '' } });
     fireEvent.change(editField('ملاحظات', 'ملاحظة قديمة'), { target: { value: '' } });
     fireEvent.change(inVisiblePanel().getByLabelText('سبب التعديل'), { target: { value: 'البيانات اتظبطت' } });
-    fireEvent.click(inVisiblePanel().getByRole('button', { name: 'حفظ' }));
+    saveBoxOf(address);
 
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/directory-listings/l1'))).toBe(true));
     const body = bodySentTo(api.calls, '/manage/directory-listings/l1');
@@ -114,10 +112,11 @@ describe('admin panel: emptying an optional field saves null', () => {
     await openTab('الأطباء');
 
     fireEvent.click((await inVisiblePanel().findAllByText('تعديل'))[0]);
-    fireEvent.change(editField('نبذة', 'نبذة عن الطبيبة'), { target: { value: '' } });
+    const bio = editField('نبذة', 'نبذة عن الطبيبة');
+    fireEvent.change(bio, { target: { value: '' } });
     fireEvent.change(editField('رقم الترخيص/المرجع', 'MED-123'), { target: { value: '' } });
     fireEvent.change(editField('رابط الصورة', 'https://example.test/sara.png'), { target: { value: '' } });
-    fireEvent.click(inVisiblePanel().getByRole('button', { name: 'حفظ' }));
+    saveBoxOf(bio);
 
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/doctors/d1'))).toBe(true));
     const body = bodySentTo(api.calls, '/manage/doctors/d1');
@@ -135,8 +134,9 @@ describe('admin panel: emptying an optional field saves null', () => {
     await openTab('التخصصات');
 
     fireEvent.click((await inVisiblePanel().findAllByText('تعديل'))[0]);
-    fireEvent.change(editField('الاسم بالإنجليزي', 'Internal medicine'), { target: { value: '' } });
-    fireEvent.click(inVisiblePanel().getByRole('button', { name: 'حفظ' }));
+    const nameEn = editField('الاسم بالإنجليزي', 'Internal medicine');
+    fireEvent.change(nameEn, { target: { value: '' } });
+    saveBoxOf(nameEn);
 
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/specialties/sp1'))).toBe(true));
     expect(bodySentTo(api.calls, '/manage/specialties/sp1').nameEn).toBeNull();
