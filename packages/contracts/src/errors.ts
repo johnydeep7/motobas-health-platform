@@ -1017,6 +1017,99 @@ export const API_ERRORS: Record<string, Entry> = {
     ar: 'الطلب ده اتقرر فيه قبل كده.',
     en: 'This submission was already decided',
   },
+  ADMIN_USER_NEEDS_A_LOGIN: {
+    ar: 'الحساب ده بيدخل بالموبايل، ومفيش عليه بريد. ضيف بريد الأول قبل ما تفضّي الموبايل، وإلا الحساب هيتقفل على صاحبه.',
+    en: 'This account signs in by phone and has no email. Add an email before clearing the phone.',
+  },
+  // ---- refusals the API sent in English only, so the screen showed its own words (2027-01-01) ----
+  ADMIN_BRANCH_NOT_FOUND: {
+    ar: 'الفرع ده مش موجود. حدّث الصفحة وجرّب تاني.',
+    en: 'Branch not found',
+  },
+  ADMIN_BRANCH_NOT_IN_ORGANIZATION: {
+    ar: 'الفرع ده مش تابع للمنشأة دي.',
+    en: 'That branch is not this facility',
+  },
+  ADMIN_LISTING_VILLAGE_MISSING: {
+    ar: 'القرية اللي في الطلب لسه مش مسجلة في القرى. ضيفها من «القرى والمراكز» الأول.',
+    en: 'The village in the request has no row yet',
+  },
+  BOOKING_DOCTOR_NOT_FOUND: {
+    ar: 'الدكتور ده مش موجود في المكان ده.',
+    en: 'Doctor not found',
+  },
+  BRANCH_NOT_FOUND: {
+    ar: 'الفرع مش موجود.',
+    en: 'Branch not found',
+  },
+  BRANCH_WHATSAPP_INVALID: {
+    ar: 'مفيش حاجة اتغيرت: مبعتش أي قيمة.',
+    en: 'Nothing to update',
+  },
+  CASE_NOT_FOUND: {
+    ar: 'الحالة دي مش موجودة.',
+    en: 'Case not found',
+  },
+  DOCTOR_FORM_AFTER_VISIT: {
+    ar: 'نموذج الزيارة بيتكتب قبل ما الزيارة تخلص، مش بعدها.',
+    en: 'A visit form is written after the visit is completed',
+  },
+  FACILITY_HAS_NO_ITEMS: {
+    ar: 'الفرع ده لسه مفيش فيه بنود تتعرض للطلب.',
+    en: 'This branch has no items to order yet',
+  },
+  LAB_BRANCH_NOT_FOUND: {
+    ar: 'فرع المعمل ده مش موجود.',
+    en: 'Branch not found',
+  },
+  LAB_NOT_A_LABORATORY: {
+    ar: 'المكان ده مش معمل، فمفيش طلبات تحاليل عليه.',
+    en: 'This place is not a laboratory, so it has no test requests',
+  },
+  LAB_ORDER_NOT_FOUND: {
+    ar: 'طلب التحليل ده مش موجود.',
+    en: 'Request not found',
+  },
+  MATERIAL_BAD_QUANTITY: {
+    ar: 'الكمية لازم تكون رقم أكبر من صفر.',
+    en: 'Quantity must be positive',
+  },
+  MATERIAL_NOT_FOUND: {
+    ar: 'المادة دي مش موجودة في مخزون العيادة.',
+    en: 'Material not found',
+  },
+  PACKAGE_BAD_SESSIONS: {
+    ar: 'عدد الجلسات في الباكدج لازم يكون ١ على الأقل.',
+    en: 'sessionsCount must be at least 1',
+  },
+  PACKAGE_NOT_FOUND: {
+    ar: 'الباكدج ده مش موجود.',
+    en: 'Package not found',
+  },
+  PLAN_BAD_SESSIONS: {
+    ar: 'عدد الجلسات في خطة العلاج لازم يكون ١ على الأقل.',
+    en: 'totalSessions must be at least 1',
+  },
+  PLAN_NOT_FOUND: {
+    ar: 'خطة العلاج دي مش موجودة.',
+    en: 'Plan not found',
+  },
+  SESSION_BAD_DATE: {
+    ar: 'تاريخ الجلسة مش صحيح.',
+    en: 'Invalid date',
+  },
+  SESSION_NOT_FOUND: {
+    ar: 'الجلسة دي مش موجودة.',
+    en: 'Session not found',
+  },
+  TEMPLATE_NOT_FOUND: {
+    ar: 'القالب ده مش موجود.',
+    en: 'Template not found',
+  },
+  WAITLIST_OFFER_NOT_FOUND: {
+    ar: 'العرض ده مش موجود.',
+    en: 'Offer not found',
+  },
 };
 
 /** The sentence for a code, with its values filled in, or null when the code is not known here yet. */
