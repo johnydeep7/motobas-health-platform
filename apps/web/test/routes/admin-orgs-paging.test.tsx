@@ -60,7 +60,7 @@ describe('admin panel: facilities paging', () => {
 
     expect(cards()).toBe(20);
     expect(inVisiblePanel().getByText('صفحة ١ من ٣')).toBeInTheDocument();
-    expect(inVisiblePanel().getByText('45 من 45 منشأة')).toBeInTheDocument();
+    expect(inVisiblePanel().getByText('٤٥ من ٤٥ منشأة')).toBeInTheDocument();
   });
 
   it('walks to the next page and back', async () => {
@@ -91,7 +91,7 @@ describe('admin panel: facilities paging', () => {
 
     fireEvent.change(inVisiblePanel().getByLabelText('نوع المنشأة'), { target: { value: 'LABORATORY' } });
     // Fifteen laboratories: one page, and the pager is gone with the second page it used to offer.
-    expect(inVisiblePanel().getByText('15 من 45 منشأة')).toBeInTheDocument();
+    expect(inVisiblePanel().getByText('١٥ من ٤٥ منشأة')).toBeInTheDocument();
     expect(inVisiblePanel().queryByText(/صفحة/)).toBeNull();
     expect(cards()).toBe(15);
   });
