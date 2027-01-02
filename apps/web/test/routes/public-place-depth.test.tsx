@@ -55,7 +55,7 @@ describe('directory page: counts and filters', () => {
     expect(screen.getByText('قيد التوثيق')).toBeInTheDocument();
     expect(screen.getByText('بيانات من مصدر عام، اتصل وأكد قبل ما تروح.')).toBeInTheDocument();
     expect(screen.getByText('لا يوجد رقم هاتف منشور')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'الخريطة' })[0]).toHaveAttribute('href', expect.stringContaining('google.com/maps/search'));
+    expect(screen.getAllByRole('link', { name: 'الخريطة' })[0]).toHaveAttribute('href', expect.stringContaining('google.com/maps/dir'));
   });
 
   it('filters the cards from the search box without asking the server again', async () => {

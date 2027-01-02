@@ -102,7 +102,7 @@ export default function PlaceScreen({
   const bookable = !!booking?.linked && booking.services.some((sv) => ['BOOKABLE', 'REQUEST'].includes(bookingState(sv)));
   const mapUrl =
     typeof l.latitude === 'number' && typeof l.longitude === 'number'
-      ? `https://www.google.com/maps/search/?api=1&query=${l.latitude}%2C${l.longitude}`
+      ? `https://www.google.com/maps/dir/?api=1&destination=${l.latitude}%2C${l.longitude}`
       : mapsHref(l.nameAr, l.addressText ?? '', l.villageNameAr);
   /** Same words the web share uses: the place, its phone, and the public page link. */
   async function share() {

@@ -6,7 +6,7 @@ export { PLACE_KIND_AR as KIND_AR } from '../../../../packages/contracts/src/lab
 
 /** A maps search built from the place name and village, so the visitor can get directions in one tap. */
 export const placeMapsHref = (name: string, village: string) =>
-  'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${village} مطوبس`);
+  'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(`${name} ${village} مطوبس`);
 
 /** What «مفتوح الآن» says on a card, or null when nobody published the place's hours. */
 export function openNowLabel(
