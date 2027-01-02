@@ -89,7 +89,10 @@ test('every feature starts in a real stage, so nothing is promised outside the f
   // Every key that has a default stage at all must name a stage the code carries.
   for (const [key, stage] of Object.entries(FEATURE_STAGE_DEFAULT)) assert.ok(STAGE_KEYS.includes(stage), key);
   const features = buildFeatures();
-  for (const stage of STAGE_KEYS) assert.ok(featuresOfStage(features, stage).length > 0, `${stage} holds features`);
+  // A hidden stage may hold nothing: «ميعاد كامل» is hidden and the split put nothing on it. Every visible stage carries
+  // at least one line, because a card with no line promises nothing.
+  for (const stage of STAGE_KEYS.filter((key) => key !== 'SUPPORT'))
+    assert.ok(featuresOfStage(features, stage).length > 0, `${stage} holds features`);
 });
 
 test('a feature the code gains later lands in the last stage, never the first', () => {
