@@ -132,6 +132,11 @@ export const FEATURE_LINE_AR: Record<FeatureKey, string> = {
   VISIT_BIRTH_FACTS: 'تاريخ الميلاد والنوع على الزيارة',
   VISIT_DIAGNOSIS_TAG: 'وسم التشخيص على الزيارة',
   DOCTOR_VIDEOS: 'فيديو قصير على صفحة الطبيب',
+  LAB_QUEUES: 'طوابير المعمل الثلاثة',
+  DIRECT_WHATSAPP: 'واتساب مباشر من صفحة المكان',
+  ANNOUNCEMENTS: 'الإعلانات على الموقع',
+  PATIENT_RATINGS: 'تقييم المريض بعد الزيارة',
+  PLACE_OFFERS: 'العروض والمنتجات على صفحة المكان',
 };
 
 /**
@@ -152,6 +157,14 @@ export const FEATURE_STAGE_DEFAULT: Partial<Record<FeatureKey, StageKey>> = {
   VISIT_BIRTH_FACTS: 'SUPPORT',
   VISIT_DIAGNOSIS_TAG: 'SUPPORT',
   DOCTOR_VIDEOS: 'YOURS',
+  PATIENT_MEDICAL_RECORD: 'SUPPORT',
+  VISIT_FOLLOW_UP: 'SUPPORT',
+  VISIT_ATTACHMENTS: 'SUPPORT',
+  SPECIALTY_VISIT_FORMS: 'SUPPORT',
+  // المكان بيديرهم بنفسه، فأول مرحلة: مفيش مكان شغال دلوقتي بيتقفل، والمفاتيح فوق بتقفلهم لو احتاج.
+  LAB_QUEUES: 'START',
+  DIRECT_WHATSAPP: 'START',
+  PLACE_OFFERS: 'START',
 };
 
 /** The stage a feature the code just gained lands in: the last one, never the first. */

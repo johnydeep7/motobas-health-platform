@@ -10,6 +10,12 @@ tags:
 - extendedWaitUntil:
     visible: ".*موثّق من الإدارة.*"
     timeout: 120000
+# The booking entry comes before the hours on the page: the header CTA, the place actions under the name, and the
+# «احجز» link on every service card all sit above «مواعيد العمل». scrollUntilVisible only walks one direction, so
+# asking for «احجز» after stopping at the hours looked downwards for a button that is above the stop point and never
+# found it (run 53213318488, 412x915). Assert it first, where it is, and then walk down to the hours.
+- assertVisible:
+    text: ".*احجز.*"
 - scrollUntilVisible:
     element:
       text: ".*مواعيد العمل.*"
@@ -17,10 +23,3 @@ tags:
     timeout: 20000
 - assertVisible:
     text: ".*مواعيد العمل.*"
-- scrollUntilVisible:
-    element:
-      text: ".*احجز.*"
-    direction: DOWN
-    timeout: 20000
-- assertVisible:
-    text: ".*احجز.*"

@@ -16,6 +16,7 @@ import {
   stageYearlyPriceText,
   trialLengthText,
 } from '../dist/plan-stages/plan-stages.defaults.js';
+import { SOLD_FEATURE_STAGE, isSoldFeature } from '../dist/common/clinic-feature.js';
 import { FEATURE_KEYS } from '../dist/growth/features.service.js';
 
 test('the four stages ship in climbing order', () => {
@@ -174,4 +175,21 @@ test('clinics on no stage, or on a stage the code no longer carries, are counted
   assert.equal(revenue.unassignedClinics, 3);
   assert.equal(revenue.perStage.find((row) => row.key === 'SUBSCRIBER').clinics, 1);
   assert.equal(revenue.expectedMonthlyEgp, buildStages().find((stage) => stage.key === 'SUBSCRIBER').monthlyPriceEgp);
+});
+
+// الأربعة دول بيتبيعوا جوه «ميعاد نمو» (SUPPORT): الملف الطبي، تذكير المتابعة، مرفقات الزيارة، ونماذج التخصصات.
+// كلهم مقفولين على مستوى المنصة دلوقتي؛ المرحلة هي اللي بتحدد مين يفتحهم يوم ما المالك يفتح المفتاح.
+test('the four «ميعاد نمو» keys are sold from SUPPORT and sit there in the panel', () => {
+  for (const key of ['PATIENT_MEDICAL_RECORD', 'VISIT_FOLLOW_UP', 'VISIT_ATTACHMENTS', 'SPECIALTY_VISIT_FORMS']) {
+    assert.equal(SOLD_FEATURE_STAGE[key], 'SUPPORT', `${key} is sold from SUPPORT`);
+    assert.equal(FEATURE_STAGE_DEFAULT[key], 'SUPPORT', `${key} sits on SUPPORT in the panel`);
+  }
+});
+
+// الأسنان والعلاج الطبيعي نوع المنشأة مش ترقية: عيادة أسنان من غير وحدة الأسنان = عيادة مكسورة،
+// فمينفعش يتبيعوا جوه باقة ولا يتقفلوا على عيادة على «بداية ميعاد».
+test('the dental and physiotherapy modules are never sold', () => {
+  for (const key of ['MODULE_DENTAL', 'MODULE_PHYSIO']) {
+    assert.equal(isSoldFeature(key), false, `${key} is a platform module, not a package upgrade`);
+  }
 });
