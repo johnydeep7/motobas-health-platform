@@ -33,6 +33,7 @@ export const SOLD_FEATURE_STAGE: Record<string, string> = {
   VISIT_DIAGNOSIS_TAG: 'SUPPORT',
   DOCTOR_VIDEOS: 'YOURS',
   PRESCRIPTIONS: 'YOURS',
+  PHARMACY_ORDERS: 'START',
   // الأربعة دول بيتبيعوا جوه «ميعاد نمو»: الملف الطبي وتذكير المتابعة والمرفقات ونماذج التخصصات. المفتاح العام
   // (feature_switches) بيفصل الأول، وبعده الباقة، فعيادة على «بداية ميعاد» أو «ميعاد أساسي» مش بتفتحهم.
   PATIENT_MEDICAL_RECORD: 'SUPPORT',

@@ -138,6 +138,7 @@ export const FEATURE_LINE_AR: Record<FeatureKey, string> = {
   PATIENT_RATINGS: 'تقييم المريض بعد الزيارة',
   PLACE_OFFERS: 'العروض والمنتجات على صفحة المكان',
   PRESCRIPTIONS: 'الروشتة الإلكترونية على الزيارة',
+  PHARMACY_ORDERS: 'طلبات الصيدلية من الكتالوج',
 };
 
 /**
@@ -161,6 +162,7 @@ export const FEATURE_STAGE_DEFAULT: Partial<Record<FeatureKey, StageKey>> = {
   // مفتاح جديد مالوش مكان محدّد من المالك لسه: بينزل على آخر مرحلة (الأغلى) زي أي مفتاح جديد،
   // ويتحرك من اللوحة من غير كود أول ما يقرر.
   PRESCRIPTIONS: 'YOURS',
+  PHARMACY_ORDERS: 'START',
   PATIENT_MEDICAL_RECORD: 'SUPPORT',
   VISIT_FOLLOW_UP: 'SUPPORT',
   VISIT_ATTACHMENTS: 'SUPPORT',
@@ -168,6 +170,7 @@ export const FEATURE_STAGE_DEFAULT: Partial<Record<FeatureKey, StageKey>> = {
   // المكان بيديرهم بنفسه، فأول مرحلة: مفيش مكان شغال دلوقتي بيتقفل، والمفاتيح فوق بتقفلهم لو احتاج.
   LAB_QUEUES: 'START',
   DIRECT_WHATSAPP: 'START',
+  PHARMACY_ORDERS: 'START',
   PLACE_OFFERS: 'START',
 };
 

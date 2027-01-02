@@ -607,6 +607,7 @@ model Organization {
   submissions        FacilitySubmission[]
   visitAttachments   VisitAttachment[]
   labOrders          LabOrder[]
+  pharmacyOrders     PharmacyOrder[]
 
   @@index([type, verificationStatus])
   @@map("organizations")
@@ -645,6 +646,7 @@ model Branch {
   facilitySubmissions FacilitySubmission[]
   directoryListings   DirectoryListing[]
   labOrders           LabOrder[]
+  pharmacyOrders      PharmacyOrder[]
 
   @@unique([id, organizationId])
   @@index([villageId, isActive])
@@ -784,6 +786,64 @@ model LabOrderItem {
 enum LabOrderStatus {
   REQUESTED
   IN_PROGRESS
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+/// «طلب صيدلية»: a patient asks a pharmacy for items from its own catalogue — no slot, no doctor, no clinic day.
+///
+/// The pharmacy's work order, like the lab's: it arrives, the pharmacy prepares it, it is ready, the patient takes it.
+/// It never touches a clinic's screens, a visit note or a medical record: an order is a list of products and a phone
+/// number, and that is all the pharmacy is given.
+model PharmacyOrder {
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  branchId       String               @map("branch_id") @db.Uuid
+  patientName    String               @map("patient_name") @db.VarChar(160)
+  patientPhone   String               @map("patient_phone") @db.VarChar(20)
+  note           String?              @db.VarChar(500)
+  status         PharmacyOrderStatus  @default(REQUESTED)
+  source         String               @default("PATIENT") @db.VarChar(10)
+  /// The sum of the catalogue prices at the moment the order was taken. Null when an item had no price on record.
+  totalPrice     Decimal?             @map("total_price") @db.Decimal(10, 2)
+  currency       String               @default("EGP") @db.VarChar(3)
+  preparedAt     DateTime?            @map("prepared_at") @db.Timestamptz(3)
+  readyAt        DateTime?            @map("ready_at") @db.Timestamptz(3)
+  deliveredAt    DateTime?            @map("delivered_at") @db.Timestamptz(3)
+  cancelledAt    DateTime?            @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason   String?              @map("cancel_reason") @db.VarChar(300)
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch         Branch               @relation(fields: [branchId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  items          PharmacyOrderItem[]
+
+  @@index([branchId, status, createdAt])
+  @@index([organizationId, status])
+  @@map("pharmacy_orders")
+}
+
+/// One product inside an order: the name and the price copied when the order was taken, so a catalogue edit later
+/// cannot rewrite what the patient was told.
+model PharmacyOrderItem {
+  id             String        @id @default(uuid()) @db.Uuid
+  orderId        String        @map("order_id") @db.Uuid
+  facilityItemId String?       @map("facility_item_id") @db.Uuid
+  nameAr         String        @map("name_ar") @db.VarChar(180)
+  price          Decimal?      @db.Decimal(10, 2)
+  quantity       Int           @default(1)
+  position       Int           @default(0)
+  order          PharmacyOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, position])
+  @@map("pharmacy_order_items")
+}
+
+/// The five states of a pharmacy order. CANCELLED is the way out of the first three; delivered is final.
+enum PharmacyOrderStatus {
+  REQUESTED
+  PREPARING
   READY
   DELIVERED
   CANCELLED
