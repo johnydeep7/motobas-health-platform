@@ -17,18 +17,48 @@ name: Keep warm
 on:
   schedule:
     - cron: '7,22,37,52 5-20 * * *'
+# Keep the free Render service warm during the hours the site is expected to be used.
+#
+# DISABLED since 2 January 2027. Nothing warms the site on purpose until launch: the service sleeps after 15 idle
+# minutes, and the first visitor after that waits through a cold start.
+#
+# Why warming is off, in numbers (Neon free plan):
+# - The API's outbox dispatcher queries the database every 30 seconds, so Neon's compute stays awake for as long
+#   as the Render container is awake.
+# - 12 hours of warming a day x 0.25 CU x 30 days = 93 of the 100 CU-hours Neon gives the whole project for the
+#   month. Warming alone would eat that budget, and when it runs out Neon suspends the compute, which takes the
+#   whole site down. That is worse than a visitor waiting for a cold start.
+# - 10 hours a day x 0.25 CU x 30 days = 75 CU-hours, which leaves 25 for real visitors. That is the window to
+#   use at launch.
+#
+# How to warm the site when it is time to launch:
+# - cron-job.org job "motobas-web /healthz keep-warm": GET https://motobas-web.onrender.com/healthz, custom
+#   crontab '*/5 9-19 * * *' (10 hours, 09:00-19:00 Cairo; the job's own timezone is Africa/Cairo). Turn it on
+#   with "Enable job" and Save. It was paused on 2 January 2027 after 36 successful 200 OK runs.
+# - Keep the workflow here disabled, or enable it only as a single-ping backup: never add a job that loops
+#   inside itself to hold the window, because one GitHub run then keeps the container, and the database with it,
+#   awake for hours.
+#
+# The job below sends one GET to /healthz, which warms the Render container without querying the API or Neon.
+# It never calls UptimeRobot and never changes monitor state, so Neon can still scale to zero.
+name: Keep warm
+
+on:
+  schedule:
+    - cron: '7,22,37,52 5-20 * * *'
   workflow_dispatch: {}
 
 permissions:
   contents: read
 
+concurrency:
+  group: keep-warm
+  cancel-in-progress: false
+
 jobs:
   window:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    concurrency:
-      group: keep-warm-ping
-      cancel-in-progress: false
     steps:
       - name: Warm Render only during the Cairo window
         shell: bash
@@ -72,44 +102,3 @@ jobs:
             200*) ;;
             *) echo "keep-warm ${url} did not answer 200: ${code}" >&2; exit 1 ;;
           esac
-
-  hold:
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
-    concurrency:
-      group: keep-warm-hold
-      cancel-in-progress: true
-    steps:
-      - name: Ping every 10 minutes until the Cairo window ends
-        shell: bash
-        run: |
-          set -uo pipefail
-
-          url="https://motobas-web.onrender.com/healthz"
-          # GitHub's hard cap is 360 minutes per job; stop at 350 so this job ends cleanly and the next
-          # scheduled run takes over instead of being killed mid-loop.
-          stop_at=$(( $(date -u +%s) + 21000 ))
-
-          while :; do
-            cairo_hour=$(TZ=Africa/Cairo date +%-H)
-
-            if [ "$cairo_hour" -eq 8 ]; then
-              echo "Cairo $(TZ=Africa/Cairo date '+%H:%M:%S'): waiting for the 09:00 start"
-              sleep 300
-              continue
-            fi
-
-            if [ "$cairo_hour" -lt 9 ] || [ "$cairo_hour" -ge 21 ]; then
-              echo "Cairo $(TZ=Africa/Cairo date '+%Y-%m-%d %H:%M:%S %Z'): outside 09:00-21:00; ending the loop"
-              exit 0
-            fi
-
-            if [ "$(date -u +%s)" -ge "$stop_at" ]; then
-              echo "Reached the 350-minute cap; the next scheduled run continues the window"
-              exit 0
-            fi
-
-            code=$(curl -sS --request GET -o /dev/null -w "%{http_code} %{time_total}s" --max-time 180 "$url" || echo "no-answer")
-            echo "keep-warm $(TZ=Africa/Cairo date '+%Y-%m-%d %H:%M:%S %Z') ${url} -> ${code}"
-            sleep 600
-          done
