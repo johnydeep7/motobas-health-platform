@@ -20,8 +20,12 @@ export const FEATURE_NAME_MAX = 120;
 export const FEATURE_LINE_MAX = 300;
 export const STAGE_REASON_MAX = 300;
 
-/** How many features a card lists before it stops: his «أهم ٣ أو ٤ بنود» on the card. */
-export const CARD_ITEMS_MAX = 4;
+/**
+ * How many features a card lists before it stops. Six lines fit; a stage with more says «وغيرها» under the list and the
+ * full list lives on the stage's own page — so a card never breaks or cuts a stage off silently however many features
+ * he adds tomorrow.
+ */
+export const CARD_ITEMS_MAX = 6;
 
 /** A minute, the same as every other public settings read: short enough that his save shows on the next visit. */
 export const PLAN_STAGES_CACHE_SECONDS = 60;
