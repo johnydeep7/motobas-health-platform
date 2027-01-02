@@ -93,13 +93,13 @@ describe('map links', () => {
   });
 
   it('opens the exact point in the visitor map app', () => {
-    expect(mapLink(31.2456, 30.5234)).toBe('https://www.google.com/maps/search/?api=1&query=31.2456%2C30.5234');
+    expect(mapLink(31.2456, 30.5234)).toBe('https://www.google.com/maps/dir/?api=1&destination=31.2456%2C30.5234');
   });
 
   it('searches by the address text when there is no point', () => {
     const url = addressMapLink('معمل الشرق', 'شارع الجمهورية', 'مطوبس');
-    expect(url.startsWith('https://www.google.com/maps/search/?api=1&query=')).toBe(true);
-    expect(decodeURIComponent(url.split('query=')[1])).toBe('معمل الشرق شارع الجمهورية مطوبس مطوبس');
+    expect(url.startsWith('https://www.google.com/maps/dir/?api=1&destination=')).toBe(true);
+    expect(decodeURIComponent(url.split('destination=')[1])).toBe('معمل الشرق شارع الجمهورية مطوبس مطوبس');
   });
 
   it('encodes shared text for WhatsApp', () => {

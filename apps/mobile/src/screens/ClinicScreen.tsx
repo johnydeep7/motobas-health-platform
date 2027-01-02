@@ -78,10 +78,11 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
       </ScrollView>
     );
 
-  const mapUrl =
+  const mapDestination =
     c.latitude !== null && c.longitude !== null
-      ? `https://www.google.com/maps/search/?api=1&query=${c.latitude}%2C${c.longitude}`
-      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.organization.name} ${c.addressLine} ${c.village.nameAr} مطوبس`)}`;
+      ? `${c.latitude}%2C${c.longitude}`
+      : encodeURIComponent(`${c.organization.name} ${c.addressLine} ${c.village.nameAr} مطوبس`);
+  const mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${mapDestination}`;
   const asService = (s: Clinic['services'][number]): Service => ({
     id: s.id,
     bookingMode: s.bookingMode as Service['bookingMode'],

@@ -27,7 +27,7 @@ export type ResultCardPlace = {
 
 /** A maps search built from the place name and village, so the visitor can get directions in one tap. */
 export const mapsHref = (name: string, village: string) =>
-  'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${village} مطوبس`);
+  'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(`${name} ${village} مطوبس`);
 
 /** The card's own words for WhatsApp: the name, the village, and the absolute page link, so the message works anywhere. */
 export const shareHref = (id: string, name: string, village: string) =>

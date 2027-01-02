@@ -78,7 +78,7 @@ describe('handing a place to someone else', () => {
     render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
 
     const map = screen.getByRole('link', { name: 'الخريطة' });
-    expect(map.getAttribute('href')).toContain('google.com/maps/search');
+    expect(map.getAttribute('href')).toContain('google.com/maps/dir');
     expect(decodeURIComponent(map.getAttribute('href') ?? '')).toContain('عيادة النور مطوبس');
   });
 });
@@ -99,7 +99,7 @@ describe('the place page keeps both buttons next to the phone', () => {
 
     const directions = screen.getByRole('link', { name: 'الاتجاهات' });
     const href = decodeURIComponent(directions.getAttribute('href') ?? '');
-    expect(href).toContain('google.com/maps/search');
+    expect(href).toContain('google.com/maps/dir');
     expect(href).toContain('صيدلية الشفا');
     expect(href).toContain('مطوبس');
   });

@@ -12,7 +12,7 @@ export const telHref = (phone: string) => {
 export const isMobile = (phone: string) => /^01[0125]\d{8}$/.test(phone.replace(/\D/g, ''));
 export const waHref = (phone: string) => 'https://wa.me/20' + phone.replace(/\D/g, '').slice(1);
 export const mapsHref = (name: string, address: string, village: string) =>
-  'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${address} ${village} مطوبس`);
+  'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(`${name} ${address} ${village} مطوبس`);
 /** The same public page the web shows for a place, so a shared link opens something real. */
 export const placeWebUrl = (id: string) => `https://motobas-web.onrender.com/directory/place?id=${encodeURIComponent(id)}`;
 

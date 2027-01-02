@@ -23,7 +23,7 @@ const telHref = (phone: string) => {
 const isMobile = (phone: string) => /^01[0125]\d{8}$/.test(phone.replace(/\D/g, ''));
 const waHref = (phone: string) => 'https://wa.me/20' + phone.replace(/\D/g, '').slice(1);
 const mapsHref = (name: string, village: string) =>
-  'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${village} مطوبس`);
+  'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(`${name} ${village} مطوبس`);
 
 /** Browse-only list of medical places, same wording as the web directory. Each card opens the place's own page. */
 export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {

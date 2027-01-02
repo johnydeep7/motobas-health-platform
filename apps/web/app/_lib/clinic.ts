@@ -27,12 +27,12 @@ export function osmEmbedUrl(lat: number, lng: number): string {
 
 /** Opens the exact point in whichever map app the visitor has. */
 export function mapLink(lat: number, lng: number): string {
-  return `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lng}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat}%2C${lng}`;
 }
 
 /** No coordinates yet: search by the address text the clinic gave, instead of inventing a point. */
 export function addressMapLink(name: string, address: string, village: string): string {
-  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${address} ${village} مطوبس`);
+  return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(`${name} ${address} ${village} مطوبس`);
 }
 
 export function whatsappShareLink(text: string): string {
