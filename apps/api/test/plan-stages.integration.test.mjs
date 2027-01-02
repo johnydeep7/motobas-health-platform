@@ -99,7 +99,8 @@ test('a site that never saved a stage shows the two stages that are on, with his
     'while the switch is off the answer carries no number',
   );
   assert.ok(!JSON.stringify(body).includes('%'), 'no percentage is published');
-  for (const stage of body.stages) assert.ok(stage.items.length > 0 && stage.items.length <= 4, stage.key);
+  // The card holds at most six lines and says «وغيرها» when a stage has more, so a stage with eight features never breaks it.
+  for (const stage of body.stages) assert.ok(stage.items.length > 0 && stage.items.length <= 6, stage.key);
 });
 
 test('the price switch is the only thing that decides whether a price is published', async () => {
