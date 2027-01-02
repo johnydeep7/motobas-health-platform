@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { AuditActorType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeaturesService } from '../growth/features.service';
@@ -88,7 +88,10 @@ export class ReportsService {
     if (scope.organizationId) {
       const org = await this.prisma.organization.findUnique({ where: { id: scope.organizationId }, select: { plan: true } });
       if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
-      if (org.plan === 'FREE') throw new ForbiddenException(await this.stages.reportsUpgradeMessage());
+      // «التقارير في المجاني»: the full report is closed on the free plan, but the clinic is not shown an empty wall.
+      // It reads its own real numbers for this month — visits, no-shows and the average wait — and the sentence that
+      // says where the rest opens. The numbers are the clinic's own, counted the same way the full report counts them.
+      if (org.plan === 'FREE') return this.freeReportSummary(scope.organizationId);
     }
     const window = this.patientWindow(query);
     const range = this.range(window.from, window.to);
@@ -253,6 +256,46 @@ export class ReportsService {
   }
 
   /** Every read of a report is in the audit log: who read it, and over what window. */
+  /**
+   * What a clinic on the free plan reads when it opens its reports: three real numbers for this month and the words
+   * that say where the full report opens. Nothing here is invented — a month with no visits answers zeros, and a wait
+   * nobody recorded answers null rather than a made-up average.
+   */
+  private async freeReportSummary(organizationId: string) {
+    const message = await this.stages.reportsUpgradeMessage();
+    const now = new Date();
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const where = { branchService: { branch: { organizationId } }, confirmedStartAt: { gte: monthStart, lte: now } };
+    const [visits, noShows, closed] = await Promise.all([
+      this.prisma.booking.count({ where: { ...where, status: 'COMPLETED' } }),
+      this.prisma.booking.count({ where: { ...where, status: 'NO_SHOW' } }),
+      this.prisma.booking.findMany({ where: { ...where, status: 'COMPLETED' }, select: { id: true }, take: 2000 }),
+    ]);
+    // «متوسط الانتظار»: from the moment reception marked the patient arrived to the moment the visit was closed. A
+    // visit with no check-in has no wait to average, so it is left out rather than counted as zero.
+    const ids = closed.map((row) => row.id);
+    const events = ids.length
+      ? await this.prisma.bookingEvent.findMany({
+          where: { bookingId: { in: ids }, eventType: { in: ['BOOKING_CHECKED_IN', 'BOOKING_COMPLETED'] } },
+          select: { bookingId: true, eventType: true, createdAt: true },
+          orderBy: { createdAt: 'asc' },
+        })
+      : [];
+    const waits: number[] = [];
+    for (const id of ids) {
+      const mine = events.filter((event) => event.bookingId === id);
+      const inAt = mine.find((event) => event.eventType === 'BOOKING_CHECKED_IN')?.createdAt;
+      const doneAt = mine.find((event) => event.eventType === 'BOOKING_COMPLETED')?.createdAt;
+      if (inAt && doneAt && doneAt > inAt) waits.push((doneAt.getTime() - inAt.getTime()) / 60_000);
+    }
+    const avgWaitMinutes = waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : null;
+    return {
+      locked: true as const,
+      message,
+      summary: { month: monthStart.toISOString().slice(0, 7), visits, noShows, avgWaitMinutes },
+    };
+  }
+
   private auditRead(action: string, scope: ReportScope, actor: ReportActor, metadata: Record<string, string | number | boolean>) {
     return this.prisma.auditLog.create({
       data: {

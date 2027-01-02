@@ -182,12 +182,19 @@ test('another clinic does not read this one', async () => {
   assert.equal(r.status, 403);
 });
 
-test('a clinic on the free plan gets no report, and the refusal says why', async () => {
+test('a clinic on the free plan reads its own real numbers for the month, locked, and the sentence says where the rest opens', async () => {
   await prisma.organization.update({ where: { id: ctx.org.id }, data: { plan: 'FREE' } });
   const r = await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01`);
-  assert.equal(r.status, 403);
+  assert.equal(r.status, 200, await r.clone().text());
   const body = await r.json();
-  assert.match(body.message, /المستوى الأول/, 'the refusal names the level the reports start at: ' + JSON.stringify(body));
+  assert.equal(body.locked, true);
+  assert.match(body.message, /المستوى الأول/, 'the lock names the level the reports start at: ' + JSON.stringify(body));
+  assert.equal(typeof body.summary.visits, 'number');
+  assert.equal(typeof body.summary.noShows, 'number');
+  assert.ok(body.summary.avgWaitMinutes === null || typeof body.summary.avgWaitMinutes === 'number');
+  assert.match(body.summary.month, /^\d{4}-\d{2}$/);
+  // The locked answer carries no visits list: the numbers are the clinic's own, the rows stay behind the plan.
+  assert.equal(body.rows, undefined);
   const org = await prisma.organization.findUnique({ where: { id: ctx.org.id }, select: { verificationStatus: true } });
   assert.equal(org.verificationStatus, 'VERIFIED');
   await prisma.organization.update({ where: { id: ctx.org.id }, data: { plan: 'TIER_1' } });
