@@ -21,6 +21,15 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # react-native بيقول minor في السيمفير، بس 0.88 -> 0.89 شال ReactActivityDelegate.fabricEnabled،
+    # وMainActivity اللي expo prebuild بيولّده بقى مش بيتصرّف (run 53224470695: Unresolved reference
+    # 'fabricEnabled'). expo هو اللي بيحدد نسخة react-native اللي بيشتغل عليها، فالموبايل بيتحرك لما
+    # expo يتحرك مش قبله. الباتشات بتعدّي عادي.
+    ignore:
+      - dependency-name: react-native
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
     groups:
       npm-mobile:
         patterns:
