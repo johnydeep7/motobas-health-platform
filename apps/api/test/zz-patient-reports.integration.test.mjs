@@ -201,8 +201,18 @@ test('a clinic on the free plan reads its own real numbers for the month, locked
   // «متوسط الانتظار»: a visit checked in and then closed this month gives a real number; the count is the clinic's own.
   const now = new Date();
   const started = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 9));
+  const seenSlot = await prisma.availabilitySlot.create({
+    data: {
+      branchServiceId: ctx.offering.id,
+      slotKey: randomUUID(),
+      startsAt: started,
+      endsAt: new Date(started.getTime() + 30 * 60_000),
+    },
+    select: { id: true },
+  });
   const seen = await prisma.booking.create({
     data: {
+      slotId: seenSlot.id,
       publicReference: `MTB-${randomUUID().slice(0, 8).toUpperCase()}`,
       patientNameSnapshot: 'منى حسن',
       patientPhoneSnapshot: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'),
