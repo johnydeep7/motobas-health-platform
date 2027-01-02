@@ -127,3 +127,34 @@ describe('«الروشتة» - read only', () => {
     expect(await screen.findByLabelText('اسم الدوا 1')).toBeInTheDocument();
   });
 });
+
+describe('«كود الصيدلي» in the doctor screen', () => {
+  it('sends the chosen duration with the save, and shows the code and its end time once it exists', async () => {
+    const token = 'a'.repeat(32);
+    const { call, writes } = stub({
+      write: {
+        ok: true,
+        status: 200,
+        data: view({ prescription: saved, share: { token, expiresAt: '2027-01-05T10:00:00.000Z' } }),
+      },
+    });
+    render(<PrescriptionPanel bookingId="b1" call={call} />);
+    fireEvent.change(await screen.findByLabelText('اسم الدوا 1'), { target: { value: 'أوجمنتين' } });
+    fireEvent.change(screen.getByLabelText('كود الصيدلي — لمدة قد إيه؟'), { target: { value: '3' } });
+    fireEvent.click(screen.getByText('احفظ الروشتة'));
+
+    await waitFor(() => expect(writes.length).toBe(1));
+    expect(writes[0].body.shareDays).toBe(3);
+    expect(await screen.findByText(/كود الصيدلي شغال لحد/)).toBeInTheDocument();
+    expect(screen.getByText(token)).toBeInTheDocument();
+  });
+
+  it('leaves the code as it is when the doctor did not choose a duration', async () => {
+    const { call, writes } = stub({});
+    render(<PrescriptionPanel bookingId="b1" call={call} />);
+    fireEvent.change(await screen.findByLabelText('اسم الدوا 1'), { target: { value: 'بنادول' } });
+    fireEvent.click(screen.getByText('احفظ الروشتة'));
+    await waitFor(() => expect(writes.length).toBe(1));
+    expect('shareDays' in writes[0].body).toBe(false);
+  });
+});

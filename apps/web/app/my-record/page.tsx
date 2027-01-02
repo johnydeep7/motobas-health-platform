@@ -10,6 +10,7 @@ import { serverErrorText } from '../_lib/server-error';
 import SiteHeader from '../_components/SiteHeader';
 import MedicalRecordPanel, { type MedicalRecord } from '../_components/MedicalRecordPanel';
 import EntryScreen from './EntryScreen';
+import PrescriptionShare from '../_components/PrescriptionShare';
 import { useConfirm } from '../_lib/use-confirm';
 
 /**
@@ -50,6 +51,7 @@ type PatientPrescription = {
   updatedAt: string;
   doctorName: string | null;
   placeName: string | null;
+  share: { token: string; expiresAt: string } | null;
   items: { id: string; name: string; dose: string | null; duration: string | null; instructions: string | null; dispensed: boolean }[];
 };
 
@@ -455,6 +457,7 @@ export default function MyRecordPage() {
                   ))}
                 </ul>
                 {rx.notes && <p className="note">{rx.notes}</p>}
+                {rx.share && <PrescriptionShare token={rx.share.token} expiresAt={rx.share.expiresAt} />}
               </li>
             ))}
           </ul>

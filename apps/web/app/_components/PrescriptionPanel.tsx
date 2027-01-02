@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { absoluteUrl } from '../_lib/site';
 import { arabicDateTime } from '../_lib/digits';
 import { serverErrorText } from '../_lib/server-error';
 
@@ -35,6 +37,7 @@ export type PrescriptionViewResponse = {
   bookingId: string;
   patientName: string;
   editable: boolean;
+  share: { token: string; expiresAt: string } | null;
   prescription: PrescriptionView | null;
 };
 
@@ -64,6 +67,9 @@ export default function PrescriptionPanel({ bookingId, call, onSaved }: { bookin
   const [err, setErr] = useState('');
   /** The switch is closed on this clinic, so the panel is not on the screen at all. */
   const [closed, setClosed] = useState(false);
+  /** «كود الصيدلي»: how long the code lives — one day, three, or seven — and the QR the patient shows. */
+  const [shareDays, setShareDays] = useState<'' | '1' | '3' | '7'>('');
+  const [qr, setQr] = useState('');
 
   const load = useCallback(async () => {
     const r = await call(`/doctor-me/bookings/${bookingId}/prescription`);
@@ -87,6 +93,18 @@ export default function PrescriptionPanel({ bookingId, call, onSaved }: { bookin
     void load();
   }, [load]);
 
+  const share = view?.share ?? null;
+  useEffect(() => {
+    if (!share) {
+      setQr('');
+      return;
+    }
+    // PNG rather than a markup string: nothing here is HTML, so nothing here can be read as HTML.
+    void QRCode.toDataURL(absoluteUrl(`/pharmacy/scan?t=${share.token}`), { margin: 1, errorCorrectionLevel: 'M', width: 320 })
+      .then(setQr)
+      .catch(() => setQr(''));
+  }, [share]);
+
   if (closed) return null;
 
   const editable = view?.editable ?? false;
@@ -102,6 +120,7 @@ export default function PrescriptionPanel({ bookingId, call, onSaved }: { bookin
     const r = await call(`/doctor-me/bookings/${bookingId}/prescription`, 'PUT', {
       diagnosisAr: diagnosis,
       notesAr: notes,
+      ...(shareDays ? { shareDays: Number(shareDays) } : {}),
       items: rows
         .filter((row) => row.name.trim().length > 0)
         .map((row) => ({
@@ -187,6 +206,15 @@ export default function PrescriptionPanel({ bookingId, call, onSaved }: { bookin
             <span>ملاحظات للمريض</span>
             <textarea value={notes} maxLength={1200} rows={3} onChange={(e) => setNotes(e.target.value)} />
           </label>
+          <label className="field">
+            <span>كود الصيدلي — لمدة قد إيه؟</span>
+            <select value={shareDays} onChange={(e) => setShareDays(e.target.value as '' | '1' | '3' | '7')}>
+              <option value="">من غير كود</option>
+              <option value="1">يوم</option>
+              <option value="3">٣ أيام</option>
+              <option value="7">٧ أيام</option>
+            </select>
+          </label>
           <button type="button" className="btn btn-accent" disabled={busy} onClick={() => void save()}>
             {busy ? 'بيتحفظ…' : saved ? 'احفظ التعديل' : 'احفظ الروشتة'}
           </button>
@@ -211,6 +239,15 @@ export default function PrescriptionPanel({ bookingId, call, onSaved }: { bookin
         <p className="note">مفيش روشتة على الزيارة دي.</p>
       )}
       {saved && <p className="note">آخر حفظ: {arabicDateTime(saved.updatedAt)}</p>}
+      {share && (
+        <div className="rx-share">
+          <p className="note">كود الصيدلي شغال لحد {arabicDateTime(share.expiresAt)}. المريض يعرض الكود ده للصيدلي.</p>
+          {qr && <img src={qr} alt="كود الصيدلي" width={160} height={160} />}
+          <p className="note" dir="ltr">
+            {share.token}
+          </p>
+        </div>
+      )}
       {msg && <p className="ok">{msg}</p>}
       {err && <p className="err">{err}</p>}
     </div>

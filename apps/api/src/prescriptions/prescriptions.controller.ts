@@ -1,7 +1,10 @@
-import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpException, HttpStatus, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import { clientIp } from '../common/client-ip';
+import { getRateStore } from '../common/rate-limit';
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { PrescriptionsService } from './prescriptions.service';
-import { SavePrescriptionDto } from './prescriptions.dto';
+import { DispensePrescriptionItemDto, SavePrescriptionDto } from './prescriptions.dto';
 import { PublicManageBookingDto } from '../booking/booking-lifecycle.dto';
 
 /**
@@ -66,4 +69,35 @@ export class ManagedPrescriptionsController {
   read(@Body() body: PublicManageBookingDto) {
     return this.prescriptions.forManaged(body.publicReference, body.manageToken);
   }
+}
+
+/**
+ * «الصيدلي»: the pharmacist's side, opened with the code alone — no account, no login.
+ *
+ * The code is the whole permission, so every route here is throttled by address: a code is 32 random characters and
+ * guessing one is hopeless, but a leaked code should not let a stranger mark a whole list in a second.
+ */
+@Controller()
+export class PharmacyPrescriptionsController {
+  constructor(private readonly prescriptions: PrescriptionsService) {}
+
+  @Get('public/prescription/:token')
+  @Header('Cache-Control', 'no-store')
+  async read(@Param('token') token: string, @Req() req: Request) {
+    await throttle(`rx-read:${clientIp(req)}`, 120);
+    return this.prescriptions.forPharmacist(token);
+  }
+
+  @Post('pharmacy/prescriptions/:token/dispense')
+  @Header('Cache-Control', 'no-store')
+  async dispense(@Param('token') token: string, @Body() body: DispensePrescriptionItemDto, @Req() req: Request) {
+    await throttle(`rx-dispense:${clientIp(req)}`, 240);
+    return this.prescriptions.dispense(token, body.itemId);
+  }
+}
+
+/** A per-address ceiling, the same shape the patient entry door uses. */
+async function throttle(key: string, perHour: number) {
+  const { count } = await getRateStore().hit(key, 60 * 60 * 1000);
+  if (count > perHour) throw new HttpException('حاول بعد شوية.', HttpStatus.TOO_MANY_REQUESTS);
 }
