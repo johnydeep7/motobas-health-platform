@@ -1,13 +1,17 @@
 # Keep the free Render service warm during the hours the site is expected to be used.
-# (Edited on 29 December 2026 so GitHub re-reads this file and registers its schedule.)
 #
-# This file is the replacement for warm-window.yml, which GitHub's scheduler stopped running after that workflow
-# was disabled by hand and re-enabled: it stayed `active` and never produced a scheduled run again, while
-# workflows that were never disabled kept firing. A new file is a new workflow identity, so its schedule is
-# registered from scratch.
+# History:
+# - warm-window.yml was disabled by hand and re-enabled; GitHub kept it `active` but never produced a scheduled
+#   run again, while workflows that were never disabled kept firing. A new file is a new workflow identity, so
+#   this file registers its schedule from scratch.
+# - GitHub's scheduler is throttled: this cron has produced about three runs a day, with gaps of 5 to 13 hours.
+#   A schedule alone therefore cannot hold the 09:00-21:00 Cairo window. The `hold` job below is the fallback:
+#   one run loops for up to 350 minutes and pings every 10 minutes, so a single throttled run still covers a
+#   long stretch of the window. The external cron (cron-job.org, every 5 minutes, 09:00-21:00 Cairo) is the
+#   primary warmer; this workflow is the backup.
 #
-# It sends one GET to /healthz on motobas-web, which warms the Render container without querying the API or Neon.
-# It never calls UptimeRobot and never changes monitor state, so Neon can still scale to zero.
+# Every job sends one GET to /healthz on motobas-web, which warms the Render container without querying the API
+# or Neon. Nothing here calls UptimeRobot or changes monitor state, so the database can still scale to zero.
 name: Keep warm
 
 on:
@@ -18,14 +22,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: keep-warm
-  cancel-in-progress: false
-
 jobs:
   window:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: keep-warm-ping
+      cancel-in-progress: false
     steps:
       - name: Warm Render only during the Cairo window
         shell: bash
@@ -69,3 +72,44 @@ jobs:
             200*) ;;
             *) echo "keep-warm ${url} did not answer 200: ${code}" >&2; exit 1 ;;
           esac
+
+  hold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    concurrency:
+      group: keep-warm-hold
+      cancel-in-progress: true
+    steps:
+      - name: Ping every 10 minutes until the Cairo window ends
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          url="https://motobas-web.onrender.com/healthz"
+          # GitHub's hard cap is 360 minutes per job; stop at 350 so this job ends cleanly and the next
+          # scheduled run takes over instead of being killed mid-loop.
+          stop_at=$(( $(date -u +%s) + 21000 ))
+
+          while :; do
+            cairo_hour=$(TZ=Africa/Cairo date +%-H)
+
+            if [ "$cairo_hour" -eq 8 ]; then
+              echo "Cairo $(TZ=Africa/Cairo date '+%H:%M:%S'): waiting for the 09:00 start"
+              sleep 300
+              continue
+            fi
+
+            if [ "$cairo_hour" -lt 9 ] || [ "$cairo_hour" -ge 21 ]; then
+              echo "Cairo $(TZ=Africa/Cairo date '+%Y-%m-%d %H:%M:%S %Z'): outside 09:00-21:00; ending the loop"
+              exit 0
+            fi
+
+            if [ "$(date -u +%s)" -ge "$stop_at" ]; then
+              echo "Reached the 350-minute cap; the next scheduled run continues the window"
+              exit 0
+            fi
+
+            code=$(curl -sS --request GET -o /dev/null -w "%{http_code} %{time_total}s" --max-time 180 "$url" || echo "no-answer")
+            echo "keep-warm $(TZ=Africa/Cairo date '+%Y-%m-%d %H:%M:%S %Z') ${url} -> ${code}"
+            sleep 600
+          done
