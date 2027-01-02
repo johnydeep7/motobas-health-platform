@@ -93,6 +93,18 @@ export default function PrescriptionPanel({ bookingId, call, onSaved }: { bookin
     void load();
   }, [load]);
 
+  const share = view?.share ?? null;
+  useEffect(() => {
+    if (!share) {
+      setQr('');
+      return;
+    }
+    // PNG rather than a markup string: nothing here is HTML, so nothing here can be read as HTML.
+    void QRCode.toDataURL(absoluteUrl(`/pharmacy/scan?t=${share.token}`), { margin: 1, errorCorrectionLevel: 'M', width: 320 })
+      .then(setQr)
+      .catch(() => setQr(''));
+  }, [share]);
+
   if (closed) return null;
 
   const editable = view?.editable ?? false;
@@ -129,18 +141,6 @@ export default function PrescriptionPanel({ bookingId, call, onSaved }: { bookin
     setMsg('الروشتة اتحفظت، والمريض بيشوفها في حسابه.');
     onSaved?.();
   };
-
-  const share = view?.share ?? null;
-  useEffect(() => {
-    if (!share) {
-      setQr('');
-      return;
-    }
-    // PNG rather than a markup string: nothing here is HTML, so nothing here can be read as HTML.
-    void QRCode.toDataURL(absoluteUrl(`/pharmacy/scan?t=${share.token}`), { margin: 1, errorCorrectionLevel: 'M', width: 320 })
-      .then(setQr)
-      .catch(() => setQr(''));
-  }, [share]);
 
   return (
     <div className="rx-panel">
