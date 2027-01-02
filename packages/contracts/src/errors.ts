@@ -1160,6 +1160,10 @@ export const API_ERRORS: Record<string, Entry> = {
     ar: 'القالب ده مش موجود.',
     en: 'Template not found',
   },
+  FEATURE_CLOSED: {
+    ar: 'الخدمة دي مقفولة دلوقتي. جرّب تاني بعد شوية.',
+    en: 'This feature is closed right now',
+  },
   WAITLIST_OFFER_NOT_FOUND: {
     ar: 'العرض ده مش موجود.',
     en: 'Offer not found',

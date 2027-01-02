@@ -32,6 +32,11 @@ export const SOLD_FEATURE_STAGE: Record<string, string> = {
   VISIT_BIRTH_FACTS: 'SUPPORT',
   VISIT_DIAGNOSIS_TAG: 'SUPPORT',
   DOCTOR_VIDEOS: 'YOURS',
+  // دول أدوات المكان نفسه، وبيبدأوا من أول مرحلة عشان مفيش عيادة تخسر حاجة شغالة عندها دلوقتي، وبرضه لهم مرحلة
+  // يقدر يتحركوا منها بعدين من غير كود.
+  LAB_QUEUES: 'START',
+  DIRECT_WHATSAPP: 'START',
+  PLACE_OFFERS: 'START',
 };
 
 export const isSoldFeature = (key: string): boolean => Object.hasOwn(SOLD_FEATURE_STAGE, key);

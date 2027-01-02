@@ -2265,6 +2265,9 @@ export class BookingService {
    * on screens that get shared.
    */
   async submitReview(reference: string, token: string, rating: number, comment?: string) {
+    // تقييمات المرضى ليها مفتاح: مقفول = مفيش تقييم جديد بيتقبل، والقديم بيفضل زي ما هو.
+    if (!(await this.features.isOn('PATIENT_RATINGS')))
+      throw new BadRequestException({ code: 'FEATURE_CLOSED', message: 'Feature closed' });
     const booking = await this.findPublicManaged(reference, token);
     const row = await this.prisma.booking.findUnique({
       where: { id: booking.id },
