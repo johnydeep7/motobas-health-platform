@@ -46,3 +46,18 @@
 ## قايمة الانتظار
 
 قايمة الانتظار ليها مفتاحها الخاص في `apps/api/src/waitlist/waitlist.settings.ts` (مع عدد اللي بيتبلغوا ونص الإشعار). توحيدها على نفس الجدول ده محتاج تعديل تاب «قايمة الانتظار» في اللوحة معاه في نفس الـPR، ولسه مفتوح.
+
+## حالة المفاتيح على الحي وقرارها (٢ يناير ٢٠٢٧)
+
+قراءة `feature_switches` على الإنتاج يوم ٢ يناير ٢٠٢٧: **١٥ مفتاح مفتوح و١٧ مقفول**، وكل واحد منهم له قرار أو سبب مكتوب:
+
+| الحالة | المفاتيح | القرار / السبب |
+|---|---|---|
+| مفتوح بقرار | `BOOKING_WHATSAPP_CODE` | قرار أحمد ١ يناير ٢٠٢٧: يفضل مفتوح. |
+| مقفول بقرار | `VISIT_LOG` | قرار أحمد ١ يناير ٢٠٢٧: يفضل مقفول لحد ما الملف الطبي يتعتمد. |
+| مفتوح بضغطة من اللوحة | `ADS_SEARCH_TOP` · `DIRECTORY_BOOK_SHEET` · `DIRECTORY_FILTER_DAY` · `DIRECTORY_MAP` · `FACILITY_CARD` · `FACILITY_CARD_PHOTO` · `HOURLY_REPORTS` · `LIVE_QUEUE` · `SPECIALTY_BROWSE` | اتفتحوا من «المفاتيح والمساحات» بين ١٤ و٢٧ ديسمبر، وكل ضغطة ليها صف في سجل المراجعة (`FeatureSwitch`). |
+| مفتوح افتراضيًا | `LAB_QUEUES` · `DIRECT_WHATSAPP` · `ANNOUNCEMENTS` · `PATIENT_RATINGS` · `PLACE_OFFERS` | كانوا شغالين على الموقع قبل ما يبقى لهم مفتاح — `FEATURE_DEFAULT_ON`. |
+| مقفول ومتساب مقفول | `ADS_HOME_BANNER` · `ADS_HOME_CHIPS_BANNER` · `DOCTOR_VIDEOS` · `FACILITY_REVIEW` · `FEATURED_PLACEMENT` · `MODULE_DENTAL` · `PATIENT_ACCOUNT` · `VISIT_BIRTH_FACTS` · `VISIT_DIAGNOSIS_TAG` | اتقفلوا من اللوحة بعد التجربة (سجل المراجعة)، أو لسه ما اتفتحوش. |
+| مقفول افتراضيًا (جديد) | `PATIENT_MEDICAL_RECORD` · `MODULE_PHYSIO` · `VISIT_FOLLOW_UP` · `VISIT_ATTACHMENTS` · `SPECIALTY_VISIT_FORMS` · `PRESCRIPTIONS` · `PHARMACY_ORDERS` | كل مفتاح جديد بيبدأ مقفول. |
+
+مفيش مفتاح على الحي في حالة من غير قرار أو سبب مسجّل.
