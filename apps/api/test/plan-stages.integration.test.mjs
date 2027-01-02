@@ -117,7 +117,7 @@ test('the price switch is the only thing that decides whether a price is publish
   const shown = await publicRead();
   assert.equal(shown.showPrices, true);
   assert.equal(shown.stages.find((stage) => stage.key === 'SUBSCRIBER').priceText, '249 جنيه في الشهر');
-  assert.equal(shown.stages.find((stage) => stage.key === 'START').priceText, 'مجاني لمدة 2 أسابيع');
+  assert.equal(shown.stages.find((stage) => stage.key === 'START').priceText, 'مجاني');
   const admin = await (await adminCall('GET', '/platform-admin/manage/plan-stages')).json();
   assert.equal(admin.showPricesOnSite, true, 'the panel reads the same switch');
   const rows = await auditRows('PlanSettings');
@@ -255,21 +255,27 @@ test('a feature is opened and closed from the same screen, and the switch keeps 
   assert.equal((await (await call(live, J, 'GET', '/public/features')).json()).switches.VISIT_LOG, false);
 });
 
-test('the trial length is one number, saved from this screen and read by the trial card', async () => {
+test('the free stage is permanent, and a stage the owner marks as a trial still says its length', async () => {
   const saved = await adminCall('PATCH', '/platform-admin/manage/plan-stages', { trialDays: 21 });
   assert.equal(saved.status, 200);
   const body = await publicRead();
   assert.equal(body.trialDays, 21);
-  // The trial card says its length in words only while prices may be shown: the same switch governs the free card's
-  // line, because «مجاني لمدة 3 أسابيع» is a price line too.
+  // «بداية ميعاد» مجاني دائم: مفيش تجربة بتنتهي، فالكارت بيقول «مجاني» مش «مجاني لمدة …». والسطر ده بيظهر بس
+  // لما الأسعار مسموح تظهر، زي أي سطر سعر تاني.
   assert.equal(body.stages.find((stage) => stage.key === 'START').priceText, null);
   await adminCall('PATCH', '/platform-admin/manage/plan-stages', { showPricesOnSite: true });
+  assert.equal((await publicRead()).stages.find((stage) => stage.key === 'START').priceText, 'مجاني');
+  // ومفتاح «مرحلة التجربة المجانية» لسه شغال: لو المالك علّمه على مرحلة، الكارت بيقول مدتها.
+  const marked = await adminCall('PATCH', '/platform-admin/manage/plan-stages', { stages: [{ key: 'START', isTrial: true }] });
+  assert.equal(marked.status, 200);
   assert.equal(
     (await publicRead()).stages.find((stage) => stage.key === 'START').priceText,
     'مجاني لمدة 3 أسابيع',
-    'with the switch on, the card says how long the trial runs',
+    'with the trial box ticked, the card says how long the trial runs',
   );
+  await adminCall('PATCH', '/platform-admin/manage/plan-stages', { stages: [{ key: 'START', isTrial: false }] });
   await adminCall('PATCH', '/platform-admin/manage/plan-stages', { showPricesOnSite: false });
+  assert.equal((await publicRead()).stages.find((stage) => stage.key === 'START').priceText, null);
   assert.equal((await (await call(live, J, 'GET', '/public/plan-settings')).json()).trialDays, 21, 'the plans row moved too');
 });
 

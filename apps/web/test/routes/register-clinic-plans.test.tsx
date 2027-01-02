@@ -89,8 +89,8 @@ describe('«سجّل عيادتك» - the packages', () => {
     expect(line!.textContent).toContain('الأسعار بتبدأ من');
     expect(line!.textContent).toContain('٢٠٠');
     expect(line!.textContent).toContain('جنيه في الشهر');
-    // The trial's own length comes from the same answer.
-    expect(line!.textContent).toContain('٢٨');
+    // المجاني دائم: السطر ما بيوعدش بتجربة بتنتهي.
+    expect(line!.textContent).not.toContain('تجرب');
   });
 
   it('says nothing about a starting price while the price switch is off', async () => {

@@ -55,7 +55,9 @@ export const STAGE_DEFAULTS: readonly StageDefault[] = [
     // A free stage has no yearly figure: a year of nothing is not a price, and a card that printed one would be noise.
     yearlyPriceEgp: null,
     plan: 'FREE',
-    isTrial: true,
+    // المجاني دائم: مفيش تجربة بتنتهي. اللي بيحدّه سقف الحجوزات الشهري (٣٠٠ افتراضيًا) واللي المالك بيعدّله من اللوحة.
+    // isTrial هنا معناها إن الكارت بيقول «مجاني لمدة …» بدل «مجاني»، فسايبينها false للمرحلة دي.
+    isTrial: false,
     isVisible: true,
   },
   {

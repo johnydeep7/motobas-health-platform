@@ -82,9 +82,6 @@ export default function RegisterClinicPage() {
   const [showPrices, setShowPrices] = useState(false);
   // The one-time fee and the pilot count travel with the same switch: while prices are off the API sends neither.
   const [setupFeeText, setSetupFeeText] = useState<string | null>(null);
-  // The trial's length in days, as the server publishes it: the «تبدأ من» line names it, and a site that never set it
-  // prints the price alone instead of inventing a number.
-  const [trialDays, setTrialDays] = useState<number | null>(null);
   const [freePilotText, setFreePilotText] = useState<string | null>(null);
   // The levels, and whether their prices may be printed: the fallback list, read from the same switch as the cards.
   const [plans, setPlans] = useState<PlanLevel[]>([]);
@@ -99,10 +96,8 @@ export default function RegisterClinicPage() {
           showPrices?: boolean;
           setupFeeText?: string | null;
           freePilotText?: string | null;
-          trialDays?: number;
         };
         if (Array.isArray(data.stages) && data.stages.length) setStages(data.stages);
-        setTrialDays(typeof data.trialDays === 'number' && data.trialDays > 0 ? data.trialDays : null);
         setShowPrices(data.showPrices === true);
         setSetupFeeText(typeof data.setupFeeText === 'string' ? data.setupFeeText : null);
         setFreePilotText(typeof data.freePilotText === 'string' ? data.freePilotText : null);
@@ -210,8 +205,7 @@ export default function RegisterClinicPage() {
             says nothing at all. */}
         {showPrices && fromPrice !== null && (
           <p className="page-head-sub" data-plan-from-price>
-            الأسعار بتبدأ من <strong>{arabicDigits(fromPrice)} جنيه في الشهر</strong>
-            {trialDays !== null ? `، وأول ${arabicDigits(trialDays)} يوم تجربة.` : '.'}
+            الأسعار بتبدأ من <strong>{arabicDigits(fromPrice)} جنيه في الشهر</strong>.
           </p>
         )}
         {done ? (
