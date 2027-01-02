@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import * as argon2 from 'argon2';
 import { resolveWhatsappNumber, whatsappNumberProblem } from '@motobas/contracts';
 import { AuditActorType, MembershipRole, MembershipStatus, Prisma, UserStatus } from '../generated/prisma/client';
+import { refuseForeignLabRole } from '../common/membership-roles';
 import { CreateMemberDto } from './dto/create-member.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClinicLimitsService } from '../common/clinic-limits.service';
@@ -10,20 +11,23 @@ import { CreateBranchDto } from './dto/create-branch.dto';
 import { CreateDoctorDto } from './dto/create-doctor.dto';
 import { CreateBranchServiceDto, UpdateBranchServiceDto } from './dto/create-branch-service.dto';
 import { BranchHourInput, UpdateBranchProfileDto } from './dto/update-branch-profile.dto';
+import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 
 @Injectable()
 export class OrganizationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly limits: ClinicLimitsService,
+    private readonly rules: PlatformRulesService,
   ) {}
 
   async createOrganization(userId: string, dto: CreateOrganizationDto) {
+    // Same policy as every other door that creates a facility, read from «قواعد المنصة» rather than written here: the
+    // owner decides in «المنشآت والفروع» whether a new facility books directly or takes requests, and a rule nobody
+    // saved still means direct booking, so a service added without a mode takes an appointment on a published time.
+    const bookingAcceptance = await this.rules.newFacilityBookingAcceptance();
     return this.prisma.$transaction(async (tx) => {
-      // Same default as the public sign-up: a new facility books directly, so a service it adds without choosing a
-      // mode takes an appointment on a published time rather than a request (see the sign-up controller for the date
-      // the owner reversed the old default).
-      const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type, bookingAcceptance: 'AUTO' } });
+      const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type, bookingAcceptance } });
       // A brand-new organisation has no stage yet, so the cap passes; the check is here so the owner membership is
       // created through the same rule as every other membership.
       await this.limits.assertStaffAllowed(organization.id, tx);
@@ -622,6 +626,10 @@ export class OrganizationsService {
    * account needs a name and a temporary password that the owner hands over in person.
    */
   async addMember(actorUserId: string, actorRole: MembershipRole, organizationId: string, dto: CreateMemberDto) {
+    // «فني معمل» exists only where there is a result to hand over, and this is the screen a lab's owner adds people from.
+    const organization = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { type: true } });
+    if (!organization) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    refuseForeignLabRole(dto.role, organization.type);
     const email = dto.email.trim().toLowerCase();
     // The DTO already refuses OWNER, so ownership never moves through this screen.
     if (dto.role === 'MANAGER' && actorRole !== MembershipRole.OWNER)

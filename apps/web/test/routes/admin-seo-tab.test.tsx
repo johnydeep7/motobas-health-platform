@@ -86,7 +86,7 @@ describe('«ظهورك على جوجل» - writing the words', () => {
 
     // The site's own title stands as the placeholder, so an empty field means «use these words», not «say nothing».
     const title = screen.getByLabelText('عنوان الصفحة');
-    expect(title).toHaveAttribute('placeholder', 'دكاترة أسنان في مطوبس وقُراها');
+    expect(title).toHaveAttribute('placeholder', 'دكاترة أسنان في مطوبس وقُراها · أرقام ومواعيد وحجز');
 
     fireEvent.change(screen.getByLabelText('الوصف'), { target: { value: 'دكاترة أسنان في مطوبس، مواعيد وتليفونات.' } });
     fireEvent.click(screen.getByRole('button', { name: 'احفظ' }));

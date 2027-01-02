@@ -37,6 +37,8 @@ import NavIcon from '../../_components/NavIcon';
 import { GROUPS, TAB_KEYS } from './groups';
 import type { AdminTab, SectionCounts } from './groups';
 import { PagesTab } from './tabs/PagesTab';
+import { ItemsTab } from './tabs/ItemsTab';
+import { LabQueueTab } from './tabs/LabQueueTab';
 import { OrgsTab } from './tabs/OrgsTab';
 import { ServicesTab } from './tabs/ServicesTab';
 import { DoctorsTab } from './tabs/DoctorsTab';
@@ -50,6 +52,7 @@ import { ClaimsTab } from './tabs/ClaimsTab';
 import { PlacesTab } from './tabs/PlacesTab';
 import { UsersTab } from './tabs/UsersTab';
 import { PatientsTab } from './tabs/PatientsTab';
+import { MedicalRecordTab } from './tabs/MedicalRecordTab';
 import { PaymentsTab } from './tabs/PaymentsTab';
 import { BookingsTab } from './tabs/BookingsTab';
 import { AnalyticsTab } from './tabs/AnalyticsTab';
@@ -76,6 +79,8 @@ const SECTION_READS: Record<string, string[]> = {
   legal: ['/manage/legal-settings'],
   orgs: ['/manage/organizations', '/manage/places', '/manage/medical-services', '/manage/doctors'],
   pages: ['/manage/organizations'],
+  items: ['/manage/organizations'],
+  lab: ['/manage/organizations'],
   services: ['/manage/medical-services'],
   doctors: ['/manage/doctors', '/manage/organizations', '/manage/specialties'],
   specialties: ['/manage/specialties'],
@@ -90,6 +95,7 @@ const SECTION_READS: Record<string, string[]> = {
   whatsapp: ['/manage/whatsapp'],
   users: ['/manage/users'],
   patients: ['/manage/patient-accounts'],
+  medicalrecord: ['/manage/medical-record'],
   payments: ['/manage/payments?days=30'],
   analytics: ['/manage/analytics?days=30'],
   audit: ['/audit-log?limit=25&page=1'],
@@ -105,7 +111,7 @@ export default function ManagePage() {
   const [sessionNote, setSessionNote] = useState('');
   const [tab, setTab] = useState<AdminTab>('orgs');
   // A section that was opened once stays on the page, hidden, instead of being thrown away and read again on every
-  // visit. Eight is the ceiling: each open section holds its own rows, and the panel has forty-one of them, so the oldest
+  // visit. Eight is the ceiling: each open section holds its own rows, and the panel has forty-four of them, so the oldest
   // one leaves when a ninth is opened. The one on screen is never the one that leaves.
   const [openTabs, setOpenTabs] = useState<AdminTab[]>(['orgs']);
   // Where each section was left, so coming back to it lands where it was left rather than at the top of the page.
@@ -471,6 +477,11 @@ export default function ManagePage() {
                   <PagesTab setMsg={setMsg} />
                 </TabPanel>
               )}
+              {openTabs.includes('items') && (
+                <TabPanel shown={tab === 'items'}>
+                  <ItemsTab setMsg={setMsg} />
+                </TabPanel>
+              )}
               {openTabs.includes('services') && (
                 <TabPanel shown={tab === 'services'}>
                   <ServicesTab setMsg={setMsg} />
@@ -526,6 +537,11 @@ export default function ManagePage() {
                   <BookingsTab setMsg={setMsg} />
                 </TabPanel>
               )}
+              {openTabs.includes('lab') && (
+                <TabPanel shown={tab === 'lab'}>
+                  <LabQueueTab setMsg={setMsg} />
+                </TabPanel>
+              )}
               {openTabs.includes('followups') && (
                 <TabPanel shown={tab === 'followups'}>
                   <FollowUpsTab setMsg={setMsg} />
@@ -549,6 +565,11 @@ export default function ManagePage() {
               {openTabs.includes('patients') && (
                 <TabPanel shown={tab === 'patients'}>
                   <PatientsTab setMsg={setMsg} />
+                </TabPanel>
+              )}
+              {openTabs.includes('medicalrecord') && (
+                <TabPanel shown={tab === 'medicalrecord'}>
+                  <MedicalRecordTab setMsg={setMsg} />
                 </TabPanel>
               )}
               {openTabs.includes('payments') && (

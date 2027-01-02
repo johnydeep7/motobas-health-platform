@@ -78,7 +78,11 @@ describe('book page, a day with nothing left in it', () => {
     fillPatient();
     await agreeToNotice();
     expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeDisabled();
-    expect(screen.getByText('اختر ميعادًا.')).toBeInTheDocument();
+    // Since 29 December the page names what is missing in one line above the button («لسه ناقص: …») instead of the
+    // separate hint sentence it used to print; the day with no times is still named there.
+    const missing = document.querySelector('[data-form-missing]');
+    expect(missing?.textContent).toContain('لسه ناقص:');
+    expect(missing?.textContent).toContain('الموعد');
   });
 
   it('folds the booking form under «عايز تحجز يوم تاني؟» once the patient has a place in the line', async () => {
@@ -317,5 +321,21 @@ describe('book page, a direct service with nothing published', () => {
     fireEvent.click(screen.getByRole('button', { name: 'اطلب حجز' }));
     expect(await screen.findByRole('button', { name: 'أرسل طلب الحجز' })).toBeInTheDocument();
     expect(document.querySelector('[data-no-slots-request]')).toBeNull();
+  });
+});
+
+describe('book page, a clinic whose branch carries the same name', () => {
+  it('prints the clinic once, and leaves the branch line off when it would only repeat it', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    // A single-branch clinic names the organisation and the branch the same, which is how the summary came to read
+    // «عيادة النور · عيادة النور».
+    const singleBranch = { ...serviceDetail, branch: { ...serviceDetail.branch, name: 'عيادة النور' } };
+    bookingApi((url) => (url.includes('/directory/services/s1') ? { body: singleBranch } : undefined));
+    render(<BookPage />);
+
+    const summary = await screen.findByLabelText('الخدمة والعيادة');
+    expect(summary.textContent?.match(/عيادة النور/g) ?? []).toHaveLength(1);
+    expect(summary.textContent).not.toContain(' · عيادة النور');
   });
 });

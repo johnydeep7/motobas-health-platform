@@ -59,8 +59,11 @@ const ENTITY_AR: Record<string, string> = {
   SiteNavSettings: 'روابط الناف بار',
   FacilityItem: 'عنصر في صفحة المنشأة',
   FacilityOffer: 'عرض في صفحة المنشأة',
+  // «المعمل»: الطلب اللي المعمل بيمشي فيه على تلات طوابير، من وصوله لحد تسليم النتيجة.
+  LabOrder: 'طلب تحليل',
   BranchPhoto: 'صورة فرع',
   PatientAccount: 'حساب مريض',
+  MedicalRecordField: 'سؤال في الملف الطبي',
   VisitNote: 'ملاحظة زيارة',
   VisitReview: 'تقييم زيارة',
   // «تذكير المتابعة»: the reminder a clinic put on a visit, and the panel's own numbers behind it.
@@ -226,11 +229,17 @@ const ACTION_AR: Record<string, string> = {
   WAITLIST_HOLD_RELEASED: 'تحرير ميعاد محجوز مؤقتًا',
   WAITLIST_SLOT_HANDED_OVER: 'تسليم ميعاد لصاحب القايمة',
   FACILITY_ITEM_CREATED: 'إضافة عنصر في صفحة المنشأة',
+  FACILITY_ITEMS_REORDERED: 'ترتيب بنود صفحة المنشأة',
   FACILITY_ITEM_UPDATED: 'تعديل عنصر في صفحة المنشأة',
   FACILITY_ITEM_DELETED: 'حذف عنصر من صفحة المنشأة',
   FACILITY_OFFER_CREATED: 'إضافة عرض في صفحة المنشأة',
   FACILITY_OFFER_UPDATED: 'تعديل عرض في صفحة المنشأة',
   FACILITY_OFFER_DELETED: 'حذف عرض من صفحة المنشأة',
+  LAB_ORDER_CREATED: 'تسجيل طلب تحليل',
+  LAB_ORDER_IN_PROGRESS: 'تحريك طلب تحليل لـ«شغال عليه»',
+  LAB_ORDER_READY: 'تحريك طلب تحليل لـ«جاهز للتسليم»',
+  LAB_ORDER_DELIVERED: 'تسليم طلب تحليل',
+  LAB_ORDER_CANCELLED: 'إلغاء طلب تحليل',
   ADMIN_PASSWORD_CHANGED: 'تغيير كلمة مرور حساب الإدارة',
 };
 

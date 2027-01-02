@@ -268,6 +268,60 @@ export const API_ERRORS: Record<string, Entry> = {
     en: 'Patient account not found.',
   },
 
+  // ---- the patient's medical file, and the questions the owner writes for it ----
+  MEDICAL_RECORD_OFF: {
+    ar: 'الملف الطبي مش مفتوح دلوقتي.',
+    en: 'The medical record is off right now.',
+  },
+  MEDICAL_RECORD_VISIT_NOT_YOURS: {
+    ar: 'الزيارة دي مش عندك، فمفيش ملف يفتح منها.',
+    en: 'This visit is not yours.',
+  },
+  MEDICAL_RECORD_VISIT_NOT_CONFIRMED: {
+    ar: 'الملف الطبي بيتفتح من زيارة مؤكدة بس. الزيارة دي لسه طلب، أو اتلغت، أو المريض مجاش، فمفيش ملف يفتح منها.',
+    en: 'The file opens from a confirmed visit only.',
+  },
+  MEDICAL_RECORD_WINDOW_CLOSED: {
+    ar: 'المدة المسموح بيها لفتح الملف بعد ميعاد الزيارة عدّت، فمش بيتفتح من الزيارة دي.',
+    en: 'The window for this visit has closed.',
+  },
+  MEDICAL_RECORD_TOO_MANY_VALUES: {
+    ar: 'الإجابات كتير في حفظة واحدة. احفظ وجرّب تاني.',
+    en: 'Too many answers in one save.',
+  },
+  MEDICAL_RECORD_INVALID_VALUE: {
+    ar: 'في إجابة مش مناسبة للحقل اللي هي فيه. راجعها وجرّب تاني.',
+    en: 'One answer does not fit its field.',
+  },
+  MEDICAL_RECORD_VALUE_TOO_LONG: {
+    ar: 'الإجابة طويلة أكتر من اللازم. اختصرها شوية.',
+    en: 'This answer is too long.',
+  },
+  MEDICAL_RECORD_INVALID_FIELD_TYPE: {
+    ar: 'نوع الحقل ده مش معروف. اختار نوع من اللي في القايمة.',
+    en: 'Unknown field type.',
+  },
+  MEDICAL_RECORD_INVALID_LABEL: {
+    ar: 'اسم الحقل لازم يكون من حرفين لـ١٢٠ حرف.',
+    en: 'A field needs a label of 2 to 120 letters.',
+  },
+  MEDICAL_RECORD_INVALID_OPTIONS: {
+    ar: 'قايمة الاختيارات محتاجة من اختيارين لـ٤٠ اختيار.',
+    en: 'A list needs 2 to 40 choices.',
+  },
+  MEDICAL_RECORD_FIELD_LIMIT: {
+    ar: 'وصلت لأقصى عدد حقول في الملف الطبي. امسح حقل قديم الأول.',
+    en: 'The medical record has reached its field limit.',
+  },
+  MEDICAL_RECORD_FIELD_NOT_FOUND: {
+    ar: 'الحقل ده مش موجود.',
+    en: 'Field not found.',
+  },
+  MEDICAL_RECORD_KEY_MINT_FAILED: {
+    ar: 'مقدرناش نعمل مفتاح للحقل. جرّب تاني.',
+    en: 'Could not create a field key.',
+  },
+
   // ---- messages sent from the contact and partner forms ----
   INBOUND_MESSAGE_NOT_FOUND: {
     ar: 'الرسالة مش موجودة.',
@@ -1016,6 +1070,103 @@ export const API_ERRORS: Record<string, Entry> = {
   SUBMISSION_THIS_SUBMISSION_WAS_ALREADY_DECIDED: {
     ar: 'الطلب ده اتقرر فيه قبل كده.',
     en: 'This submission was already decided',
+  },
+  ADMIN_USER_NEEDS_A_LOGIN: {
+    ar: 'الحساب ده بيدخل بالموبايل، ومفيش عليه بريد. ضيف بريد الأول قبل ما تفضّي الموبايل، وإلا الحساب هيتقفل على صاحبه.',
+    en: 'This account signs in by phone and has no email. Add an email before clearing the phone.',
+  },
+  // ---- refusals the API sent in English only, so the screen showed its own words (2027-01-01) ----
+  ADMIN_BRANCH_NOT_FOUND: {
+    ar: 'الفرع ده مش موجود. حدّث الصفحة وجرّب تاني.',
+    en: 'Branch not found',
+  },
+  ADMIN_BRANCH_NOT_IN_ORGANIZATION: {
+    ar: 'الفرع ده مش تابع للمنشأة دي.',
+    en: 'That branch is not this facility',
+  },
+  ADMIN_LISTING_VILLAGE_MISSING: {
+    ar: 'القرية اللي في الطلب لسه مش مسجلة في القرى. ضيفها من «القرى والمراكز» الأول.',
+    en: 'The village in the request has no row yet',
+  },
+  BOOKING_DOCTOR_NOT_FOUND: {
+    ar: 'الدكتور ده مش موجود في المكان ده.',
+    en: 'Doctor not found',
+  },
+  BRANCH_NOT_FOUND: {
+    ar: 'الفرع مش موجود.',
+    en: 'Branch not found',
+  },
+  BRANCH_WHATSAPP_INVALID: {
+    ar: 'مفيش حاجة اتغيرت: مبعتش أي قيمة.',
+    en: 'Nothing to update',
+  },
+  CASE_NOT_FOUND: {
+    ar: 'الحالة دي مش موجودة.',
+    en: 'Case not found',
+  },
+  DOCTOR_FORM_AFTER_VISIT: {
+    ar: 'نموذج الزيارة بيتكتب قبل ما الزيارة تخلص، مش بعدها.',
+    en: 'A visit form is written after the visit is completed',
+  },
+  FACILITY_HAS_NO_ITEMS: {
+    ar: 'الفرع ده لسه مفيش فيه بنود تتعرض للطلب.',
+    en: 'This branch has no items to order yet',
+  },
+  LAB_BRANCH_NOT_FOUND: {
+    ar: 'فرع المعمل ده مش موجود.',
+    en: 'Branch not found',
+  },
+  LAB_NOT_A_LABORATORY: {
+    ar: 'المكان ده مش معمل، فمفيش طلبات تحاليل عليه.',
+    en: 'This place is not a laboratory, so it has no test requests',
+  },
+  LAB_ORDER_NOT_FOUND: {
+    ar: 'طلب التحليل ده مش موجود.',
+    en: 'Request not found',
+  },
+  MATERIAL_BAD_QUANTITY: {
+    ar: 'الكمية لازم تكون رقم أكبر من صفر.',
+    en: 'Quantity must be positive',
+  },
+  MATERIAL_NOT_FOUND: {
+    ar: 'المادة دي مش موجودة في مخزون العيادة.',
+    en: 'Material not found',
+  },
+  PACKAGE_BAD_SESSIONS: {
+    ar: 'عدد الجلسات في الباكدج لازم يكون ١ على الأقل.',
+    en: 'sessionsCount must be at least 1',
+  },
+  PACKAGE_NOT_FOUND: {
+    ar: 'الباكدج ده مش موجود.',
+    en: 'Package not found',
+  },
+  PLAN_BAD_SESSIONS: {
+    ar: 'عدد الجلسات في خطة العلاج لازم يكون ١ على الأقل.',
+    en: 'totalSessions must be at least 1',
+  },
+  PLAN_NOT_FOUND: {
+    ar: 'خطة العلاج دي مش موجودة.',
+    en: 'Plan not found',
+  },
+  SESSION_BAD_DATE: {
+    ar: 'تاريخ الجلسة مش صحيح.',
+    en: 'Invalid date',
+  },
+  SESSION_NOT_FOUND: {
+    ar: 'الجلسة دي مش موجودة.',
+    en: 'Session not found',
+  },
+  TEMPLATE_NOT_FOUND: {
+    ar: 'القالب ده مش موجود.',
+    en: 'Template not found',
+  },
+  FEATURE_CLOSED: {
+    ar: 'الخدمة دي مقفولة دلوقتي. جرّب تاني بعد شوية.',
+    en: 'This feature is closed right now',
+  },
+  WAITLIST_OFFER_NOT_FOUND: {
+    ar: 'العرض ده مش موجود.',
+    en: 'Offer not found',
   },
 };
 

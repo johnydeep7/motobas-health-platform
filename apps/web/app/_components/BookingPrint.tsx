@@ -116,10 +116,10 @@ export default function BookingPrint({
 
         <p className="note">الرمز بيفتح صفحة إدارة الحجز، فخليه معاك ومتصوّروش ولا تسيبه في مكان عام.</p>
 
-        <footer className="print-foot">
+        <div className="print-foot">
           <span>ميعاد — من البيت للعيادة على ميعاد</span>
           <span>طُبع في {printedAt}</span>
-        </footer>
+        </div>
       </article>
     </div>
   );

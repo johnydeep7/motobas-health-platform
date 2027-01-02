@@ -219,6 +219,18 @@ describe('EditBtn - only what he changed goes out', () => {
     expect(await screen.findByText('مفيش تغيير.')).toBeInTheDocument();
   });
 
+  it('keeps an emptied clearable field so the caller can clear it', async () => {
+    const onSave = vi.fn(async () => '');
+    render(<EditBtn clearable={['price']} fields={[{ key: 'price', label: 'السعر', value: 150, type: 'number' }]} onSave={onSave} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'تعديل' }));
+    fireEvent.change(screen.getByLabelText('السعر'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+
+    // '' and not «مفيش تغيير»: the tab turns it into a null price, which is the only way back to «مش مسجّل».
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ price: '' }, ''));
+  });
+
   it('sends a number as a number, and a chosen option as its value', async () => {
     const onSave = vi.fn(async () => '');
     render(

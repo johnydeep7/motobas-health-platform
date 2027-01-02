@@ -15,9 +15,17 @@ import { ClinicLimitsService } from '../common/clinic-limits.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
 import { settleDirectoryClaim } from './directory-claim-outcome';
 import { hideListingsForOrganization, publishSignupListing } from './directory-listing-from-signup';
+import {
+  LISTING_SELECT,
+  convertListingToFacility,
+  previewConversion,
+  type ConversionOutcome,
+  type ListingRow,
+} from './directory-listing-to-facility';
 import { generateStrongPassword, passwordProblem, passwordRuleText } from '../auth/password-policy';
 import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
+import { refuseForeignLabRole } from '../common/membership-roles';
 import { looksLikeCode } from '../common/name-guard';
 import { specialtyClaiming } from '../common/specialty-groups';
 import { decodeImagePayload } from '../common/image-payload';
@@ -37,6 +45,8 @@ import type {
   DoctorCreateDto,
   DoctorUpdateDto,
   ListingCreateDto,
+  ListingConvertOneDto,
+  ListingConversionDto,
   ListingHoursDto,
   ListingUpdateDto,
   MedicalServiceDto,
@@ -392,12 +402,17 @@ export class AdminManageService {
 
   async createOrganization(adminId: string, dto: OrganizationCreateDto) {
     const status = dto.status ?? 'UNVERIFIED';
+    // «المنشأة الجديدة تبدأ إزاي»: the add form can name this facility's policy, and left alone it takes the one the owner
+    // set for new facilities in «المنشآت والفروع». Before this, a facility added from here stored no policy at all, and
+    // every service it added afterwards fell back to «طلب حجز», so the patient picked a day and never a time.
+    const acceptance = dto.bookingAcceptance ?? (await this.rules.newFacilityBookingAcceptance());
     return this.prisma.$transaction(async (tx) => {
       const org = await tx.organization.create({
         data: {
           name: dto.name.trim(),
           type: dto.type,
           verificationStatus: status,
+          bookingAcceptance: acceptance,
           verifiedAt: status === 'VERIFIED' ? new Date() : null,
           lastReviewedAt: status === 'VERIFIED' ? new Date() : null,
         },
@@ -525,6 +540,10 @@ export class AdminManageService {
           verificationStatus: dto.status as VerificationStatus,
           verifiedAt: dto.status === 'VERIFIED' ? new Date() : null,
           lastReviewedAt: new Date(),
+          // The instant the 90-day retention period for this facility's accounts counts from: stamped when the status
+          // becomes SUSPENDED, and cleared when the facility leaves SUSPENDED, so the column always answers "since
+          // when" and never describes a facility that is running.
+          suspendedAt: dto.status === 'SUSPENDED' ? (current.verificationStatus === 'SUSPENDED' ? undefined : new Date()) : null,
         },
       });
       // The facility's verification is the one switch that decides whether it takes bookings at all: the public page,
@@ -545,12 +564,15 @@ export class AdminManageService {
       // that signs itself up is visible where patients browse instead of only on its own page. A claim already
       // linked its place, and publishSignupListing leaves that alone.
       const listing = dto.status === 'VERIFIED' ? await publishSignupListing(tx, id, { type: 'ADMIN', id: adminId }) : null;
-      // A facility the platform rejects or suspends stops being a place in the directory in the same action, so the
-      // two never disagree: no live listing with nothing behind it.
-      const hidden =
-        dto.status === 'REJECTED' || dto.status === 'SUSPENDED'
-          ? await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason)
-          : 0;
+      // A rejected facility stops being a place in the directory in the same action, so the two never disagree: no
+      // live listing with nothing behind it.
+      //
+      // A **suspended** one does not. Suspension and hiding are two different statements: a clinic that stops paying is
+      // still a real place in Mutubas, and a directory that drops it loses a patient the place it exists for. What a
+      // suspension closes is the booking — serviceIsBookable reads the status, so no new booking is taken — and the
+      // place keeps its page. Hiding stays the owner's own switch on the listing (isPublished), which is the one thing
+      // that takes a place out of the directory.
+      const hidden = dto.status === 'REJECTED' ? await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason) : 0;
       await this.audit(tx, adminId, `ORGANIZATION_STATUS_${dto.status}`, 'Organization', id, dto.reason, {
         previousStatus: current.verificationStatus,
         // What this decision did to the place as a patient sees it: whether it takes bookings, and how many directory
@@ -1147,6 +1169,8 @@ export class AdminManageService {
     // The platform admin has the final say on a price. An explicit switch wins; otherwise a price the admin types here
     // is itself a confirmation, so no path can leave a stored price permanently unreadable by patients.
     if (dto.priceVerified !== undefined) data.priceVerifiedAt = dto.priceVerified ? new Date() : null;
+    // Clearing a price clears its confirmation with it: a service with no price has nothing to confirm.
+    else if (dto.price === null) data.priceVerifiedAt = null;
     else if (dto.price !== undefined) data.priceVerifiedAt = new Date();
     if (dto.clearDoctor) data.doctorId = null;
     else if (dto.doctorId !== undefined) data.doctorId = dto.doctorId;
@@ -1156,6 +1180,57 @@ export class AdminManageService {
       await this.audit(tx, adminId, 'BRANCH_SERVICE_UPDATED', 'BranchService', serviceId, undefined, { branchId, changes: data });
       return updated;
     });
+  }
+
+  /**
+   * A branch's bookable services, as «بنود الفروع والأسعار» lists them next to the catalogue.
+   *
+   * A clinic's real services are `BranchService` rows, not catalogue items, so a tab that reads only the catalogue says
+   * «٠ بند» for every clinic while its page shows three services to patients. Each row carries what the panel needs to
+   * edit it safely: whether it is switched on (a switched-off service is not on the page), and how many branches share
+   * the name (the name is one catalogue row, not one per branch).
+   */
+  async catalogueServices(branchId: string) {
+    const branch = await this.prisma.branch.findUnique({ where: { id: branchId }, select: { id: true } });
+    if (!branch) throw new NotFoundException({ code: 'ADMIN_BRANCH_NOT_FOUND', message: 'Branch not found' });
+    const rows = await this.prisma.branchService.findMany({
+      where: { branchId },
+      orderBy: [{ isActive: 'desc' }, { medicalService: { nameAr: 'asc' } }],
+      select: {
+        id: true,
+        isActive: true,
+        bookingMode: true,
+        durationMinutes: true,
+        price: true,
+        currency: true,
+        priceVerifiedAt: true,
+        medicalServiceId: true,
+        medicalService: { select: { nameAr: true, category: true, description: true, isActive: true } },
+        doctor: { select: { fullName: true } },
+      },
+    });
+    if (!rows.length) return [];
+    const shared = await this.prisma.branchService.groupBy({
+      by: ['medicalServiceId'],
+      where: { medicalServiceId: { in: rows.map((row) => row.medicalServiceId) } },
+      _count: { _all: true },
+    });
+    const sharedBranches = new Map(shared.map((row) => [row.medicalServiceId, row._count._all]));
+    return rows.map((row) => ({
+      id: row.id,
+      nameAr: row.medicalService.nameAr,
+      category: row.medicalService.category,
+      description: row.medicalService.description,
+      // What a patient sees: the branch's own switch and the catalogue's switch both have to be on.
+      isActive: row.isActive && row.medicalService.isActive,
+      bookingMode: row.bookingMode,
+      durationMinutes: row.durationMinutes,
+      price: row.price === null ? null : Number(row.price),
+      currency: row.currency,
+      priceVerified: row.priceVerifiedAt !== null,
+      doctorName: row.doctor?.fullName ?? null,
+      sharedBranches: sharedBranches.get(row.medicalServiceId) ?? 1,
+    }));
   }
 
   async deleteBranchService(adminId: string, branchId: string, serviceId: string, dto: DeleteDto) {
@@ -1970,6 +2045,108 @@ export class AdminManageService {
     );
   }
 
+  /**
+   * «حوّل المكان لمنشأة»: one directory place becomes an organisation, a branch and one default service, and the place
+   * is linked to them. Idempotent and audited, and it writes nothing for a place that is already a facility.
+   *
+   * What it is not: a migration. The place keeps its own name, address, phone and pin and stays the source of them; this
+   * only builds the facility its page needs. Nothing is sent to anybody: no owner account is created, and the service it
+   * adds is CONTACT_ONLY, which the booking service refuses outright.
+   */
+  async convertDirectoryListing(adminId: string, id: string, dto: ListingConvertOneDto) {
+    const outcome = await this.directoryWrite(
+      this.prisma.$transaction((tx) =>
+        convertListingToFacility(
+          tx,
+          id,
+          (t, action, entityType, entityId, reason, metadata) => this.audit(t, adminId, action, entityType, entityId, reason, metadata),
+          { villageId: dto.villageId, reason: dto.reason },
+        ),
+      ),
+    );
+    if (outcome.status === 'NOT_FOUND') throw new NotFoundException({ code: 'ADMIN_LISTING_NOT_FOUND', message: 'Listing not found' });
+    if (outcome.status === 'NEEDS_VILLAGE')
+      throw new BadRequestException({
+        code: 'ADMIN_LISTING_VILLAGE_MISSING',
+        message: `The village «${outcome.villageNameAr}» has no row yet`,
+        messageAr: `القرية «${outcome.villageNameAr}» مش موجودة في جدول القرى. ضيفها الأول وبعدين حوّل المكان.`,
+      });
+    return outcome;
+  }
+
+  /**
+   * The same conversion for a batch: one transaction per place, so a single failure does not take the batch with it and
+   * every place that did convert stays converted. With `dryRun` it answers place by place and writes nothing at all.
+   */
+  async convertDirectoryListings(adminId: string, dto: ListingConversionDto) {
+    const villages = await this.prisma.village.findMany({ select: { id: true, nameAr: true } });
+    const where = dto.ids?.length ? { id: { in: dto.ids } } : { organizationId: null };
+    // A dry run with no limit covers every place that is not a facility yet: that is the number the owner approves.
+    // A real run without a limit takes the next 20, so one request can never rewrite the whole directory by accident.
+    const take = dto.ids?.length ? undefined : (dto.limit ?? (dto.dryRun ? undefined : 20));
+    const rows = (await this.prisma.directoryListing.findMany({
+      where,
+      select: LISTING_SELECT,
+      orderBy: [{ villageNameAr: 'asc' }, { nameAr: 'asc' }],
+      ...(take ? { take } : {}),
+    })) as ListingRow[];
+
+    if (dto.dryRun) {
+      const preview = rows.map((row) => previewConversion(row, villages));
+      const ready = preview.filter((r) => r.status === 'READY');
+      const needsVillage = preview.filter((r) => r.status === 'NEEDS_VILLAGE');
+      const villagesNeeded = [...new Set(needsVillage.map((r) => r.villageNameAr))]
+        .map((villageNameAr) => ({ villageNameAr, places: needsVillage.filter((r) => r.villageNameAr === villageNameAr).length }))
+        .sort((a, b) => b.places - a.places);
+      return {
+        dryRun: true,
+        considered: rows.length,
+        ready: ready.length,
+        already: preview.filter((r) => r.status === 'ALREADY').length,
+        needsVillage: needsVillage.length,
+        villagesNeeded,
+        addressFromVillage: ready.filter((r) => r.addressFromVillage).length,
+        organizations: ready.length,
+        branches: ready.length,
+        services: ready.length,
+        rows: preview.slice(0, 60),
+      };
+    }
+
+    const done: ConversionOutcome[] = [];
+    const failed: Array<{ listingId: string; listingName: string; error: string }> = [];
+    for (const row of rows) {
+      try {
+        done.push(
+          await this.prisma.$transaction((tx) =>
+            convertListingToFacility(
+              tx,
+              row.id,
+              (t, action, entityType, entityId, reason, metadata) => this.audit(t, adminId, action, entityType, entityId, reason, metadata),
+              { villageId: dto.villageId, reason: dto.reason, villages },
+            ),
+          ),
+        );
+      } catch (error) {
+        failed.push({ listingId: row.id, listingName: row.nameAr, error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    if (done.length) invalidatePublicCache();
+    const made = done.filter((r) => r.status === 'CONVERTED').length;
+    return {
+      dryRun: false,
+      considered: rows.length,
+      converted: made,
+      already: done.filter((r) => r.status === 'ALREADY').length,
+      needsVillage: done.flatMap((r) => (r.status === 'NEEDS_VILLAGE' ? [r.villageNameAr] : [])),
+      failed,
+      organizations: made,
+      branches: made,
+      services: made,
+      rows: done.slice(0, 60),
+    };
+  }
+
   async updateDirectoryListing(adminId: string, id: string, dto: ListingUpdateDto) {
     const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true } });
     if (!current) throw new NotFoundException({ code: 'ADMIN_LISTING_NOT_FOUND', message: 'Listing not found' });
@@ -2473,8 +2650,11 @@ export class AdminManageService {
   }
 
   async addMember(adminId: string, organizationId: string, dto: MemberAddDto) {
-    const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
+    const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, type: true } });
     if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    // «فني معمل» exists only where there is a result to hand over. The panel offers the role in the same list as the
+    // others, so the refusal is here rather than in a screen that could be bypassed.
+    refuseForeignLabRole(dto.role, org.type);
     const email = dto.email.trim().toLowerCase();
     if (dto.branchId) {
       const branch = await this.prisma.branch.findFirst({ where: { id: dto.branchId, organizationId }, select: { id: true } });
@@ -2629,12 +2809,20 @@ export class AdminManageService {
 
   // ---------- Admin's own password ----------
   async updateUser(adminId: string, id: string, dto: UserUpdateDto) {
-    const current = await this.prisma.user.findUnique({ where: { id }, select: { id: true } });
+    const current = await this.prisma.user.findUnique({ where: { id }, select: { id: true, email: true } });
     if (!current) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND', message: 'User not found' });
     const data: Record<string, unknown> = {};
     if (dto.displayName !== undefined) data.displayName = dto.displayName.trim();
     if (dto.email !== undefined) data.email = dto.email.trim().toLowerCase();
-    if (dto.phone !== undefined) data.phone = dto.phone.trim();
+    // An emptied phone is a decision, not a missing value: the number goes away instead of the row keeping one nobody
+    // can remove. The sign-in screen accepts an email or a phone, so a number that is the only way in is refused:
+    // clearing it would lock the person out of their own account.
+    if (dto.phone !== undefined) {
+      const phone = dto.phone?.trim() || null;
+      if (!phone && !current.email)
+        throw new BadRequestException({ code: 'ADMIN_USER_NEEDS_A_LOGIN', message: 'User has no other way to sign in' });
+      data.phone = phone;
+    }
     if (!Object.keys(data).length) throw new BadRequestException({ code: 'NOTHING_TO_UPDATE', message: 'Nothing to update' });
     if (typeof data.email === 'string') {
       const clash = await this.prisma.user.findFirst({ where: { email: data.email, id: { not: id } }, select: { id: true } });

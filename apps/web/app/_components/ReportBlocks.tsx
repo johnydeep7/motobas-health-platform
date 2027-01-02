@@ -1,7 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { figure } from '../_lib/digits';
+import { Fragment, type ReactNode } from 'react';
+import { arabicDigits, figure } from '../_lib/digits';
 
 /**
  * The three blocks every report screen is built from.
@@ -82,7 +82,7 @@ export function ReportCard({
         </p>
       ) : null}
       {children}
-      {footer ? <footer className="rep-card__foot">{footer}</footer> : null}
+      {footer ? <div className="rep-card__foot">{footer}</div> : null}
     </section>
   );
 }
@@ -183,6 +183,80 @@ export function ReportEmpty({ title, body }: { title: string; body?: string }) {
       </svg>
       <p className="rep-empty__title">{title}</p>
       {body ? <p className="rep-empty__body">{body}</p> : null}
+    </div>
+  );
+}
+
+export type HeatCell = { weekday: number; hour: number; n: number };
+
+/**
+ * «أوقات الزحمة»: the week against the clock, one square per hour.
+ *
+ * Drawn as a grid rather than a table because a table wide enough for 24 hours scrolls sideways on a phone, and a report
+ * that has to be dragged to be read is not read. The grid keeps only the hours that carry bookings, plus one either
+ * side, so a clinic that opens 9 to 5 gets eight columns instead of twenty-four empty ones.
+ *
+ * Empty hours are blank, never zero: a square with no bookings says nothing about the hour, and shading it would claim
+ * the hour was quiet when it may simply have been closed. The darkest square is the busiest hour and it is named in
+ * words under the grid, so the reader does not have to hunt for it.
+ */
+export function ReportHeat({ weekdays, cells, max }: { weekdays: string[]; cells: HeatCell[]; max: number }) {
+  const filled = cells.filter((c) => c.n > 0);
+  if (filled.length === 0) return <p className="rep-empty-inline">مفيش حجوزات في المدة دي.</p>;
+
+  const minHour = Math.min(...filled.map((c) => c.hour));
+  const maxHour = Math.max(...filled.map((c) => c.hour));
+  const from = Math.max(0, minHour - 1);
+  const to = Math.min(23, maxHour + 1);
+  const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const top = filled.reduce((best, cell) => (cell.n > best.n ? cell : best), filled[0]);
+  const ceiling = Math.max(1, max);
+  const level = (n: number) => (n === 0 ? 0 : Math.min(4, 1 + Math.floor((n / ceiling) * 3.999)));
+  const hourLabel = (hour: number) => arabicDigits(String(hour).padStart(2, '0'));
+
+  return (
+    <div className="rep-heat-block">
+      <div
+        className="rep-heat"
+        style={{ ['--heat-cols' as string]: String(hours.length) }}
+        role="img"
+        aria-label={`أوقات الزحمة من الساعة ${hourLabel(from)} إلى ${hourLabel(to)}، والأكتر زحمة ${weekdays[top.weekday] ?? ''} الساعة ${hourLabel(top.hour)}`}
+      >
+        <span className="rep-heat__corner" />
+        {hours.map((hour) => (
+          <span className="rep-heat__hour" key={`h${hour}`}>
+            {hour % 2 === 0 ? hourLabel(hour) : ''}
+          </span>
+        ))}
+        {weekdays.map((name, weekday) => (
+          <Fragment key={name}>
+            <span className="rep-heat__day">{name}</span>
+            {hours.map((hour) => {
+              const n = cells.find((c) => c.weekday === weekday && c.hour === hour)?.n ?? 0;
+              return (
+                <span
+                  key={`${weekday}-${hour}`}
+                  className={`rep-heat__cell l${level(n)}${n > 0 && n === top.n && hour === top.hour && weekday === top.weekday ? ' is-peak' : ''}`}
+                  title={`${name} ${hourLabel(hour)}:00 — ${n === 0 ? 'مفيش حجوزات' : `${arabicDigits(n)} حجز`}`}
+                />
+              );
+            })}
+          </Fragment>
+        ))}
+      </div>
+      <div className="rep-heat__foot">
+        <span>
+          الأكتر: {weekdays[top.weekday] ?? ''} الساعة {hourLabel(top.hour)} · {arabicDigits(top.n)} حجز
+        </span>
+        <span className="rep-heat__legend" aria-hidden="true">
+          أقل
+          <i className="rep-heat__cell l1" />
+          <i className="rep-heat__cell l2" />
+          <i className="rep-heat__cell l3" />
+          <i className="rep-heat__cell l4" />
+          أكثر
+        </span>
+      </div>
     </div>
   );
 }

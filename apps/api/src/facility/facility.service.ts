@@ -1,6 +1,7 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { FeaturesService } from '../growth/features.service';
 import { decodeImagePayload, hasImageSignature, IMAGE_MIME, MAX_IMAGE_BYTES } from '../common/image-payload';
 import {
   FacilityItemCreateDto,
@@ -54,7 +55,15 @@ export { hasImageSignature };
  */
 @Injectable()
 export class FacilityPageService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly features: FeaturesService,
+  ) {}
+
+  /** «العروض والمنتجات على صفحة المكان» بقت ليها مفتاح: مقفولة = مش بتظهر ومش بتتقبل جديدة، والمحفوظ بيفضل مكانه. */
+  private async assertOffersOpen() {
+    if (!(await this.features.isOn('PLACE_OFFERS'))) throw new NotFoundException({ code: 'FEATURE_CLOSED', message: 'Feature closed' });
+  }
 
   private async assertBranch(branchId: string, organizationId?: string) {
     const branch = await this.prisma.branch.findFirst({
@@ -122,6 +131,8 @@ export class FacilityPageService {
         isAvailable: true,
         isVisible: true,
         position: true,
+        sampleType: true,
+        turnaroundHours: true,
       },
     });
     return rows.map((r) => ({ ...r, price: r.price === null ? null : Number(r.price) }));
@@ -151,6 +162,8 @@ export class FacilityPageService {
           price: dto.price === undefined || dto.price === null ? null : new Prisma.Decimal(dto.price),
           isAvailable: dto.isAvailable ?? true,
           isVisible: dto.isVisible ?? true,
+          sampleType: dto.sampleType ?? null,
+          turnaroundHours: dto.turnaroundHours ?? null,
           position: (last?.position ?? -1) + 1,
         },
         select: { id: true },
@@ -171,6 +184,8 @@ export class FacilityPageService {
     if (dto.isAvailable !== undefined) data.isAvailable = dto.isAvailable;
     if (dto.isVisible !== undefined) data.isVisible = dto.isVisible;
     if (dto.position !== undefined) data.position = dto.position;
+    if (dto.sampleType !== undefined) data.sampleType = dto.sampleType;
+    if (dto.turnaroundHours !== undefined) data.turnaroundHours = dto.turnaroundHours;
     return this.prisma.$transaction(async (tx) => {
       await tx.facilityItem.update({ where: { id: itemId }, data });
       await this.audit(tx, actor, 'FACILITY_ITEM_UPDATED', 'FacilityItem', itemId, undefined, { branchId, fields: Object.keys(dto) });
@@ -188,9 +203,41 @@ export class FacilityPageService {
     });
   }
 
+  /**
+   * The catalogue's order, as one write.
+   *
+   * The panel drags a row and sends the whole list back in its new order, so a stale screen cannot half-apply: the ids
+   * have to be exactly this branch's items, once each, or nothing moves. Positions are rewritten from zero in one
+   * transaction, which is the same numbering `createItem` appends to.
+   */
+  async reorderItems(branchId: string, ids: string[], actor: Actor) {
+    await this.assertBranch(branchId);
+    const rows = await this.prisma.facilityItem.findMany({ where: { branchId }, select: { id: true } });
+    if (rows.length === 0)
+      throw new BadRequestException({ code: 'FACILITY_HAS_NO_ITEMS', message: 'This branch has no items to order yet' });
+    const known = new Set(rows.map((row) => row.id));
+    const wanted = [...new Set(ids)];
+    if (wanted.length !== ids.length || wanted.length !== rows.length || wanted.some((id) => !known.has(id)))
+      throw new ConflictException({
+        code: 'FACILITY_ITEM_ORDER_STALE',
+        message: 'ترتيب البنود اتغير من مكان تاني. حدّث الصفحة وجرّب تاني.',
+        stored: rows.length,
+        sent: ids.length,
+      });
+    const first = wanted[0] as string;
+    return this.prisma.$transaction(async (tx) => {
+      for (const [index, id] of wanted.entries()) {
+        await tx.facilityItem.update({ where: { id }, data: { position: index } });
+      }
+      await this.audit(tx, actor, 'FACILITY_ITEMS_REORDERED', 'FacilityItem', first, undefined, { branchId, count: wanted.length });
+      return { reordered: wanted.length };
+    });
+  }
+
   // ---------- Offers ----------
 
   async listOffers(branchId: string) {
+    if (!(await this.features.isOn('PLACE_OFFERS'))) return [];
     const rows = await this.prisma.facilityOffer.findMany({
       where: { branchId },
       orderBy: [{ createdAt: 'desc' }],
@@ -207,6 +254,7 @@ export class FacilityPageService {
   }
 
   async createOffer(branchId: string, dto: FacilityOfferCreateDto, actor: Actor) {
+    await this.assertOffersOpen();
     await this.assertBranch(branchId);
     const count = await this.prisma.facilityOffer.count({ where: { branchId } });
     if (count >= MAX_OFFERS)
@@ -234,6 +282,7 @@ export class FacilityPageService {
   }
 
   async updateOffer(branchId: string, offerId: string, dto: FacilityOfferUpdateDto, actor: Actor) {
+    await this.assertOffersOpen();
     const current = await this.prisma.facilityOffer.findFirst({ where: { id: offerId, branchId }, select: { id: true } });
     if (!current) throw new NotFoundException({ code: 'FACILITY_OFFER_NOT_FOUND', message: 'Offer not found in this branch' });
     const data: Prisma.FacilityOfferUpdateInput = {};
@@ -253,6 +302,7 @@ export class FacilityPageService {
   }
 
   async deleteOffer(branchId: string, offerId: string, actor: Actor, reason?: string) {
+    await this.assertOffersOpen();
     const current = await this.prisma.facilityOffer.findFirst({ where: { id: offerId, branchId }, select: { id: true, titleAr: true } });
     if (!current) throw new NotFoundException({ code: 'FACILITY_OFFER_NOT_FOUND', message: 'Offer not found in this branch' });
     return this.prisma.$transaction(async (tx) => {
@@ -482,7 +532,17 @@ export class FacilityPageService {
       this.prisma.facilityItem.findMany({
         where: { branchId, isVisible: true },
         orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-        select: { id: true, nameAr: true, description: true, categoryAr: true, price: true, currency: true, isAvailable: true },
+        select: {
+          id: true,
+          nameAr: true,
+          description: true,
+          categoryAr: true,
+          price: true,
+          currency: true,
+          isAvailable: true,
+          sampleType: true,
+          turnaroundHours: true,
+        },
       }),
       this.prisma.facilityOffer.findMany({
         where: { branchId, isVisible: true },

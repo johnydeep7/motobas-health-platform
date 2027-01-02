@@ -474,7 +474,13 @@ export class DirectoryServicesService {
 
   async getPublicClinic(branchId: string) {
     const branch = await this.prisma.branch.findFirst({
-      where: { id: branchId, isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+      // A suspended facility keeps its page: the place exists, and a patient who cannot find it is the worse outcome.
+      // What a suspension closes is the booking, and that is decided by serviceIsBookable and by `accepting` below.
+      where: {
+        id: branchId,
+        isActive: true,
+        organization: { verificationStatus: { in: [VerificationStatus.VERIFIED, VerificationStatus.SUSPENDED] } },
+      },
       select: {
         id: true,
         name: true,
@@ -487,7 +493,17 @@ export class DirectoryServicesService {
         longitude: true,
         photoUrls: true,
         village: { select: { nameAr: true, district: { select: { nameAr: true, governorate: { select: { nameAr: true } } } } } },
-        organization: { select: { id: true, name: true, type: true, description: true, logoUrl: true, verifiedAt: true } },
+        organization: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            description: true,
+            logoUrl: true,
+            verifiedAt: true,
+            verificationStatus: true,
+          },
+        },
         hours: { orderBy: [{ weekday: 'asc' }, { opensAt: 'asc' }], select: { weekday: true, opensAt: true, closesAt: true } },
         services: {
           // Whether a patient may book an offering is decided below by serviceIsBookable, the same function the booking
@@ -534,13 +550,21 @@ export class DirectoryServicesService {
       },
     });
     if (!branch) throw new NotFoundException({ code: 'DIRECTORY_CLINIC_NOT_FOUND', message: 'Clinic not found' });
-    const bookable = branch.services.filter((sv) => serviceIsBookable(sv));
+    // Whether the facility is taking bookings at all. A suspended facility still describes what it offers; it just
+    // cannot take a booking, so the page shows its services and prices and offers the phone instead of a form.
+    const accepting = branch.organization.verificationStatus === VerificationStatus.VERIFIED;
+    // Listed is "this offering exists on the page": the same rule serviceIsBookable applies minus the facility's own
+    // status, so a suspended facility's services do not disappear with its bookings.
+    const listed = branch.services.filter(
+      (sv) => sv.isActive && sv.medicalService.isActive && (!sv.doctor || sv.doctor.verification === VerificationStatus.VERIFIED),
+    );
+    const bookable = accepting ? listed.filter((sv) => serviceIsBookable(sv)) : [];
     const nextSlots = await this.nextSlotMap(bookable.map((sv) => sv.id));
     const onlineOrgs = await this.payments.organizationsWithOnline([branch.organization.id]);
     // The facility's own content: catalogue, running offers, uploaded photos and the hours its published
     // schedule adds up to. Shaped by the place's type, so a pharmacy page leads with products.
     const facilityPage = await this.facility.publicPage(branch.id, branch.organization.type);
-    const services = bookable.map(
+    const services = listed.map(
       ({ acceptsOnlinePayment, priceVerifiedAt, isActive: _isActive, medicalService, branch: _serviceBranch, doctor, ...sv }) => {
         const nextSlotAt = nextSlots.get(sv.id) ?? null;
         return {
@@ -556,8 +580,8 @@ export class DirectoryServicesService {
             { acceptsOnlinePayment, price: sv.price, priceVerifiedAt },
             onlineOrgs.has(branch.organization.id),
           ),
-          nextSlotAt,
-          bookingState: publicBookingState(sv.bookingMode, nextSlotAt),
+          nextSlotAt: accepting ? nextSlotAt : null,
+          bookingState: publicBookingState(sv.bookingMode, nextSlotAt, accepting),
         };
       },
     );
@@ -585,7 +609,7 @@ export class DirectoryServicesService {
         });
     };
     branch.doctorLinks.forEach((l) => addDoctor(l.doctor));
-    bookable.forEach((sv) => addDoctor(sv.doctor));
+    listed.forEach((sv) => addDoctor(sv.doctor));
     return {
       id: branch.id,
       name: branch.name,
@@ -600,6 +624,8 @@ export class DirectoryServicesService {
       photoUrls: branch.photoUrls,
       village: branch.village,
       organization: branch.organization,
+      // What the page needs to offer the phone instead of a booking form, in one field the site and the app can read.
+      acceptsBookings: accepting,
       hours: branch.hours,
       doctors: [...doctors.values()],
       services,

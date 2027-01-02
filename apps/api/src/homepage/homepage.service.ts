@@ -368,20 +368,22 @@ export class HomepageService {
     private readonly homeBlocks: HomeBlocksService,
   ) {}
 
-  /** What the page reads. A missing row, and every field he cleared, come back as the approved default. */
+  /** What the page reads. A line he never saved reads as the approved default; a line he cleared stays cleared. */
   async read(): Promise<HomepageSettingsView> {
     const row = await this.prisma.homepageSettings.findUnique({ where: { id: HOMEPAGE_ID } });
-    const text = (value: string | null | undefined, fallback: string) => (value ?? '').trim() || fallback;
+    // Only null is a field that was never saved: an empty string is a line he emptied, and falling back on it put every
+    // deleted line back on the page at the next load. Every line he can clear above the search box follows this one rule.
+    const kept = (value: string | null | undefined, fallback: string) => (value === null || value === undefined ? fallback : value.trim());
     return {
-      greetingAr: text(row?.greetingAr, DEFAULT_GREETING),
-      headlineAr: text(row?.headlineAr, DEFAULT_HEADLINE),
-      sublineAr: text(row?.sublineAr, DEFAULT_SUBLINE),
-      kickerAr: text(row?.kickerAr, DEFAULT_KICKER),
-      searchPlaceholderAr: text(row?.searchPlaceholderAr, DEFAULT_SEARCH_PLACEHOLDER),
+      greetingAr: kept(row?.greetingAr, DEFAULT_GREETING),
+      headlineAr: kept(row?.headlineAr, DEFAULT_HEADLINE),
+      sublineAr: kept(row?.sublineAr, DEFAULT_SUBLINE),
+      kickerAr: kept(row?.kickerAr, DEFAULT_KICKER),
+      searchPlaceholderAr: kept(row?.searchPlaceholderAr, DEFAULT_SEARCH_PLACEHOLDER),
       quickChips: readChips(row?.quickChips),
       sections: readSections(row?.sections),
-      trustLineAr: text(row?.trustLineAr, DEFAULT_TRUST_LINE),
-      rankingNoteAr: text(row?.rankingNoteAr, DEFAULT_RANKING_NOTE),
+      trustLineAr: kept(row?.trustLineAr, DEFAULT_TRUST_LINE),
+      rankingNoteAr: kept(row?.rankingNoteAr, DEFAULT_RANKING_NOTE),
     };
   }
 
@@ -430,7 +432,9 @@ export class HomepageService {
 
     if (dto.greetingAr !== undefined) data.greetingAr = dto.greetingAr.trim();
     for (const field of ['headlineAr', 'sublineAr', 'kickerAr', 'searchPlaceholderAr', 'trustLineAr', 'rankingNoteAr'] as const) {
-      if (dto[field] !== undefined) data[field] = (dto[field] ?? '').trim() || null;
+      // An empty string is stored as an empty string: the line he cleared has to stay cleared, so this is not written
+      // as null (which the read takes to mean "never saved" and answers with the approved default).
+      if (dto[field] !== undefined) data[field] = (dto[field] ?? '').trim();
     }
     for (const field of [
       'featuredSlotPriceEgp',
@@ -565,19 +569,20 @@ export class HomepageService {
     trustLineAr: string | null;
     rankingNoteAr: string | null;
   }): HomepageSettingsView {
-    const text = (value: string | null, fallback: string) => (value ?? '').trim() || fallback;
+    // The same rule as read(): a null field was never saved and reads as the approved line, an empty string is a line he
+    // cleared and stays empty. The answer he gets after a save is the one the page will read, or the panel would show a
+    // line he had just deleted.
+    const kept = (value: string | null | undefined, fallback: string) => (value === null || value === undefined ? fallback : value.trim());
     return {
-      // Unset (a row written before this line existed) reads as the approved greeting; an empty string means he cleared
-      // it, so the page opens with no greeting rather than with a line he deleted.
-      greetingAr: row.greetingAr === null || row.greetingAr === undefined ? DEFAULT_GREETING : row.greetingAr.trim(),
-      headlineAr: text(row.headlineAr, DEFAULT_HEADLINE),
-      sublineAr: text(row.sublineAr, DEFAULT_SUBLINE),
-      kickerAr: text(row.kickerAr ?? null, DEFAULT_KICKER),
-      searchPlaceholderAr: text(row.searchPlaceholderAr, DEFAULT_SEARCH_PLACEHOLDER),
+      greetingAr: kept(row.greetingAr, DEFAULT_GREETING),
+      headlineAr: kept(row.headlineAr, DEFAULT_HEADLINE),
+      sublineAr: kept(row.sublineAr, DEFAULT_SUBLINE),
+      kickerAr: kept(row.kickerAr, DEFAULT_KICKER),
+      searchPlaceholderAr: kept(row.searchPlaceholderAr, DEFAULT_SEARCH_PLACEHOLDER),
       quickChips: readChips(row.quickChips),
       sections: readSections(row.sections),
-      trustLineAr: text(row.trustLineAr, DEFAULT_TRUST_LINE),
-      rankingNoteAr: text(row.rankingNoteAr, DEFAULT_RANKING_NOTE),
+      trustLineAr: kept(row.trustLineAr, DEFAULT_TRUST_LINE),
+      rankingNoteAr: kept(row.rankingNoteAr, DEFAULT_RANKING_NOTE),
     };
   }
 

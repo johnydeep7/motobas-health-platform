@@ -13,6 +13,8 @@ import { SubmissionsModule } from '../submissions/submissions.module';
 import { GrowthModule } from '../growth/growth.module';
 import { DoctorVideosModule } from '../doctor-profiles/doctor-videos.module';
 import { SpecialtyFormsModule } from '../specialty-forms/specialty-forms.module';
+import { PlatformRulesModule } from '../platform-rules/platform-rules.module';
+import { MedicalRecordModule } from '../medical-record/medical-record.module';
 
 @Module({
   imports: [
@@ -23,6 +25,8 @@ import { SpecialtyFormsModule } from '../specialty-forms/specialty-forms.module'
     GrowthModule,
     DoctorVideosModule,
     SpecialtyFormsModule,
+    PlatformRulesModule,
+    MedicalRecordModule,
   ],
   controllers: [OrganizationsController, DoctorMeController, ClinicSignupController],
   providers: [OrganizationsService, DoctorDashboardService, SessionAuthGuard, OrganizationMembershipGuard],

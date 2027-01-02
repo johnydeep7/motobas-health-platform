@@ -44,6 +44,32 @@ export function blockLabel(h: { opensAt: string; closesAt: string }): string {
 }
 
 /** The page leads with whatever this kind of place actually offers. */
+/**
+ * What the place calls itself: a laboratory is «المعمل», a pharmacy «الصيدلية», a hospital «المستشفى».
+ *
+ * The site, the panel and the phone all read this one function. A screen that said «العيادة» to a patient standing on a
+ * laboratory's page was wrong wherever it appeared, so the word follows the type and nothing else.
+ */
+export function facilityWord(type: string | null | undefined): string {
+  switch (type) {
+    case 'LABORATORY':
+      return 'المعمل';
+    case 'RADIOLOGY':
+      return 'مركز الأشعة';
+    case 'PHARMACY':
+      return 'الصيدلية';
+    case 'OPTICS':
+    case 'MEDICAL_SUPPLIES':
+      return 'المحل';
+    case 'HOSPITAL':
+      return 'المستشفى';
+    case 'MEDICAL_COMPLEX':
+      return 'المجمع';
+    default:
+      return 'العيادة';
+  }
+}
+
 export function facilityShape(type: string | null | undefined): FacilityShape {
   switch (type) {
     case 'LABORATORY':
@@ -68,6 +94,10 @@ export function catalogHeading(shape: FacilityShape): { title: string; hint: str
       return { title: 'المنتجات والأسعار', hint: 'المنتجات اللي المكان بيوفرها، والسعر لو مسجّل.' };
     case 'DEPARTMENTS':
       return { title: 'الأقسام والخدمات', hint: 'الأقسام اللي موجودة في المكان والخدمات اللي بتتقدم فيها.' };
+    case 'TESTS':
+      // «المعمل»: a laboratory's catalogue is the reason a patient opened the page, so it is named for what it holds
+      // instead of the «خدمات إضافية» a clinic's extra items get.
+      return { title: 'التحاليل والأسعار', hint: 'كل تحليل بسعره، والعينة اللي محتاجها، ومدة النتيجة.' };
     default:
       return { title: 'خدمات إضافية', hint: 'خدمات تانية بيقدمها المكان غير الحجز.' };
   }
@@ -159,7 +189,12 @@ export function offerValidity(offer: { startsOn: string | null; endsOn: string |
   return '';
 }
 
-export type BookingState = 'BOOKABLE' | 'REQUEST' | 'CONTACT_ONLY' | 'NO_SLOTS';
+/**
+ * PAUSED is a facility the platform suspended: its page still works and its services and prices are still shown, but it
+ * is not taking bookings. The place is a real clinic in Mutubas and hiding it would lose a patient a place that exists;
+ * closing the booking is the part a suspension actually means.
+ */
+export type BookingState = 'BOOKABLE' | 'REQUEST' | 'CONTACT_ONLY' | 'NO_SLOTS' | 'PAUSED';
 
 export type BookableService = {
   bookingMode: string;
@@ -168,7 +203,7 @@ export type BookableService = {
   slots?: unknown[] | null;
 };
 
-const STATES: BookingState[] = ['BOOKABLE', 'REQUEST', 'CONTACT_ONLY', 'NO_SLOTS'];
+const STATES: BookingState[] = ['BOOKABLE', 'REQUEST', 'CONTACT_ONLY', 'NO_SLOTS', 'PAUSED'];
 
 /**
  * What the patient can do with this service. The API sends `bookingState`; a page that only has the mode and the

@@ -10,11 +10,11 @@ import type { SiteTexts } from '../_lib/texts';
  * fills is the legal-pages stage, and a version that is not tied to the text it belongs to would be worse than none.
  */
 /** The date the policy text last changed. Update it with the text, never on its own. */
-const UPDATED = '٢٥ ديسمبر ٢٠٢٦';
+const UPDATED = '٢٩ ديسمبر ٢٠٢٦';
 /** The document's version, raised with every change to the words. */
-const VERSION = '٢٫٠';
+const VERSION = '٢٫٢';
 /** The day this version starts applying: the day it is published. */
-const EFFECTIVE = '٢٥ ديسمبر ٢٠٢٦';
+const EFFECTIVE = '٢٩ ديسمبر ٢٠٢٦';
 
 const SHAPE: LegalShapeBlock[] = [
   { heading: 'privacy.b1.heading', paragraphs: ['privacy.b1.p1'], bullets: [] },
@@ -43,9 +43,13 @@ const SHAPE: LegalShapeBlock[] = [
   {
     heading: 'privacy.b13.heading',
     paragraphs: [],
-    bullets: ['privacy.b13.l1', 'privacy.b13.l2', 'privacy.b13.l3', 'privacy.b13.l4', 'privacy.b13.l5'],
+    bullets: ['privacy.b13.l1', 'privacy.b13.l1b', 'privacy.b13.l2', 'privacy.b13.l3', 'privacy.b13.l4', 'privacy.b13.l5'],
   },
-  { heading: 'privacy.b14.heading', paragraphs: ['privacy.b14.p1'], bullets: ['privacy.b14.l1', 'privacy.b14.l2', 'privacy.b14.l3'] },
+  {
+    heading: 'privacy.b14.heading',
+    paragraphs: ['privacy.b14.p1'],
+    bullets: ['privacy.b14.l1', 'privacy.b14.l2', 'privacy.b14.l2b', 'privacy.b14.l3'],
+  },
   {
     heading: 'privacy.b15.heading',
     paragraphs: [],

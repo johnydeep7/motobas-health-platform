@@ -4,9 +4,10 @@ import { useCallback, useState } from 'react';
 import { useCancelledRead } from '../_lib/use-cancelled-read';
 import { BOOKING_STATUS_AR, PAYMENT_STATUS_AR } from '../_lib/labels';
 import { addDaysToKey as addDaysKey, cairoDayKey } from '../_lib/cairo';
-import { arabicDate, arabicDateTime, arabicDigits } from '../_lib/digits';
+import { arabicDate, arabicDigits, figure } from '../_lib/digits';
 import { formatPrice, PRICE_UNVERIFIED_TAG_AR } from '../_lib/facility';
 import DateField from './DateField';
+import { ReportCard, ReportEmpty, ReportHeat, ReportSkeleton, ReportStat, ReportStats } from './ReportBlocks';
 import { downloadCsv } from '../_lib/csv';
 import { downloadXlsx, XLSX_FAILED_AR, xlsxDay, type XlsxCell } from '../_lib/xlsx';
 
@@ -70,9 +71,13 @@ type Stats = {
 };
 export type Loader = (path: string, method?: string, body?: unknown, signal?: AbortSignal) => Promise<{ ok: boolean; data: unknown }>;
 
-/** A count that is zero reads as a word: Arabic-Indic zero is a dot, and a dot in a big tile says nothing. */
-function Big({ value }: { value: number }) {
-  return value === 0 ? <span className="report-none">مفيش</span> : <>{arabicDigits(value)}</>;
+/**
+ * A figure standing on its own is written in Western digits (`figure`), while the sentence around it keeps the site's
+ * Arabic-Indic digits: «منهم ٩ فعّال» stays as it is, the number above it reads 28. Zero keeps its word, because «مفيش» is
+ * what a clinic owner says, and a lone 0 in a tile is not a sentence.
+ */
+function big(value: number) {
+  return value === 0 ? 'مفيش' : figure(value);
 }
 
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
@@ -81,61 +86,21 @@ const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateSty
 const startOfWeekKey = (iso: string) => addDaysKey(iso, -((new Date(`${iso}T12:00:00Z`).getUTCDay() + 1) % 7));
 type Preset = '7' | '30' | '90' | 'week' | 'month' | 'custom';
 
-/** Weekday x hour grid of real bookings: where the traffic actually piles up. Empty cells stay blank, never filled in. */
-function PeakGrid({ peak }: { peak: Stats['peak'] }) {
-  const max = Math.max(1, peak.max);
-  const hours = Array.from({ length: 24 }, (_, h) => h);
-  return (
-    <div className="report-scroll">
-      <table className="peak-table">
-        <thead>
-          <tr>
-            <th />
-            {hours.map((h) => (
-              <th key={h} className="peak-hour">
-                {h % 3 === 0 ? h : ''}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {peak.weekdays.map((name, w) => (
-            <tr key={name}>
-              <th className="peak-day">{name}</th>
-              {hours.map((h) => {
-                const n = peak.cells.find((c) => c.weekday === w && c.hour === h)?.n ?? 0;
-                return (
-                  <td
-                    key={h}
-                    className="peak-cell"
-                    title={`${name} ${arabicDigits(String(h).padStart(2, '0'))}:00 — ${arabicDigits(n)} حجز`}
-                    style={n ? { background: `rgba(15,107,102,${0.15 + 0.85 * (n / max)})` } : undefined}
-                  />
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="report-note">
-        كل مربع ساعة، وكل صف يوم، والأغمق أكتر زحمة. أعلى قيمة {arabicDigits(peak.max)} حجز في ساعة واحدة. المربعات الفاضية معناها مفيش
-        حجوزات في الساعة دي.
-      </p>
-    </div>
-  );
-}
-
 /** Dependency-free SVG bar chart. Values are drawn left to right in date order; labels are sparse so 30 bars stay readable at 360px. */
 function Bars({
   data,
   label,
   tone = 'brand',
   highlight,
+  tick,
 }: {
   data: Array<{ k: string; v: number }>;
   label: string;
   tone?: 'brand' | 'soft' | 'deep';
   highlight?: string;
+  /** What the axis writes under a bar. The default keeps the last five characters, which is right for a clock time
+   *  («10:00») and wrong for a day: it cut «الثلاثاء» down to «لاثاء» and «الخميس» to «لخميس». */
+  tick?: (k: string) => string;
 }) {
   const max = Math.max(1, ...data.map((d) => d.v));
   const w = 300,
@@ -160,7 +125,7 @@ function Bars({
               </rect>
               {i % Math.ceil(data.length / 6) === 0 && (
                 <text className="bar-label" x={i * bw} y={h + 13}>
-                  {d.k.slice(-5)}
+                  {(tick ?? ((k: string) => k.slice(-5)))(d.k)}
                 </text>
               )}
             </g>
@@ -292,12 +257,6 @@ export default function ReportsPanel({
   // reports the clinic is used to rather than a screen that flickers as blocks disappear.
   const [hidden, setHidden] = useState<string[]>([]);
   const show = (key: string) => !hidden.includes(key);
-  // Every percentage shows what it was divided by. «٦٤٪ إلغاء» beside a figure of 9 read as six cancellations out of nine;
-  // the real base was 28 bookings.
-  const baseLine = (key: 'cancel' | 'noShow' | 'expired') => {
-    const n = stats?.rates.bases?.[key];
-    return typeof n === 'number' ? <p className="report-note">من أصل {arabicDigits(n)}</p> : null;
-  };
   // The clinic's own list when the caller knows which clinic this is (the owner's list is the ceiling inside it), and
   // the owner's list alone for a screen that is not tied to one clinic.
   const loadSwitches = useCallback(
@@ -339,72 +298,70 @@ export default function ReportsPanel({
 
   return (
     <section aria-label="التقارير" className="report">
-      {show('today') && <h2>تقرير اليوم</h2>}
-      <div className="report-toolbar">
-        <label htmlFor="rep-date">اليوم</label>
-        <DateField id="rep-date" label="اليوم" value={date} onChange={setDate} />
-        <button type="button" onClick={() => setDate(cairoDayKey())}>
-          النهارده
-        </button>
+      <div className="section-heading">
+        <h2>تقرير اليوم</h2>
+        <span className="rep-head-tools">
+          <label htmlFor="rep-date">اليوم</label>
+          <DateField id="rep-date" label="اليوم" value={date} onChange={setDate} />
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDate(cairoDayKey())}>
+            النهارده
+          </button>
+          {day && day.bookings.length > 0 ? (
+            <>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => exportCsv(day)}>
+                تنزيل ملف (CSV)
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => void exportXlsx(day).then((ok) => setExportError(ok ? '' : XLSX_FAILED_AR))}
+              >
+                تنزيل ملف (Excel)
+              </button>
+            </>
+          ) : null}
+        </span>
       </div>
       {err && <p className="manage-message">{err}</p>}
+      {exportError && <p className="manage-message">{exportError}</p>}
       {day && show('today') && (
         <>
-          <div className="report-cards">
-            <div className="report-card report-tile">
-              <p className="report-big">
-                <Big value={day.totals.distinctPatients} />
-              </p>
-              <p>مريض (بدون إلغاءات)</p>
-            </div>
-            <div className="report-card report-tile">
-              <p className="report-big">
-                <Big value={day.totals.activeBookings} />
-              </p>
-              <p>حجز فعّال</p>
-            </div>
-            <div className="report-card report-tile">
-              <p className="report-big">
-                <Big value={day.totals.bookings} />
-              </p>
-              <p>كل الحجوزات</p>
-            </div>
-          </div>
-          <p>
+          <ReportStats>
+            <ReportStat label="مريض (بدون إلغاءات)" value={big(day.totals.distinctPatients)} hint="مريض ليه حجز في اليوم ده" />
+            <ReportStat label="حجز فعّال" value={big(day.totals.activeBookings)} hint="مش ملغي ومش منتهي" />
+            <ReportStat label="كل الحجوزات" value={big(day.totals.bookings)} hint="بما فيهم الملغي" />
+          </ReportStats>
+          <p className="report-line">
             {Object.entries(day.totals.byStatus)
               .map(([k, v]) => `${BOOKING_STATUS_AR[k] ?? k}: ${arabicDigits(v)}`)
               .join(' · ') || 'مفيش حجوزات في اليوم ده.'}
           </p>
           {day.hours.some((h) => h.bookings > 0) ? (
-            <div className="report-card">
+            <ReportCard title="حجوزات اليوم بالساعة" subtitle={`توزيع حجوزات ${arabicDate(day.date)} على ساعات اليوم، بتوقيت القاهرة`}>
               <Bars
                 label={`حجوزات يوم ${day.date} بالساعة (توقيت القاهرة)`}
                 data={day.hours
                   .filter((h) => h.bookings > 0 || (h.hour >= 7 && h.hour <= 23))
                   .map((h) => ({ k: `${String(h.hour).padStart(2, '0')}:00`, v: h.bookings }))}
               />
-            </div>
+            </ReportCard>
           ) : (
-            <p className="manage-message">
-              {day.totals.bookings > 0
-                ? `كل حجوزات اليوم ده (${arabicDigits(day.totals.bookings)}) ملغية، فمفيش ساعات بتتعرض. الأرقام فوق بتوضّح الحجوزات اللي كانت متسجلة.`
-                : 'اليوم ده مفيهوش أي حجز مسجل، فمفيش ساعات تتعرض.'}
-            </p>
+            <ReportEmpty
+              title={
+                day.totals.bookings > 0
+                  ? `كل حجوزات اليوم ده (${arabicDigits(day.totals.bookings)}) ملغية، فمفيش ساعات بتتعرض.`
+                  : 'اليوم ده مفيهوش أي حجز مسجل، فمفيش ساعات تتعرض.'
+              }
+              body={
+                day.totals.bookings > 0
+                  ? 'الساعات بتترسم لما يبقى فيه حجز قائم. الأرقام فوق بتوضّح الحجوزات اللي كانت متسجلة.'
+                  : 'اختار يوم تاني من فوق، أو استنى أول حجز النهاردة.'
+              }
+            />
           )}
           {day.byBranch.length > 1 && (
-            <p>{day.byBranch.map((b) => `${b.clinic} / ${b.branch}: ${arabicDigits(b.bookings)}`).join(' · ')}</p>
+            <p className="report-line">{day.byBranch.map((b) => `${b.clinic} / ${b.branch}: ${arabicDigits(b.bookings)}`).join(' · ')}</p>
           )}
-          {day.bookings.length > 0 && (
-            <>
-              <button type="button" onClick={() => exportCsv(day)}>
-                تنزيل ملف (CSV)
-              </button>
-              <button type="button" onClick={() => void exportXlsx(day).then((ok) => setExportError(ok ? '' : XLSX_FAILED_AR))}>
-                تنزيل ملف (Excel)
-              </button>
-            </>
-          )}
-          {exportError && <p className="manage-message">{exportError}</p>}
           {day.truncated && <p className="manage-message">النتائج كتير، ظاهر أول 1000 حجز بس.</p>}
           {show('todayList') && (
             <div className="results-list">
@@ -444,112 +401,132 @@ export default function ReportsPanel({
         </>
       )}
 
-      <h2>إحصائيات وتوقعات</h2>
-      <div className="report-toolbar">
-        <label htmlFor="rep-preset">الفترة</label>
-        <select id="rep-preset" value={preset} onChange={(e) => setPreset(e.target.value as Preset)}>
-          <option value="7">آخر ٧ أيام</option>
-          <option value="30">آخر ٣٠ يوم</option>
-          <option value="90">آخر ٩٠ يوم</option>
-          <option value="week">الأسبوع ده</option>
-          <option value="month">الشهر ده</option>
-          <option value="custom">فترة مخصصة</option>
-        </select>
-        {preset === 'custom' && (
-          <>
-            <label htmlFor="rep-from">من</label>
-            <DateField id="rep-from" label="من" value={from} onChange={setFrom} />
-            <label htmlFor="rep-to">إلى</label>
-            <DateField id="rep-to" label="إلى" value={to} onChange={setTo} />
-          </>
-        )}
-        <span className="report-note">
-          من {arabicDate(range.from)} إلى {arabicDate(range.to)}
+      <div className="section-heading">
+        <h2>إحصائيات وتوقعات</h2>
+        <span className="rep-head-tools">
+          <span className="rep-ranges" role="group" aria-label="مدة التقرير">
+            {(
+              [
+                ['7', 'آخر ٧ أيام'],
+                ['30', 'آخر ٣٠ يوم'],
+                ['90', 'آخر ٩٠ يوم'],
+                ['week', 'الأسبوع ده'],
+                ['month', 'الشهر ده'],
+                ['custom', 'فترة مخصصة'],
+              ] as Array<[Preset, string]>
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={`chip btn-sm${preset === value ? ' on' : ''}`}
+                aria-pressed={preset === value}
+                onClick={() => setPreset(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </span>
         </span>
       </div>
-      {stats && stats.totals.bookings === 0 && (
-        <div className="report-card">
-          <strong>
-            مفيش حجوزات في الفترة من {arabicDate(stats.from)} إلى {arabicDate(stats.to)}
-          </strong>
-          <p className="report-note">
-            الفترة دي مفيهاش أي حجز مسجل، فمفيش أرقام تتعرض. جرّب فترة تانية، أو اختار «فترة مخصصة» وحدد الأيام اللي فيها شغل.
-          </p>
+      {preset === 'custom' && (
+        <div className="rep-head-tools">
+          <label htmlFor="rep-from">من</label>
+          <DateField id="rep-from" label="من" value={from} onChange={setFrom} />
+          <label htmlFor="rep-to">إلى</label>
+          <DateField id="rep-to" label="إلى" value={to} onChange={setTo} />
         </div>
+      )}
+      <p className="report-note">
+        من {arabicDate(range.from)} إلى {arabicDate(range.to)}
+      </p>
+
+      {!stats && !err ? <ReportSkeleton /> : null}
+      {stats && stats.totals.bookings === 0 && (
+        <ReportEmpty
+          title={`مفيش حجوزات في الفترة من ${arabicDate(stats.from)} إلى ${arabicDate(stats.to)}`}
+          body="الفترة دي مفيهاش أي حجز مسجل، فمفيش أرقام تتعرض. جرّب فترة تانية، أو اختار «فترة مخصصة» وحدد الأيام اللي فيها شغل."
+        />
       )}
       {stats && show('stats') && stats.totals.bookings > 0 && (
         <>
-          <div className="report-card">
-            <strong>ملاحظات</strong>
-            <ul>
-              {stats.insights.map((t) => (
-                <li key={t}>{arabicDigits(t)}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="report-cards">
-            <div className="report-card report-tile">
-              <p className="report-big">
-                <Big value={stats.totals.bookings} />
-              </p>
-              <p>حجز في الفترة</p>
-              <p className="report-note">منهم {arabicDigits(stats.totals.activeBookings)} فعّال</p>
-            </div>
-            <div className="report-card report-tile">
-              <p className="report-big">
-                <Big value={stats.totals.distinctPatients} />
-              </p>
-              <p>
-                مريض ({arabicDigits(stats.totals.newPatients)} جديد، {arabicDigits(stats.totals.returningPatients)} راجع)
-              </p>
-            </div>
+          <ReportStats>
+            <ReportStat
+              label="حجز في الفترة"
+              value={big(stats.totals.bookings)}
+              hint={`منهم ${arabicDigits(stats.totals.activeBookings)} فعّال`}
+              delta={
+                stats.trendPct === null
+                  ? undefined
+                  : {
+                      text: `${stats.trendPct > 0 ? '+' : ''}${figure(stats.trendPct)}% عن الفترة اللي قبلها`,
+                      direction: stats.trendPct > 0 ? 'up' : stats.trendPct < 0 ? 'down' : 'flat',
+                    }
+              }
+            />
+            <ReportStat
+              label="مريض"
+              value={big(stats.totals.distinctPatients)}
+              hint={`${arabicDigits(stats.totals.newPatients)} جديد، ${arabicDigits(stats.totals.returningPatients)} راجع`}
+            />
             {show('rates') && (
-              <div className="report-card report-tile">
-                <p className="report-big">{stats.rates.noShowPct === null ? '-' : `${arabicDigits(stats.rates.noShowPct)}٪`}</p>
-                <p>عدم حضور</p>
-                {baseLine('noShow')}
-              </div>
+              <ReportStat
+                label="عدم حضور"
+                value={stats.rates.noShowPct === null ? '-' : `${figure(stats.rates.noShowPct)}%`}
+                hint={typeof stats.rates.bases?.noShow === 'number' ? `من أصل ${arabicDigits(stats.rates.bases.noShow)}` : undefined}
+              />
             )}
             {show('rates') && (
-              <div className="report-card report-tile">
-                <p className="report-big">{stats.rates.cancelPct === null ? '-' : `${arabicDigits(stats.rates.cancelPct)}٪`}</p>
-                <p>إلغاء</p>
-                {baseLine('cancel')}
-              </div>
+              <ReportStat
+                label="إلغاء"
+                value={stats.rates.cancelPct === null ? '-' : `${figure(stats.rates.cancelPct)}%`}
+                hint={typeof stats.rates.bases?.cancel === 'number' ? `من أصل ${arabicDigits(stats.rates.bases.cancel)}` : undefined}
+              />
             )}
-            {stats.trendPct !== null && (
-              <div className="report-card report-tile">
-                <p className="report-big">
-                  {stats.trendPct > 0 ? '+' : ''}
-                  {arabicDigits(stats.trendPct)}٪
-                </p>
-                <p>الاتجاه عن الفترة اللي قبلها</p>
-              </div>
-            )}
-          </div>
-          <div className="report-card">
+          </ReportStats>
+          {stats.insights.length > 0 && (
+            <ReportCard title="ملاحظات" subtitle="اللي الأرقام دي بتقوله في سطر">
+              <ul className="rep-notes">
+                {stats.insights.map((t) => (
+                  <li key={t}>{arabicDigits(t)}</li>
+                ))}
+              </ul>
+            </ReportCard>
+          )}
+          <ReportCard
+            title="الحجوزات كل يوم"
+            subtitle={`عدد الحجوزات في كل يوم من ${arabicDate(range.from)} إلى ${arabicDate(range.to)}`}
+            footer="اليوم اللي مفيهوش حجز بيظهر فاضي، ومش بيتحسب صفر في المتوسط."
+          >
             <Bars label="الحجوزات كل يوم" highlight={date} data={stats.daily.map((d) => ({ k: d.date, v: d.bookings }))} />
-          </div>
-          <div className="report-card">
-            <Bars label="متوسط الحجوزات حسب يوم الأسبوع" tone="soft" data={stats.weekdays.map((d) => ({ k: d.name, v: d.avgBookings }))} />
+          </ReportCard>
+          <ReportCard title="متوسط الحجوزات حسب يوم الأسبوع" subtitle="كل يوم في الأسبوع، متوسط حجوزاته في الفترة">
+            <Bars
+              label="متوسط الحجوزات حسب يوم الأسبوع"
+              tone="soft"
+              data={stats.weekdays.map((d) => ({ k: d.name, v: d.avgBookings }))}
+              tick={(k) => k.replace(/^ال/, '')}
+            />
             <p className="report-note">{stats.weekdays.map((d) => `${d.name} ${arabicDigits(d.avgBookings)}`).join(' · ')}</p>
-          </div>
-          <div className="report-card">
+          </ReportCard>
+          <ReportCard title="الحجوزات حسب الساعة" subtitle="كل ساعات اليوم، بتوقيت القاهرة">
             <Bars
               label="الحجوزات حسب الساعة (توقيت القاهرة)"
               tone="deep"
-              data={stats.hours.map((h) => ({ k: `${String(h.hour).padStart(2, '0')}:00`, v: h.bookings }))}
+              data={stats.hours.map((h) => ({ k: `${arabicDigits(String(h.hour).padStart(2, '0'))}:٠٠`, v: h.bookings }))}
+              tick={(k) => k}
             />
-          </div>
+          </ReportCard>
           {show('peak') && (
-            <div className="report-card">
-              <strong>أوقات الزحمة: يوم الأسبوع × الساعة</strong>
-              <PeakGrid peak={stats.peak} />
-            </div>
+            <ReportCard
+              title="أوقات الزحمة"
+              subtitle="يوم الأسبوع × الساعة: كل مربع ساعة، والأغمق أكتر زحمة"
+              footer="المربعات الفاضية معناها مفيش حجوزات في الساعة دي، ومش معناها صفر."
+            >
+              <ReportHeat weekdays={stats.peak.weekdays} cells={stats.peak.cells} max={stats.peak.max} />
+            </ReportCard>
           )}
           {show('services') && (
-            <div className="report-card">
-              <strong>الخدمات الأكثر حجزا</strong>
+            <ReportCard title="الخدمات الأكثر حجزا" subtitle="الخدمات اللي المرضى بيسألوا عليها أكتر في الفترة">
               {stats.services.map((s) => (
                 <div key={s.name} className="service-bar-row">
                   <span>
@@ -560,19 +537,23 @@ export default function ReportsPanel({
                   </div>
                 </div>
               ))}
-            </div>
+            </ReportCard>
           )}
           {show('forecast') && (
-            <div className="report-card">
-              <strong>توقع الأيام الجاية</strong>
-              <p className="report-note">
-                {arabicDigits(stats.forecast.method)}.{' '}
-                {stats.forecast.confidence === 'insufficient'
-                  ? 'البيانات قليلة، فمفيش توقع دلوقتي.'
-                  : stats.forecast.confidence === 'low'
-                    ? 'ثقة منخفضة: بيانات قليلة.'
-                    : 'ثقة متوسطة. ده تقدير مش ضمان.'}
-              </p>
+            <ReportCard
+              title="توقع الأيام الجاية"
+              subtitle="تقدير من متوسط نفس اليوم في الأسابيع اللي فاتت، مش ضمان"
+              footer={
+                <>
+                  {arabicDigits(stats.forecast.method)}.{' '}
+                  {stats.forecast.confidence === 'insufficient'
+                    ? 'البيانات قليلة، فمفيش توقع دلوقتي.'
+                    : stats.forecast.confidence === 'low'
+                      ? 'ثقة منخفضة: بيانات قليلة.'
+                      : 'ثقة متوسطة. ده تقدير مش ضمان.'}
+                </>
+              }
+            >
               <table className="report-table">
                 <thead>
                   <tr>
@@ -595,7 +576,7 @@ export default function ReportsPanel({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ReportCard>
           )}
         </>
       )}

@@ -60,10 +60,10 @@ describe("the directory with the owner's switches", () => {
     expect(container.querySelector('.facility-card')).toBeNull();
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('.ad-space')).toBeNull();
-    expect(container.textContent).not.toContain('إعلان');
+    expect(container.textContent).not.toContain('مميز');
   });
 
-  it('draws the big card, the photo and the «إعلان» mark once the switches are on', async () => {
+  it('draws the big card, the photo and the «مميز» mark once the switches are on', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
     api({
       items: [
@@ -82,7 +82,7 @@ describe("the directory with the owner's switches", () => {
 
     expect(container.querySelectorAll('.facility-card')).toHaveLength(1);
     expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/v1/photo-thumb');
-    expect(container.textContent).toContain('إعلان');
+    expect(container.textContent).toContain('مميز');
     expect(container.querySelector('a[href="/book?service=svc-1&mode=DIRECT"]')).not.toBeNull();
     // The in-browser filters still find the card: it keeps the same hooks the plain card has.
     expect(container.querySelector('[data-dir-card][data-search]')).not.toBeNull();

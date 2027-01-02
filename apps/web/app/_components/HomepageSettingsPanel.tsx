@@ -275,7 +275,8 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
           <label htmlFor="home-headline">العنوان الرئيسي (السطر الأول والأكبر)</label>
           <input id="home-headline" value={form.headlineAr} onChange={(e) => set({ headlineAr: e.target.value })} />
           <p className="hint">
-            سيبه فاضي ليرجع للعنوان المعتمد. اسم المدينة مش لازم يكون هنا، هو في عنوان الصفحة ووصفها والبيانات المنظمة.
+            سيبه فاضي ومش هيظهر خالص، والعنوان المعتمد مش هيرجع لوحده. اسم المدينة مش لازم يكون هنا، هو في عنوان الصفحة ووصفها والبيانات
+            المنظمة.
           </p>
 
           <label htmlFor="home-subline">السطر الثاني، تحت العنوان</label>
@@ -287,7 +288,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
 
           <label htmlFor="home-kicker">السطر الرابع، أصغرهم</label>
           <input id="home-kicker" value={form.kickerAr} onChange={(e) => set({ kickerAr: e.target.value })} />
-          <p className="hint">سطر الدليل تحت الترحيب، زي «دليل مطوبس الطبي». سيبه فاضي ليرجع للمعتمد.</p>
+          <p className="hint">سطر الدليل تحت الترحيب، زي «دليل مطوبس الطبي». سيبه فاضي لو مش عايزه يظهر.</p>
 
           <label htmlFor="home-placeholder">نص مربع البحث</label>
           <input id="home-placeholder" value={form.searchPlaceholderAr} onChange={(e) => set({ searchPlaceholderAr: e.target.value })} />

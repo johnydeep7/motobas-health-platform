@@ -29,7 +29,7 @@ components: they are behind a login, they are never indexed, and they need to re
 | `/staff/me` | client, no index | The doctor's own screen: profile, bio, default appointment length, hours per service, slot generation. |
 | `/staff/team` | client, no index | The team: owner and manager add, invite, change role or deactivate staff. |
 | `/admin` | client, no index | The platform owner's dashboard: numbers, charts, review queues, audit log. |
-| `/admin/manage` | client, no index | The control panel, in tabs: places, organizations, branches, services, doctors, specialities, directory, claims, villages, users, bookings, payments, facility pages, submissions, announcements, home page, inbox, contact details, feature switches, ad spaces, security. |
+| `/admin/manage` | client, no index | The control panel, in tabs: appearance, home texts, visibility, SEO, reports, plans, platform rules, waitlist, texts, legal pages, stages and switches, home page, featured, organizations and branches, facility pages, branch items, services, doctors, specialities, diagnosis tags, specialty forms, directory places, page claims, facility edit requests, villages and districts, bookings, lab queue, booking WhatsApp code, direct WhatsApp, patient follow-ups, reviews, inbox, users, patient accounts, payments, security. |
 | `/about`, `/contact`, `/partner`, `/trust` | server | About Mutubas, the contact form, the partnership form, and the trust page (verification and reviews). The two forms post to `/public/contact` and `/public/partner`. |
 | `/privacy`, `/terms` | server | The privacy policy and the terms. The privacy text is still awaiting legal review. |
 | `/delete-account` | server | The data-deletion page a store reviewer looks for: reachable without the app, naming the product, with the three routes that exist (in the app, here with the booking's own code, or by email) and what stays. |
@@ -101,6 +101,13 @@ Layouts: `app/layout.tsx` (Arabic RTL shell, fonts, theme), `app/book/layout.tsx
 3. `/admin/manage` is the control panel. Every tab is a set of the routes in `05-api.md` under
    `/platform-admin/manage/*`. Deletions ask for a reason and the typed name, and land in the audit log. A
    clinic that has bookings cannot be deleted by mistake.
+   The panel's lists are read, not scrolled: «المنشآت والفروع» shows twenty facilities a page with a search box,
+   four orderings and a facility-kind filter, and any change to those goes back to the first page. Every list
+   prints how many rows it is showing out of how many exist, so a page is never mistaken for the whole list.
+   A field that can be emptied is named as such by its tab: an emptied box goes to the API as `null` (or, for a
+   link the API nulls itself, as an empty string), while a field the row cannot be without — a name, a login
+   email, a phone that is the only way into an account — is not offered for emptying or is refused with an
+   Arabic sentence.
 4. The «الرئيسية» tab edits the home page (`GET`/`PATCH /platform-admin/manage/homepage`) and the change is
    live on the next request; the page caches for 60 seconds.
 5. The «الأتمتة» view reads `/platform-admin/automation/status`: whether messaging and push can deliver, the

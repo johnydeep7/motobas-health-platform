@@ -148,6 +148,12 @@ export class DirectoryController {
     return this.readThrough(res, 'places', () => this.placeListings.listPublicPlaces());
   }
 
+  /** Every doctor with a public page, for the sitemap. Same shape as `places`: a list of ids, nothing a page needs. */
+  @Get('doctor-pages')
+  doctorPages(@Res({ passthrough: true }) res: Response) {
+    return this.readThrough(res, 'doctor-pages', () => this.doctorProfiles.pages());
+  }
+
   /** One photo a facility uploaded for its page. Cached hard: a photo never changes once it is stored. */
   @Get('branches/:branchId/photos/:photoId')
   async photo(

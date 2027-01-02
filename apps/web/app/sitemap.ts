@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { listDirectoryPlaces, listFacilityPages, listSpecialtyGroups, listVillagePages } from './_lib/facility-data';
+import { listDirectoryPlaces, listDoctorPages, listFacilityPages, listSpecialtyGroups, listVillagePages } from './_lib/facility-data';
 import { specialtyPath, specialtyVillagePath } from './_lib/seo-pages';
 import { getLegalSettings } from './_lib/legal-settings';
 import { absoluteUrl } from './_lib/site';
@@ -40,6 +40,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly',
       priority: 0.8,
     });
+  }
+
+  // A doctor's own page, linked from the clinic page he works at. It was indexable and reachable but never listed here,
+  // which left the only doctor pages Google could find to whatever a crawl happened to reach.
+  const doctors = await listDoctorPages();
+  for (const doctor of doctors) {
+    entries.push({ url: absoluteUrl(`/doctor/${doctor.id}`), changeFrequency: 'monthly', priority: 0.7 });
   }
 
   if (directoryOn) {

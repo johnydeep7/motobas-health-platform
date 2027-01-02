@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { groupPins } from '../_lib/map-pins';
 import type { MapPlace } from '../_lib/map-pins';
 import FacilityCard from './FacilityCard';
+import SectionHeader from './SectionHeader';
 import ResultCard from './ResultCard';
 import { arabicDigits } from '../_lib/digits';
 import { compareVillages } from '../_lib/village-order';
@@ -338,10 +339,14 @@ export default function DirectoryBrowser({
       <section className="results-list" aria-live="polite">
         {sections.map(([section, list]) => (
           <section key={section} data-dir-group>
-            <div className="section-heading">
-              <h2>{section}</h2>
-              <span data-dir-count>{list.length} مكان</span>
-            </div>
+            <SectionHeader
+              title={section}
+              meta={
+                <span className="section-head__meta" data-dir-count>
+                  {list.length} مكان
+                </span>
+              }
+            />
             <div className="directory-grid">
               {list.map((p) =>
                 facilityCards ? (

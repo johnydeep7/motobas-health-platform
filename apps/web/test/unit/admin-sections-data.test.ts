@@ -14,7 +14,7 @@ import {
 /**
  * The sections screen's data.
  *
- * The panel has forty sections in six groups, and a phone opens on a screen that has to hold every one of them
+ * The panel has forty-four sections in six groups, and a phone opens on a screen that has to hold every one of them
  * in the panel's own order. These tests are about the two things that can quietly go wrong with that: a section the
  * screen cannot reach, and a number that is not the section's own count.
  */
@@ -23,7 +23,7 @@ describe('the panel sections', () => {
     expect(SECTIONS).toHaveLength(TAB_KEYS.length);
     expect(new Set(SECTIONS.map((s) => s.key)).size).toBe(TAB_KEYS.length);
     // The screen's own headline count: the number he sees beside «كل الأقسام».
-    expect(SECTIONS).toHaveLength(41);
+    expect(SECTIONS).toHaveLength(44);
   });
 
   it('keeps the groups and the order the panel already had', () => {

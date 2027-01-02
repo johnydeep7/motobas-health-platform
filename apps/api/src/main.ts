@@ -97,34 +97,39 @@ async function bootstrap() {
                           ? { limit: 5, window: 60 * 60_000 }
                           : path === '/api/v1/public/partner'
                             ? { limit: 5, window: 60 * 60_000 }
-                            : path === '/api/v1/bookings/challenge'
-                              ? { limit: 60, window: 15 * 60_000 }
-                              : path === '/api/v1/bookings'
+                            : // «طلب تحليل»: a patient asks a laboratory for tests. One request is a form somebody filled in;
+                              // six an hour from one address is already more than a person needs, and the service refuses a
+                              // request that names a test the lab does not offer before any row is written.
+                              path === '/api/v1/public/lab-requests'
+                              ? { limit: 6, window: 60 * 60_000 }
+                              : path === '/api/v1/bookings/challenge'
                                 ? { limit: 60, window: 15 * 60_000 }
-                                : path === '/api/v1/analytics/track'
-                                  ? { limit: 120, window: 60_000 }
-                                  : path === '/api/v1/analytics/track-batch'
-                                    ? { limit: 60, window: 60_000 }
-                                    : path.startsWith('/api/v1/bookings/manage/')
-                                      ? { limit: 20, window: 15 * 60_000 }
-                                      : // Public reads: a clinic page makes a handful of these, so the ceiling is high enough for a visitor and low
-                                        // enough that one caller cannot sit on the free instance with a loop.
-                                        // A patient turns reminders on once or twice per booking; this only stops a script from writing rows.
-                                        path.startsWith('/api/v1/public/patient-reminders/')
-                                        ? { limit: 30, window: 15 * 60_000 }
-                                        : path.startsWith('/api/v1/public/patient-follow-up')
+                                : path === '/api/v1/bookings'
+                                  ? { limit: 60, window: 15 * 60_000 }
+                                  : path === '/api/v1/analytics/track'
+                                    ? { limit: 120, window: 60_000 }
+                                    : path === '/api/v1/analytics/track-batch'
+                                      ? { limit: 60, window: 60_000 }
+                                      : path.startsWith('/api/v1/bookings/manage/')
+                                        ? { limit: 20, window: 15 * 60_000 }
+                                        : // Public reads: a clinic page makes a handful of these, so the ceiling is high enough for a visitor and low
+                                          // enough that one caller cannot sit on the free instance with a loop.
+                                          // A patient turns reminders on once or twice per booking; this only stops a script from writing rows.
+                                          path.startsWith('/api/v1/public/patient-reminders/')
                                           ? { limit: 30, window: 15 * 60_000 }
-                                          : // «مرفقات الزيارة» on the patient's side: a handful of reads per visit, each one a
-                                            // checked request for a file nobody else may have.
-                                            path.startsWith('/api/v1/public/patient-visit-attachments')
-                                            ? { limit: 60, window: 15 * 60_000 }
-                                            : path.startsWith('/api/v1/directory/')
-                                              ? { limit: 240, window: 60_000 }
-                                              : // Every page load and every app open asks for the live announcements. One small indexed query, but it is public
-                                                // and unauthenticated, so it gets a ceiling like the other public reads.
-                                                path === '/api/v1/announcements'
-                                                ? { limit: 120, window: 60_000 }
-                                                : null;
+                                          : path.startsWith('/api/v1/public/patient-follow-up')
+                                            ? { limit: 30, window: 15 * 60_000 }
+                                            : // «مرفقات الزيارة» on the patient's side: a handful of reads per visit, each one a
+                                              // checked request for a file nobody else may have.
+                                              path.startsWith('/api/v1/public/patient-visit-attachments')
+                                              ? { limit: 60, window: 15 * 60_000 }
+                                              : path.startsWith('/api/v1/directory/')
+                                                ? { limit: 240, window: 60_000 }
+                                                : // Every page load and every app open asks for the live announcements. One small indexed query, but it is public
+                                                  // and unauthenticated, so it gets a ceiling like the other public reads.
+                                                  path === '/api/v1/announcements'
+                                                  ? { limit: 120, window: 60_000 }
+                                                  : null;
     if (policy) {
       const key = `${clientIp(req)}:${path}`;
       const { count, resetInMs } = await rateStore.hit(key, policy.window);

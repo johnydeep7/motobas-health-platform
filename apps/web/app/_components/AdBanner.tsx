@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { PAID_LABEL_AD } from '../_lib/paid-labels';
+import { PAID_LABEL_AD, PAID_REASON_AD } from '../_lib/paid-labels';
 import type { PublicAd } from '../_lib/ads';
 
 /**
@@ -44,6 +44,10 @@ export default function AdBanner({ ad, space }: { ad: PublicAd; space: 'search' 
         />
         <span className="ad-mark ad-mark-on-image">{PAID_LABEL_AD}</span>
       </a>
+      {/* The label says it was paid for; this says what was bought, so nobody reads a banner as a search result. */}
+      <p className="paid-reason" data-paid-reason>
+        {PAID_REASON_AD}
+      </p>
     </aside>
   );
 }

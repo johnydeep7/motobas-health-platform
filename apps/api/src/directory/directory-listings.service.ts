@@ -11,23 +11,13 @@ import { buildSpecialtyMatcher } from '../common/specialty-groups';
 import { SpecialtyTaxonomyService } from './specialty-taxonomy.service';
 import { isReadablePlaceName } from '../common/place-name';
 import { publicListingWhere } from './listing-visibility';
-import { liveHold, liveHoldCount, slotHasRoom, slotSeatsLeft } from '../common/slot-holds';
-
-/**
- * The most times one answer reads before it stops asking.
- *
- * It is a ceiling on a single request, not a rule about the directory: a facility with a busy week adds hundreds of
- * times, and the answer only ever needs the nearest one of each. When the ceiling is reached the places at the end of
- * the list fall back to «مفيش مواعيد معلنة» rather than to a wrong time, which is why it is written here with a name
- * instead of a number inside the query.
- */
-const SLOT_READ_CAP = 6000;
+import { liveHoldCount, liveHoldSeatsSql, slotHasRoom, slotSeatsLeft } from '../common/slot-holds';
 
 /**
  * The places side of the directory: pharmacies, labs and clinics as places, browsed by speciality, area, village
  * or kind, plus the card extras (photo, open now, next free time) those lists draw.
  */
-import { cairoDayKey, KIND_SEARCH_LABEL, NO_CARD, type CardSlot, type PlaceCardExtras } from './directory.constants';
+import { KIND_SEARCH_LABEL, NO_CARD, type CardSlot, type PlaceCardExtras } from './directory.constants';
 
 /** The earlier of two ISO times, either of which may be missing. */
 function earliest(a: string | null, b: string | null): string | null {
@@ -35,6 +25,25 @@ function earliest(a: string | null, b: string | null): string | null {
   if (!b) return a;
   return new Date(b).getTime() < new Date(a).getTime() ? b : a;
 }
+
+/** One line of the grouped statement behind a place's card: a time, and which of the place's times it is. */
+type PlaceCardSlotRow = {
+  organizationId: string;
+  slotId: string;
+  startsAt: Date;
+  serviceId: string;
+  serviceNameAr: string;
+  /** The clinic's own price, and only while the clinic verified it: an unverified price is not a promise. */
+  price: Prisma.Decimal | null;
+  currency: string;
+  bookingMode: string;
+  /** 1 on the place's nearest time of any kind. */
+  rnAny: bigint;
+  /** 1..3 on the times a patient can book on the spot, and above 3 on the rest of them. */
+  rnMode: bigint;
+  /** Every Cairo day the place has a time on, the same answer for each of its lines. */
+  days: string[] | null;
+};
 
 @Injectable()
 export class DirectoryListingsService {
@@ -479,8 +488,19 @@ export class DirectoryListingsService {
   private async placeCardExtras(organizationIds: string[], withPhoto: boolean, now: Date): Promise<Map<string, PlaceCardExtras>> {
     const out = new Map<string, PlaceCardExtras>();
     if (!organizationIds.length) return out;
+    // The card's photo is the place's own picture, so it stays for a suspended facility; its times do not, because a
+    // suspended facility takes no bookings and a card promising one is a button that cannot work.
+    const statuses = await this.prisma.organization.findMany({
+      where: { id: { in: organizationIds } },
+      select: { id: true, verificationStatus: true },
+    });
+    const bookingOrgs = new Set(statuses.filter((o) => o.verificationStatus === VerificationStatus.VERIFIED).map((o) => o.id));
     const branches = await this.prisma.branch.findMany({
-      where: { organizationId: { in: organizationIds }, isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+      where: {
+        organizationId: { in: organizationIds },
+        isActive: true,
+        organization: { verificationStatus: { in: [VerificationStatus.VERIFIED, VerificationStatus.SUSPENDED] } },
+      },
       orderBy: { name: 'asc' },
       select: {
         id: true,
@@ -501,76 +521,39 @@ export class DirectoryListingsService {
         hasThumb: Boolean(branch.photos[0].thumbByteSize),
       });
     }
-    const services = await this.prisma.branchService.findMany({
-      where: {
-        isActive: true,
-        medicalService: { isActive: true },
-        branch: {
-          isActive: true,
-          organizationId: { in: organizationIds },
-          organization: { verificationStatus: VerificationStatus.VERIFIED },
-        },
-        OR: [{ doctorId: null }, { doctor: { verification: VerificationStatus.VERIFIED } }],
-      },
-      select: {
-        id: true,
-        bookingMode: true,
-        price: true,
-        currency: true,
-        priceVerifiedAt: true,
-        medicalService: { select: { nameAr: true } },
-        branch: { select: { organizationId: true } },
-      },
-    });
-    const serviceById = new Map(services.map((s) => [s.id, s]));
-    // Two weeks ahead is the window the directory's day filter offers, so the days it counts are exactly the days it
-    // can show a time for. Anything past that horizon is not asked for and not counted.
-    const horizon = new Date(now.getTime() + 14 * 86_400_000);
-    const slots = services.length
-      ? await this.prisma.availabilitySlot.findMany({
-          where: { branchServiceId: { in: services.map((s) => s.id) }, status: 'OPEN', startsAt: { gt: now, lt: horizon } },
-          orderBy: { startsAt: 'asc' },
-          take: SLOT_READ_CAP,
-          select: { id: true, branchServiceId: true, startsAt: true, capacity: true, bookedCount: true },
-        })
-      : [];
-    // The seats the live holds are keeping, counted once for the whole answer instead of once per time: the same rule
-    // (slot-holds.ts), asked as one grouped statement. Every place that gets linked adds times to this list, so a count
-    // per time is the cost that grows with the directory itself.
-    const heldBySlot = await this.liveHeldSeats(slots, now);
+    // The times are the part that grows with the directory: every linked place adds its own week of open times, and a
+    // list that asked for all of those rows only to keep the nearest of each would grow with the places themselves.
+    // So the nearest time, the three a patient can book on the spot and the days the place has times on come back as
+    // one grouped statement (placeCardSlots), and the rows behind the answer stay in the database.
+    // An empty list is not "no times": the statement joins its ids into one row of parameters, and no ids is a
+    // statement it refuses to build. A page where every place is suspended is a page with no times at all.
+    const slots = bookingOrgs.size > 0 ? await this.placeCardSlots([...bookingOrgs], now) : [];
     // A price reaches a patient only after the clinic's own price was verified. An unverified price is not a promise,
-    // so the card is handed null and says nothing about money rather than a number nobody confirmed.
-    const cardSlot = (slot: { id: string; branchServiceId: string; startsAt: Date }, service: (typeof services)[number]): CardSlot => ({
-      id: slot.id,
-      startsAt: slot.startsAt,
-      serviceId: slot.branchServiceId,
-      serviceNameAr: service.medicalService.nameAr,
-      price: service.priceVerifiedAt ? Number(service.price) : null,
-      currency: service.currency,
+    // so the card is handed null and says nothing about money rather than a number nobody confirmed. The statement
+    // hands that price back with each time it belongs to.
+    const cardSlot = (row: PlaceCardSlotRow): CardSlot => ({
+      id: row.slotId,
+      startsAt: row.startsAt,
+      serviceId: row.serviceId,
+      serviceNameAr: row.serviceNameAr,
+      price: row.price === null ? null : Number(row.price),
+      currency: row.currency,
     });
     // The nearest time of any kind per place, up to three times a patient can book straight away, and every day the
-    // place has a time on. Same rows, one pass: the card, the sheet and the day filter all read from here.
+    // place has a time on: the same answer as before, read off the grouped statement instead of the rows behind it.
     const nearest = new Map<string, CardSlot & { mode: string }>();
     const nextThree = new Map<string, CardSlot[]>();
     const days = new Map<string, Set<string>>();
-    for (const slot of slots) {
-      if (!slotHasRoom({ ...slot, _count: { holds: heldBySlot.get(slot.id) ?? 0 } })) continue;
-      const service = serviceById.get(slot.branchServiceId);
-      if (!service) continue;
-      const organizationId = service.branch.organizationId;
-      const card = cardSlot(slot, service);
-      if (!nearest.has(organizationId)) nearest.set(organizationId, { ...card, mode: service.bookingMode });
+    for (const row of slots) {
+      const card = cardSlot(row);
+      if (Number(row.rnAny) === 1) nearest.set(row.organizationId, { ...card, mode: row.bookingMode });
       // Only a service that books on the spot gets a button: a request service has a day, not a time to promise.
-      if (service.bookingMode === 'DIRECT') {
-        const list = nextThree.get(organizationId) ?? [];
-        if (list.length < 3) {
-          list.push(card);
-          nextThree.set(organizationId, list);
-        }
+      if (row.bookingMode === 'DIRECT' && Number(row.rnMode) <= 3) {
+        const list = nextThree.get(row.organizationId) ?? [];
+        list.push(card);
+        nextThree.set(row.organizationId, list);
       }
-      const openDays = days.get(organizationId) ?? new Set<string>();
-      openDays.add(cairoDayKey(slot.startsAt));
-      days.set(organizationId, openDays);
+      if (row.days?.length) days.set(row.organizationId, new Set(row.days));
     }
     for (const organizationId of organizationIds) {
       const picture = withPhoto ? photo.get(organizationId) : undefined;
@@ -582,7 +565,8 @@ export class DirectoryListingsService {
         nextSlotAt: near ? near.startsAt.toISOString() : null,
         bookingServiceId: near ? near.serviceId : null,
         bookingMode: near ? near.mode : null,
-        nextSlots: nextThree.get(organizationId) ?? [],
+        // Ordered by the time a patient would take, not by the order the statement happened to answer in.
+        nextSlots: [...(nextThree.get(organizationId) ?? [])].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()),
         nearestSlot: near,
         // Sorted as words, not as bytes: the day keys are strings, and a plain sort would compare them as code points.
         openDays: [...(days.get(organizationId) ?? [])].sort((a, b) => a.localeCompare(b)),
@@ -592,25 +576,90 @@ export class DirectoryListingsService {
   }
 
   /**
-   * The seats the live holds are keeping, per time, in one statement.
+   * The card's times for every linked place, in one grouped statement.
    *
-   * The rule itself is not repeated here: it is `liveHold` in common/slot-holds.ts, the same one every screen that
-   * offers a time reads. What changes is how it is asked: the holds are grouped by the time they keep, over the services
-   * of this answer, so the cost is one query per answer rather than one count per time inside it.
+   * A linked place adds its own week of open times, and asking for every one of those rows only to keep the nearest of
+   * each is the cost that grows with the directory itself. The rows stay here: the statement answers with the place's
+   * nearest time, the three a patient can book on the spot, and the days it has times on, however many places are
+   * linked. Two weeks ahead is the window the directory's day filter offers, so the days it counts are exactly the
+   * days it can show a time for.
+   *
+   * The rule about a seat a hold is keeping is not repeated: it is `liveHoldSeatsSql` (common/slot-holds.ts), the same
+   * statement the booking screens read, so a time a card offers is never one the booking page refuses.
    */
-  private async liveHeldSeats(slots: { id: string; branchServiceId: string }[], now: Date): Promise<Map<string, number>> {
-    if (!slots.length) return new Map();
-    const rows = await this.prisma.slotHold.groupBy({
-      by: ['slotId'],
-      where: { ...liveHold(now), slot: { branchServiceId: { in: [...new Set(slots.map((slot) => slot.branchServiceId))] } } },
-      _count: { _all: true },
-    });
-    return new Map(rows.map((row) => [row.slotId, row._count._all]));
+  private async placeCardSlots(organizationIds: string[], now: Date): Promise<PlaceCardSlotRow[]> {
+    const horizon = new Date(now.getTime() + 14 * 86_400_000);
+    const ids = Prisma.join(organizationIds.map((id) => Prisma.sql`${id}::uuid`));
+    return this.prisma.$queryRaw<PlaceCardSlotRow[]>`
+      -- MATERIALIZED, not inlined: the three steps read the same set, and an inlined CTE would be asked for again
+      -- once per line of the answer (measured: 460 ms against 85 ms for 154 places).
+      WITH candidate AS MATERIALIZED (
+        SELECT
+          b.organization_id AS org_id,
+          s.id AS slot_id,
+          s.starts_at,
+          bs.id AS service_id,
+          ms.name_ar AS service_name_ar,
+          CASE WHEN bs.price_verified_at IS NOT NULL THEN bs.price END AS price,
+          bs.currency,
+          bs.booking_mode::text AS booking_mode,
+          to_char(s.starts_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day_key
+        FROM availability_slots s
+        JOIN branch_services bs ON bs.id = s.branch_service_id
+        JOIN medical_services ms ON ms.id = bs.medical_service_id
+        JOIN branches b ON b.id = bs.branch_id
+        JOIN organizations o ON o.id = b.organization_id
+        LEFT JOIN doctor_profiles d ON d.id = bs.doctor_id
+        WHERE b.organization_id IN (${ids})
+          AND s.status = 'OPEN'
+          AND s.starts_at > ${now}
+          AND s.starts_at < ${horizon}
+          AND bs.is_active
+          AND ms.is_active
+          AND b.is_active
+          AND o.verification_status = 'VERIFIED'
+          AND (bs.doctor_id IS NULL OR d.verification = 'VERIFIED')
+          AND s.booked_count + ${Prisma.raw(liveHoldSeatsSql('s', 'slot_holds'))} < s.capacity
+      ),
+      ranked AS MATERIALIZED (
+        SELECT
+          c.*,
+          row_number() OVER (PARTITION BY c.org_id ORDER BY c.starts_at) AS rn_any,
+          -- The times a patient can book on the spot come first, so their row numbers are 1, 2, 3 in time order.
+          row_number() OVER (PARTITION BY c.org_id ORDER BY (c.booking_mode <> 'DIRECT'), c.starts_at) AS rn_mode
+        FROM candidate c
+      ),
+      -- The days a place has a time on, counted once for every place rather than once per line of the answer.
+      days AS MATERIALIZED (
+        SELECT c.org_id, jsonb_agg(DISTINCT c.day_key) AS days
+        FROM candidate c
+        GROUP BY c.org_id
+      )
+      SELECT
+        r.org_id AS "organizationId",
+        r.slot_id AS "slotId",
+        r.starts_at AS "startsAt",
+        r.service_id AS "serviceId",
+        r.service_name_ar AS "serviceNameAr",
+        r.price,
+        r.currency,
+        r.booking_mode AS "bookingMode",
+        r.rn_any AS "rnAny",
+        r.rn_mode AS "rnMode",
+        d.days
+      FROM ranked r
+      JOIN days d ON d.org_id = r.org_id
+      WHERE r.rn_any = 1 OR (r.booking_mode = 'DIRECT' AND r.rn_mode <= 3)
+    `;
   }
 
   async listPublicPlaces() {
     const rows = await this.prisma.branch.findMany({
-      where: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+      // The sitemap lists a place exactly when its page answers, so a suspended facility is in it: its page still works.
+      where: {
+        isActive: true,
+        organization: { verificationStatus: { in: [VerificationStatus.VERIFIED, VerificationStatus.SUSPENDED] } },
+      },
       orderBy: [{ organization: { name: 'asc' } }, { name: 'asc' }],
       select: {
         id: true,

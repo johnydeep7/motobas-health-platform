@@ -53,6 +53,26 @@ export type SiteTextEntry = {
 };
 
 export const SITE_TEXTS: readonly SiteTextEntry[] = [
+  // ——— «إزاي الميعاد بيتأكد»: كلمتين للبادج، وسطر في الرئيسية. البادج بياخد وضعه من بيانات المكان نفسها،
+  // فالنص هنا هو الكلمات بس، وأي عيادة تغيّر وضعها البادج بيتغيّر معاها.
+  {
+    key: 'book.mode.badge.direct',
+    group: 'book',
+    label: '«إزاي الميعاد بيتأكد» — الوضع المباشر',
+    defaultAr: 'ميعاد مؤكد على طول',
+  },
+  {
+    key: 'book.mode.badge.request',
+    group: 'book',
+    label: '«إزاي الميعاد بيتأكد» — وضع الطلب',
+    defaultAr: 'العيادة بتأكد الطلب',
+  },
+  {
+    key: 'home.bookMode',
+    group: 'home',
+    label: 'سطر «إزاي الميعاد بيتأكد» في الرئيسية',
+    defaultAr: 'احجز من غير حساب، وهتلاقي على كل عيادة مكتوب إذا كان الميعاد بيتثبت على طول ولا محتاج تأكيد.',
+  },
   // ——— عن ميعاد
   { key: 'about.meta.title', group: 'about', label: 'عنوان الصفحة في جوجل', defaultAr: 'عن ميعاد' },
   {
@@ -400,7 +420,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     key: 'privacy.meta.description',
     group: 'privacy',
     label: 'وصف الصفحة في جوجل',
-    defaultAr: 'البيانات التي يجمعها ميعاد عند الحجز، ولماذا، ومن يطّلع عليها، والكوكيز، ومدة الاحتفاظ بها، وكيف تطلب حذفها. الإصدار ٢٫١.',
+    defaultAr: 'البيانات التي يجمعها ميعاد عند الحجز، ولماذا، ومن يطّلع عليها، والكوكيز، ومدة الاحتفاظ بها، وكيف تطلب حذفها. الإصدار ٢٫٢.',
   },
   { key: 'privacy.eyebrow', group: 'privacy', label: 'السطر الصغير فوق العنوان', defaultAr: 'الخصوصية وبياناتك' },
   { key: 'privacy.title', group: 'privacy', label: 'عنوان الصفحة', defaultAr: 'سياسة الخصوصية' },
@@ -416,7 +436,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     group: 'privacy',
     label: 'سطر «إيه اللي اتغير» تحت التاريخ',
     defaultAr:
-      'النسخة ٢٫١: تعديلات على وصف مزوّدي الخدمة، وإضافة التزام الإبلاغ عن أي اختراق خلال ٧٢ ساعة، وتوضيح مدة صلاحية رمز الحذف، وشيل بند الحقول الاختيارية اللي لسه مش مفعّلة.',
+      'النسخة ٢٫٢: تشغيل سجل الزيارات والمرفقات والملف الطبي، وتوضيح مين بيشوفهم ومدة الاحتفاظ بيهم، وموافقة ولي الأمر للحالات أقل من ١٨ سنة.',
   },
   { key: 'privacy.other.label', group: 'privacy', label: 'نص رابط الصفحة التانية', defaultAr: 'اقرأ كمان شروط الاستخدام' },
   { key: 'privacy.b1.heading', group: 'privacy', label: '«مقدمة» — العنوان', defaultAr: 'مقدمة' },
@@ -521,7 +541,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     group: 'privacy',
     label: '«٥. حاجات مش بناخدها أبدًا» — النص 1',
     defaultAr:
-      'مفيش تشخيص، ولا تاريخ مرضي، ولا تحاليل، ولا أشعة، لأن المنصة بتحجز مواعيد بس ومش بتقدم خدمة طبية. ومش بنطلب الرقم القومي، ومفيش خانة في الحجز بتكتب فيها تفاصيل صحية. ومفيش تتبع إعلاني، ومفيش بيع بيانات، ومفيش مشاركة مع شركات إعلانات.',
+      'المنصة بتحجز مواعيد، ومش بتطلب منك تاريخ مرضي عشان تحجز. اللي بيتحفظ: بيانات الحجز، والملاحظات اللي الدكتور بيكتبها على الزيارة لو العيادة فعّلت الخاصية دي، والمرفقات اللي إنت أو العيادة ترفعوها للزيارة، والملف الطبي لو اخترت تفتحه بنفسك. كل ده اختياري، والحجز شغال من غيره، والمنصة مش بتشخّص ولا بتوصف علاج.',
   },
   { key: 'privacy.b7.heading', group: 'privacy', label: '«٥. بنستخدم بياناتك في إيه» — العنوان', defaultAr: '٥. بنستخدم بياناتك في إيه' },
   {
@@ -611,15 +631,15 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   {
     key: 'privacy.b11.heading',
     group: 'privacy',
-    label: '«٩. سجل الزيارات وحساب المريض (مش مفعّلي» — العنوان',
-    defaultAr: '٩. سجل الزيارات وحساب المريض (مش مفعّلين حاليًا)',
+    label: '«٩. سجل الزيارات وحساب المريض والملف الطبي» — العنوان',
+    defaultAr: '٩. سجل الزيارات وحساب المريض والملف الطبي',
   },
   {
     key: 'privacy.b11.p1',
     group: 'privacy',
     label: '«١٠. سجل الزيارات وحساب المريض (مش مفعّلي» — النص 1',
     defaultAr:
-      'المنصة فيها إمكانية إن المريض يفتح سجل زياراته، وإن الدكتور يكتب ملاحظة قصيرة على الزيارة. الخدمتين دول مش مفعّلين دلوقتي. ولما يتفعّلوا، هيبقى لهم إشعار منفصل على صفحة الحجز، وملاحظة الدكتور هتتشوف من العيادة اللي كتبتها وإنت بس، وعيادة تانية ما هتشوفهاش أبدًا، والملاحظة بتتمسح مع الحجز.',
+      'المنصة بتسمح للعيادة إنها تكتب ملاحظة قصيرة على الزيارة بنماذج على حسب التخصص، ولو المريض فتح حساب يقدر يشوف سجل زياراته ويكتب ملفه الطبي بنفسه. الملاحظة والمرفقات والملف الطبي بيتشوفوا من العيادة اللي كتبتهم وإنت بس — عيادة تانية ما بتشوفهمش أبدًا، والاستقبال ما بيشوفش التفاصيل الطبية. وإنت تقدر تمسحهم في أي وقت. ولو المريض أقل من ١٨ سنة، اللي بيحجز هو الولي أو الوصي، وهو المسؤول عن الموافقة على كتابة الملاحظات والمرفقات.',
   },
   {
     key: 'privacy.b12.heading',
@@ -671,6 +691,13 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     defaultAr: 'بيانات الحجز: ٢٤ شهر من تاريخ الميعاد، وبعدها بتتمسح. المدة دي عشان نقدر نتابع أي شكوى أو خلاف أو نراجع سجل الحجوزات.',
   },
   {
+    key: 'privacy.b13.l1b',
+    group: 'privacy',
+    label: '«١١. بنحتفظ بالبيانات قد إيه» — سطر ١ب (المرفقات والملف الطبي)',
+    defaultAr:
+      'نماذج الزيارات والمرفقات: بتفضل مربوطة بالزيارة، وبتتمسح مع الحجز بعد ٢٤ شهر، أو قبل كده لو طلبت مسحها. الملف الطبي بيفضل لحد ما تمسحه إنت.',
+  },
+  {
     key: 'privacy.b13.l2',
     group: 'privacy',
     label: '«١٢. بنحتفظ بالبيانات قد إيه» — سطر 2',
@@ -713,6 +740,12 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     group: 'privacy',
     label: '«١٣. إزاي تمسح بياناتك» — سطر 2',
     defaultAr: 'من الموقع: صفحة «حذف بياناتك» برقم الحجز ورمز الإدارة اللي وصلك، من غير ما تكلّم حد.',
+  },
+  {
+    key: 'privacy.b14.l2b',
+    group: 'privacy',
+    label: '«١٢. إزاي تمسح بياناتك» — سطر ٢ب (المرفقات والملف الطبي)',
+    defaultAr: 'المرفقات والملف الطبي بيتمسحوا فورًا لما تطلبها من «الخصوصية وبياناتي»، من غير ما تستنى الـ٣٠ يوم.',
   },
   {
     key: 'privacy.b14.l3',
@@ -1200,6 +1233,19 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   { key: 'delete.s7.terms', group: 'delete-account', label: 'التواصل — نص رابط الشروط', defaultAr: 'اقرأ شروط الاستخدام' },
   { key: 'delete.link.booking', group: 'delete-account', label: 'نص رابط إدارة الحجز', defaultAr: 'إدارة الحجز' },
   // ——— إطارات الرئيسية
+  // «السطر الصغير» above a section's title: the category the section belongs to. Added 29 December with the section head,
+  // so every one of these lines is his to word in the panel like the title under it.
+  { key: 'home.slots.eyebrow', group: 'home', label: 'مواعيد متاحة — السطر الصغير', defaultAr: 'احجز من غير ما تستنى' },
+  { key: 'home.specialties.eyebrow', group: 'home', label: 'التخصصات — السطر الصغير', defaultAr: 'الدليل الطبي' },
+  { key: 'home.specialties.more', group: 'home', label: 'التخصصات — رابط «كل التخصصات»', defaultAr: 'كل التخصصات' },
+  { key: 'home.openNow.eyebrow', group: 'home', label: 'مفتوح الآن — السطر الصغير', defaultAr: 'دلوقتي' },
+  { key: 'home.offers.eyebrow', group: 'home', label: 'العروض — السطر الصغير', defaultAr: 'عروض' },
+  { key: 'home.steps.eyebrow', group: 'home', label: 'ثلاث خطوات — السطر الصغير', defaultAr: 'إزاي تحجز' },
+  { key: 'home.steps.title', group: 'home', label: 'ثلاث خطوات — العنوان', defaultAr: 'الحجز في ثلاث خطوات' },
+  { key: 'home.faq.eyebrow', group: 'home', label: 'الأسئلة الشائعة — السطر الصغير', defaultAr: 'مساعدة' },
+  { key: 'home.faq.title', group: 'home', label: 'الأسئلة الشائعة — العنوان', defaultAr: 'أسئلة شائعة' },
+  { key: 'home.best.eyebrow', group: 'home', label: 'الأفضل عندنا — السطر الصغير', defaultAr: 'اختيارات' },
+  { key: 'home.featured.eyebrow', group: 'home', label: 'المتميزين — السطر الصغير', defaultAr: 'المتميزين' },
   { key: 'home.slots.title.today', group: 'home', label: 'مواعيد النهاردة — العنوان', defaultAr: 'مواعيد متاحة النهاردة' },
   { key: 'home.slots.title.next', group: 'home', label: 'أقرب مواعيد — العنوان', defaultAr: 'أقرب مواعيد متاحة' },
   { key: 'home.slots.more', group: 'home', label: 'رابط «كل المواعيد»', defaultAr: 'كل المواعيد' },
@@ -1437,11 +1483,21 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   { key: 'book.sendCode', group: 'book', label: 'زرار إرسال رمز التحقق', defaultAr: 'أرسل رمز التحقق' },
   { key: 'book.field.code', group: 'book', label: 'رمز التحقق — العنوان', defaultAr: 'رمز التحقق (6 أرقام)' },
   { key: 'book.verify', group: 'book', label: 'زرار التحقق', defaultAr: 'تحقق' },
+  // «لسه ناقص»: the line above the button that names what is still missing, so a patient never has to guess why the
+  // button is dim. Added 29 December; every word of it is his to change in the panel.
+  { key: 'book.missing.line', group: 'book', label: 'سطر «لسه ناقص» قبل زرار التأكيد', defaultAr: 'لسه ناقص:' },
+  { key: 'book.field.slot', group: 'book', label: 'الموعد — الاسم في سطر «لسه ناقص»', defaultAr: 'الموعد' },
+  { key: 'book.field.consent', group: 'book', label: 'الموافقة — الاسم في سطر «لسه ناقص»', defaultAr: 'الموافقة على الإقرار' },
   { key: 'book.hint.serviceNotLoaded', group: 'book', label: 'تلميح — الخدمة مش محمّلة', defaultAr: 'الخدمة مش محمّلة. حدّث الصفحة.' },
   { key: 'book.hint.preparing', group: 'book', label: 'تلميح — بنجهّز الحجز', defaultAr: 'بنجهّز الحجز…' },
   { key: 'book.hint.fillAndVerify', group: 'book', label: 'تلميح — اكتب وتحقق', defaultAr: 'اكتب اسمك ورقمك وتحقق منه لإكمال الحجز.' },
   { key: 'book.hint.pickSlot', group: 'book', label: 'تلميح — اختر ميعاد', defaultAr: 'اختر ميعادًا.' },
-  { key: 'book.hint.consentNotLoaded', group: 'book', label: 'تلميح — نص الموافقة مش محمّل', defaultAr: 'نص الموافقة مش محمّل. حدّث الصفحة.' },
+  {
+    key: 'book.hint.consentNotLoaded',
+    group: 'book',
+    label: 'تلميح — نص الموافقة مش محمّل',
+    defaultAr: 'نص الموافقة مش محمّل. حدّث الصفحة.',
+  },
   { key: 'book.consent.title', group: 'book', label: 'الموافقة — العنوان الافتراضي', defaultAr: 'قبل تأكيد الحجز' },
   { key: 'book.consent.loading', group: 'book', label: 'الموافقة — جاري التحميل', defaultAr: 'جارٍ تحميل نص الموافقة...' },
   {
@@ -1660,9 +1716,9 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     label: 'صفحة الشروط — سطر الإصدار والتواريخ',
     defaultAr: 'آخر تحديث: {updated} · النسخة {version} · تسري من {effective}',
   },
-  { key: 'privacy.updated', group: 'privacy', label: 'آخر تحديث — التاريخ', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
-  { key: 'privacy.version', group: 'privacy', label: 'الإصدار', defaultAr: '٢٫١' },
-  { key: 'privacy.effective', group: 'privacy', label: 'تاريخ السريان', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
+  { key: 'privacy.updated', group: 'privacy', label: 'آخر تحديث — التاريخ', defaultAr: '٢٩ ديسمبر ٢٠٢٦' },
+  { key: 'privacy.version', group: 'privacy', label: 'الإصدار', defaultAr: '٢٫٢' },
+  { key: 'privacy.effective', group: 'privacy', label: 'تاريخ السريان', defaultAr: '٢٩ ديسمبر ٢٠٢٦' },
   { key: 'terms.updated', group: 'terms', label: 'آخر تحديث — التاريخ', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
   { key: 'terms.version', group: 'terms', label: 'الإصدار', defaultAr: '٢٫١' },
   { key: 'terms.effective', group: 'terms', label: 'تاريخ السريان', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
@@ -1688,15 +1744,15 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     defaultAr: 'صفحة طلب حذف الحساب متوقفة مؤقتًا لحد ما نراجعها. لو عايز تحذف حسابك، كلّمنا من صفحة «تواصل معنا».',
   },
   // ——— صفحات التخصص والقرى: الجملة اللي بتتكرر على كل صفحة، والفراغات بتتملى من بيانات الصفحة
-  { key: 'seo.title', group: 'seo', label: 'عنوان صفحة التخصص في جوجل', defaultAr: '{subject} في مطوبس وقُراها' },
+  { key: 'seo.title', group: 'seo', label: 'عنوان صفحة التخصص في جوجل', defaultAr: '{subject} في {place} · أرقام ومواعيد وحجز' },
   { key: 'seo.heading', group: 'seo', label: 'العنوان الكبير أعلى صفحة التخصص', defaultAr: '{subject} في مطوبس وقُراها' },
-  { key: 'seo.village.title', group: 'seo', label: 'عنوان صفحة القرية في جوجل', defaultAr: '{subject} في {village}' },
+  { key: 'seo.village.title', group: 'seo', label: 'عنوان صفحة القرية في جوجل', defaultAr: '{subject} في {village} · أرقام ومواعيد وحجز' },
   { key: 'seo.village.heading', group: 'seo', label: 'العنوان الكبير أعلى صفحة القرية', defaultAr: '{subject} في {village}' },
   {
     key: 'seo.description',
     group: 'seo',
     label: 'وصف صفحة التخصص والقرية في جوجل',
-    defaultAr: '{count} {places} {specialty} في {place}{villagesInPart}، عناوين وتليفونات ومواعيد عمل{nextPart}.',
+    defaultAr: '{count} {places} {specialty} في {place}{villagesInPart}، عناوين وتليفونات ومواعيد عمل، والحجز من غير حساب{nextPart}.',
   },
   {
     key: 'seo.intro',

@@ -345,8 +345,16 @@ export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   { key: 'credentialRef', label: 'رقم الترخيص/المرجع', value: d.credentialRef },
                   { key: 'photoUrl', label: 'رابط الصورة', value: d.photoUrl },
                 ]}
+                clearable={['professionalBio', 'credentialRef', 'photoUrl']}
                 onSave={async (c, reason) => {
-                  const r = await api(`/manage/doctors/${d.id}`, 'PATCH', c);
+                  // The name stays required. The bio and the licence reference go as null when emptied; the photo link
+                  // is emptied as it is, because the API turns an empty link into «no photo» on its own.
+                  const body = {
+                    ...c,
+                    ...(c.professionalBio === '' ? { professionalBio: null } : {}),
+                    ...(c.credentialRef === '' ? { credentialRef: null } : {}),
+                  };
+                  const r = await api(`/manage/doctors/${d.id}`, 'PATCH', body);
                   if (!r.ok) return errOf(r.data as Json);
                   setMsg('اتحفظ التعديل.');
                   void load();

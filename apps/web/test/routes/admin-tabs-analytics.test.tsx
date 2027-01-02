@@ -53,7 +53,7 @@ function routes(rows: { data?: Record<string, unknown>; fail?: { status: number;
 /** The text of a row of tiles, with the spaces the markup does not carry taken out of the comparison. */
 const flat = (s: string) => s.replace(/\s+/g, '');
 
-const tiles = () => Array.from(document.querySelectorAll('.report-tile')).map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim());
+const tiles = () => Array.from(document.querySelectorAll('.rep-stat')).map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim());
 
 describe('«الزيارات والحجوزات» - the numbers the owner judges the site by', () => {
   it('says it is loading before any number is on the screen', async () => {
@@ -69,12 +69,12 @@ describe('«الزيارات والحجوزات» - the numbers the owner judges
     await screen.findByRole('heading', { name: /الزيارات والحجوزات/ });
 
     const t = tiles();
-    expect(flat(t[0])).toBe('120زياراتالموقع');
-    expect(flat(t[1])).toBe('30زياراتالتطبيق');
-    expect(flat(t[2])).toBe('50زياراتصفحاتمقدميالخدمة(موقع40·تطبيق10)');
-    expect(flat(t[3])).toBe('12ضغطاتاتصال');
-    expect(flat(t[4])).toBe('5ضغطاتواتساب');
-    expect(flat(t[5])).toBe('3ضغطاتالاتجاهات');
+    expect(flat(t[0])).toBe('زياراتالموقع120');
+    expect(flat(t[1])).toBe('زياراتالتطبيق30');
+    expect(flat(t[2])).toBe('زياراتصفحاتمقدميالخدمة50موقع٤٠·تطبيق١٠');
+    expect(flat(t[3])).toBe('ضغطاتاتصال12');
+    expect(flat(t[4])).toBe('ضغطاتواتساب5');
+    expect(flat(t[5])).toBe('ضغطاتالاتجاهات3');
   });
 
   it('counts the bookings and says where each one came from, and how many of them went through', async () => {
@@ -83,8 +83,8 @@ describe('«الزيارات والحجوزات» - the numbers the owner judges
     await screen.findByRole('heading', { name: /الزيارات والحجوزات/ });
 
     const t = tiles();
-    expect(flat(t[6])).toBe('8حجوزات(الموقع5·تليفون2·حضورشخصي1)');
-    expect(flat(t[7])).toBe('6مؤكدةأومنفذة(بالمصدر)');
+    expect(flat(t[6])).toBe('حجوزات8الموقع٥·تليفون٢·حضورشخصي١');
+    expect(flat(t[7])).toBe('مؤكدةأومنفذة(بالمصدر)6');
   });
 
   it('says a booking with no source is not missing, and points at the total that does count it', async () => {

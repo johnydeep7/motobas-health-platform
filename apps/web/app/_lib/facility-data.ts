@@ -30,6 +30,8 @@ export type ClinicPageData = Omit<SeoClinic, 'services' | 'organization' | 'vill
   village: SeoClinic['village'] & { district: { nameAr: string; governorate: { nameAr: string } } };
   doctors: Array<{ id: string; fullName: string; professionalBio: string | null; specialties: string[]; publicProfileEnabled?: boolean }>;
   organization: SeoClinic['organization'] & { verifiedAt: string | null };
+  /** False while the platform has the facility suspended: the page still works, the booking does not. */
+  acceptsBookings?: boolean;
   services: ClinicServiceRow[];
   facility?: {
     shape: string;
@@ -42,6 +44,9 @@ export type ClinicPageData = Omit<SeoClinic, 'services' | 'organization' | 'vill
       price: number | null;
       currency: string;
       isAvailable: boolean;
+      /** «المعمل»: the sample and how long the result takes. Empty on anything that is not a test. */
+      sampleType?: string | null;
+      turnaroundHours?: number | null;
     }>;
     offers: Array<{ id: string; titleAr: string; details: string | null; startsOn: string | null; endsOn: string | null }>;
     publishedHours: HourRow[];
@@ -134,6 +139,14 @@ export const getVillagePlaces = cache(async (nameAr: string): Promise<SeoPlace[]
 export const listDirectoryPlaces = cache(async (): Promise<SeoPlace[]> => listedPlaces(await readJson<Listings>('/directory/listings')));
 
 /** Every facility with a public page, for the sitemap. */
+/** Every doctor with a public page, for the sitemap. Ids only: the profile table carries no last-modified date. */
+export const listDoctorPages = cache(async (): Promise<Array<{ id: string }>> => {
+  // Optional on purpose: the sitemap lists the rest of the site whether or not this one read answers. A doctor list that
+  // fails is a few missing addresses, not a sitemap that answers 500 and tells Google nothing about anything.
+  const data = await readOptionalJson<{ items?: Array<{ id?: string }> }>('/directory/doctor-pages');
+  return (data?.items ?? []).filter((row): row is { id: string } => !!row && typeof row.id === 'string');
+});
+
 export const listFacilityPages = cache(async (): Promise<Array<{ id: string; updatedAt?: string | null }>> => {
   const data = await readJson<{ items?: Array<{ id: string; updatedAt?: string | null }> }>('/directory/places');
   return data?.items ?? [];

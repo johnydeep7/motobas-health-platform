@@ -46,6 +46,10 @@ enum MembershipRole {
   DOCTOR
   RECEPTION
   STAFF
+  /// «فني معمل»: the person who receives a test request, produces the result and hands it over. A laboratory's own
+  /// role, and the only one that exists outside the clinic's five: it opens the lab's queues and nothing a clinic does.
+  /// It is refused for every organisation that is not a laboratory, because a clinic has no result to hand over.
+  LABORATORY
 }
 
 enum MembershipStatus {
@@ -346,8 +350,10 @@ model PatientAccount {
   updatedAt                        DateTime  @updatedAt @map("updated_at")
   user                             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  devices    PatientDevice[]
-  identities PatientIdentity[]
+  devices              PatientDevice[]
+  identities           PatientIdentity[]
+  /// «الملف الطبي»: what this patient wrote about their own health, read by a doctor only through a booking with him.
+  medicalRecordValues  PatientMedicalRecordValue[]
 
   @@map("patient_accounts")
 }
@@ -426,6 +432,55 @@ model PatientCode {
   @@index([phone, kind, expiresAt])
   @@index([accountId, kind])
   @@map("patient_codes")
+}
+
+/// «الملف الطبي»: the questions a doctor wants answered before he treats somebody — blood type, allergies, long-term
+/// conditions, current medicines, past operations, a child's vaccinations — and the owner writes the list in the panel.
+///
+/// Two tables, because the questions and the answers have two different owners. This one is the owner's: he adds a
+/// question, renames it, moves it, hides it or deletes it, and the panel never shows him an answer. Nothing here is
+/// required: a patient who fills nothing still has a valid file, and an empty field reads as «مش مكتوب» and nothing
+/// worse. `fieldKey` is minted once and never shown to anybody, so renaming a label keeps the answers written under it.
+model MedicalRecordField {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// The name an answer is stored under. Permanent, because an answer is filed against it.
+  fieldKey  String   @unique @map("field_key") @db.VarChar(40)
+  labelAr   String   @map("label_ar") @db.VarChar(120)
+  /// TEXT, LONG_TEXT, SELECT or DATE. Checked in the service, never by the database.
+  fieldType String   @map("field_type") @db.VarChar(20)
+  /// The choices of a SELECT, and empty on every other shape.
+  options   String[] @default([])
+  helpAr    String?  @map("help_ar") @db.VarChar(300)
+  /// Where the question sits on the patient's form, low first.
+  sortOrder Int      @default(0) @map("sort_order")
+  /// A hidden question keeps the answers already written under it and stops being asked. Deleting the row takes the
+  /// question away and leaves those answers in the table with nothing drawing them, rather than destroying what a
+  /// patient wrote about their own health.
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([sortOrder])
+  @@map("medical_record_fields")
+}
+
+/// One answer in one patient's medical file. It belongs to the patient account, not to a clinic: the file is the
+/// patient's own, and a clinic only ever reads it through a booking of its own doctor. The row is keyed by the field's
+/// own key rather than its id, so a question the owner deletes or replaces can never hand one patient's answer to
+/// another field. Closing the account deletes the file with it; the visits stay with the clinics that recorded them.
+model PatientMedicalRecordValue {
+  id        String         @id @default(uuid()) @db.Uuid
+  accountId String         @map("account_id") @db.Uuid
+  fieldKey  String         @map("field_key") @db.VarChar(40)
+  /// What the patient wrote, or the choice they picked, or a date as YYYY-MM-DD. Never longer than the type allows.
+  valueAr   String         @map("value_ar") @db.VarChar(1000)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+  account   PatientAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, fieldKey])
+  @@index([fieldKey])
+  @@map("patient_medical_record_values")
 }
 
 model Governorate {
@@ -537,6 +592,11 @@ model Organization {
   verificationStatus VerificationStatus        @default(UNVERIFIED) @map("verification_status")
   verifiedAt         DateTime?                 @map("verified_at")
   lastReviewedAt     DateTime?                 @map("last_reviewed_at")
+  /// «إمتى اتوقف»: the instant the platform suspended this facility, and null whenever it is not suspended.
+  /// §11 keeps a clinic's account 90 days after it was deactivated, and a rule that counts ninety days needs the day
+  /// it started: the status alone says «موقوفة» without saying since when, and a status column that changes under a
+  /// later review cannot stand in for the instant. Set when the status becomes SUSPENDED and cleared when it leaves.
+  suspendedAt        DateTime?                 @map("suspended_at")
   createdAt          DateTime                  @default(now()) @map("created_at")
   updatedAt          DateTime                  @updatedAt @map("updated_at")
   branches           Branch[]
@@ -546,6 +606,7 @@ model Organization {
   staffNotifications StaffNotification[]
   submissions        FacilitySubmission[]
   visitAttachments   VisitAttachment[]
+  labOrders          LabOrder[]
 
   @@index([type, verificationStatus])
   @@map("organizations")
@@ -583,6 +644,7 @@ model Branch {
   staffNotifications  StaffNotification[]
   facilitySubmissions FacilitySubmission[]
   directoryListings   DirectoryListing[]
+  labOrders           LabOrder[]
 
   @@unique([id, organizationId])
   @@index([villageId, isActive])
@@ -646,12 +708,85 @@ model FacilityItem {
   /// The facility hid it from its page without deleting it.
   isVisible   Boolean  @default(true) @map("is_visible")
   position    Int      @default(0)
+  /// «نوع العينة»: which sample this test needs (BLOOD, URINE, …), from the list the lab screen offers. Null for an
+  /// item that is not a test, and for a test whose sample the lab has not said yet.
+  sampleType  String?  @map("sample_type") @db.VarChar(20)
+  /// «مدة النتيجة»: how many hours the result takes, as the lab promised it. Null means the lab has not said, and the
+  /// page says that instead of promising a time nobody agreed to.
+  turnaroundHours Int? @map("turnaround_hours")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
   branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   @@index([branchId, isVisible])
   @@map("facility_items")
+}
+
+/// «طلب تحليل»: one patient's request for one or more tests at a laboratory, and where it stands.
+///
+/// The request is the lab's work order, not a booking: no slot, no doctor, no clinic day. It arrives from the lab's
+/// own page (a patient sends it) or from the lab's desk (a walk-in), which is why `source` is recorded — the two read
+/// the same in the queue, but the report can tell them apart.
+model LabOrder {
+  id              String         @id @default(uuid()) @db.Uuid
+  organizationId  String         @map("organization_id") @db.Uuid
+  branchId        String         @map("branch_id") @db.Uuid
+  /// The name and number the lab calls when the result is ready. Snapshots, not links: a patient who sent a request
+  /// is not an account here, and his name is what the lab typed or what he wrote.
+  patientName     String         @map("patient_name") @db.VarChar(160)
+  patientPhone    String         @map("patient_phone") @db.VarChar(20)
+  /// Whatever the patient or the desk added: «صايم», «محتاج النتيجة بسرعة».
+  note            String?        @db.VarChar(500)
+  status          LabOrderStatus @default(REQUESTED)
+  /// PATIENT (sent from the lab's page) or DESK (the lab entered a walk-in itself).
+  source          String         @default("PATIENT") @db.VarChar(10)
+  /// The sum of the test prices the lab had at the moment the request was taken. Null when a chosen test has no
+  /// price on record — the page then says the price is asked at the lab rather than inventing a zero.
+  totalPrice      Decimal?       @map("total_price") @db.Decimal(10, 2)
+  currency        String         @default("EGP") @db.VarChar(3)
+  acceptedAt      DateTime?      @map("accepted_at") @db.Timestamptz(3)
+  readyAt         DateTime?      @map("ready_at") @db.Timestamptz(3)
+  deliveredAt     DateTime?      @map("delivered_at") @db.Timestamptz(3)
+  cancelledAt     DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason    String?        @map("cancel_reason") @db.VarChar(300)
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  organization    Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch          Branch         @relation(fields: [branchId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  items           LabOrderItem[]
+
+  @@index([branchId, status, createdAt])
+  @@index([organizationId, status])
+  @@map("lab_orders")
+}
+
+/// One test inside a request. The name and price are copied when the request is taken, so a catalogue edit later
+/// cannot rewrite what a patient was told he would pay.
+model LabOrderItem {
+  id              String     @id @default(uuid()) @db.Uuid
+  orderId         String     @map("order_id") @db.Uuid
+  /// The catalogue row this came from, kept only as a pointer: deleting the test must not delete the patient's history.
+  facilityItemId  String?    @map("facility_item_id") @db.Uuid
+  nameAr          String     @map("name_ar") @db.VarChar(180)
+  price           Decimal?   @db.Decimal(10, 2)
+  sampleType      String?    @map("sample_type") @db.VarChar(20)
+  turnaroundHours Int?       @map("turnaround_hours")
+  position        Int        @default(0)
+  order           LabOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, position])
+  @@map("lab_order_items")
+}
+
+/// The five states of a laboratory's request: it arrives, the lab takes it into work, the result is ready, the patient
+/// has it. CANCELLED is the way out of the first three, and the last two are final — a delivered result is not reopened,
+/// because the patient already has it.
+enum LabOrderStatus {
+  REQUESTED
+  IN_PROGRESS
+  READY
+  DELIVERED
+  CANCELLED
 }
 
 /// A promotion the facility publishes on its page. Dates are optional; an offer whose end date has passed stops showing.
@@ -1829,6 +1964,11 @@ model PlatformRule {
   patientEmailStartPerPhonePerHour Int?     @map("patient_email_start_per_phone_per_hour")
   patientEmailConfirmPerHour       Int?     @map("patient_email_confirm_per_hour")
   patientClinicConfirmPerHour      Int?     @map("patient_clinic_confirm_per_hour")
+  /// «المنشأة الجديدة تبدأ إزاي»: the booking policy every new facility opens with. AUTO means the patient picks a
+  /// published time and the appointment is confirmed on the spot; CONFIRM means a request the clinic confirms later.
+  /// Null means AUTO, the promise «ميعاد» makes, so a database that never saved this rule behaves like the product.
+  /// It decides new rows only. No existing facility's policy is read from here or rewritten by it.
+  newFacilityBookingAcceptance     String?  @map("new_facility_booking_acceptance") @db.VarChar(10)
   updatedAt                        DateTime @updatedAt @map("updated_at")
   updatedBy                        String?  @map("updated_by") @db.Uuid
 

@@ -23,7 +23,7 @@ This is an engineering checklist to bring to an Egyptian lawyer before real pati
 |---|---|---|
 | Privacy policy and terms of use in Arabic | Required for consent; must say what is collected, why, retention, who sees it | Lawyer + you |
 | Consent capture at booking | The schema has a `ConsentRecord` table, but the booking screens do not show a consent text or record consent yet | Build after policy text exists |
-| Data retention and deletion | Define how long bookings and phone numbers are kept; add a deletion/anonymization job and a request process (access, correction, deletion) | Lawyer decides period; engineering builds |
+| Data retention and deletion | Define how long bookings and phone numbers are kept; add a deletion/anonymization job and a request process (access, correction, deletion) | Built: the published policy states 24 months and `RetentionJobs` deletes on that period (`docs/OPERATIONS.md`), with the delete switch off until the owner opens it; the request process is the erase, `/delete-account` and the email route (`docs/store-submission.md`). A lawyer still has to confirm the period |
 | Data processing agreements | With the hosting provider, the WhatsApp/SMS provider, Expo (push) | You |
 | Hosting location | If the server is outside Egypt, ask about transfer rules | Lawyer |
 | Provider verification process | Written procedure for checking clinic licences and doctor syndicate cards before pressing "verify" | You |

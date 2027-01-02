@@ -174,10 +174,10 @@ export default function VisitFormPrint({
           );
         })}
 
-        <footer className="print-foot">
+        <div className="print-foot">
           <span>ميعاد — من البيت للعيادة على ميعاد</span>
           <span>طُبع في {arabicDate(today)}</span>
-        </footer>
+        </div>
       </article>
     </div>
   );

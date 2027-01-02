@@ -37,6 +37,9 @@ import { ClinicModulesModule } from './clinic-modules/clinic-modules.module';
 import { VisitFollowUpsModule } from './visit-follow-ups/visit-follow-ups.module';
 import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.module';
 import { SpecialtyFormsModule } from './specialty-forms/specialty-forms.module';
+import { LabsModule } from './labs/labs.module';
+import { RetentionModule } from './retention/retention.module';
+import { MedicalRecordModule } from './medical-record/medical-record.module';
 
 @Module({
   imports: [
@@ -78,6 +81,9 @@ import { SpecialtyFormsModule } from './specialty-forms/specialty-forms.module';
     VisitFollowUpsModule,
     VisitAttachmentsModule,
     SpecialtyFormsModule,
+    LabsModule,
+    RetentionModule,
+    MedicalRecordModule,
   ],
 })
 export class AppModule {}

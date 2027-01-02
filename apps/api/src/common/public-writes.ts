@@ -50,6 +50,8 @@ export const PUBLIC_PATIENT_WRITES: ReadonlySet<string> = new Set([
   '/api/v1/public/patient-visit-attachments/consent',
   '/api/v1/public/patient-visit-attachments/withdraw',
   '/api/v1/public/patient-follow-up',
+  // «طلب تحليل»: a patient asks a laboratory for a test from its own page. No account, no code, no session.
+  '/api/v1/public/lab-requests',
   '/api/v1/public/patient-follow-up/cancel',
 ]);
 

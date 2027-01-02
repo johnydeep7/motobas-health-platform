@@ -15,6 +15,7 @@ import PatientVisitAttachments from '../_components/PatientVisitAttachments';
 import { addressMapLink, phoneDisplay } from '../_lib/clinic';
 import { formatPrice, PRICE_UNVERIFIED_AR } from '../_lib/facility';
 import SiteHeader from '../_components/SiteHeader';
+import Breadcrumbs from '../_components/Breadcrumbs';
 import { doctorName } from '../_lib/names';
 import BookingPrint from '../_components/BookingPrint';
 import { renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
@@ -346,9 +347,10 @@ export default function ManageBookingPage() {
   }
 
   return (
-    <main className="shell manage-page">
-      <SiteHeader />
-      <section className="manage-panel">
+    <main className={`shell manage-page${booking ? ' has-ticket' : ''}`}>
+      <SiteHeader back={false} />
+      <Breadcrumbs items={[{ label: 'الرئيسية', href: '/' }, { label: 'متابعة الحجز' }]} />
+      <section className="manage-panel ticket-panel">
         <h1 className="page-title">متابعة الحجز</h1>
         {fromSaved && (
           <div className="manage-message" role="status">

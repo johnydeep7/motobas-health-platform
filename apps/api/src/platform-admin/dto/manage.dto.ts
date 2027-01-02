@@ -26,7 +26,9 @@ const ORG_TYPES = Object.values(OrganizationType);
 const ORG_STATUSES = ['UNVERIFIED', 'PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED'] as const;
 const CATEGORIES = ['CONSULTATION', 'LAB_TEST', 'RADIOLOGY_EXAM', 'OTHER'] as const;
 const MODES = ['DIRECT', 'REQUEST', 'CONTACT_ONLY'] as const;
-const ROLES = ['OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION', 'STAFF'] as const;
+// «فني معمل» sits beside the clinic's five: the owner can give it only inside a laboratory, and the service refuses it
+// everywhere else, so the panel and the lab's own team screen offer the same list.
+const ROLES = ['OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION', 'STAFF', 'LABORATORY'] as const;
 
 /** Stored upper-case, like the imported directory; lower-case input is accepted and normalised in the service. */
 const LISTING_KINDS = [
@@ -104,6 +106,12 @@ export class OrganizationCreateDto {
   @IsString() @Length(2, 180) name!: string;
   @IsIn(ORG_TYPES as unknown as string[]) type!: (typeof ORG_TYPES)[number];
   @IsOptional() @IsIn(['UNVERIFIED', 'VERIFIED'] as string[]) status?: 'UNVERIFIED' | 'VERIFIED';
+  /**
+   * «المنشأة الجديدة تبدأ إزاي»: AUTO is a confirmed appointment on a published time, CONFIRM is a request the clinic
+   * confirms. Left out, the facility takes the platform's policy for new facilities, which is AUTO unless the owner
+   * changed it.
+   */
+  @IsOptional() @IsIn(['AUTO', 'CONFIRM'] as string[]) bookingAcceptance?: 'AUTO' | 'CONFIRM';
   @IsOptional() @ValidateNested() @Type(() => BranchSeedDto) branch?: BranchSeedDto;
   @IsOptional() @ValidateNested() @Type(() => OwnerSeedDto) owner?: OwnerSeedDto;
 }
@@ -201,10 +209,35 @@ export class BranchServiceUpdateDto {
   @IsOptional() @IsInt() @Min(5) @Max(480) durationMinutes?: number;
   @IsOptional() @IsInt() @Min(0) @Max(120) bufferMinutes?: number;
   @IsOptional() @IsInt() @Min(1) @Max(100) capacity?: number;
-  @IsOptional() @IsNumber() @Min(0) @Max(1000000) price?: number;
+  /** null = امسح السعر (يرجع «مش مسجّل»). عدم إرسال الحقل = مفيش تغيير. */
+  @IsOptional() @IsNumber() @Min(0) @Max(1000000) price?: number | null;
   @IsOptional() @IsString() @MaxLength(1000) preparationInstructions?: string;
   @IsOptional() @IsBoolean() homeCollectionAvailable?: boolean;
   @IsOptional() @IsBoolean() acceptsOnlinePayment?: boolean;
+}
+
+/**
+ * «حوّل المكان لمنشأة»: one directory place becomes a facility. The reason is required, because every conversion is a
+ * line in the audit log that a later reader has to be able to judge.
+ */
+export class ListingConvertOneDto {
+  @IsString() @Length(5, 500) reason!: string;
+  /** The village to put the branch in, when the place's own village name is not the one the admin wants. */
+  @IsOptional() @IsUUID() villageId?: string;
+}
+
+/**
+ * The same for a batch. `dryRun` answers with what would happen, place by place, and writes nothing: it is the count
+ * the owner approves before a single row changes.
+ */
+export class ListingConversionDto {
+  @IsString() @Length(5, 500) reason!: string;
+  /** How many places this run takes. Left out, a dry run covers every place that is not a facility yet. */
+  @IsOptional() @IsInt() @Min(1) @Max(50) limit?: number;
+  /** Exact places to convert, when the owner picked them from the list instead of taking the next batch. */
+  @IsOptional() @IsArray() @ArrayMaxSize(50) @IsUUID(undefined, { each: true }) ids?: string[];
+  @IsOptional() @IsUUID() villageId?: string;
+  @IsOptional() @IsBoolean() dryRun?: boolean;
 }
 
 export class DoctorCreateDto {
@@ -392,7 +425,8 @@ export class DistrictUpdateDto {
 export class UserUpdateDto {
   @IsOptional() @IsString() @Length(2, 120) displayName?: string;
   @IsOptional() @IsEmail() @MaxLength(254) email?: string;
-  @IsOptional() @IsString() @Matches(/^\+?[0-9]{8,15}$/) phone?: string;
+  /** Null clears the number; the API refuses it when the number is the account's only way in (see updateUser). */
+  @IsOptional() @IsString() @Matches(/^\+?[0-9]{8,15}$/) phone?: string | null;
   @IsString() @Length(5, 500) reason!: string;
 }
 

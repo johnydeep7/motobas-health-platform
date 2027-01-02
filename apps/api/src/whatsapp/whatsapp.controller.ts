@@ -2,6 +2,7 @@ import { Body, Controller, Get, Header, Patch, Post, Req, UseGuards } from '@nes
 import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/platform-admin.guard';
 import { UpdateWhatsappTemplatesDto } from './whatsapp.dto';
 import { WhatsappService } from './whatsapp.service';
+import { FeaturesService } from '../growth/features.service';
 
 /**
  * The words a WhatsApp link carries, for a visitor: the same answer for everyone, nothing personal, so it is cached
@@ -9,11 +10,16 @@ import { WhatsappService } from './whatsapp.service';
  */
 @Controller('public/whatsapp')
 export class WhatsappPublicController {
-  constructor(private readonly whatsapp: WhatsappService) {}
+  constructor(
+    private readonly whatsapp: WhatsappService,
+    private readonly features: FeaturesService,
+  ) {}
 
   @Get()
   @Header('Cache-Control', 'public, max-age=60')
   async read() {
+    // المفتاح مقفول = الزر مش بيظهر. الصفحة عندها جمل الكود اللي بترسمها لو الإجابة دي مجتش.
+    if (!(await this.features.isOn('DIRECT_WHATSAPP'))) return { templates: null };
     return { templates: await this.whatsapp.templates() };
   }
 }
