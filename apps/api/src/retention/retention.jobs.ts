@@ -162,7 +162,12 @@ export class RetentionJobs implements OnModuleInit, OnModuleDestroy {
       await this.push.notify(
         'حذف مجدول بعد ٧ أيام',
         `${counts.bookings} حجز، ${counts.messages} رسالة، ${counts.accounts} حساب عدّوا مدة الاحتفاظ. هيتحذفوا بعد ${RETENTION_NOTICE_DAYS} أيام.`,
-        { type: 'retention-notice', ...counts },
+        {
+          type: 'retention-notice',
+          bookings: String(counts.bookings),
+          messages: String(counts.messages),
+          accounts: String(counts.accounts),
+        },
       );
       return { allowed: false, note: `notice sent ${counts.bookings}/${counts.messages}/${counts.accounts}` };
     }
@@ -197,7 +202,14 @@ export class RetentionJobs implements OnModuleInit, OnModuleDestroy {
     await this.push.notify(
       'حذف الاحتفاظ تم',
       `${deleted.bookings} حجز و${deleted.attachments} ملف، ${deleted.messages} رسالة، ${deleted.accounts} حساب.`,
-      { type: 'retention-deleted', ...deleted },
+      {
+        type: 'retention-deleted',
+        bookings: String(deleted.bookings),
+        attachments: String(deleted.attachments),
+        messages: String(deleted.messages),
+        claims: String(deleted.claims),
+        accounts: String(deleted.accounts),
+      },
     );
   }
 }
