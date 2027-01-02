@@ -197,5 +197,37 @@ test('a clinic on the free plan reads its own real numbers for the month, locked
   assert.equal(body.rows, undefined);
   const org = await prisma.organization.findUnique({ where: { id: ctx.org.id }, select: { verificationStatus: true } });
   assert.equal(org.verificationStatus, 'VERIFIED');
+
+  // «متوسط الانتظار»: a visit checked in and then closed this month gives a real number; the count is the clinic's own.
+  const now = new Date();
+  const started = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 9));
+  const seen = await prisma.booking.create({
+    data: {
+      publicReference: `MTB-${randomUUID().slice(0, 8).toUpperCase()}`,
+      patientNameSnapshot: 'منى حسن',
+      patientPhoneSnapshot: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'),
+      branchId: ctx.branch.id,
+      branchServiceId: ctx.offering.id,
+      status: 'COMPLETED',
+      mode: 'DIRECT',
+      source: 'WEBSITE',
+      confirmedStartAt: started,
+      confirmedEndAt: new Date(started.getTime() + 30 * 60_000),
+      idempotencyKey: randomUUID(),
+      manageTokenHash: randomUUID(),
+      manageTokenExpiresAt: new Date(now.getTime() + 86_400_000),
+    },
+    select: { id: true },
+  });
+  await prisma.bookingEvent.createMany({
+    data: [
+      { bookingId: seen.id, eventType: 'BOOKING_CHECKED_IN', createdAt: new Date(started.getTime()) },
+      { bookingId: seen.id, eventType: 'BOOKING_COMPLETED', createdAt: new Date(started.getTime() + 20 * 60_000) },
+    ],
+  });
+  const again = await (await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01`)).json();
+  assert.equal(again.locked, true);
+  assert.ok(again.summary.visits >= 1, 'the visit counted in this month');
+  assert.equal(again.summary.avgWaitMinutes, 20, 'the wait is the real minutes from check-in to closing');
   await prisma.organization.update({ where: { id: ctx.org.id }, data: { plan: 'TIER_1' } });
 });
