@@ -190,15 +190,21 @@ test('a doctor taken off the clinic team stops seeing his bookings and his day a
   const before = await call(session, 'GET', '/me/doctor/bookings?filter=upcoming');
   assert.equal(before.status, 200);
   assert.ok((await before.json()).bookings.some((b) => b.id === booking.id));
-  const dayBefore = await (await call(session, 'GET', '/me/doctor/summary')).json();
-  assert.ok(dayBefore.patients.some((p) => p.name === 'مريض دكتور ج'), 'his summary carries his own patient');
+  // The summary reads one day: ask for the day the appointment actually falls on.
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(slot.startsAt));
+  const dayBefore = await (await call(session, 'GET', `/me/doctor/summary?date=${day}`)).json();
+  assert.equal(dayBefore.today.items.length, 1, 'his day carries his own booking');
+  assert.ok(
+    dayBefore.patients.some((p) => p.name === 'مريض دكتور ج'),
+    'his summary carries his own patient',
+  );
 
   // Taken off the team, with his session left open on purpose: the read has to refuse, not only the next sign-in.
   await prisma.organizationMembership.update({ where: { id: membership.id }, data: { status: 'REVOKED', revokedAt: new Date() } });
   const after = await call(session, 'GET', '/me/doctor/bookings?filter=upcoming');
   assert.equal(after.status, 200);
   assert.deepEqual((await after.json()).bookings, []);
-  const dayAfter = await (await call(session, 'GET', '/me/doctor/summary')).json();
+  const dayAfter = await (await call(session, 'GET', `/me/doctor/summary?date=${day}`)).json();
   assert.deepEqual(dayAfter.today.items, []);
   assert.deepEqual(dayAfter.patients, []);
   assert.equal(dayAfter.numbers.month.booked, 0);
