@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import { sqlTable } from '../common/db-schema';
+import { hashIp } from '../common/security-events';
 import type { TrackEventDto } from './analytics.controller';
 
 /** The counters this service accepts. Anything else in a payload is ignored, exactly as before. */
@@ -23,16 +24,38 @@ const COUNTED_TYPES = [
 const CHANNELS = ['WHATSAPP', 'FACEBOOK', 'INSTAGRAM', 'TIKTOK', 'GOOGLE', 'DIRECT', 'OTHER'];
 /** What someone typed in the search box: letters, digits and spaces only, so nothing else can ride along. */
 const SEARCH_WORDS = /^[\p{Script=Arabic}\p{N} ]{1,40}$/u;
+/** The longest user agent kept: a browser name is short, and a script that sends a wall of text is cut here. */
+const USER_AGENT_MAX = 300;
+
+/**
+ * Who sent the counter. The address is only ever stored hashed, and the agent is only ever stored as the browser or
+ * app name it is, so the pair says «this is a crawler» or «this is the same visitor again» without saying who.
+ */
+export interface Visitor {
+  ip?: string;
+  userAgent?: string;
+}
+
+/** The agent string as it is stored: control characters out, cut to the column, empty means nothing to keep. */
+function cleanUserAgent(value?: string): string | undefined {
+  if (!value) return undefined;
+  // eslint-disable-next-line no-control-regex
+  const cleaned = value
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .trim()
+    .slice(0, USER_AGENT_MAX);
+  return cleaned.length ? cleaned : undefined;
+}
 
 @Injectable()
 export class AnalyticsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async track(dto: TrackEventDto) {
-    return this.trackMany([dto]);
+  async track(dto: TrackEventDto, visitor?: Visitor) {
+    return this.trackMany([dto], visitor);
   }
 
-  async trackMany(events: TrackEventDto[]) {
+  async trackMany(events: TrackEventDto[], visitor?: Visitor) {
     const rows: Array<{
       type: string;
       source: string;
@@ -41,7 +64,11 @@ export class AnalyticsService {
       contactKind?: string;
       detail?: string;
       channel?: string;
+      ipHash?: string;
+      userAgent?: string;
     }> = [];
+    const ipHash = hashIp(visitor?.ip);
+    const userAgent = cleanUserAgent(visitor?.userAgent);
     for (const e of events) {
       if (!e || !COUNTED_TYPES.includes(e.type)) continue;
       const row: (typeof rows)[number] = { type: e.type, source: e.source === 'APP' ? 'APP' : 'WEBSITE' };
@@ -56,6 +83,10 @@ export class AnalyticsService {
         if (!e.contactKind || !['CALL', 'WHATSAPP', 'DIRECTIONS'].includes(e.contactKind)) continue;
         row.contactKind = e.contactKind;
       }
+      // The visitor, hashed and named, on every counter of the request: the one thing that tells a crawler from a
+      // patient when a night of traffic has to be explained.
+      if (ipHash) row.ipHash = ipHash;
+      if (userAgent) row.userAgent = userAgent;
       rows.push(row);
       // Only attach ids that exist, so counters never join to ghosts.
       if (e.organizationId && (await this.prisma.organization.findUnique({ where: { id: e.organizationId }, select: { id: true } })))

@@ -1881,9 +1881,15 @@ model AnalyticsEvent {
   /// Which announcement, install prompt or saved booking a counter belongs to: an id, never a person. Empty for the
   /// page and provider counters that existed before it.
   detail             String?  @db.VarChar(80)
+  /// A salted hash of the caller's address, never the address itself: enough to tell one visitor from another and to
+  /// name a crawler that keeps coming back, not a log of who visited.
+  ipHash             String?  @map("ip_hash") @db.VarChar(32)
+  /// The browser or app that sent the counter, cut to 300 characters: the field that names an automated visitor.
+  userAgent          String?  @map("user_agent") @db.VarChar(300)
   createdAt          DateTime @default(now()) @map("created_at")
 
   @@index([type, createdAt])
+  @@index([ipHash, createdAt])
   @@index([organizationId, createdAt])
   @@index([type, detail, createdAt])
   @@index([type, channel, createdAt])
