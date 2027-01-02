@@ -39,6 +39,22 @@ export const FREE_STAFF_CAP_DEFAULT = 3;
 export const FREE_BRANCH_CAP_MAX = 50;
 export const FREE_STAFF_CAP_MAX = 200;
 
+/**
+ * «سقف الحجوزات في الباقة المجانية»: the most bookings a free clinic takes in a month, the margin it may cross before
+ * anything happens, and what happens then. All three are the panel's: a number in the code would be a number nobody
+ * could change on the day he decides to.
+ */
+export const FREE_BOOKINGS_PER_MONTH_DEFAULT = 300;
+export const FREE_BOOKINGS_PER_MONTH_MAX = 100_000;
+export const FREE_BOOKINGS_OVERAGE_PERCENT_DEFAULT = 10;
+export const FREE_BOOKINGS_OVERAGE_PERCENT_MAX = 100;
+export const FREE_BOOKING_CAP_ACTIONS = ['STOP', 'WARN'] as const;
+export type FreeBookingCapAction = (typeof FREE_BOOKING_CAP_ACTIONS)[number];
+export const FREE_BOOKING_CAP_ACTION_DEFAULT: FreeBookingCapAction = 'STOP';
+
+export const isFreeBookingCapAction = (value: unknown): value is FreeBookingCapAction =>
+  typeof value === 'string' && (FREE_BOOKING_CAP_ACTIONS as readonly string[]).includes(value);
+
 export const PLAN_NAME_MAX = 80;
 export const PLAN_FEATURES_MAX = 600;
 export const PLAN_REASON_MAX = 300;

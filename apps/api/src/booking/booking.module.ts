@@ -14,6 +14,7 @@ import { GrowthModule } from '../growth/growth.module';
 import { BookingCodesModule } from '../booking-codes/booking-codes.module';
 import { PlatformRulesModule } from '../platform-rules/platform-rules.module';
 import { PatientPushModule } from '../patient-push/patient-push.module';
+import { ClinicLimitsModule } from '../common/clinic-limits.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { PatientPushModule } from '../patient-push/patient-push.module';
     BookingCodesModule,
     PlatformRulesModule,
     PatientPushModule,
+    ClinicLimitsModule,
   ],
   controllers: [BookingController],
   providers: [BookingService, BookingExpiryJob, SessionAuthGuard, OrganizationMembershipGuard, PlatformAdminGuard],

@@ -32,6 +32,7 @@ import { cairoDayKey } from '../directory/directory.constants';
 import { liveHoldSeatsSql } from '../common/slot-holds';
 import { FeaturesService } from '../growth/features.service';
 import { PlatformRulesService } from '../platform-rules/platform-rules.service';
+import { ClinicLimitsService } from '../common/clinic-limits.service';
 import { BookingCodesService, type IssuedCode } from '../booking-codes/booking-codes.service';
 import { cancelCutoffHours, lateCancelReason } from '../common/cancel-window';
 import { birthDateKey, isPatientGender, parseBirthDate } from './patient-details';
@@ -160,6 +161,7 @@ export class BookingService {
     private readonly codes: BookingCodesService,
     private readonly rules: PlatformRulesService,
     private readonly patientPush?: PatientPushService,
+    private readonly limits?: ClinicLimitsService,
   ) {}
 
   async create(
@@ -267,6 +269,9 @@ export class BookingService {
           });
           if (!service || !serviceIsBookable(service))
             throw new NotFoundException({ code: 'BOOKING_SERVICE_UNAVAILABLE', message: 'Service is not available for public booking' });
+          // «سقف الحجوزات في الباقة المجانية»: a free clinic past its cap and its margin refuses a new booking when the
+          // owner chose «إيقاف عند السقف»; on «تنبيه بس» the booking goes through and the panel says it is over.
+          if (!staff && this.limits) await this.limits.assertBookingAllowed(service.branch.organizationId, tx);
           if (service.bookingMode === 'CONTACT_ONLY')
             throw new BadRequestException({
               code: 'BOOKING_SERVICE_CONTACT_ONLY',
