@@ -41,6 +41,8 @@ const ENTITY_AR: Record<string, string> = {
   Announcement: 'إعلان',
   SiteContactSettings: 'بيانات التواصل',
   GrowthCard: 'كارت نمو',
+  // «الاحتفاظ بالبيانات»: the retention job writes to the log itself, twice per deletion it does.
+  Retention: 'الاحتفاظ بالبيانات',
   // The tables the panel's own screens and the doctor and patient screens write to. They were reaching the log
   // untranslated, so the owner read «تعديل ReportSettings» in the middle of an Arabic sentence.
   ReportSettings: 'تقارير المؤسسة',
@@ -91,6 +93,8 @@ export function auditEntityAr(entityType: string): string {
  * API reads sensibly without a change here.
  */
 const ACTION_AR: Record<string, string> = {
+  RETENTION_DELETION_NOTICE: 'إشعار بحذف مجدول بعد مدة الاحتفاظ',
+  RETENTION_DELETION_DONE: 'حذف بعد مدة الاحتفاظ',
   ORGANIZATION_CREATED: 'إنشاء منشأة',
   ORGANIZATION_UPDATED: 'تعديل بيانات منشأة',
   ORGANIZATION_DELETED: 'حذف منشأة',
