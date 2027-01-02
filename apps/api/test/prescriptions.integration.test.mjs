@@ -262,7 +262,7 @@ test('the app reads it with the booking’s own pair, and a wrong code is refuse
   });
   const read = await post('/bookings/manage/prescription', { publicReference: booking.publicReference, manageToken: booking.manageToken });
   assert.equal(read.status, 201, await read.clone().text());
-  const view = await read.json();
+  const view = (await read.json()).prescription;
   assert.equal(view.diagnosis, 'نزلة برد');
   assert.equal(view.items.length, 1);
 
@@ -274,5 +274,5 @@ test('the app reads it with the booking’s own pair, and a wrong code is refuse
   const empty = await completedVisit(ctx.clinic, phone());
   const none = await post('/bookings/manage/prescription', { publicReference: empty.publicReference, manageToken: empty.manageToken });
   assert.equal(none.status, 201);
-  assert.equal(await none.json(), null);
+  assert.equal((await none.json()).prescription, null);
 });

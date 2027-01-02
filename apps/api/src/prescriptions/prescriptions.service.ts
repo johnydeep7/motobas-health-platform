@@ -230,7 +230,7 @@ export class PrescriptionsService {
    * The same prescription, read by the app from the booking's management pair. The pair is checked by the booking's own
    * rule, so there is one place deciding what proves a booking; this only answers for that one visit.
    */
-  async forManaged(publicReference: string, manageToken: string): Promise<PatientPrescription | null> {
+  async forManaged(publicReference: string, manageToken: string): Promise<{ prescription: PatientPrescription | null }> {
     const booking = await this.bookings.findPublicManaged(publicReference, manageToken);
     const branch = await this.prisma.branch.findUnique({ where: { id: booking.branchId }, select: { organizationId: true } });
     await this.assertOpen(branch?.organizationId);
@@ -254,7 +254,7 @@ export class PrescriptionsService {
         },
       },
     });
-    return row ? this.toPatient(row) : null;
+    return { prescription: row ? this.toPatient(row) : null };
   }
 
   /** One prescription of his own. An id that is not his answers «not found», never «forbidden»: the id itself is a fact. */

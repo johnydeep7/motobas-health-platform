@@ -49,7 +49,7 @@ export default function MyBookingsScreen() {
     const scripts = await Promise.all(
       out
         .filter((row) => row.info?.status === 'COMPLETED')
-        .map(async (row) => [row.ref, (await managedPrescription(row.ref, row.token)).data ?? null] as const),
+        .map(async (row) => [row.ref, (await managedPrescription(row.ref, row.token)).data?.prescription ?? null] as const),
     );
     const nextRx: Record<string, PatientPrescription | null> = {};
     for (const [ref, script] of scripts) nextRx[ref] = script;

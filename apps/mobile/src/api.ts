@@ -305,7 +305,9 @@ export type PatientPrescription = {
   items: { id: string; name: string; dose: string | null; duration: string | null; instructions: string | null; dispensed: boolean }[];
 };
 export const managedPrescription = (publicReference: string, manageToken: string) =>
-  call<PatientPrescription | null>('/bookings/manage/prescription', { body: { publicReference, manageToken } });
+  call<{ prescription: PatientPrescription | null }>('/bookings/manage/prescription', {
+    body: { publicReference, manageToken },
+  });
 export const cancelBooking = (publicReference: string, manageToken: string) =>
   call<{ status: string }>('/bookings/manage/cancel', { body: { publicReference, manageToken } });
 /**
