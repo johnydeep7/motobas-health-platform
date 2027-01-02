@@ -141,6 +141,84 @@ test("each doctor sees his own bookings and never the other doctor's", async () 
   assert.equal(aSummary.doctor.fullName, 'سارة أحمد');
 });
 
+test('a doctor taken off the clinic team stops seeing his bookings and his day at once', async () => {
+  // A doctor of his own here, so revoking his membership cannot touch the doctors the other tests read.
+  const hash = await argon2.hash(PW);
+  const user = await prisma.user.create({
+    data: { email: `doctor-c-${randomUUID().slice(0, 6)}@t.test`, displayName: 'دكتور ج', passwordHash: hash, status: 'ACTIVE' },
+  });
+  const membership = await prisma.organizationMembership.create({
+    data: { userId: user.id, organizationId: ctx.org.id, branchId: ctx.branch.id, role: 'DOCTOR', status: 'ACTIVE' },
+  });
+  const doctor = await prisma.doctorProfile.create({
+    data: {
+      userId: user.id,
+      fullName: 'دكتور ج',
+      verification: 'VERIFIED',
+      organizationLinks: { create: { branchId: ctx.branch.id } },
+    },
+  });
+  const service = await prisma.branchService.create({
+    data: {
+      branchId: ctx.branch.id,
+      medicalServiceId: ctx.offering.medicalServiceId,
+      bookingMode: 'DIRECT',
+      doctorId: doctor.id,
+      price: 150,
+      priceVerifiedAt: new Date(),
+      isActive: true,
+    },
+  });
+  const slot = await slotFor(service.id);
+  const r = await fetch(API + '/bookings', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      branchServiceId: service.id,
+      mode: 'DIRECT',
+      patientName: 'مريض دكتور ج',
+      patientPhone: phone(),
+      slotId: slot.id,
+      ...(await consentFor(API)),
+    }),
+  });
+  assert.equal(r.status, 201);
+  const booking = await r.json();
+  const session = await login(API, user.email);
+
+  // While he is on the team: his list and his day carry his own booking.
+  const before = await call(session, 'GET', '/me/doctor/bookings?filter=upcoming');
+  assert.equal(before.status, 200);
+  assert.ok((await before.json()).bookings.some((b) => b.id === booking.id));
+  // The summary reads one day: ask for the day the appointment actually falls on.
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(slot.startsAt));
+  const dayBefore = await (await call(session, 'GET', `/me/doctor/summary?date=${day}`)).json();
+  assert.equal(dayBefore.today.items.length, 1, 'his day carries his own booking');
+  assert.ok(
+    dayBefore.patients.some((p) => p.name === 'مريض دكتور ج'),
+    'his summary carries his own patient',
+  );
+
+  // Taken off the team, with his session left open on purpose: the read has to refuse, not only the next sign-in.
+  await prisma.organizationMembership.update({ where: { id: membership.id }, data: { status: 'REVOKED', revokedAt: new Date() } });
+  const after = await call(session, 'GET', '/me/doctor/bookings?filter=upcoming');
+  assert.equal(after.status, 200);
+  assert.deepEqual((await after.json()).bookings, []);
+  const dayAfter = await (await call(session, 'GET', `/me/doctor/summary?date=${day}`)).json();
+  assert.deepEqual(dayAfter.today.items, []);
+  assert.deepEqual(dayAfter.patients, []);
+  assert.equal(dayAfter.numbers.month.booked, 0);
+
+  // Another clinic's doctor never sees a booking that is not his, whatever the team says.
+  const other = await call(ctx.bSession, 'GET', '/me/doctor/bookings?filter=upcoming');
+  assert.ok(!(await other.json()).bookings.some((b) => b.id === booking.id));
+
+  // Back on the team: the same booking returns.
+  await prisma.organizationMembership.update({ where: { id: membership.id }, data: { status: 'ACTIVE', revokedAt: null } });
+  const again = await call(session, 'GET', '/me/doctor/bookings?filter=upcoming');
+  assert.ok((await again.json()).bookings.some((b) => b.id === booking.id));
+});
+
 test('reception hands the visit to another doctor, and both books follow', async () => {
   const slot = await slotFor(ctx.offering.id);
   const booking = await book(slot.id, 'مريض هيتحول');
