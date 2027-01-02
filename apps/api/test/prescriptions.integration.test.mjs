@@ -266,7 +266,7 @@ test('the app reads it with the booking’s own pair, and a wrong code is refuse
   assert.equal(view.diagnosis, 'نزلة برد');
   assert.equal(view.items.length, 1);
 
-  const wrong = await post('/bookings/manage/prescription', { publicReference: booking.publicReference, manageToken: 'not-the-code' });
+  const wrong = await post('/bookings/manage/prescription', { publicReference: booking.publicReference, manageToken: 'x'.repeat(40) });
   assert.equal(wrong.status, 401);
   assert.equal((await wrong.json()).code, 'BOOKING_MANAGE_CREDENTIALS_INVALID');
 
