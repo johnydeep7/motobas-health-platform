@@ -9,6 +9,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { AppModule } from './app.module';
+import { blockedAddresses, isBlockedAddress } from './common/blocked-ips';
 import { clientIp } from './common/client-ip';
 import { isDoctorProfileUploadPath, isPhotoUploadPath, normalizePath } from './common/request-path';
 import { needsCsrfCheck } from './common/public-writes';
@@ -32,6 +33,17 @@ async function bootstrap() {
   app.disable('x-powered-by');
   app.setGlobalPrefix('api/v1');
   app.use(cookieParser());
+  // A refused address is answered before the body is parsed and before any route runs. The list is empty unless the
+  // deployment names addresses in BLOCKED_IPS, so an unset variable changes nothing at all.
+  const refused = blockedAddresses();
+  if (refused.length) {
+    app.use((req: any, res: any, next: () => void) => {
+      const address = clientIp(req);
+      if (!isBlockedAddress(address, refused)) return next();
+      console.warn(`refused blocked address ${address}: ${req.method} ${String(req.path ?? '')}`);
+      return res.status(403).json({ statusCode: 403, message: 'Forbidden', messageAr: 'الوصول مرفوض.' });
+    });
+  }
   // A facility photo arrives as base64 JSON and is a few hundred kilobytes, so the two real photo routes get a larger
   // parser. Every other route keeps the small default, so an upload can never be used to push a large body at a
   // booking, and a path that only looks like a photo route no longer buys the large parser either.
