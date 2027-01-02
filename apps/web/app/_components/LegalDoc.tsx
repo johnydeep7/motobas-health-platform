@@ -2,8 +2,14 @@ import type { ReactNode } from 'react';
 import { SUPPORT_EMAIL } from '../_lib/support';
 import SiteHeader from './SiteHeader';
 
-/** One section of a policy page: a heading, then paragraphs and/or a list. */
-export type LegalBlock = { heading: string; paragraphs?: ReactNode[]; bullets?: ReactNode[] };
+/** One section of a policy page: a heading, then paragraphs and/or a list, and optionally a closing paragraph. */
+export type LegalBlock = {
+  heading: string;
+  paragraphs?: ReactNode[];
+  bullets?: ReactNode[];
+  /** The paragraph that ends the section after its list, where the section has one. */
+  closing?: ReactNode[];
+};
 
 /**
  * The page both policies share: same card, same heading rhythm, same contact block, and a link to its
@@ -70,6 +76,9 @@ export function LegalDoc({
                 ))}
               </ul>
             )}
+            {block.closing?.map((paragraph, index) => (
+              <p key={`closing-${index}`}>{paragraph}</p>
+            ))}
           </section>
         ))}
         <section>

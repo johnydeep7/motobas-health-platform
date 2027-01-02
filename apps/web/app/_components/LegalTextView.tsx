@@ -3,8 +3,14 @@ import SiteFooter from './SiteFooter';
 import type { SiteContact } from '../_lib/site-contact';
 import { textReader, type SiteTexts } from '../_lib/texts';
 
-/** One section of a policy, named by the keys of its heading, paragraphs and list lines. */
-export type LegalShapeBlock = { heading: string; paragraphs: string[]; bullets: string[] };
+/**
+ * One section of a policy, named by the keys of its heading, paragraphs and list lines.
+ *
+ * `closing` is for the sentence a section ends on after its list: §9 of «الخصوصية» states the rules as a list and then
+ * says what happens to the answers, and a sentence that carries the reader out of the list reads as part of the section
+ * rather than as another rule in it.
+ */
+export type LegalShapeBlock = { heading: string; paragraphs: string[]; bullets: string[]; closing?: string[] };
 
 /**
  * The one way «الخصوصية» and «الشروط» are drawn: both are a LegalDoc whose every word comes from «النصوص», and both
@@ -47,6 +53,7 @@ export function LegalTextView({
     heading: t(block.heading),
     paragraphs: block.paragraphs.map((key) => t(key)),
     bullets: block.bullets.map((key) => t(key)),
+    closing: block.closing?.map((key) => t(key)),
   }));
 
   return (
