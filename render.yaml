@@ -36,6 +36,10 @@ services:
         value: "false"
       - key: MESSAGING_PROVIDER
         value: console
+      # «الاحتفاظ بالبيانات»: the delete pass, not only the dry run. §11 of the privacy policy says a booking and its
+      # visit are deleted 24 months after the appointment, and the job only deletes when this is the exact string true.
+      - key: RETENTION_DELETE_ENABLED
+        value: "true"
       - key: PUBLIC_DIRECTORY_ENABLED
         value: "true"
       # The address the site's /api/v1 rewrite and its server-side rendering use. In the merged service the API is on
