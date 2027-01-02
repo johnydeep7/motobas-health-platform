@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Header, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
@@ -20,6 +20,7 @@ import {
 } from '../facility/facility.dto';
 import { FacilityPageService } from '../facility/facility.service';
 import { DoctorDashboardService } from './doctor-dashboard.service';
+import { ClinicLimitsService } from '../common/clinic-limits.service';
 import { SubmissionsService } from '../submissions/submissions.service';
 import type { MembershipRole } from '../generated/prisma/client';
 
@@ -33,6 +34,7 @@ export class OrganizationsController {
     private readonly facility: FacilityPageService,
     private readonly submissions: SubmissionsService,
     private readonly doctorDashboard: DoctorDashboardService,
+    private readonly limits: ClinicLimitsService,
   ) {}
 
   @Post()
@@ -51,6 +53,16 @@ export class OrganizationsController {
    * The clinic's branches for any active member, so a clinic-wide receptionist or doctor can land on a branch and
    * reach the services, hours and phone-booking screens. `get` above stays owners-and-managers only.
    */
+  /**
+   * «وصلت للسقف؟»: the clinic's own month against the free plan's booking cap, so the dashboard can say «وصلت للسقف —
+   * الترقية تكمل» before a patient is ever told no. Any active member may read it: it is the clinic's own number.
+   */
+  @Get(':organizationId/booking-cap')
+  @Header('Cache-Control', 'no-store')
+  bookingCap(@Param('organizationId') organizationId: string) {
+    return this.limits.bookingCap(organizationId);
+  }
+
   @Get(':organizationId/branches')
   listBranches(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string) {
     return this.organizations.listBranchesForMember(req.authUser!.id, organizationId);
