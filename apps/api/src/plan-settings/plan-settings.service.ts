@@ -177,9 +177,9 @@ export class PlanSettingsService {
    * The price itself is not on a level any more; the stage that sells it carries it.
    */
   async readPublic() {
-    const { trialDays, showPricesOnSite, setupFeeEgp, freePilotClinics, levels } = await this.read();
+    const { showPricesOnSite, setupFeeEgp, freePilotClinics, levels } = await this.read();
     return {
-      trialDays,
+      // مفيش trialDays في الرد العام: المجاني دائم، والرقم ده بقى للوحة الإدارة بس.
       pricesVisible: showPricesOnSite,
       // The setup fee and the pilot count are commercial promises like a price, so they follow the same switch: while it
       // is off the API does not send them at all, because a number a visitor's browser holds is a number that was

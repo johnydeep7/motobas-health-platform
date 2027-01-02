@@ -90,7 +90,7 @@ test('a site that never saved a plan setting shows the shipped three levels, 28 
   assert.equal(res.status, 200);
   assert.match(res.headers.get('cache-control') ?? '', /max-age=\d+/);
   const body = await res.json();
-  assert.equal(body.trialDays, 14, 'the shipped trial is two weeks');
+  assert.equal('trialDays' in body, false, 'the public answer carries no trial length: the free stage is permanent');
   assert.equal(body.pricesVisible, false);
   assert.deepEqual(
     body.levels.map((level) => level.plan),
@@ -111,7 +111,7 @@ test('only an administrator can read the panel copy or save a change', async () 
   assert.equal((await call(live, J, 'PATCH', '/platform-admin/manage/plan-settings', { trialDays: 10 })).status, 401);
   const byOwner = await call(live, ctx.ownerH, 'PATCH', '/platform-admin/manage/plan-settings', { trialDays: 10 });
   assert.ok([401, 403].includes(byOwner.status), 'a clinic owner is not an administrator: ' + byOwner.status);
-  assert.equal((await publicRead()).trialDays, 14, 'a refused write changed nothing');
+  assert.equal('trialDays' in (await publicRead()), false, 'a refused write changed nothing');
 });
 
 test('he moves the trial, the site follows, and the levels tab writes no price', async () => {
@@ -122,7 +122,7 @@ test('he moves the trial, the site follows, and the levels tab writes no price',
   assert.equal(saved.changed, 1);
 
   const pub = await publicRead();
-  assert.equal(pub.trialDays, 21);
+  assert.equal('trialDays' in pub, false, 'the trial length is the panel’s, never the visitor’s');
 
   const rows = await auditRows('PlanSettings');
   const trial = rows.find((row) => row.metadata.field === 'trialDays');
@@ -201,7 +201,7 @@ test('clearing the trial puts it back on the shipped two weeks', async () => {
   const body = await res.json();
   assert.equal(body.trialDays, 14, 'the shipped trial is two weeks');
   assert.equal(body.trialDaysIsDefault, true, 'the column is cleared, so the shipped fallback answers again');
-  assert.equal((await publicRead()).trialDays, 14);
+  assert.equal('trialDays' in (await publicRead()), false);
 });
 
 test('a save that changes nothing writes no row and says so', async () => {

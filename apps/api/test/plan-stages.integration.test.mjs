@@ -134,7 +134,7 @@ test('only an administrator can read the panel copy or save a change', async () 
   assert.equal((await call(live, J, 'PATCH', '/platform-admin/manage/plan-stages', { trialDays: 10 })).status, 401);
   const byOwner = await call(live, ctx.ownerH, 'PATCH', '/platform-admin/manage/plan-stages', { trialDays: 10 });
   assert.ok([401, 403].includes(byOwner.status), 'a clinic owner is not an administrator: ' + byOwner.status);
-  assert.equal((await publicRead()).trialDays, 14, 'a refused write changed nothing');
+  assert.equal('trialDays' in (await publicRead()), false, 'the public answer carries no trial length at all');
 });
 
 test('the panel copy carries every switch the code has, with its state and its stage', async () => {
@@ -259,7 +259,7 @@ test('the free stage is permanent, and a stage the owner marks as a trial still 
   const saved = await adminCall('PATCH', '/platform-admin/manage/plan-stages', { trialDays: 21 });
   assert.equal(saved.status, 200);
   const body = await publicRead();
-  assert.equal(body.trialDays, 21);
+  assert.equal('trialDays' in body, false, 'the public answer carries no trial length');
   // «بداية ميعاد» مجاني دائم: مفيش تجربة بتنتهي، فالكارت بيقول «مجاني» مش «مجاني لمدة …». والسطر ده بيظهر بس
   // لما الأسعار مسموح تظهر، زي أي سطر سعر تاني.
   assert.equal(body.stages.find((stage) => stage.key === 'START').priceText, null);
@@ -276,7 +276,11 @@ test('the free stage is permanent, and a stage the owner marks as a trial still 
   await adminCall('PATCH', '/platform-admin/manage/plan-stages', { stages: [{ key: 'START', isTrial: false }] });
   await adminCall('PATCH', '/platform-admin/manage/plan-stages', { showPricesOnSite: false });
   assert.equal((await publicRead()).stages.find((stage) => stage.key === 'START').priceText, null);
-  assert.equal((await (await call(live, J, 'GET', '/public/plan-settings')).json()).trialDays, 21, 'the plans row moved too');
+  assert.equal(
+    'trialDays' in (await (await call(live, J, 'GET', '/public/plan-settings')).json()),
+    false,
+    'and the public plans answer carries none either',
+  );
 });
 
 test('a clinic reads its own package on its own account, and nobody else’s', async () => {
