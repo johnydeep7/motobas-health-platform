@@ -16,7 +16,25 @@ type Status = {
   topRoutes: Array<{ route: string; count: number }>;
   tripped: Alert[];
   totp: { enabled: boolean; enabledAt: string | null; pending: boolean; recoveryCodesLeft: number };
+  retention: RetentionNotice;
 };
+
+/**
+ * «حذف مجدول»: the retention job's notice, as the API reads it back from the audit log.
+ *
+ * `pending` is the whole question: a notice with no newer deletion is a deletion still coming, and the panel says so on
+ * the tab the owner opens when he is worried about data, not only on the phone in his pocket.
+ */
+type RetentionNotice =
+  | { pending: false; lastDeletedAt: string | null }
+  | {
+      pending: true;
+      noticedAt: string;
+      deletesAt: string;
+      daysLeft: number;
+      counts: { bookings: number; messages: number; accounts: number };
+    };
+type PendingNotice = Extract<RetentionNotice, { pending: true }>;
 type Call = PanelCall;
 
 const KIND_AR: Record<string, string> = {
@@ -28,6 +46,34 @@ const KIND_AR: Record<string, string> = {
 };
 const n = (v: number | undefined) => (v ?? 0).toLocaleString('ar-EG');
 const clock = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
+
+const ar = (v: number) => v.toLocaleString('ar-EG');
+/** «يوم»، «يومين»، «٧ أيام»، «١٢ يوم»: the word agrees with the number, not with a template. */
+const daysWord = (d: number) => (d === 1 ? 'يوم' : d === 2 ? 'يومين' : d >= 3 && d <= 10 ? `${ar(d)} أيام` : `${ar(d)} يوم`);
+const countWord = (n: number, one: string, two: string, few: string, many: string) =>
+  n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${ar(n)} ${few}` : `${ar(n)} ${many}`;
+
+/** «١٢ حجز، ٣ رسائل، حساب واحد» — the line the owner reads, in the words a person would use. */
+const retentionLine = (counts: PendingNotice['counts']) =>
+  [
+    counts.bookings === 0 ? 'مفيش حجوزات' : countWord(counts.bookings, 'حجز واحد', 'حجزين', 'حجوزات', 'حجز'),
+    counts.messages === 0 ? 'مفيش رسائل' : countWord(counts.messages, 'رسالة واحدة', 'رسالتين', 'رسائل', 'رسالة'),
+    counts.accounts === 0 ? 'مفيش حسابات' : countWord(counts.accounts, 'حساب واحد', 'حسابين', 'حسابات', 'حساب'),
+  ].join('، ');
+
+/** The deletion the retention job has announced and not yet done: what, how many, and when. */
+function RetentionBanner({ notice }: { notice: PendingNotice }) {
+  return (
+    <div className="alert-box" role="status" data-retention-notice>
+      <p className="alert-title">حذف مجدول بعد {daysWord(notice.daysLeft)}</p>
+      <p className="alert-line">{retentionLine(notice.counts)}.</p>
+      <p className="report-note">
+        الإشعار اتكتب في {clock.format(new Date(notice.noticedAt))}، والحذف في {clock.format(new Date(notice.deletesAt))}. التفاصيل في{' '}
+        <a href="#audit">سجل الإدارة</a>.
+      </p>
+    </div>
+  );
+}
 
 /** The QR as an SVG data URL: no canvas, so the same code renders in the browser and in a test. */
 async function qrDataUrl(text: string): Promise<string> {
@@ -183,6 +229,7 @@ export default function SecurityPanel({ call }: { call: Call }) {
       )}
       {status && (
         <>
+          {status.retention?.pending && <RetentionBanner notice={status.retention} />}
           {status.tripped.length > 0 ? (
             <div role="alert" className="alert-box">
               <p className="alert-title">فيه تنبيه أمني شغال دلوقتي</p>
