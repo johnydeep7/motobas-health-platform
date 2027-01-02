@@ -46,7 +46,12 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
       void this.releaseHeld()
         .then((n) => n && this.heartbeat.beat('notification-outbox', true, `released ${n} held for WhatsApp`))
         .catch((e) => this.logger.warn(`whatsapp release: ${(e as Error).message}`));
-    this.timer = setInterval(() => void this.tick(), Number(process.env.OUTBOX_INTERVAL_MS) || 30_000);
+    // Five minutes, not thirty seconds: on the free Neon plan every poll opens a connection and resets the compute's
+    // five-minute idle timer, so anything faster keeps the database awake for as long as the container is up (measured
+    // 2027-01-02: a 12 h/day warm window alone was ~93 CU-h of the 100 CU-h monthly allowance, with no visitor at all).
+    // A new booking's bell and confirmation still go out at once through kick(); this timer is the safety net for
+    // reminders and retries, where a few minutes' delay changes nothing.
+    this.timer = setInterval(() => void this.tick(), Number(process.env.OUTBOX_INTERVAL_MS) || 5 * 60_000);
     this.timer.unref();
   }
   onModuleDestroy() {
