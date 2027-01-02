@@ -1,6 +1,8 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { ArrayMaxSize, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, ValidateIf } from 'class-validator';
-import { AnalyticsService } from './analytics.service';
+import { clientIp } from '../common/client-ip';
+import { AnalyticsService, type Visitor } from './analytics.service';
 
 /**
  * Every counter the site and the app may report. Still counts only: no name, no number, no free text about a person.
@@ -45,20 +47,29 @@ export class TrackEventDto {
   detail?: string;
 }
 
+/**
+ * Who sent a counter: the address (hashed before it is stored) and the browser or app name. Nothing else from the
+ * request is read, so a counter still carries nothing about the person behind it.
+ */
+function visitorOf(req: Request): Visitor {
+  const agent = req.headers['user-agent'];
+  return { ip: clientIp(req), userAgent: typeof agent === 'string' ? agent : '' };
+}
+
 /** Privacy-safe usage counters. No patient identity is accepted or stored. */
 @Controller('analytics')
 export class AnalyticsController {
   constructor(private readonly analytics: AnalyticsService) {}
 
   @Post('track')
-  track(@Body() body: TrackEventDto) {
-    return this.analytics.track(body);
+  track(@Body() body: TrackEventDto, @Req() req: Request) {
+    return this.analytics.track(body, visitorOf(req));
   }
 
   /** Batched variant so one page view with several taps stays one request. */
   @Post('track-batch')
-  trackBatch(@Body() body: { events?: TrackEventDto[] }) {
+  trackBatch(@Body() body: { events?: TrackEventDto[] }, @Req() req: Request) {
     const events = Array.isArray(body?.events) ? body.events.slice(0, 20) : [];
-    return this.analytics.trackMany(events);
+    return this.analytics.trackMany(events, visitorOf(req));
   }
 }

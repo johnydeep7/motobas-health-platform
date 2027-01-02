@@ -12,7 +12,7 @@ import type { SiteTexts } from '../_lib/texts';
 /** The date the policy text last changed. Update it with the text, never on its own. */
 const UPDATED = '٢ يناير ٢٠٢٧';
 /** The document's version, raised with every change to the words. */
-const VERSION = '٢٫٣';
+const VERSION = '٢٫٣٫١';
 /** The day this version starts applying: the day it is published. */
 const EFFECTIVE = '٢ يناير ٢٠٢٧';
 
@@ -27,7 +27,7 @@ const SHAPE: LegalShapeBlock[] = [
   {
     heading: 'privacy.b5.heading',
     paragraphs: [],
-    bullets: ['privacy.b5.l1', 'privacy.b5.l2', 'privacy.b5.l3', 'privacy.b5.l4'],
+    bullets: ['privacy.b5.l1', 'privacy.b5.l5', 'privacy.b5.l2', 'privacy.b5.l3', 'privacy.b5.l4'],
   },
   { heading: 'privacy.b6.heading', paragraphs: ['privacy.b6.p1'], bullets: [] },
   {
