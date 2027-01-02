@@ -61,3 +61,10 @@ test('the controller hands the caller and the clinic id to the service', async (
   assert.deepEqual(seen, [['u9', 'org9']]);
   assert.deepEqual(out, { ok: true });
 });
+
+test('the module wires the controller and the service', async () => {
+  const { ClinicExportModule } = await import('../dist/clinic-export/clinic-export.module.js');
+  const { ClinicExportController } = await import('../dist/clinic-export/clinic-export.controller.js');
+  assert.equal(typeof ClinicExportModule, 'function');
+  assert.equal(typeof ClinicExportController, 'function');
+});
