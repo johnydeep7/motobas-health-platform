@@ -11,7 +11,7 @@
 # Deploy order: the workflow deploys this image only when its commit is still the tip of main, so an older
 # build that finishes late cannot roll the site back.
 # One build per push, queued behind the last one: see the concurrency group in .github/workflows/image-build.yml.
-FROM node:22-bookworm-slim
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 
 # The commit this image was built from, baked in so the running deployment can name it: /api/v1/health reports
 # it as the release (sentryRelease() reads GIT_COMMIT), which is how a deploy proves which code is serving.
