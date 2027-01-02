@@ -18,6 +18,8 @@ export type PlanCardStage = {
   yearlyPriceText?: string | null;
   isTrial?: boolean;
   items: Array<{ key: string; nameAr: string }>;
+  /** More features than the card lists: it says «وغيرها» instead of growing without end. */
+  hasMoreItems?: boolean;
 };
 
 export default function PlanCard({
@@ -57,6 +59,7 @@ export default function PlanCard({
               {item.nameAr}
             </li>
           ))}
+          {stage.hasMoreItems && <li data-plan-more>وغيرها…</li>}
         </ul>
       )}
       <a className="btn btn-brand plan-card-cta" href={ctaHref}>

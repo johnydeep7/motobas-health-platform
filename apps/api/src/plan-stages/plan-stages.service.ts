@@ -117,6 +117,8 @@ export class PlanStagesService {
             isTrial: stage.isTrial,
             items: own.slice(0, CARD_ITEMS_MAX).map((feature) => ({ key: feature.key, nameAr: feature.nameAr })),
             itemCount: own.length,
+            /** More features than the card holds: the card says «وغيرها» and the rest are on the stage's own page. */
+            hasMoreItems: own.length > CARD_ITEMS_MAX,
           };
         }),
     };
