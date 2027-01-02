@@ -20,9 +20,9 @@ describe('the privacy policy', () => {
     expect(screen.getByRole('heading', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
     // The law is named in the intro and again in the retention block: the page says it twice on purpose.
     expect(screen.getAllByText(/رقم ١٥١ لسنة ٢٠٢٠/).length).toBeGreaterThan(0);
-    // «٢٤ شهر» بقى مكتوب في مكانين من ٢٫٢: بيانات الحجز، ونماذج الزيارات والمرفقات.
+    // «٢٤ شهر» مكتوب في مكانين: بيانات الحجز، ونماذج الزيارات والمرفقات. و٢٫٣ زوّدت استثناء الحجز اللي عليه فلوس.
     expect(screen.getAllByText(/٢٤ شهر/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/مزوّد الدفع لو العيادة فعّلته/)).toBeInTheDocument();
+    expect(screen.getByText(/تخزين ملفات الزيارات/)).toBeInTheDocument();
     expect(screen.getAllByText(/حذف بياناتك/).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /johanydeep779@gmail\.com/ })[0]).toHaveAttribute('href', 'mailto:johanydeep779@gmail.com');
   });
@@ -41,7 +41,7 @@ describe('the privacy policy', () => {
 
     expect(screen.queryByText(/نص مبدئي/)).toBeNull();
     expect(screen.getByRole('link', { name: 'اقرأ كمان شروط الاستخدام' })).toHaveAttribute('href', '/terms');
-    expect(screen.getByText(/آخر تحديث: ٢٩ ديسمبر ٢٠٢٦/)).toBeInTheDocument();
+    expect(screen.getByText(/آخر تحديث: ٢ يناير ٢٠٢٧/)).toBeInTheDocument();
   });
 
   it('tells search engines to index it at its own address', async () => {
