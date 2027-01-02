@@ -527,6 +527,7 @@ enum ClinicPlan {
 
 model Organization {
   paymentAccount     PaymentAccount?
+  subscriptions      ClinicSubscription[]
   paymentDestination String                    @default("CLINIC") @map("payment_destination") @db.VarChar(10)
   id                 String                    @id @default(uuid()) @db.Uuid
   name               String                    @db.VarChar(180)
@@ -2095,6 +2096,43 @@ model PlatformRule {
 /// how many of the first clinics take the top package free. One row with a fixed id, written by the owner in the panel.
 /// A null column reads as the default in the code — 14 days, no setup fee set, no pilot count set, and prices hidden — so
 /// a fresh database, a rollback and a row nobody saved all behave the same way.
+/// «سجل الاشتراك»: one period a clinic was put on, written by the owner. No money moves here — the row records what was
+/// agreed, when it starts and ends, and what was paid; the grace period, the suspension, the expiry reminders and the
+/// arrears report all read this table and never write a payment.
+enum SubscriptionStatus {
+  ACTIVE
+  GRACE
+  SUSPENDED
+  ENDED
+}
+
+model ClinicSubscription {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// The stage this period buys, as «المراحل والميزات» names it.
+  stageKey       String             @map("stage_key") @db.VarChar(40)
+  status         SubscriptionStatus @default(ACTIVE)
+  startsAt       DateTime           @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime           @map("ends_at") @db.Timestamptz(3)
+  /// Days after `endsAt` during which the clinic keeps its features before anything is suspended.
+  graceDays      Int                @default(7) @map("grace_days")
+  /// When the grace period ends: set when the period expires unpaid.
+  graceUntil     DateTime?          @map("grace_until") @db.Timestamptz(3)
+  /// What the clinic agreed to pay for this period, in whole Egyptian pounds. Null is «غير محدد».
+  amountEgp      Int?               @map("amount_egp")
+  /// When the payment was recorded. Recording it is all this column does: nothing is charged.
+  paidAt         DateTime?          @map("paid_at") @db.Timestamptz(3)
+  noteAr         String?            @map("note_ar") @db.VarChar(300)
+  createdBy      String?            @map("created_by") @db.Uuid
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId, endsAt])
+  @@index([status, endsAt])
+  @@map("clinic_subscriptions")
+}
+
 model PlanSettings {
   id               String   @id @default("plans") @db.VarChar(20)
   /// How many days a clinic's trial runs. Null means the shipped 14.
