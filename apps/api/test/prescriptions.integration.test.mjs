@@ -216,3 +216,27 @@ test('another patient’s prescription id answers «not found», never «forbidd
   assert.equal(stolen.status, 404);
   assert.equal((await stolen.json()).code, 'PRESCRIPTION_NOT_FOUND');
 });
+
+test('the app reads it with the booking’s own pair, and a wrong code is refused', async () => {
+  await setSwitch('PRESCRIPTIONS', true);
+  const booking = await completedVisit(ctx.clinic, phone());
+  await call(ctx.clinic.doctorSession, 'PUT', `/doctor-me/bookings/${booking.id}/prescription`, {
+    diagnosisAr: 'نزلة برد',
+    items: [{ nameAr: 'بنادول', doseAr: 'قرص' }],
+  });
+  const read = await post('/bookings/manage/prescription', { publicReference: booking.publicReference, manageToken: booking.manageToken });
+  assert.equal(read.status, 201, await read.clone().text());
+  const view = await read.json();
+  assert.equal(view.diagnosis, 'نزلة برد');
+  assert.equal(view.items.length, 1);
+
+  const wrong = await post('/bookings/manage/prescription', { publicReference: booking.publicReference, manageToken: 'not-the-code' });
+  assert.equal(wrong.status, 401);
+  assert.equal((await wrong.json()).code, 'BOOKING_MANAGE_CREDENTIALS_INVALID');
+
+  // A visit with no prescription yet answers «nothing», not an error: the card shows no prescription line.
+  const empty = await completedVisit(ctx.clinic, phone());
+  const none = await post('/bookings/manage/prescription', { publicReference: empty.publicReference, manageToken: empty.manageToken });
+  assert.equal(none.status, 201);
+  assert.equal(await none.json(), null);
+});

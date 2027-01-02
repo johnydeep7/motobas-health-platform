@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { PrescriptionsService } from './prescriptions.service';
 import { SavePrescriptionDto } from './prescriptions.dto';
+import { PublicManageBookingDto } from '../booking/booking-lifecycle.dto';
 
 /**
  * The doctor's side: the prescription on one of his own visits.
@@ -53,5 +54,20 @@ export class PatientPrescriptionsController {
   @Header('Cache-Control', 'no-store')
   one(@Req() req: AuthenticatedRequest, @Param('prescriptionId', new ParseUUIDPipe()) prescriptionId: string) {
     return this.prescriptions.patientOne(req.authUser!.id, prescriptionId);
+  }
+}
+
+/**
+ * The patient's own prescription on one booking, from the app: opened with the pair the app already holds - the
+ * booking's reference and its management code - the same pair «سجل الزيارات» takes, never a phone number on its own.
+ */
+@Controller('bookings/manage')
+export class ManagedPrescriptionsController {
+  constructor(private readonly prescriptions: PrescriptionsService) {}
+
+  @Post('prescription')
+  @Header('Cache-Control', 'no-store')
+  read(@Body() body: PublicManageBookingDto) {
+    return this.prescriptions.forManaged(body.publicReference, body.manageToken);
   }
 }

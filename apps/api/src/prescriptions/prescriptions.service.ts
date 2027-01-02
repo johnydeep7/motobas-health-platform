@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { AuditActorType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeaturesService } from '../growth/features.service';
+import { BookingService } from '../booking/booking.service';
 import { SavePrescriptionDto } from './prescriptions.dto';
 
 /** How many medicines one prescription holds. A prescription longer than this is a list, not a prescription. */
@@ -32,6 +33,7 @@ export class PrescriptionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly features: FeaturesService,
+    private readonly bookings: BookingService,
   ) {}
 
   /** The switch is the door, and it is read per clinic: a clinic that has not opened it has no prescriptions at all. */
@@ -220,6 +222,37 @@ export class PrescriptionsService {
       },
     });
     return rows.map((row) => this.toPatient(row));
+  }
+
+  /**
+   * The same prescription, read by the app from the booking's management pair. The pair is checked by the booking's own
+   * rule, so there is one place deciding what proves a booking; this only answers for that one visit.
+   */
+  async forManaged(publicReference: string, manageToken: string): Promise<PatientPrescription | null> {
+    const booking = await this.bookings.findPublicManaged(publicReference, manageToken);
+    const branch = await this.prisma.branch.findUnique({ where: { id: booking.branchId }, select: { organizationId: true } });
+    await this.assertOpen(branch?.organizationId);
+    const row = await this.prisma.prescription.findUnique({
+      where: { bookingId: booking.id },
+      select: {
+        id: true,
+        diagnosisAr: true,
+        notesAr: true,
+        createdAt: true,
+        updatedAt: true,
+        booking: {
+          select: {
+            doctor: { select: { fullName: true } },
+            branchService: { select: { branch: { select: { name: true, organization: { select: { name: true, type: true } } } } } },
+          },
+        },
+        items: {
+          orderBy: { position: 'asc' },
+          select: { id: true, nameAr: true, doseAr: true, durationAr: true, instructionsAr: true, dispensedAt: true },
+        },
+      },
+    });
+    return row ? this.toPatient(row) : null;
   }
 
   /** One prescription of his own. An id that is not his answers «not found», never «forbidden»: the id itself is a fact. */

@@ -2369,7 +2369,7 @@ export class BookingService {
     return { rejected: true };
   }
 
-  private async findPublicManaged(reference: string, token: string) {
+  async findPublicManaged(reference: string, token: string) {
     const booking = await this.prisma.booking.findUnique({ where: { publicReference: reference } });
     if (!booking || booking.manageTokenExpiresAt <= new Date())
       throw new UnauthorizedException({

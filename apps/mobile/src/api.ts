@@ -290,6 +290,22 @@ export type QueueTurn = {
 };
 export const queueTurn = (publicReference: string, manageToken: string) =>
   call<QueueTurn>('/bookings/manage/queue', { body: { publicReference, manageToken } });
+/**
+ * «الروشتة الإلكترونية»: the doctor's prescription on one visit, read with the same management pair the booking card
+ * already holds. `null` means this visit has no prescription (or the clinic has not opened the feature).
+ */
+export type PatientPrescription = {
+  id: string;
+  diagnosis: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  doctorName: string | null;
+  placeName: string | null;
+  items: { id: string; name: string; dose: string | null; duration: string | null; instructions: string | null; dispensed: boolean }[];
+};
+export const managedPrescription = (publicReference: string, manageToken: string) =>
+  call<PatientPrescription | null>('/bookings/manage/prescription', { body: { publicReference, manageToken } });
 export const cancelBooking = (publicReference: string, manageToken: string) =>
   call<{ status: string }>('/bookings/manage/cancel', { body: { publicReference, manageToken } });
 /**
