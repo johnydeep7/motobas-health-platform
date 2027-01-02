@@ -29,3 +29,35 @@ test('a member gets the clinic document', async () => {
   assert.deepEqual(doc.bookings, []);
   assert.ok(doc.exportedAt);
 });
+
+test('a member tied to one branch exports only that branch', async () => {
+  let branchWhere = null;
+  const prisma = {
+    organizationMembership: { findFirst: async () => ({ role: 'STAFF', branchId: 'b1' }), findMany: async () => [] },
+    organization: { findUnique: async () => ({ id: 'org1', name: 'عيادة' }) },
+    branch: {
+      findMany: async ({ where }) => {
+        branchWhere = where;
+        return [{ id: 'b1', name: 'فرع' }];
+      },
+    },
+    branchService: { findMany: async () => [{ id: 's1', branchId: 'b1', price: 100 }] },
+    availabilitySlot: { findMany: async () => [] },
+    booking: { findMany: async () => [{ id: 'bk1', publicReference: 'MTB-1' }] },
+    directoryListing: { findMany: async () => [] },
+  };
+  const service = new ClinicExportService(prisma);
+  const doc = await service.export('u2', 'org1');
+  assert.deepEqual(branchWhere, { organizationId: 'org1', id: 'b1' });
+  assert.equal(doc.services.length, 1);
+  assert.equal(doc.bookings[0].publicReference, 'MTB-1');
+});
+
+test('the controller hands the caller and the clinic id to the service', async () => {
+  const { ClinicExportController } = await import('../dist/clinic-export/clinic-export.controller.js');
+  const seen = [];
+  const controller = new ClinicExportController({ export: async (u, o) => (seen.push([u, o]), { ok: true }) });
+  const out = await controller.export({ authUser: { id: 'u9' } }, 'org9');
+  assert.deepEqual(seen, [['u9', 'org9']]);
+  assert.deepEqual(out, { ok: true });
+});
