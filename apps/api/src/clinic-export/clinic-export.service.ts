@@ -26,7 +26,7 @@ export class ClinicExportService {
     const branchScope = membership.branchId ? { id: membership.branchId } : {};
     const branches = await this.prisma.branch.findMany({
       where: { organizationId, ...branchScope },
-      select: { id: true, name: true, addressLine: true, phone: true, isActive: true, createdAt: true },
+      select: { id: true, name: true, addressLine: true, phone: true, isActive: true },
       orderBy: { name: 'asc' },
     });
     const branchIds = branches.map((b) => b.id);
@@ -83,7 +83,7 @@ export class ClinicExportService {
       }),
       this.prisma.directoryListing.findMany({
         where: { organizationId },
-        select: { id: true, nameAr: true, phone: true, isActive: true, createdAt: true },
+        select: { id: true, nameAr: true, phone: true, specialtyAr: true, villageNameAr: true, organizationId: true },
       }),
     ]);
 
