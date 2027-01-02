@@ -23,9 +23,9 @@ import { ERASED_NAME } from '../booking/booking.service';
  * The number is the key the visits are already filed under (bookings store it normalized), so nothing has to be
  * merged or back-filled: the record is a read of the bookings that exist.
  */
-export const PATIENT_CONSENT_VERSION = 'patient-account-2026-12-22';
+export const PATIENT_CONSENT_VERSION = 'patient-account-2027-01-02';
 export const PATIENT_CONSENT_AR =
-  'بحساب المريض في «ميعاد» بوافق إن كل زيارة اتعملت برقم موبايلي تظهر في ملف واحد عندي، والملف ده أنا بس اللي بشوفه. العيادة هي اللي بتأكد الرقم وأنا قدامها، والملف ما بيتفتحش قبل كده. كل عيادة بتشوف زياراتها هي بس، ومحدش في عيادة بيشوف ملاحظات عيادة تانية. وأنا أقدر أمسح حسابي في أي وقت.';
+  'بحساب المريض في «ميعاد» بوافق إن كل زيارة اتعملت برقم موبايلي تظهر في ملف واحد عندي، وسجل الزيارات ده أنا بس اللي بشوفه كامل، وكل عيادة بتشوف زياراتها هي بس. وملفي الطبي بتاعي أنا: بشوفه وأعدّله وأمسحه في أي وقت، وبيشوفه الدكتور اللي ليه زيارة مؤكدة معايا وبعد ما العيادة تأكد رقمي، وبيتقفل بعد ٣٠ يوم من الزيارة. وأنا أقدر أمسح حسابي في أي وقت، وملفي الطبي بيتمسح معاه.';
 
 type VerifyTarget = { organizationId: string; branchId: string };
 

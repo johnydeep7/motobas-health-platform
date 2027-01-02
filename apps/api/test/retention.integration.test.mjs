@@ -156,11 +156,16 @@ test('the dry run counts everything and deletes nothing', async () => {
 
 test('with the switch closed the job counts and says so, and deletes nothing even though rows are past the line', async () => {
   const old = await makeBooking({ confirmedStartAt: daysBefore(CUTOFF, 400) });
-  delete process.env.RETENTION_DELETE_ENABLED;
+  process.env.RETENTION_DELETE_ENABLED = 'false';
   const beats = [];
-  const jobs = new RetentionJobs(service(), new RetentionMessagesService(prisma), new RetentionAccountsService(prisma), {
-    beat: (name, ok, note) => beats.push({ name, ok, note }),
-  });
+  const jobs = new RetentionJobs(
+    service(),
+    new RetentionMessagesService(prisma),
+    new RetentionAccountsService(prisma),
+    { beat: (name, ok, note) => beats.push({ name, ok, note }) },
+    prisma,
+    { notify: async () => undefined },
+  );
   await jobs.runOnce('cadence');
   assert.equal(beats.length, 1);
   assert.match(beats[0].note, /^dry-run:/);

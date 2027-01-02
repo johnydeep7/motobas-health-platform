@@ -110,13 +110,14 @@ test('the notice is served to anyone, before there is any booking', async () => 
   assert.match(n.text, /تمسح اسمك ورقمك/);
   assert.match(n.text, /حذف بياناتك/);
   assert.match(n.agreeLabel, /موافق/);
-  // Version ٢٫١: the booking is free and any fee is said before confirming, and the cancellation window is the
-  // clinic's with two hours as the shipped default. The birth date and gender left the notice entirely.
+  // Version ٢٫٣: the booking is free and any fee is said before confirming, and the cancellation window is the
+  // clinic's with two hours as the shipped default. The birth date and gender are named again, as optional: the
+  // notice says the booking goes through without them.
   assert.match(n.text, /الحجز مجاني/);
   assert.match(n.text, /قبل ما تأكد الحجز/);
   assert.match(n.text, /الافتراضي ساعتين/);
-  assert.ok(!n.text.includes('تاريخ ميلادك'), 'the birth date is not asked for in the notice any more');
-  assert.ok(!n.text.includes('والنوع'), 'the gender is not asked for in the notice any more');
+  assert.match(n.text, /تاريخ الميلاد والنوع اختياريين/, 'the birth date and gender are optional and said to be');
+  assert.match(n.text, /والحجز بيمشي من غيرهم/, 'and the notice says the booking goes through without them');
   // One canonical string: every point appears in it, in order, so the stored snapshot is what the page showed.
   for (const point of n.points) assert.ok(n.text.includes(point), point);
 });

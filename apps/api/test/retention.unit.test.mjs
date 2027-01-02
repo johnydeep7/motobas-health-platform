@@ -37,14 +37,19 @@ test('the age is taken from the appointment: confirmed, else requested, else the
   assert.equal(iso(appointmentOf({ confirmedStartAt: null, preferredStartAt: null, createdAt: created })), iso(created));
 });
 
-test('only the exact string true opens deletion: unset, empty, 1, yes and TRUE all leave it closed', () => {
-  assert.equal(retentionDeletionEnabled({}), false);
-  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: '' }), false);
-  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: '1' }), false);
-  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: 'yes' }), false);
-  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: 'TRUE' }), false);
+test('deletion runs unless somebody says otherwise: only the exact string false closes it', () => {
+  assert.equal(retentionDeletionEnabled({}), true, 'unset is the state the published policy needs');
+  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: '' }), true);
   assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: 'true' }), true);
+  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: '1' }), true);
+  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: 'false' }), false);
+  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: ' FALSE ' }), false);
 });
+
+/** When the fake audit log says the notice was written; null means "just now". */
+// The gate reads its clock from the audit log, which outlives the process, so the fake below is shared by the three
+// passes this test runs: one notice, then a wait, then the deletion it announced.
+let audit = [];
 
 const messageRun = (over = {}) => ({
   messages: 0,
@@ -138,11 +143,32 @@ function jobsWith(answer, seen = []) {
       return accountRun();
     },
   };
-  return { jobs: new RetentionJobs(service, messages, accounts, heartbeat), service, seen };
+  // The gate reads its clock from the audit log and tells the owner on his phone; both are faked here.
+  const prisma = {
+    auditLog: {
+      findFirst: async ({ where }) => {
+        const rows = audit.filter((row) => row.action === where.action);
+        return rows.length ? rows[rows.length - 1] : null;
+      },
+      create: async ({ data }) => {
+        audit.push({ ...data, createdAt: new Date() });
+        return data;
+      },
+    },
+  };
+  const pushes = [];
+  const push = { notify: async (title, body) => pushes.push({ title, body }) };
+  return {
+    jobs: new RetentionJobs(service, messages, accounts, heartbeat, prisma, push),
+    service,
+    seen,
+    audit,
+    pushes,
+  };
 }
 
 test('with the switch closed the job asks for a dry run and beats green', async () => {
-  delete process.env.RETENTION_DELETE_ENABLED;
+  process.env.RETENTION_DELETE_ENABLED = 'false';
   const { jobs, service, seen } = jobsWith(run());
   await jobs.runOnce('boot');
   assert.deepEqual(service.calls, [{ delete: false }]);
@@ -152,14 +178,36 @@ test('with the switch closed the job asks for a dry run and beats green', async 
   assert.match(seen[0].note, /^dry-run:/);
 });
 
-test('with the switch open the job asks for the delete pass', async () => {
+test('with the switch open the job counts first, and deletes only after the notice has stood its week', async () => {
   process.env.RETENTION_DELETE_ENABLED = 'true';
+  audit = [];
   try {
-    const { jobs, service } = jobsWith(run({ mode: 'delete' }));
-    await jobs.runOnce('cadence');
-    assert.deepEqual(service.calls, [{ delete: true }]);
+    // First pass: something is past its line and no notice has gone yet. It counts, it tells him, and it waits.
+    const first = jobsWith(run({ mode: 'delete' }));
+    await first.jobs.runOnce('cadence');
+    assert.deepEqual(first.service.calls, [{ delete: false }]);
+    assert.equal(first.pushes.length, 1);
+    assert.match(first.pushes[0].title, /٧ أيام/);
+    assert.equal(first.audit.length, 1);
+    assert.equal(first.audit[0].action, 'RETENTION_DELETION_NOTICE');
+
+    // Second pass, a day later: still waiting.
+    audit[0].createdAt = new Date(Date.now() - 86_400_000);
+    const second = jobsWith(run({ mode: 'delete' }));
+    await second.jobs.runOnce('cadence');
+    assert.deepEqual(second.service.calls, [{ delete: false }]);
+    assert.equal(second.pushes.length, 0, 'one notice, not one a pass');
+
+    // Third pass, eight days after the notice: the deletion runs and he hears what went.
+    audit[0].createdAt = new Date(Date.now() - 8 * 86_400_000);
+    const third = jobsWith(run({ mode: 'delete' }));
+    await third.jobs.runOnce('cadence');
+    assert.deepEqual(third.service.calls, [{ delete: false }, { delete: true }]);
+    assert.equal(third.audit.at(-1).action, 'RETENTION_DELETION_DONE');
+    assert.equal(third.pushes.at(-1).title, 'حذف الاحتفاظ تم');
   } finally {
     delete process.env.RETENTION_DELETE_ENABLED;
+    audit = [];
   }
 });
 
@@ -193,6 +241,8 @@ test('two passes do not overlap: the second returns while the first is still cou
       },
     },
     { seen, beat: (name, ok, note) => seen.push({ name, ok, note }) },
+    { auditLog: { findFirst: async () => null, create: async () => ({}) } },
+    { notify: async () => undefined },
   );
   const first = jobs.runOnce('cadence');
   await jobs.runOnce('cadence');

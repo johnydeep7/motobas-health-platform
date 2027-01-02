@@ -407,9 +407,11 @@ test('with the switch closed all three rules count and none deletes, and the bea
   await revoke(user, new Date(ACCOUNT_CUTOFF.getTime() - 10 * DAY));
   const message = await makeMessage({ answeredAt: new Date(MESSAGE_CUTOFF.getTime() - 10 * DAY) });
 
-  delete process.env.RETENTION_DELETE_ENABLED;
+  process.env.RETENTION_DELETE_ENABLED = 'false';
   const beats = [];
-  const jobs = new RetentionJobs(bookings(), messages(), accounts(), { beat: (name, ok, note) => beats.push({ name, ok, note }) });
+  const jobs = new RetentionJobs(bookings(), messages(), accounts(), { beat: (name, ok, note) => beats.push({ name, ok, note }) }, prisma, {
+    notify: async () => undefined,
+  });
   await jobs.runOnce('cadence');
 
   assert.equal(beats.length, 1);

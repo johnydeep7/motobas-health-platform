@@ -10,11 +10,11 @@ import type { SiteTexts } from '../_lib/texts';
  * fills is the legal-pages stage, and a version that is not tied to the text it belongs to would be worse than none.
  */
 /** The date the policy text last changed. Update it with the text, never on its own. */
-const UPDATED = '٢٩ ديسمبر ٢٠٢٦';
+const UPDATED = '٢ يناير ٢٠٢٧';
 /** The document's version, raised with every change to the words. */
-const VERSION = '٢٫٢';
+const VERSION = '٢٫٣';
 /** The day this version starts applying: the day it is published. */
-const EFFECTIVE = '٢٩ ديسمبر ٢٠٢٦';
+const EFFECTIVE = '٢ يناير ٢٠٢٧';
 
 const SHAPE: LegalShapeBlock[] = [
   { heading: 'privacy.b1.heading', paragraphs: ['privacy.b1.p1'], bullets: [] },
@@ -24,17 +24,39 @@ const SHAPE: LegalShapeBlock[] = [
     paragraphs: ['privacy.b3.p1'],
     bullets: ['privacy.b3.l1', 'privacy.b3.l2', 'privacy.b3.l3', 'privacy.b3.l4', 'privacy.b3.l5', 'privacy.b3.l6', 'privacy.b3.l7'],
   },
-  { heading: 'privacy.b5.heading', paragraphs: [], bullets: ['privacy.b5.l1', 'privacy.b5.l2', 'privacy.b5.l3'] },
+  {
+    heading: 'privacy.b5.heading',
+    paragraphs: [],
+    bullets: ['privacy.b5.l1', 'privacy.b5.l2', 'privacy.b5.l3', 'privacy.b5.l4'],
+  },
   { heading: 'privacy.b6.heading', paragraphs: ['privacy.b6.p1'], bullets: [] },
   {
     heading: 'privacy.b7.heading',
     paragraphs: [],
     bullets: ['privacy.b7.l1', 'privacy.b7.l2', 'privacy.b7.l3', 'privacy.b7.l4', 'privacy.b7.l5', 'privacy.b7.l6'],
   },
-  { heading: 'privacy.b8.heading', paragraphs: [], bullets: ['privacy.b8.l1', 'privacy.b8.l2', 'privacy.b8.l3', 'privacy.b8.l4'] },
+  {
+    heading: 'privacy.b8.heading',
+    paragraphs: [],
+    bullets: ['privacy.b8.l1', 'privacy.b8.l2', 'privacy.b8.l3', 'privacy.b8.l4', 'privacy.b8.l5'],
+  },
   { heading: 'privacy.b9.heading', paragraphs: ['privacy.b9.p1'], bullets: [] },
   { heading: 'privacy.b10.heading', paragraphs: ['privacy.b10.p1'], bullets: [] },
-  { heading: 'privacy.b11.heading', paragraphs: ['privacy.b11.p1'], bullets: [] },
+  {
+    heading: 'privacy.b11.heading',
+    paragraphs: ['privacy.b11.p1'],
+    bullets: [
+      'privacy.b11.l1',
+      'privacy.b11.l2',
+      'privacy.b11.l3',
+      'privacy.b11.l4',
+      'privacy.b11.l5',
+      'privacy.b11.l6',
+      'privacy.b11.l7',
+      'privacy.b11.l8',
+    ],
+    closing: ['privacy.b11.p2'],
+  },
   {
     heading: 'privacy.b12.heading',
     paragraphs: ['privacy.b12.p1'],

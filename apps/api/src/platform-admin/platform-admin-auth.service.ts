@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { loadSecurityThresholds, recordSecurityEvent, SECURITY_EVENT_KINDS, type SecurityEventKind } from '../common/security-events';
 import { generateRecoveryCodes, generateSecret, normalizeRecoveryCode, otpauthUri, TOTP_DIGITS, verifyTotp } from '../common/totp';
+import { RETENTION_DELETED_ACTION, RETENTION_NOTICE_ACTION, RETENTION_NOTICE_DAYS } from '../retention/retention.jobs';
 
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 const codeDigest = (code: string) => createHash('sha256').update(normalizeRecoveryCode(code)).digest('hex');
@@ -341,7 +342,7 @@ export class PlatformAdminAuthService {
     const thresholds = loadSecurityThresholds();
     const windowStart = new Date(Date.now() - thresholds.windowMinutes * 60_000);
     const dayStart = new Date(Date.now() - 86_400_000);
-    const [windowRows, dayRows, topRoutes, totp] = await Promise.all([
+    const [windowRows, dayRows, topRoutes, totp, retention] = await Promise.all([
       this.prisma.securityEvent.groupBy({ by: ['kind'], where: { bucketStart: { gte: windowStart } }, _sum: { count: true } }),
       this.prisma.securityEvent.groupBy({ by: ['kind'], where: { bucketStart: { gte: dayStart } }, _sum: { count: true } }),
       this.prisma.securityEvent.groupBy({
@@ -352,6 +353,7 @@ export class PlatformAdminAuthService {
         take: 5,
       }),
       this.totpState(adminId),
+      this.retentionNotice(),
     ]);
     const sum = (rows: Array<{ kind: string; _sum: { count: number | null } }>) =>
       Object.fromEntries(rows.map((r) => [r.kind, Number(r._sum.count ?? 0)]));
@@ -407,6 +409,46 @@ export class PlatformAdminAuthService {
       topRoutes: topRoutes.map((r) => ({ route: r.route, count: Number(r._sum.count ?? 0) })),
       tripped,
       totp,
+      retention,
+    };
+  }
+
+  /**
+   * «حذف مجدول»: the notice the retention job writes before it deletes anything, read back from the audit log it wrote
+   * it to.
+   *
+   * It is here because the job's other channel is a push, and a push that lands on no registered phone is a warning
+   * nobody ever saw. The panel asks the same table the job writes to, so the two cannot disagree: a notice with no
+   * newer deletion is a deletion still coming, and a notice with one after it is history.
+   */
+  private async retentionNotice() {
+    const [notice, done] = await Promise.all([
+      this.prisma.auditLog.findFirst({
+        where: { action: RETENTION_NOTICE_ACTION },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true, metadata: true },
+      }),
+      this.prisma.auditLog.findFirst({
+        where: { action: RETENTION_DELETED_ACTION },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true },
+      }),
+    ]);
+    if (!notice || (done && done.createdAt > notice.createdAt)) {
+      return { pending: false as const, lastDeletedAt: done?.createdAt.toISOString() ?? null };
+    }
+    const counts = (notice.metadata ?? {}) as Record<string, unknown>;
+    const dueAt = new Date(notice.createdAt.getTime() + RETENTION_NOTICE_DAYS * 86_400_000);
+    return {
+      pending: true as const,
+      noticedAt: notice.createdAt.toISOString(),
+      deletesAt: dueAt.toISOString(),
+      daysLeft: Math.max(0, Math.ceil((dueAt.getTime() - Date.now()) / 86_400_000)),
+      counts: {
+        bookings: Number(counts.bookings ?? 0),
+        messages: Number(counts.messages ?? 0),
+        accounts: Number(counts.accounts ?? 0),
+      },
     };
   }
 

@@ -24,23 +24,28 @@ export class AdminPushService {
   ) {}
 
   async inboundArrived(message: InboundAlert): Promise<PushResult> {
+    return this.notify(
+      'دليل مطوبس الطبي',
+      message.kind === 'PARTNER' ? 'طلب شراكة جديد على الموقع. افتح اللوحة تقراه.' : 'رسالة جديدة على الموقع. افتح اللوحة تقراها.',
+      { type: 'inbound', id: message.id, kind: message.kind },
+    );
+  }
+
+  /**
+   * Any line the owner should read on his phone, on the same path and with the same best-effort rule as the form
+   * alerts. The retention job uses it before it deletes anything and again when it has: a job that removes a patient's
+   * history on its own is a job whose only witness is the phone in his pocket.
+   */
+  async notify(title: string, body: string, data: Record<string, string> = {}): Promise<PushResult> {
     try {
       if (!this.push.enabled) return { sent: 0, skipped: 'disabled' };
       const devices = await this.prisma.platformAdminDeviceToken.findMany({ select: { token: true } });
       if (!devices.length) return { sent: 0, skipped: 'no-device' };
-      const dead = await this.push.send(
-        devices.map((device) => ({
-          to: device.token,
-          title: 'دليل مطوبس الطبي',
-          body:
-            message.kind === 'PARTNER' ? 'طلب شراكة جديد على الموقع. افتح اللوحة تقراه.' : 'رسالة جديدة على الموقع. افتح اللوحة تقراها.',
-          data: { type: 'inbound', id: message.id, kind: message.kind },
-        })),
-      );
+      const dead = await this.push.send(devices.map((device) => ({ to: device.token, title, body, data })));
       if (dead.length) await this.prisma.platformAdminDeviceToken.deleteMany({ where: { token: { in: dead } } });
       return { sent: devices.length - dead.length, skipped: null };
     } catch (e) {
-      this.logger.warn(`inbound alert not sent: ${(e as Error).message}`);
+      this.logger.warn(`admin alert not sent: ${(e as Error).message}`);
       return { sent: 0, skipped: 'failed' };
     }
   }
