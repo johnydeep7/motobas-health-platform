@@ -1,0 +1,121 @@
+# Second copy of the nightly encrypted backup on the owner's Google Drive.
+#
+# The backup repository is private, but it is still one account and one place. This job copies the newest
+# encrypted file (the same ciphertext the nightly backup pushes, never the plaintext dump) into a folder in
+# the owner's Drive, so a lost GitHub account does not take the backups with it.
+#
+# Off until the owner approves the Google side: it needs a service account with Drive access stored as the
+# GOOGLE_DRIVE_SA_JSON secret, and the id of the destination folder as GOOGLE_DRIVE_FOLDER_ID. Without those
+# secrets the run does nothing and says so.
+name: Drive backup copy
+
+on:
+  schedule:
+    - cron: '40 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drive-backup
+  cancel-in-progress: false
+
+env:
+  BACKUP_REPO: johnydeep7/motobas-db-backups
+  KEEP_LAST: '14'
+
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check the Google side is configured
+        id: cfg
+        env:
+          SA: ${{ secrets.GOOGLE_DRIVE_SA_JSON }}
+          FOLDER: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SA:-}" ] || [ -z "${FOLDER:-}" ]; then
+            echo "Google Drive copy is not configured yet (GOOGLE_DRIVE_SA_JSON / GOOGLE_DRIVE_FOLDER_ID)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open the private backup repository
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          BACKUP_REPO_DEPLOY_KEY: ${{ secrets.BACKUP_REPO_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$BACKUP_REPO_DEPLOY_KEY" > ~/.ssh/backup_key
+          chmod 600 ~/.ssh/backup_key
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new' \
+            git clone --depth 1 "git@github.com:${BACKUP_REPO}.git" "$RUNNER_TEMP/backups"
+
+      - name: Upload the newest encrypted backup to Drive
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          SA: ${{ secrets.GOOGLE_DRIVE_SA_JSON }}
+          FOLDER: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --disable-pip-version-check google-api-python-client google-auth
+          python3 - <<'PY'
+          import glob, json, os
+          from google.oauth2 import service_account
+          from googleapiclient.discovery import build
+          from googleapiclient.http import MediaFileUpload
+
+          files = sorted(glob.glob(os.path.join(os.environ['RUNNER_TEMP'], 'backups', 'backups', 'motobas-*.tar.gz.gpg')),
+                         key=os.path.getmtime)
+          assert files, 'no encrypted backup found in the backup repository'
+          newest = files[-1]
+          name = os.path.basename(newest)
+          print('newest backup:', name, os.path.getsize(newest), 'bytes')
+
+          creds = service_account.Credentials.from_service_account_info(
+              json.loads(os.environ['SA']), scopes=['https://www.googleapis.com/auth/drive'])
+          drive = build('drive', 'v3', credentials=creds, cache_discovery=False)
+          folder = os.environ['FOLDER']
+
+          # Skip when this file is already there.
+          q = f"name = '{name}' and '{folder}' in parents and trashed = false"
+          if drive.files().list(q=q, fields='files(id)').execute().get('files'):
+              print('already on Drive; nothing to upload')
+          else:
+              drive.files().create(
+                  body={'name': name, 'parents': [folder]},
+                  media_body=MediaFileUpload(newest, mimetype='application/octet-stream'),
+                  fields='id').execute()
+              print('uploaded', name)
+
+          # Keep the last KEEP_LAST files in the folder.
+          keep = int(os.environ.get('KEEP_LAST', '14'))
+          listing = drive.files().list(
+              q=f"'{folder}' in parents and name contains 'motobas-' and trashed = false",
+              orderBy='createdTime desc', fields='files(id,name)').execute().get('files', [])
+          for old in listing[keep:]:
+              drive.files().delete(fileId=old['id']).execute()
+              print('removed old copy', old['name'])
+          print('drive folder now holds', min(len(listing), keep), 'files')
+          PY
+
+      - name: Write the run summary
+        run: |
+          {
+            echo "### Drive backup copy"
+            echo ""
+            if [ "${{ steps.cfg.outputs.ready }}" = "true" ]; then
+              echo "- newest encrypted backup copied to the Drive folder"
+            else
+              echo "- skipped: Google Drive copy is not configured yet (needs the owner's approval)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Wipe the runner's copies
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/backups" ~/.ssh/backup_key

@@ -49,6 +49,14 @@ gunzip -c dump.sql.gz | psql "postgresql://.../motobas_restore" -v ON_ERROR_STOP
 select count(*) from public.users;   -- compare with the line for public.users in counts.tsv
 ```
 
+## Second copy on Google Drive
+
+`.github/workflows/drive-backup.yml` copies the newest encrypted file (never the plaintext dump) from the
+private backup repository into a folder in the owner's Google Drive, keeping the last 14 copies. It is off
+until the owner approves the Google side: it needs a service account with Drive access stored as the
+`GOOGLE_DRIVE_SA_JSON` secret and the destination folder's id as `GOOGLE_DRIVE_FOLDER_ID`. Without those
+secrets the run does nothing and says so in its summary.
+
 ## Proving a restore
 
 `.github/workflows/restore-verify.yml` does it end to end: it pulls the newest encrypted backup, decrypts
