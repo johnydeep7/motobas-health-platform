@@ -1,24 +1,5 @@
 # Keep the free Render service warm during the hours the site is expected to be used.
 #
-# History:
-# - warm-window.yml was disabled by hand and re-enabled; GitHub kept it `active` but never produced a scheduled
-#   run again, while workflows that were never disabled kept firing. A new file is a new workflow identity, so
-#   this file registers its schedule from scratch.
-# - GitHub's scheduler is throttled: this cron has produced about three runs a day, with gaps of 5 to 13 hours.
-#   A schedule alone therefore cannot hold the 09:00-21:00 Cairo window. The `hold` job below is the fallback:
-#   one run loops for up to 350 minutes and pings every 10 minutes, so a single throttled run still covers a
-#   long stretch of the window. The external cron (cron-job.org, every 5 minutes, 09:00-21:00 Cairo) is the
-#   primary warmer; this workflow is the backup.
-#
-# Every job sends one GET to /healthz on motobas-web, which warms the Render container without querying the API
-# or Neon. Nothing here calls UptimeRobot or changes monitor state, so the database can still scale to zero.
-name: Keep warm
-
-on:
-  schedule:
-    - cron: '7,22,37,52 5-20 * * *'
-# Keep the free Render service warm during the hours the site is expected to be used.
-#
 # DISABLED since 2 January 2027. Nothing warms the site on purpose until launch: the service sleeps after 15 idle
 # minutes, and the first visitor after that waits through a cold start.
 #
@@ -34,10 +15,9 @@ on:
 # How to warm the site when it is time to launch:
 # - cron-job.org job "motobas-web /healthz keep-warm": GET https://motobas-web.onrender.com/healthz, custom
 #   crontab '*/5 9-19 * * *' (10 hours, 09:00-19:00 Cairo; the job's own timezone is Africa/Cairo). Turn it on
-#   with "Enable job" and Save. It was paused on 2 January 2027 after 36 successful 200 OK runs.
-# - Keep the workflow here disabled, or enable it only as a single-ping backup: never add a job that loops
-#   inside itself to hold the window, because one GitHub run then keeps the container, and the database with it,
-#   awake for hours.
+#   with "Enable job" and Save.
+# - No job may loop inside itself to cover the window: one GitHub run would then keep the container, and the
+#   database with it, awake for hours. A run pings once and exits.
 #
 # The job below sends one GET to /healthz, which warms the Render container without querying the API or Neon.
 # It never calls UptimeRobot and never changes monitor state, so Neon can still scale to zero.
@@ -51,14 +31,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: keep-warm
-  cancel-in-progress: false
-
 jobs:
   window:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: keep-warm-ping
+      cancel-in-progress: false
     steps:
       - name: Warm Render only during the Cairo window
         shell: bash
