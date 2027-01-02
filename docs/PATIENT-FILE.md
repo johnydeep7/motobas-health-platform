@@ -6,6 +6,11 @@ one. Booking without any of this is untouched: nothing on the booking path reads
 This page is the door. `docs/PATIENT-ACCOUNTS.md` still describes the record itself and the rule it keeps (a clinic reads
 only what it wrote; nothing is readable until a clinic has confirmed the number).
 
+The file behind the door now has a second half: «الملف الطبي», the patient's own answers about their health — blood type,
+allergies, long-term conditions and the rest of the owner's questions — with its own switch and its own permissions.
+`docs/PATIENT-MEDICAL-RECORD.md` is that half, and it is the one to read before touching anything a doctor sees about a
+patient.
+
 ## The shape, and why each part is shaped that way
 
 | Step                                   | What happens                                                                    | Why                                                                                                                                                                        |

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { FeaturesService } from '../growth/features.service';
 import { decodeImagePayload, hasImageSignature, IMAGE_MIME, MAX_IMAGE_BYTES } from '../common/image-payload';
 import {
   FacilityItemCreateDto,
@@ -54,7 +55,15 @@ export { hasImageSignature };
  */
 @Injectable()
 export class FacilityPageService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly features: FeaturesService,
+  ) {}
+
+  /** «العروض والمنتجات على صفحة المكان» بقت ليها مفتاح: مقفولة = مش بتظهر ومش بتتقبل جديدة، والمحفوظ بيفضل مكانه. */
+  private async assertOffersOpen() {
+    if (!(await this.features.isOn('PLACE_OFFERS'))) throw new NotFoundException({ code: 'FEATURE_CLOSED', message: 'Feature closed' });
+  }
 
   private async assertBranch(branchId: string, organizationId?: string) {
     const branch = await this.prisma.branch.findFirst({
@@ -228,6 +237,7 @@ export class FacilityPageService {
   // ---------- Offers ----------
 
   async listOffers(branchId: string) {
+    if (!(await this.features.isOn('PLACE_OFFERS'))) return [];
     const rows = await this.prisma.facilityOffer.findMany({
       where: { branchId },
       orderBy: [{ createdAt: 'desc' }],
@@ -244,6 +254,7 @@ export class FacilityPageService {
   }
 
   async createOffer(branchId: string, dto: FacilityOfferCreateDto, actor: Actor) {
+    await this.assertOffersOpen();
     await this.assertBranch(branchId);
     const count = await this.prisma.facilityOffer.count({ where: { branchId } });
     if (count >= MAX_OFFERS)
@@ -271,6 +282,7 @@ export class FacilityPageService {
   }
 
   async updateOffer(branchId: string, offerId: string, dto: FacilityOfferUpdateDto, actor: Actor) {
+    await this.assertOffersOpen();
     const current = await this.prisma.facilityOffer.findFirst({ where: { id: offerId, branchId }, select: { id: true } });
     if (!current) throw new NotFoundException({ code: 'FACILITY_OFFER_NOT_FOUND', message: 'Offer not found in this branch' });
     const data: Prisma.FacilityOfferUpdateInput = {};
@@ -290,6 +302,7 @@ export class FacilityPageService {
   }
 
   async deleteOffer(branchId: string, offerId: string, actor: Actor, reason?: string) {
+    await this.assertOffersOpen();
     const current = await this.prisma.facilityOffer.findFirst({ where: { id: offerId, branchId }, select: { id: true, titleAr: true } });
     if (!current) throw new NotFoundException({ code: 'FACILITY_OFFER_NOT_FOUND', message: 'Offer not found in this branch' });
     return this.prisma.$transaction(async (tx) => {

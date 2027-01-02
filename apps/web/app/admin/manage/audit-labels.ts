@@ -63,6 +63,7 @@ const ENTITY_AR: Record<string, string> = {
   LabOrder: 'طلب تحليل',
   BranchPhoto: 'صورة فرع',
   PatientAccount: 'حساب مريض',
+  MedicalRecordField: 'سؤال في الملف الطبي',
   VisitNote: 'ملاحظة زيارة',
   VisitReview: 'تقييم زيارة',
   // «تذكير المتابعة»: the reminder a clinic put on a visit, and the panel's own numbers behind it.

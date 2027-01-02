@@ -507,10 +507,20 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                       { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' },
                       { key: 'notes', label: 'ملاحظات', value: l.notes },
                     ]}
+                    clearable={['addressText', 'phone', 'notes']}
                     onSave={async (c, reason) => {
                       const w = withLocation(c);
                       if (w.error) return w.error;
-                      const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...w.body, reason });
+                      // The name, the section and the village are columns the place cannot be without, so they are not
+                      // clearable. The address, the phone and the notes can be emptied: an emptied box goes as null and
+                      // the place shows without them, the same way it shows when they were never filled.
+                      const body = {
+                        ...w.body,
+                        ...(c.addressText === '' ? { addressText: null } : {}),
+                        ...(c.phone === '' ? { phone: null } : {}),
+                        ...(c.notes === '' ? { notes: null } : {}),
+                      };
+                      const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...body, reason });
                       if (!r.ok) return errOf(r.data as Json);
                       setMsg('اتحفظ التعديل.');
                       void load();

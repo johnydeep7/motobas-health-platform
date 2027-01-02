@@ -64,3 +64,56 @@ describe('search finds the directory places, not only bookable services', () => 
     expect(screen.getByRole('link', { name: 'اعرض دليل الأماكن' })).toHaveAttribute('href', '/directory');
   });
 });
+
+/** A bookable service row: what the search lists above the places, and what the pharmacy duplicated. */
+const service = (over: Record<string, unknown> = {}) => ({
+  id: 's1',
+  bookingMode: 'DIRECT',
+  medicalService: { nameAr: 'كشف أطفال', category: 'CONSULTATION', description: null },
+  price: 150,
+  currency: 'EGP',
+  branch: {
+    id: 'br1',
+    name: 'الفرع الرئيسي',
+    addressLine: 'شارع الجمهورية',
+    phone: '01004419520',
+    organizationId: 'o1',
+    village: { nameAr: 'مطوبس', district: { nameAr: 'مطوبس' } },
+    organization: { name: 'عيادة النور', type: 'CLINIC' },
+  },
+  doctor: null,
+  ...over,
+});
+
+describe('search, a «تواصل فقط» service and a branch that repeats its clinic', () => {
+  it('leaves the contact-only service to the place card, and names the branch only when it differs', async () => {
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    mockFetch((url) => {
+      if (url.includes('/directory/villages')) return { body: { items: [] } };
+      if (url.includes('/directory/services'))
+        return {
+          body: {
+            items: [
+              // The default service every place gets when it joins the directory: not a bookable result, and the row
+              // that made the pharmacy appear twice.
+              service({
+                id: 's0',
+                bookingMode: 'CONTACT_ONLY',
+                medicalService: { nameAr: 'طلب من الصيدلية', category: 'OTHER', description: null },
+              }),
+              // A single-branch clinic: the card read «عيادة النور · عيادة النور».
+              service({ id: 's2', branch: { ...service().branch, name: 'عيادة النور' } }),
+            ],
+          },
+        };
+      if (url.includes('/directory/listings')) return { body: { bySpecialty: { صيدلية: [place] }, count: 1 } };
+      return undefined;
+    });
+    render(await SearchPage({ searchParams: Promise.resolve({ q: 'صيدلية' }) }));
+
+    expect(screen.queryByText('طلب من الصيدلية')).toBeNull();
+    const card = screen.getByText('كشف أطفال').closest('article') as HTMLElement;
+    expect(card).not.toBeNull();
+    expect(card.textContent?.match(/عيادة النور/g) ?? []).toHaveLength(1);
+  });
+});

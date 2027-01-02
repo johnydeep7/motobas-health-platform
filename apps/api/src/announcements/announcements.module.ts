@@ -3,6 +3,7 @@ import { AnnouncementsAdminController, AnnouncementsController } from './announc
 import { AnnouncementsService } from './announcements.service';
 import { PlatformAdminGuard } from '../platform-admin/platform-admin.guard';
 import { PlatformRulesModule } from '../platform-rules/platform-rules.module';
+import { GrowthModule } from '../growth/growth.module';
 
 /**
  * Announcements: the public read the site and the app call after paint, and the owner's admin side.
@@ -10,7 +11,7 @@ import { PlatformRulesModule } from '../platform-rules/platform-rules.module';
  * self-contained module; it only needs the global PrismaService and the owner's rules (how many may be live at once).
  */
 @Module({
-  imports: [PlatformRulesModule],
+  imports: [PlatformRulesModule, GrowthModule],
   controllers: [AnnouncementsController, AnnouncementsAdminController],
   providers: [AnnouncementsService, PlatformAdminGuard],
   exports: [AnnouncementsService],

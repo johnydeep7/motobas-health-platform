@@ -25,6 +25,7 @@ import { AddDoctorVideoDto, ReorderDoctorVideosDto, UpdateDoctorVideoDto } from 
 import { GenerateSlotsDto } from '../scheduling/dto/generate-slots.dto';
 import { SpecialtyFormsService } from '../specialty-forms/specialty-forms.service';
 import { SaveVisitFormDto } from '../specialty-forms/specialty-forms.dto';
+import { MedicalRecordService } from '../medical-record/medical-record.service';
 
 class UpdateDoctorMeDto {
   @IsOptional() @IsString() @MaxLength(1500) professionalBio?: string;
@@ -44,6 +45,7 @@ export class DoctorMeController {
     private readonly dashboard: DoctorDashboardService,
     private readonly videos: DoctorVideosService,
     private readonly forms: SpecialtyFormsService,
+    private readonly medical: MedicalRecordService,
   ) {}
 
   /**
@@ -94,6 +96,18 @@ export class DoctorMeController {
     @Body() body: SaveVisitFormDto,
   ) {
     return this.forms.saveForBooking(req.authUser!.id, bookingId, body?.answers ?? {});
+  }
+
+  /**
+   * «الملف الطبي»: the patient's own file, read on one of his own visits.
+   *
+   * The booking is the whole permission: it is his, it names the number, and it is the reason he is reading anything at
+   * all. The file comes back only when a clinic has confirmed that number with the patient in front of it, and the read
+   * is written to the audit log. Reception has no route here, and neither does another clinic.
+   */
+  @Get('bookings/:bookingId/medical-record')
+  medicalRecord(@Req() req: AuthenticatedRequest, @Param('bookingId', new ParseUUIDPipe()) bookingId: string) {
+    return this.medical.doctorRecord(req.authUser!.id, bookingId);
   }
 
   /** «وسم التشخيص»: the short Arabic list he picks from beside his note, kept by the owner. */
