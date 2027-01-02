@@ -1149,6 +1149,8 @@ model Booking {
   holds                SlotHold[]
   /// «نموذج الزيارة»: what the doctor's specialty asked for on this visit, and what he answered.
   formEntry            VisitFormEntry?
+  /// «الروشتة»: what the doctor prescribed on this visit. One per booking, and none until he writes one.
+  prescription         Prescription?
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
   @@index([branchId, status, confirmedStartAt])
@@ -1291,6 +1293,60 @@ model VisitNote {
   @@index([doctorId, updatedAt])
   @@index([diagnosisTagId])
   @@map("visit_notes")
+}
+
+/// «الروشتة الإلكترونية»: what the doctor prescribed on one visit, and the pharmacist's marks on it.
+///
+/// It hangs off the booking, never off the visit note. The note sits behind VISIT_LOG, which is closed, and a
+/// prescription that needed a note would be a screen nobody can reach: a clinic that has not opened the log still
+/// prescribes. So the diagnosis here is the doctor's own line, typed on this screen, and it is deliberately not a
+/// DiagnosisTag — a tag is the owner's list, and a prescription is the doctor's words about this one patient.
+model Prescription {
+  id          String   @id @default(uuid()) @db.Uuid
+  bookingId   String   @unique @map("booking_id") @db.Uuid
+  /// Who wrote it. Null when the doctor's profile is gone; the prescription stays, because the patient's history is his.
+  doctorId    String?  @map("doctor_id") @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  /// «التشخيص»: free text the doctor writes here. Never read from another field, never filled in for him.
+  diagnosisAr String?  @map("diagnosis_ar") @db.VarChar(300)
+  /// «ملاحظات»: what the patient should know beyond the medicines.
+  notesAr     String?  @map("notes_ar") @db.VarChar(1200)
+  /// «كود الصيدلي»: the code a pharmacist types or scans. Null until the doctor shares it, and unique so one code opens
+  /// exactly one prescription.
+  shareToken     String?   @unique @map("share_token") @db.VarChar(48)
+  /// When that code stops working. A code with no end date is a code that lives in a screenshot forever.
+  shareExpiresAt DateTime? @map("share_expires_at") @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  items       PrescriptionItem[]
+
+  @@index([doctorId, updatedAt])
+  @@map("prescriptions")
+}
+
+/// One medicine on a prescription: the name the doctor wrote, how much, and for how long.
+///
+/// The rows are kept one by one rather than as a paragraph because a pharmacist marks each medicine he actually handed
+/// over, and a mark needs a row to sit on. Deleting a medicine from the screen deletes its row; a dispensed row keeps
+/// its mark in the audit log after it is gone.
+model PrescriptionItem {
+  id              String    @id @default(uuid()) @db.Uuid
+  prescriptionId  String    @map("prescription_id") @db.Uuid
+  nameAr          String    @map("name_ar") @db.VarChar(180)
+  /// «الجرعة»: «قرص كل ٨ ساعات», «نقط مرتين في اليوم». Free text: the doctor writes it, nothing parses it.
+  doseAr          String?   @map("dose_ar") @db.VarChar(120)
+  /// «المدة»: «٥ أيام», «أسبوع». Free text for the same reason.
+  durationAr      String?   @map("duration_ar") @db.VarChar(120)
+  instructionsAr  String?   @map("instructions_ar") @db.VarChar(300)
+  position        Int       @default(0)
+  /// When a pharmacist marked this medicine as handed over, and who. Null means nobody has.
+  dispensedAt     DateTime? @map("dispensed_at") @db.Timestamptz(3)
+  dispensedByMembershipId String? @map("dispensed_by_membership_id") @db.Uuid
+  prescription    Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  @@index([prescriptionId, position])
+  @@map("prescription_items")
 }
 
 /// «الميعاد محجوز مؤقتًا»: a slot that came free and is being kept, for a short fixed window, for the person at the front

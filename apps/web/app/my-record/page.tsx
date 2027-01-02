@@ -41,6 +41,18 @@ type Visit = {
   currency: string;
   note: { body: string; updatedAt: string } | null;
 };
+/** One prescription as the patient reads it: the medicines, who wrote them, and where. */
+type PatientPrescription = {
+  id: string;
+  diagnosis: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  doctorName: string | null;
+  placeName: string | null;
+  items: { id: string; name: string; dose: string | null; duration: string | null; instructions: string | null; dispensed: boolean }[];
+};
+
 type RecordData = {
   verified: boolean;
   verifiedAt: string | null;
@@ -97,6 +109,7 @@ export default function MyRecordPage() {
   const [me, setMe] = useState<Me | null>(null);
   const [record, setRecord] = useState<RecordData | null>(null);
   const [medical, setMedical] = useState<MedicalRecord | null>(null);
+  const [prescriptions, setPrescriptions] = useState<PatientPrescription[]>([]);
   const [devices, setDevices] = useState<Device[]>([]);
   const [identities, setIdentities] = useState<Identity[]>([]);
   const [msg, setMsg] = useState('');
@@ -116,11 +129,12 @@ export default function MyRecordPage() {
     const health = await api('/health');
     if (health.ok) setCsrfToken((health.data as { csrfToken?: string | null }).csrfToken ?? '');
     setMe(who.data as Me);
-    const [rec, dev, ids, med] = await Promise.all([
+    const [rec, dev, ids, med, rx] = await Promise.all([
       api('/patient/record'),
       api('/patient/devices'),
       api('/patient/identities'),
       api('/patient/medical-record'),
+      api('/patient/prescriptions'),
     ]);
     if (rec.ok) setRecord(rec.data as RecordData);
     if (dev.ok) setDevices((dev.data as { devices?: Device[] }).devices ?? []);
@@ -128,6 +142,8 @@ export default function MyRecordPage() {
     // The medical file is its own switch: a closed file leaves the page exactly as it was before this section existed.
     if (med.ok) setMedical(med.data as MedicalRecord);
     else setMedical(null);
+    // «الروشتاتي» مفتاح لوحده: لو مقفول الصفحة بتفضل زي ما هي، من غير قسم فاضي.
+    setPrescriptions(rx.ok ? ((rx.data as PatientPrescription[]) ?? []) : []);
   }, []);
 
   useEffect(() => {
@@ -411,6 +427,37 @@ export default function MyRecordPage() {
             <p className="note">الدكتور مش هيشوف الملف ده غير لما رقمك يتأكد من عيادة وإنت قدامها. قبلكده الملف محفوظ ليك إنت بس.</p>
           )}
           <MedicalRecordPanel fields={medical.fields} values={medical.values} editable onSave={saveMedical} />
+        </section>
+      )}
+
+      {prescriptions.length > 0 && (
+        <section className="card panel-card" aria-label="روشتاتي" data-prescriptions-section>
+          <h2>روشتاتي</h2>
+          <p className="note">كل الروشتات اللي اتكتبت لك على الزيارات، الجديدة والقديمة.</p>
+          <ul className="rx-list">
+            {prescriptions.map((rx) => (
+              <li key={rx.id} className="rx-item">
+                <p>
+                  <strong>{arabicDateTime(rx.createdAt)}</strong>
+                  {rx.doctorName ? ` · ${rx.doctorName}` : ''}
+                  {rx.placeName ? ` · ${rx.placeName}` : ''}
+                </p>
+                {rx.diagnosis && <p>التشخيص: {rx.diagnosis}</p>}
+                <ul>
+                  {rx.items.map((item) => (
+                    <li key={item.id}>
+                      {item.name}
+                      {item.dose ? ` · ${item.dose}` : ''}
+                      {item.duration ? ` · ${item.duration}` : ''}
+                      {item.instructions ? ` · ${item.instructions}` : ''}
+                      {item.dispensed ? ' · اترف من الصيدلية' : ''}
+                    </li>
+                  ))}
+                </ul>
+                {rx.notes && <p className="note">{rx.notes}</p>}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

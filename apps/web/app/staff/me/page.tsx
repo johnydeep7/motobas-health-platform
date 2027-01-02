@@ -14,6 +14,7 @@ import { formatPrice } from '../../_lib/facility';
 import SiteHeader from '../../_components/SiteHeader';
 import DoctorVideosPanel from '../../_components/DoctorVideosPanel';
 import VisitFormPanel from '../../_components/VisitFormPanel';
+import PrescriptionPanel from '../../_components/PrescriptionPanel';
 import VisitFormPrint from '../../_components/VisitFormPrint';
 import MedicalRecordPanel, { type MedicalRecord } from '../../_components/MedicalRecordPanel';
 import { serverErrorText } from '../../_lib/server-error';
@@ -811,6 +812,8 @@ export default function DoctorMePage() {
                                 onSaved={load}
                               />
                             )}
+                            {/* الروشتة بانل مستقل ومفتاحه لوحده: مش جوه نموذج الزيارة ولا سجل الزيارات. */}
+                            <PrescriptionPanel key={`rx-${v.id}`} bookingId={v.id} call={api} onSaved={load} />
                           </div>
                         ))}
                       </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, View } from 'react-native';
-import { cancelBooking, lookupBooking, Managed, queueTurn, QueueTurn } from '../api';
+import { cancelBooking, lookupBooking, Managed, managedPrescription, PatientPrescription, queueTurn, QueueTurn } from '../api';
 import { clearPatient, loadBookings, loadPatient, removeBooking, SavedBooking, SavedPatient } from '../storage';
 import { Btn, Card, EmptyState, fmtDateTime, Notice, statusAr, T } from '../ui';
 import { LegalLinks, MedicalNotice } from '../legal';
@@ -19,6 +19,8 @@ export default function MyBookingsScreen() {
   const [privacy, setPrivacy] = useState(false);
   /** «الطابور الحي»: where each of today's bookings stands, for the clinics that run a queue. */
   const [turns, setTurns] = useState<Record<string, QueueTurn>>({});
+  /** «روشتتي»: the doctor's prescription on each finished visit, when the clinic has opened the feature. */
+  const [rx, setRx] = useState<Record<string, PatientPrescription | null>>({});
   const refresh = useCallback(async () => {
     setBusy(true);
     const saved = await loadBookings();
@@ -42,6 +44,16 @@ export default function MyBookingsScreen() {
     const next: Record<string, QueueTurn> = {};
     for (const [ref, turn] of live) if (turn && typeof turn === 'object' && typeof turn.enabled === 'boolean') next[ref] = turn;
     setTurns(next);
+    // A prescription is only written after the visit, so only finished bookings are asked. A clinic without the
+    // feature answers «closed» and the card simply shows nothing.
+    const scripts = await Promise.all(
+      out
+        .filter((row) => row.info?.status === 'COMPLETED')
+        .map(async (row) => [row.ref, (await managedPrescription(row.ref, row.token)).data?.prescription ?? null] as const),
+    );
+    const nextRx: Record<string, PatientPrescription | null> = {};
+    for (const [ref, script] of scripts) nextRx[ref] = script;
+    setRx(nextRx);
   }, []);
   useEffect(() => {
     void refresh();
@@ -153,6 +165,25 @@ export default function MyBookingsScreen() {
                         ? 'زيارتك خلصت.'
                         : 'مسجل إنك ماحضرش. لو ده مش صحيح كلم العيادة.'}
                 </T>
+              ) : null}
+              {rx[item.ref] ? (
+                <View style={{ gap: 4, paddingTop: 6 }}>
+                  <T bold>الروشتة</T>
+                  {rx[item.ref]!.diagnosis ? <T muted>التشخيص: {rx[item.ref]!.diagnosis}</T> : null}
+                  {rx[item.ref]!.items.map((line) => (
+                    <T key={line.id} tnum>
+                      • {line.name}
+                      {line.dose ? ` — ${line.dose}` : ''}
+                      {line.duration ? ` · ${line.duration}` : ''}
+                      {line.dispensed ? ' · اتصرفت' : ''}
+                    </T>
+                  ))}
+                  {rx[item.ref]!.notes ? (
+                    <T muted size={14}>
+                      {rx[item.ref]!.notes}
+                    </T>
+                  ) : null}
+                </View>
               ) : null}
               {['PENDING', 'CONFIRMED'].includes(item.info.status) && (
                 <Btn label="إلغاء الحجز" kind="danger" onPress={() => cancel(item)} />
