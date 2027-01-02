@@ -39,8 +39,8 @@ export interface Visitor {
 /** The agent string as it is stored: control characters out, cut to the column, empty means nothing to keep. */
 function cleanUserAgent(value?: string): string | undefined {
   if (!value) return undefined;
-  // eslint-disable-next-line no-control-regex
   const cleaned = value
+    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .trim()
     .slice(0, USER_AGENT_MAX);
