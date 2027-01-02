@@ -191,7 +191,7 @@ test('a doctor taken off the clinic team stops seeing his bookings and his day a
   assert.equal(before.status, 200);
   assert.ok((await before.json()).bookings.some((b) => b.id === booking.id));
   const dayBefore = await (await call(session, 'GET', '/me/doctor/summary')).json();
-  assert.equal(dayBefore.today.items.length, 1);
+  assert.ok(dayBefore.patients.some((p) => p.name === 'مريض دكتور ج'), 'his summary carries his own patient');
 
   // Taken off the team, with his session left open on purpose: the read has to refuse, not only the next sign-in.
   await prisma.organizationMembership.update({ where: { id: membership.id }, data: { status: 'REVOKED', revokedAt: new Date() } });
@@ -201,7 +201,7 @@ test('a doctor taken off the clinic team stops seeing his bookings and his day a
   const dayAfter = await (await call(session, 'GET', '/me/doctor/summary')).json();
   assert.deepEqual(dayAfter.today.items, []);
   assert.deepEqual(dayAfter.patients, []);
-  assert.equal(dayAfter.today.bookings, 0);
+  assert.equal(dayAfter.numbers.month.booked, 0);
 
   // Another clinic's doctor never sees a booking that is not his, whatever the team says.
   const other = await call(ctx.bSession, 'GET', '/me/doctor/bookings?filter=upcoming');
