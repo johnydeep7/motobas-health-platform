@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import { AuditActorType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeaturesService } from '../growth/features.service';
@@ -15,6 +16,8 @@ const PATIENT_PRESCRIPTION_SELECT = {
   notesAr: true,
   createdAt: true,
   updatedAt: true,
+  shareToken: true,
+  shareExpiresAt: true,
   booking: {
     select: {
       doctor: { select: { fullName: true } },
@@ -34,6 +37,8 @@ export type PatientPrescription = {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  /** «كود الصيدلي»: the code the patient shows at the pharmacy, while it is still good. Null when there is none. */
+  share: { token: string; expiresAt: string } | null;
   doctorName: string | null;
   placeName: string | null;
   items: { id: string; name: string; dose: string | null; duration: string | null; instructions: string | null; dispensed: boolean }[];
@@ -112,6 +117,8 @@ export class PrescriptionsService {
         notesAr: true,
         createdAt: true,
         updatedAt: true,
+        shareToken: true,
+        shareExpiresAt: true,
         items: {
           orderBy: { position: 'asc' },
           select: { id: true, nameAr: true, doseAr: true, durationAr: true, instructionsAr: true, dispensedAt: true },
@@ -122,6 +129,10 @@ export class PrescriptionsService {
       bookingId: booking.id,
       patientName: booking.patientNameSnapshot,
       editable: booking.status === 'COMPLETED',
+      share:
+        row?.shareToken && row.shareExpiresAt && row.shareExpiresAt > new Date()
+          ? { token: row.shareToken, expiresAt: row.shareExpiresAt.toISOString() }
+          : null,
       prescription: row
         ? {
             id: row.id,
@@ -178,7 +189,7 @@ export class PrescriptionsService {
           diagnosisAr: (dto.diagnosisAr ?? '')?.trim().slice(0, 300) || null,
           notesAr: (dto.notesAr ?? '')?.trim().slice(0, 1200) || null,
         },
-        select: { id: true },
+        select: { id: true, shareToken: true },
       });
       // The lines are rewritten from the screen, but a line that is still there keeps its row: a pharmacist's mark is
       // attached to the row, and re-typing the same medicine must not erase it. Matching is by name, which is what the
@@ -196,6 +207,19 @@ export class PrescriptionsService {
         const id = kept.get(item.nameAr)?.id;
         if (id) await tx.prescriptionItem.update({ where: { id }, data: { ...item, position: index } });
         else await tx.prescriptionItem.create({ data: { ...item, prescriptionId: row.id, position: index } });
+      }
+      // «كود الصيدلي»: the doctor decides how long it lives. A new code is minted the first time he shares, and the
+      // same code is kept on every later save so a QR already printed on paper does not stop working.
+      if (dto.shareDays === null) {
+        await tx.prescription.update({ where: { id: row.id }, data: { shareToken: null, shareExpiresAt: null } });
+      } else if (dto.shareDays === 1 || dto.shareDays === 3 || dto.shareDays === 7) {
+        await tx.prescription.update({
+          where: { id: row.id },
+          data: {
+            shareToken: row.shareToken ?? randomBytes(16).toString('hex'),
+            shareExpiresAt: new Date(Date.now() + dto.shareDays * 24 * 3600_000),
+          },
+        });
       }
       await tx.auditLog.create({
         data: {
@@ -256,12 +280,105 @@ export class PrescriptionsService {
     return this.toPatient(row);
   }
 
+  /**
+   * «كود الصيدلي»: what the pharmacist's screen reads from the code alone, with no account and no login.
+   *
+   * The code is the whole permission, so it is spent carefully: only the first name, the doctor, the place and the
+   * medicines. No phone, no address, no diagnosis, no notes — a screenshot of a code must not carry the patient's file.
+   */
+  async forPharmacist(token: string) {
+    const row = await this.byShareToken(token);
+    return this.pharmacistView(row);
+  }
+
+  /**
+   * «اتصرفت»: the pharmacist marks the medicine he actually handed over. One row at a time, and marking the same row
+   * twice is not an error: the second tap answers the same prescription.
+   */
+  async dispense(token: string, itemId: string) {
+    const row = await this.byShareToken(token);
+    const item = row.items.find((line) => line.id === itemId);
+    if (!item) throw new NotFoundException({ code: 'PRESCRIPTION_ITEM_NOT_FOUND', message: 'Medicine not found on this prescription' });
+    if (!item.dispensedAt) {
+      const now = new Date();
+      await this.prisma.$transaction([
+        this.prisma.prescriptionItem.update({ where: { id: item.id }, data: { dispensedAt: now } }),
+        this.prisma.auditLog.create({
+          data: {
+            actorType: AuditActorType.SYSTEM,
+            action: 'PRESCRIPTION_DISPENSED',
+            entityType: 'Prescription',
+            entityId: row.id,
+            metadata: { itemId: item.id, medicine: item.nameAr },
+          },
+        }),
+      ]);
+    }
+    return this.pharmacistView(await this.byShareToken(token));
+  }
+
+  /**
+   * One prescription by its code, with the two refusals a code can meet: a code that never existed, and a code whose
+   * time ran out. The second answers «gone» rather than «not found» so the pharmacist knows to ask for a new one.
+   */
+  private async byShareToken(token: string) {
+    if (!/^[a-f0-9]{32}$/.test(token)) throw new NotFoundException({ code: 'PRESCRIPTION_NOT_FOUND', message: 'Prescription not found' });
+    const row = await this.prisma.prescription.findUnique({
+      where: { shareToken: token },
+      select: {
+        id: true,
+        branchId: true,
+        shareExpiresAt: true,
+        booking: { select: { patientNameSnapshot: true, doctor: { select: { fullName: true } } } },
+        items: {
+          orderBy: { position: 'asc' },
+          select: { id: true, nameAr: true, doseAr: true, durationAr: true, instructionsAr: true, dispensedAt: true },
+        },
+      },
+    });
+    if (!row) throw new NotFoundException({ code: 'PRESCRIPTION_NOT_FOUND', message: 'Prescription not found' });
+    const branch = await this.prisma.branch.findUnique({ where: { id: row.branchId }, select: { organizationId: true } });
+    await this.assertOpen(branch?.organizationId);
+    if (!row.shareExpiresAt || row.shareExpiresAt <= new Date())
+      throw new GoneException({ code: 'PRESCRIPTION_LINK_EXPIRED', message: 'This prescription code has expired' });
+    return row;
+  }
+
+  private pharmacistView(row: {
+    booking: { patientNameSnapshot: string; doctor: { fullName: string } | null };
+    shareExpiresAt: Date | null;
+    items: {
+      id: string;
+      nameAr: string;
+      doseAr: string | null;
+      durationAr: string | null;
+      instructionsAr: string | null;
+      dispensedAt: Date | null;
+    }[];
+  }) {
+    return {
+      firstName: row.booking.patientNameSnapshot.trim().split(/\s+/)[0] ?? '',
+      doctorName: row.booking.doctor?.fullName ?? null,
+      expiresAt: row.shareExpiresAt?.toISOString() ?? null,
+      items: row.items.map((item) => ({
+        id: item.id,
+        name: item.nameAr,
+        dose: item.doseAr,
+        duration: item.durationAr,
+        instructions: item.instructionsAr,
+        dispensed: item.dispensedAt !== null,
+      })),
+    };
+  }
+
   private toPatient(row: {
     id: string;
     diagnosisAr: string | null;
     notesAr: string | null;
     createdAt: Date;
     updatedAt: Date;
+    shareToken: string | null;
+    shareExpiresAt: Date | null;
     booking: { doctor: { fullName: string } | null; branchService: { branch: { name: string; organization: { name: string } } } };
     items: {
       id: string;
@@ -278,6 +395,10 @@ export class PrescriptionsService {
       notes: row.notesAr,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
+      share:
+        row.shareToken && row.shareExpiresAt && row.shareExpiresAt > new Date()
+          ? { token: row.shareToken, expiresAt: row.shareExpiresAt.toISOString() }
+          : null,
       doctorName: row.booking.doctor?.fullName ?? null,
       placeName: row.booking.branchService?.branch?.organization?.name ?? row.booking.branchService?.branch?.name ?? null,
       items: row.items.map((item) => ({

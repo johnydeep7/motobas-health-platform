@@ -8,7 +8,12 @@ import { PrescriptionsService } from './prescriptions.service';
 /** «الروشتة الإلكترونية»: the doctor writes it, the patient keeps it, and a pharmacist will mark what he handed over. */
 @Module({
   imports: [BookingModule],
-  controllers: [DoctorPrescriptionsController, PatientPrescriptionsController, ManagedPrescriptionsController],
+  controllers: [
+    DoctorPrescriptionsController,
+    PatientPrescriptionsController,
+    ManagedPrescriptionsController,
+    PharmacyPrescriptionsController,
+  ],
   providers: [PrescriptionsService, PrismaService, FeaturesService],
 })
 export class PrescriptionsModule {}

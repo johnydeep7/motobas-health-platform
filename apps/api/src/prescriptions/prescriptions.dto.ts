@@ -1,4 +1,4 @@
-import { ArrayMaxSize, IsArray, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 /**
@@ -30,4 +30,16 @@ export class SavePrescriptionDto {
   @ValidateNested({ each: true })
   @Type(() => PrescriptionItemDto)
   items!: PrescriptionItemDto[];
+  /**
+   * «مدة الكود»: how long the pharmacist's code stays good — one day, three, or seven. Left out means «leave the code
+   * as it is», and null means «stop sharing»: the code stops working now.
+   */
+  @IsOptional()
+  @IsIn([1, 3, 7])
+  shareDays?: 1 | 3 | 7 | null;
+}
+
+/** What the pharmacist's screen sends when he hands one medicine over. */
+export class DispensePrescriptionItemDto {
+  @IsString() @MaxLength(60) itemId!: string;
 }

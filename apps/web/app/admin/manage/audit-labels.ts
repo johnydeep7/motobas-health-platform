@@ -211,6 +211,7 @@ const ACTION_AR: Record<string, string> = {
   MANAGE_TOKEN_REISSUED: 'إعادة إصدار رمز إدارة الحجز',
   VISIT_NOTE_SAVED: 'حفظ ملاحظة زيارة',
   PRESCRIPTION_SAVED: 'حفظ روشتة',
+  PRESCRIPTION_DISPENSED: 'تسجيل صرف دوا من الروشتة',
   VISIT_NOTE_CLEARED: 'مسح ملاحظة زيارة',
   BOOKING_CHECKED_IN: 'تسجيل وصول المريض',
   PATIENT_ACCOUNT_VERIFIED: 'توثيق حساب مريض',

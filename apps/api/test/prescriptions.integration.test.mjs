@@ -276,3 +276,97 @@ test('the app reads it with the booking’s own pair, and a wrong code is refuse
   assert.equal(none.status, 201);
   assert.equal((await none.json()).prescription, null);
 });
+
+test('«كود الصيدلي»: the doctor shares for a day, and the pharmacist reads only the first name and the medicines', async () => {
+  await setSwitch('PRESCRIPTIONS', true);
+  const booking = await completedVisit(ctx.clinic, phone(), 'منى حسن علي');
+  const saved = await call(ctx.clinic.doctorSession, 'PUT', `/doctor-me/bookings/${booking.id}/prescription`, {
+    diagnosisAr: 'التهاب حلق',
+    notesAr: 'ملاحظة للمريض',
+    items: [{ nameAr: 'أوجمنتين', doseAr: 'قرص' }],
+    shareDays: 1,
+  });
+  assert.equal(saved.status, 200, await saved.clone().text());
+  const view = await saved.json();
+  assert.match(view.share.token, /^[a-f0-9]{32}$/);
+  const hours = (new Date(view.share.expiresAt).getTime() - Date.now()) / 3600_000;
+  assert.ok(hours > 23 && hours <= 24, `the code lives one day, not ${hours}h`);
+
+  const read = await fetch(`${API}/public/prescription/${view.share.token}`);
+  assert.equal(read.status, 200);
+  const seen = await read.json();
+  assert.equal(seen.firstName, 'منى');
+  assert.equal(seen.items.length, 1);
+  assert.equal(seen.items[0].name, 'أوجمنتين');
+  // Nothing that would matter if the code ended up in a screenshot.
+  assert.equal(seen.diagnosis, undefined);
+  assert.equal(seen.notes, undefined);
+  assert.equal(seen.patientPhone, undefined);
+  assert.ok(!JSON.stringify(seen).includes('منى حسن علي'), 'the full name is not on the pharmacist screen');
+});
+
+test('the code is refused when it never existed, when it expired, and when the clinic closed the switch', async () => {
+  await setSwitch('PRESCRIPTIONS', true);
+  const booking = await completedVisit(ctx.clinic, phone());
+  const view = await (
+    await call(ctx.clinic.doctorSession, 'PUT', `/doctor-me/bookings/${booking.id}/prescription`, {
+      items: [{ nameAr: 'بنادول' }],
+      shareDays: 3,
+    })
+  ).json();
+  const token = view.share.token;
+
+  const unknown = await fetch(`${API}/public/prescription/${'0'.repeat(32)}`);
+  assert.equal(unknown.status, 404);
+  const malformed = await fetch(`${API}/public/prescription/not-a-code`);
+  assert.equal(malformed.status, 404);
+
+  await prisma.prescription.update({ where: { bookingId: booking.id }, data: { shareExpiresAt: new Date(Date.now() - 1000) } });
+  const expired = await fetch(`${API}/public/prescription/${token}`);
+  assert.equal(expired.status, 410);
+  assert.equal((await expired.json()).code, 'PRESCRIPTION_LINK_EXPIRED');
+
+  await prisma.prescription.update({ where: { bookingId: booking.id }, data: { shareExpiresAt: new Date(Date.now() + 3600_000) } });
+  await setSwitch('PRESCRIPTIONS', false);
+  const closed = await fetch(`${API}/public/prescription/${token}`);
+  assert.equal(closed.status, 404);
+  assert.equal((await closed.json()).code, 'PRESCRIPTIONS_CLOSED');
+  await setSwitch('PRESCRIPTIONS', true);
+});
+
+test('«اتصرفت»: the pharmacist marks one medicine, and marking it again is not an error', async () => {
+  await setSwitch('PRESCRIPTIONS', true);
+  const patientPhone = phone();
+  const booking = await completedVisit(ctx.clinic, patientPhone);
+  const view = await (
+    await call(ctx.clinic.doctorSession, 'PUT', `/doctor-me/bookings/${booking.id}/prescription`, {
+      items: [{ nameAr: 'أوجمنتين' }, { nameAr: 'بنادول' }],
+      shareDays: 7,
+    })
+  ).json();
+  const token = view.share.token;
+  const [first, second] = view.prescription.items;
+
+  const mark = await post(`/pharmacy/prescriptions/${token}/dispense`, { itemId: first.id });
+  assert.equal(mark.status, 201, await mark.clone().text());
+  const after = await mark.json();
+  assert.equal(after.items.find((i) => i.id === first.id).dispensed, true);
+  assert.equal(after.items.find((i) => i.id === second.id).dispensed, false);
+
+  const again = await post(`/pharmacy/prescriptions/${token}/dispense`, { itemId: first.id });
+  assert.equal(again.status, 201);
+  assert.equal((await again.json()).items.find((i) => i.id === first.id).dispensed, true);
+
+  const stranger = await post(`/pharmacy/prescriptions/${token}/dispense`, { itemId: '00000000-0000-0000-0000-000000000000' });
+  assert.equal(stranger.status, 404);
+  assert.equal((await stranger.json()).code, 'PRESCRIPTION_ITEM_NOT_FOUND');
+
+  // The mark survives the doctor correcting the prescription, and the patient's own view says «اتصرفت».
+  await call(ctx.clinic.doctorSession, 'PUT', `/doctor-me/bookings/${booking.id}/prescription`, {
+    items: [{ nameAr: 'أوجمنتين', doseAr: 'قرص كل ١٢ ساعة' }, { nameAr: 'بنادول' }],
+    shareDays: 7,
+  });
+  const patient = await patientAccount(patientPhone);
+  const list = await (await call(patient, 'GET', '/patient/prescriptions')).json();
+  assert.equal(list[0].items.find((i) => i.name === 'أوجمنتين').dispensed, true);
+});
