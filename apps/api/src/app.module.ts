@@ -42,6 +42,7 @@ import { PrescriptionsModule } from './prescriptions/prescriptions.module';
 import { PharmacyModule } from './pharmacy/pharmacy.module';
 import { RetentionModule } from './retention/retention.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { ClinicExportModule } from './clinic-export/clinic-export.module';
 import { MedicalRecordModule } from './medical-record/medical-record.module';
 
 @Module({
@@ -89,6 +90,7 @@ import { MedicalRecordModule } from './medical-record/medical-record.module';
     PharmacyModule,
     RetentionModule,
     SubscriptionsModule,
+    ClinicExportModule,
     MedicalRecordModule,
   ],
 })
