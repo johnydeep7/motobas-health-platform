@@ -157,6 +157,10 @@ export const FEATURE_STAGE_DEFAULT: Partial<Record<FeatureKey, StageKey>> = {
   VISIT_BIRTH_FACTS: 'SUPPORT',
   VISIT_DIAGNOSIS_TAG: 'SUPPORT',
   DOCTOR_VIDEOS: 'YOURS',
+  PATIENT_MEDICAL_RECORD: 'SUPPORT',
+  VISIT_FOLLOW_UP: 'SUPPORT',
+  VISIT_ATTACHMENTS: 'SUPPORT',
+  SPECIALTY_VISIT_FORMS: 'SUPPORT',
   // المكان بيديرهم بنفسه، فأول مرحلة: مفيش مكان شغال دلوقتي بيتقفل، والمفاتيح فوق بتقفلهم لو احتاج.
   LAB_QUEUES: 'START',
   DIRECT_WHATSAPP: 'START',
