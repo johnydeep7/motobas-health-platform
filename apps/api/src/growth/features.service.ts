@@ -35,10 +35,32 @@ export const FEATURE_KEYS = [
   'VISIT_FOLLOW_UP',
   'VISIT_ATTACHMENTS',
   'SPECIALTY_VISIT_FORMS',
+  // الخمسة دول كانوا شغالين على الموقع من غير أي مفتاح: بيقفلوا ويفتحوا من «المفاتيح والمساحات» زي أي مفتاح تاني.
+  'LAB_QUEUES',
+  'DIRECT_WHATSAPP',
+  'ANNOUNCEMENTS',
+  'PATIENT_RATINGS',
+  'PLACE_OFFERS',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export type FeatureMap = Record<FeatureKey, boolean>;
+
+/**
+ * المفاتيح اللي بتشتغل من غير ما حد يفتحها: كل واحدة فيهم كانت شغالة على الموقع قبل ما يبقى لها مفتاح، فصف ناقص
+ * فيها معناه «شغالة زي ما هي» مش «مقفولة». غير كده، أول نشر للكود ده كان هيقفل المعمل والواتساب والإعلانات على الحي
+ * في نفس اللحظة. أي مفتاح جديد يتضاف بعد كده يفضل مقفول زي الأصل.
+ */
+export const FEATURE_DEFAULT_ON: readonly FeatureKey[] = [
+  'LAB_QUEUES',
+  'DIRECT_WHATSAPP',
+  'ANNOUNCEMENTS',
+  'PATIENT_RATINGS',
+  'PLACE_OFFERS',
+];
+
+/** الحالة اللي بيقراها أي حد لما مفيش صف محفوظ للمفتاح. */
+export const defaultOn = (key: FeatureKey): boolean => FEATURE_DEFAULT_ON.includes(key);
 
 /** What each switch is called and does, in the owner's language. These are the words the panel shows, always. */
 export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: string }> = {
@@ -160,6 +182,31 @@ export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: 
     descriptionAr:
       'المريض بيكتب ملفه الطبي من صفحته: فصيلة الدم والحساسية والأمراض المزمنة والأدوية الحالية والعمليات السابقة والتطعيمات وملاحظات، ومفيش حقل إجباري. الحقول بتتكتب وتتعدل وتترتب وتتخفى وتتحذف من تبويب «الملف الطبي» من غير كود. الدكتور بيشوف الملف من شاشة الزيارة بتاعته هو بس، ولما رقم المريض يكون اتأكد من عيادة قدامه؛ الاستقبال مالوش وصول للتفاصيل، والإدارة بتدير الأسئلة ومش بتشوف الإجابات. مقفول افتراضيًا: وهو مقفول مفيش حقل بيظهر للجمهور ومفيش بيانات صحية جديدة بتتجمع، والملف مش بيفتح غير لما حساب المريض يكون شغال كمان.',
   },
+  LAB_QUEUES: {
+    labelAr: 'طوابير المعمل (طلبات واردة / شغال عليها / جاهزة للتسليم)',
+    descriptionAr:
+      'شاشة المعمل اللي بيدير منها طلبات التحاليل: الطلب بيوصل، والعينة بتتسحب، والنتيجة بتتسلم. لو مقفول، المعمل مش بيشوف الطوابير وصفحته مش بتستقبل طلبات تحليل جديدة، والطلبات اللي موجودة بتفضل في مكانها.',
+  },
+  DIRECT_WHATSAPP: {
+    labelAr: 'واتساب مباشر من صفحة المكان',
+    descriptionAr:
+      'زر بيفتح واتساب المكان بالكلام اللي اتكتب في «واتساب مباشر» في اللوحة. لو مقفول، الزر مش بيظهر والكلام المحفوظ بيفضل زي ما هو.',
+  },
+  ANNOUNCEMENTS: {
+    labelAr: 'الإعلانات اللي بتظهر على الموقع',
+    descriptionAr:
+      'الشريط اللي بيتكتب من «الإعلانات» في اللوحة وبيظهر للزوار. لو مقفول، مفيش إعلان بيظهر لحد، والإعلانات المحفوظة بتفضل في اللوحة ومش بتتمسح.',
+  },
+  PATIENT_RATINGS: {
+    labelAr: 'تقييمات المرضى بعد الزيارة',
+    descriptionAr:
+      'المريض بيقيّم الزيارة من صفحة متابعة الحجز (نجوم + تعليق)، والتقييم بيظهر في صفحة الدكتور. لو مقفول، الفورم مش بيظهر ومفيش تقييم جديد بيتقبل، والتقييمات القديمة بتفضل زي ما هي.',
+  },
+  PLACE_OFFERS: {
+    labelAr: 'العروض والمنتجات على صفحة المكان',
+    descriptionAr:
+      'الصيدلية أو المعمل أو العيادة بيكتبوا منتجاتهم وأسعارهم وعروضهم من «صفحة المكان»، وبتظهر للزوار. لو مقفول، القسم مش بيظهر على الصفحة العامة، واللي مكتوب بيفضل محفوظ في اللوحة.',
+  },
   FACILITY_REVIEW: {
     labelAr: 'مراجعة تعديلات المنشآت قبل النشر',
     descriptionAr:
@@ -175,7 +222,7 @@ export class FeaturesService {
 
   /** Every switch, on or off. One query, so a public page can ask once per request. */
   async map(): Promise<FeatureMap> {
-    const out = Object.fromEntries(FEATURE_KEYS.map((key) => [key, false])) as FeatureMap;
+    const out = Object.fromEntries(FEATURE_KEYS.map((key) => [key, defaultOn(key)])) as FeatureMap;
     const rows = await this.prisma.featureSwitch.findMany({ select: { key: true, isEnabled: true } });
     for (const row of rows) if (isKey(row.key)) out[row.key] = row.isEnabled;
     return out;
@@ -183,7 +230,7 @@ export class FeaturesService {
 
   async isOn(key: FeatureKey): Promise<boolean> {
     const row = await this.prisma.featureSwitch.findUnique({ where: { key }, select: { isEnabled: true } });
-    return row?.isEnabled === true;
+    return row ? row.isEnabled === true : defaultOn(key);
   }
 
   /**
@@ -210,7 +257,7 @@ export class FeaturesService {
         key,
         labelAr: copy.labelAr,
         descriptionAr: copy.descriptionAr,
-        isEnabled: row?.isEnabled === true,
+        isEnabled: row ? row.isEnabled === true : defaultOn(key),
         updatedAt: row?.updatedAt ?? null,
       };
     });

@@ -3,6 +3,7 @@ import { OrganizationMembershipGuard } from '../auth/guards/organization-members
 import { PlatformAdminGuard } from '../platform-admin/platform-admin.guard';
 import { LabAdminController, LabClinicController, LabPublicController } from './labs.controller';
 import { LabsService } from './labs.service';
+import { GrowthModule } from '../growth/growth.module';
 
 /**
  * «المعمل»: the patient's request, the lab's three queues, and the owner's read.
@@ -12,6 +13,7 @@ import { LabsService } from './labs.service';
  * yet, so the screen says the lab calls instead of promising a message it cannot send.
  */
 @Module({
+  imports: [GrowthModule],
   controllers: [LabPublicController, LabClinicController, LabAdminController],
   providers: [LabsService, OrganizationMembershipGuard, PlatformAdminGuard],
   exports: [LabsService],

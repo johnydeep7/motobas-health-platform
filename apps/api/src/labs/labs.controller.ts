@@ -1,4 +1,18 @@
-import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
@@ -6,6 +20,7 @@ import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/plat
 import { DeskLabRequestDto, LabOrderMoveDto, LabRequestDto } from './labs.dto';
 import { LAB_WORK_ROLES } from '../common/membership-roles';
 import { LabsService } from './labs.service';
+import { FeaturesService } from '../growth/features.service';
 
 /**
  * A patient's door to a laboratory: one request, sent from the lab's own page with no account and no code.
@@ -15,12 +30,16 @@ import { LabsService } from './labs.service';
  */
 @Controller('public/lab-requests')
 export class LabPublicController {
-  constructor(private readonly labs: LabsService) {}
+  constructor(
+    private readonly labs: LabsService,
+    private readonly features: FeaturesService,
+  ) {}
 
   @Post()
   @HttpCode(201)
   @Header('Cache-Control', 'no-store')
-  create(@Body() body: LabRequestDto) {
+  async create(@Body() body: LabRequestDto) {
+    if (!(await this.features.isOn('LAB_QUEUES'))) throw new NotFoundException({ code: 'FEATURE_CLOSED', message: 'Feature closed' });
     return this.labs.createFromPatient(body);
   }
 }
@@ -34,17 +53,27 @@ export class LabPublicController {
 @Controller('organizations')
 @UseGuards(SessionAuthGuard)
 export class LabClinicController {
-  constructor(private readonly labs: LabsService) {}
+  constructor(
+    private readonly labs: LabsService,
+    private readonly features: FeaturesService,
+  ) {}
+
+  /** طوابير المعمل بقت ليها مفتاح: مقفولة = الطوابير مش بتفتح، والطلبات اللي موجودة بتفضل زي ما هي في قاعدة البيانات. */
+  private async assertOpen(organizationId: string) {
+    if (!(await this.features.featureOpenForClinic(organizationId, 'LAB_QUEUES')))
+      throw new NotFoundException({ code: 'FEATURE_CLOSED', message: 'Feature closed' });
+  }
 
   @Get(':organizationId/branches/:branchId/lab/orders')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...LAB_WORK_ROLES)
   @Header('Cache-Control', 'no-store')
-  list(
+  async list(
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
     @Param('branchId', new ParseUUIDPipe()) branchId: string,
     @Query('status') status?: string,
   ) {
+    await this.assertOpen(organizationId);
     return this.labs.list(organizationId, branchId, status);
   }
 
@@ -52,7 +81,11 @@ export class LabClinicController {
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...LAB_WORK_ROLES)
   @Header('Cache-Control', 'no-store')
-  catalog(@Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string) {
+  async catalog(
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+  ) {
+    await this.assertOpen(organizationId);
     return this.labs.catalog(organizationId, branchId);
   }
 
@@ -60,12 +93,13 @@ export class LabClinicController {
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...LAB_WORK_ROLES)
   @Header('Cache-Control', 'no-store')
-  createAtDesk(
+  async createAtDesk(
     @Req() req: AuthenticatedRequest,
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
     @Param('branchId', new ParseUUIDPipe()) branchId: string,
     @Body() body: DeskLabRequestDto,
   ) {
+    await this.assertOpen(organizationId);
     return this.labs.createFromDesk(req.authUser!.id, organizationId, branchId, body);
   }
 
