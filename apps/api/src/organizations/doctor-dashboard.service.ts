@@ -78,6 +78,21 @@ export class DoctorDashboardService {
     return doctor;
   }
 
+  /**
+   * The clinics and branches this doctor still works at. A doctor profile outlives the membership it came with, so the
+   * booking alone is not a permission: a doctor taken off a clinic's team keeps his old bookings in the database, and
+   * their names and numbers must stop reaching him the moment his membership stops being ACTIVE. Branch-wide
+   * membership (branchId null) covers every branch of that clinic; a branch membership covers that branch only.
+   */
+  private async teamScope(userId: string) {
+    const rows = await this.prisma.organizationMembership.findMany({
+      where: { userId, status: 'ACTIVE' },
+      select: { organizationId: true, branchId: true },
+    });
+    return (organizationId: string, branchId: string) =>
+      rows.some((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId));
+  }
+
   async summary(userId: string, date: string) {
     const doctor = await this.profile(userId);
     const dayStart = localDateTimeToUtc(date, '00:00');
@@ -85,7 +100,8 @@ export class DoctorDashboardService {
     const dayEnd = localDateTimeToUtc(nextDay, '00:00');
     const windowStart = new Date(dayStart.getTime() - (WINDOW_DAYS - 1) * DAY_MS);
 
-    const rows = await this.prisma.booking.findMany({
+    const onTeam = await this.teamScope(userId);
+    const allRows = await this.prisma.booking.findMany({
       where: {
         doctorId: doctor.id,
         OR: [
@@ -116,6 +132,8 @@ export class DoctorDashboardService {
       },
     });
 
+    // Only the clinics where he is still on the team: a revoked doctor's page reads empty, not his old patients.
+    const rows = allRows.filter((r) => onTeam(r.branchService.branch.organizationId, r.branchService.branch.id));
     const at = (r: { confirmedStartAt: Date | null; preferredStartAt: Date | null }) => r.confirmedStartAt ?? r.preferredStartAt;
     const inDay = (r: (typeof rows)[number]) => {
       const t = at(r);
@@ -249,8 +267,9 @@ export class DoctorDashboardService {
   /** His own bookings, split the way he reads them: what is still ahead, and what already happened. */
   async bookings(userId: string, filter: 'upcoming' | 'past', date: string) {
     const doctor = await this.profile(userId);
+    const onTeam = await this.teamScope(userId);
     const dayEnd = localDateTimeToUtc(addDays(parseLocalDate(date), 1).toISOString().slice(0, 10), '00:00');
-    const rows = await this.prisma.booking.findMany({
+    const allRows = await this.prisma.booking.findMany({
       where: {
         doctorId: doctor.id,
         ...(filter === 'upcoming'
@@ -275,13 +294,16 @@ export class DoctorDashboardService {
         confirmedStartAt: true,
         preferredStartAt: true,
         createdAt: true,
-        branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
+        branchService: {
+          select: { medicalService: { select: { nameAr: true } }, branch: { select: { id: true, name: true, organizationId: true } } },
+        },
         visitNote: { select: { bodyAr: true, updatedAt: true, diagnosisTag: { select: { id: true, nameAr: true } } } },
         // «نموذج التخصص»: what he answered on this visit, handed back with the visit so the screen opens filled. The
         // values are his own patient's, on his own booking; with the master switch off they are not sent at all.
         formEntry: { select: { answers: true } },
       },
     });
+    const rows = allRows.filter((r) => onTeam(r.branchService.branch.organizationId, r.branchService.branch.id));
     const formOpen = await this.features.isOn('SPECIALTY_VISIT_FORMS');
     return {
       count: rows.length,
