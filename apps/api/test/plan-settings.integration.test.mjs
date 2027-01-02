@@ -164,8 +164,9 @@ test('a renamed level and its lines reach the site, and every field that moved i
 test('what a clinic on the free level reads when it opens its reports is the level he wrote', async () => {
   const path = `/bookings/organizations/${ctx.org.id}/reports/patients`;
   const refused = await call(live, ctx.ownerH, 'GET', path);
-  assert.equal(refused.status, 403);
+  assert.equal(refused.status, 200);
   const body = await refused.json();
+  assert.equal(body.locked, true, 'the free level reads a locked summary');
   assert.match(body.message, /من الباقة الأولى/, 'the renamed level, not the shipped one');
   assert.match(body.message, /تقارير الشهر كله\./);
   assert.match(body.message, /ترقية خطة العيادة/);

@@ -98,8 +98,10 @@ test('only an administrator changes a plan', async () => {
 
 test('the free plan closes the reports on the server, and the first level opens them', async () => {
   const closed = await call(ctx.ownerSession, 'GET', reportUrl());
-  assert.equal(closed.status, 403);
-  assert.match((await closed.json()).message, /المستوى الأول/);
+  assert.equal(closed.status, 200);
+  const locked = await closed.json();
+  assert.equal(locked.locked, true, 'the free plan reads a locked summary, not the report');
+  assert.match(locked.message, /المستوى الأول/);
 
   const up = await fetch(API + planUrl(), {
     method: 'PATCH',
