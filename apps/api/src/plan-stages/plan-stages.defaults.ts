@@ -162,7 +162,6 @@ export const FEATURE_STAGE_DEFAULT: Partial<Record<FeatureKey, StageKey>> = {
   // مفتاح جديد مالوش مكان محدّد من المالك لسه: بينزل على آخر مرحلة (الأغلى) زي أي مفتاح جديد،
   // ويتحرك من اللوحة من غير كود أول ما يقرر.
   PRESCRIPTIONS: 'YOURS',
-  PHARMACY_ORDERS: 'START',
   PATIENT_MEDICAL_RECORD: 'SUPPORT',
   VISIT_FOLLOW_UP: 'SUPPORT',
   VISIT_ATTACHMENTS: 'SUPPORT',
