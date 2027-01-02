@@ -66,18 +66,19 @@ describe('the privacy policy', () => {
   });
 });
 
-describe('the privacy policy, version ٢٫٢', () => {
-  // ٢٫٢ turns on «سجل الزيارات» and «الملف الطبي»: two lines carry the retention of the notes and the attachments and
-  // the immediate deletion of them. They are in the document because the feature is on, so they are tested where the
+describe('the privacy policy, version ٢٫٣', () => {
+  // ٢٫٣ adds §9: the visit record, the patient account and the medical file, as a list of rules followed by the
+  // sentence that says what happens to the answers. It also carries the retention of the notes and the attachments and
+  // the immediate deletion of them. They are in the document because the features are on, so they are tested where the
   // reader reads them — inside their own section, in the order the section lists.
   it('shows the version and the date the reader is bound by, not the one before it', () => {
     const { container } = render(<PrivacyView texts={mergeSiteTexts({})} contact={CONTACT} />);
 
     // The date line, not the «إيه اللي اتغير» note under it: both mention the version, and only this one binds the reader.
     const line = container.querySelector('.legal-updated') as HTMLElement;
-    expect(line).toHaveTextContent('٢٫٢');
-    expect(line).toHaveTextContent('٢٩ ديسمبر ٢٠٢٦');
-    expect(line).not.toHaveTextContent('٢٫١');
+    expect(line).toHaveTextContent('٢٫٣');
+    expect(line).toHaveTextContent('٢ يناير ٢٠٢٧');
+    expect(line).not.toHaveTextContent('٢٫٢');
   });
 
   it('puts the attachments-and-record retention line straight after the booking-data line, in §11', () => {
@@ -89,6 +90,21 @@ describe('the privacy policy, version ٢٫٢', () => {
     expect(lines).toContain(SITE_TEXT_DEFAULTS['privacy.b13.l1b']);
     expect(lines.indexOf(SITE_TEXT_DEFAULTS['privacy.b13.l1b'])).toBe(lines.indexOf(SITE_TEXT_DEFAULTS['privacy.b13.l1']) + 1);
     expect(lines).toHaveLength(6);
+  });
+
+  it('states §9 as eight rules and ends the section on the sentence about the answers', () => {
+    const { container } = render(<PrivacyView texts={mergeSiteTexts({})} contact={CONTACT} />);
+
+    const section = screen.getByRole('heading', { name: SITE_TEXT_DEFAULTS['privacy.b11.heading'] }).closest('section') as HTMLElement;
+    const items = Array.from(section.querySelectorAll('li')).map((li) => li.textContent?.trim());
+    expect(items).toHaveLength(8);
+    expect(items[0]).toBe(SITE_TEXT_DEFAULTS['privacy.b11.l1']);
+    expect(items[7]).toBe(SITE_TEXT_DEFAULTS['privacy.b11.l8']);
+
+    // The sentence after the list is a paragraph, and it comes after the list, not inside it.
+    const closing = Array.from(section.querySelectorAll('p')).map((paragraph) => paragraph.textContent?.trim());
+    expect(closing[closing.length - 1]).toBe(SITE_TEXT_DEFAULTS['privacy.b11.p2']);
+    expect(container.textContent).toContain(SITE_TEXT_DEFAULTS['privacy.b11.l2']);
   });
 
   it('puts the immediate deletion of the attachments and the record between the two lines of §12', () => {
