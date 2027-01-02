@@ -259,7 +259,7 @@ test('the free stage is permanent, and a stage the owner marks as a trial still 
   const saved = await adminCall('PATCH', '/platform-admin/manage/plan-stages', { trialDays: 21 });
   assert.equal(saved.status, 200);
   const body = await publicRead();
-  assert.equal(body.trialDays, 21);
+  assert.equal('trialDays' in body, false, 'the public answer carries no trial length');
   // «بداية ميعاد» مجاني دائم: مفيش تجربة بتنتهي، فالكارت بيقول «مجاني» مش «مجاني لمدة …». والسطر ده بيظهر بس
   // لما الأسعار مسموح تظهر، زي أي سطر سعر تاني.
   assert.equal(body.stages.find((stage) => stage.key === 'START').priceText, null);
