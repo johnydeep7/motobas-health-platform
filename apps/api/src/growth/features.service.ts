@@ -41,6 +41,7 @@ export const FEATURE_KEYS = [
   'ANNOUNCEMENTS',
   'PATIENT_RATINGS',
   'PLACE_OFFERS',
+  'PRESCRIPTIONS',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
@@ -201,6 +202,11 @@ export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: 
     labelAr: 'تقييمات المرضى بعد الزيارة',
     descriptionAr:
       'المريض بيقيّم الزيارة من صفحة متابعة الحجز (نجوم + تعليق)، والتقييم بيظهر في صفحة الدكتور. لو مقفول، الفورم مش بيظهر ومفيش تقييم جديد بيتقبل، والتقييمات القديمة بتفضل زي ما هي.',
+  },
+  PRESCRIPTIONS: {
+    labelAr: 'الروشتة الإلكترونية',
+    descriptionAr:
+      'الدكتور بيكتب روشتة على الزيارة: التشخيص، والأدوية بالجرعة والمدة، وملاحظاته. المريض بيلاقيها في حسابه — الجديدة والقديمة — مربوطة بالزيارة. لو مقفول، شاشة الروشتة مش بتظهر والمسارات بترجع «مش موجود»، والروشتات اللي اتكتبت قبل كده بتفضل محفوظة.',
   },
   PLACE_OFFERS: {
     labelAr: 'العروض والمنتجات على صفحة المكان',

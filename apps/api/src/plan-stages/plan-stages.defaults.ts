@@ -137,6 +137,7 @@ export const FEATURE_LINE_AR: Record<FeatureKey, string> = {
   ANNOUNCEMENTS: 'الإعلانات على الموقع',
   PATIENT_RATINGS: 'تقييم المريض بعد الزيارة',
   PLACE_OFFERS: 'العروض والمنتجات على صفحة المكان',
+  PRESCRIPTIONS: 'الروشتة الإلكترونية على الزيارة',
 };
 
 /**
@@ -157,6 +158,9 @@ export const FEATURE_STAGE_DEFAULT: Partial<Record<FeatureKey, StageKey>> = {
   VISIT_BIRTH_FACTS: 'SUPPORT',
   VISIT_DIAGNOSIS_TAG: 'SUPPORT',
   DOCTOR_VIDEOS: 'YOURS',
+  // مفتاح جديد مالوش مكان محدّد من المالك لسه: بينزل على آخر مرحلة (الأغلى) زي أي مفتاح جديد،
+  // ويتحرك من اللوحة من غير كود أول ما يقرر.
+  PRESCRIPTIONS: 'YOURS',
   PATIENT_MEDICAL_RECORD: 'SUPPORT',
   VISIT_FOLLOW_UP: 'SUPPORT',
   VISIT_ATTACHMENTS: 'SUPPORT',

@@ -38,6 +38,7 @@ import { VisitFollowUpsModule } from './visit-follow-ups/visit-follow-ups.module
 import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.module';
 import { SpecialtyFormsModule } from './specialty-forms/specialty-forms.module';
 import { LabsModule } from './labs/labs.module';
+import { PrescriptionsModule } from './prescriptions/prescriptions.module';
 import { RetentionModule } from './retention/retention.module';
 import { MedicalRecordModule } from './medical-record/medical-record.module';
 
@@ -82,6 +83,7 @@ import { MedicalRecordModule } from './medical-record/medical-record.module';
     VisitAttachmentsModule,
     SpecialtyFormsModule,
     LabsModule,
+    PrescriptionsModule,
     RetentionModule,
     MedicalRecordModule,
   ],
