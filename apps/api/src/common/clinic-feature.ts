@@ -39,7 +39,7 @@ export const SOLD_FEATURE_STAGE: Record<string, string> = {
   VISIT_ATTACHMENTS: 'YOURS',
   SPECIALTY_VISIT_FORMS: 'YOURS',
   // «ميعاد كامل» (٦٩٩): مخفي، ومراجعة تعديلات المنشآت لسه عليها.
-  FACILITY_REVIEW: 'SUPPORT',
+  FACILITY_REVIEW: 'SUBSCRIBER',
   // أدوات المكان نفسه، أول مرحلة: مفيش مكان شغال دلوقتي بيتقفل.
   LAB_QUEUES: 'START',
   DIRECT_WHATSAPP: 'START',

@@ -170,7 +170,7 @@ export const FEATURE_STAGE_DEFAULT: Partial<Record<FeatureKey, StageKey>> = {
   VISIT_ATTACHMENTS: 'YOURS',
   SPECIALTY_VISIT_FORMS: 'YOURS',
   // «ميعاد كامل» (٦٩٩): مخفي، ومراجعة تعديلات المنشآت لسه عليها.
-  FACILITY_REVIEW: 'SUPPORT',
+  FACILITY_REVIEW: 'SUBSCRIBER',
   // المكان بيديرهم بنفسه، فأول مرحلة: مفيش مكان شغال دلوقتي بيتقفل، والمفاتيح فوق بتقفلهم لو احتاج.
   LAB_QUEUES: 'START',
   DIRECT_WHATSAPP: 'START',
