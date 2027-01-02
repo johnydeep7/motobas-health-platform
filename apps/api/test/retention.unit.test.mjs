@@ -37,13 +37,13 @@ test('the age is taken from the appointment: confirmed, else requested, else the
   assert.equal(iso(appointmentOf({ confirmedStartAt: null, preferredStartAt: null, createdAt: created })), iso(created));
 });
 
-test('only the exact string true opens deletion: unset, empty, 1, yes and TRUE all leave it closed', () => {
-  assert.equal(retentionDeletionEnabled({}), false);
-  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: '' }), false);
-  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: '1' }), false);
-  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: 'yes' }), false);
-  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: 'TRUE' }), false);
+test('deletion runs unless somebody says otherwise: only the exact string false closes it', () => {
+  assert.equal(retentionDeletionEnabled({}), true, 'unset is the state the published policy needs');
+  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: '' }), true);
   assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: 'true' }), true);
+  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: '1' }), true);
+  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: 'false' }), false);
+  assert.equal(retentionDeletionEnabled({ RETENTION_DELETE_ENABLED: ' FALSE ' }), false);
 });
 
 const messageRun = (over = {}) => ({
