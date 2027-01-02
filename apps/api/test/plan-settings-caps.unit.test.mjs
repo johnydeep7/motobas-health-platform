@@ -8,7 +8,6 @@ import {
   FREE_BRANCH_CAP_MAX,
   FREE_STAFF_CAP_DEFAULT,
   FREE_STAFF_CAP_MAX,
-  TRIAL_DAYS_DEFAULT,
 } from '../dist/plan-settings/plan-settings.defaults.js';
 
 /**
@@ -107,7 +106,7 @@ test('the site is not told the caps, and the money stays hidden while the switch
   assert.equal(published.pricesVisible, false);
   assert.equal(published.setupFeeEgp, null);
   assert.equal(published.freePilotClinics, null);
-  assert.equal(published.trialDays, TRIAL_DAYS_DEFAULT);
+  assert.equal('trialDays' in published, false, 'the public answer carries no trial length');
   assert.equal('freeBranchCap' in published, false);
   assert.equal('freeStaffCap' in published, false);
 });

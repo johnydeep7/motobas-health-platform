@@ -96,7 +96,8 @@ export class PlanStagesService {
     // visitor's browser holds is a number that was published. The setup fee and the pilot count are promises about money
     // too, so they follow the same switch and travel with the same answer.
     return {
-      trialDays,
+      // مفيش trialDays في الرد العام: المجاني دائم ومفيش تجربة بتنتهي، فالرقم اللي بيتبني عليه الكارت فضل جوه السيرفر
+      // بس. أي واجهة بتقرا trialDays من الرد العام مبقاش ليها وجود.
       showPrices: showPricesOnSite,
       setupFeeEgp: showPricesOnSite ? setupFeeEgp : null,
       setupFeeText: showPricesOnSite ? setupFeeText(setupFeeEgp) : null,
