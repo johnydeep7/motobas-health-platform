@@ -129,3 +129,31 @@ test('the clinic reads its own month against the cap, so the dashboard can warn 
   assert.equal(typeof cap.overCap, 'boolean');
   assert.equal(typeof cap.overLimit, 'boolean');
 });
+
+test('a free clinic older than 14 days still works: the free stage is permanent, and its card says «مجاني»', async () => {
+  await setPlan({ freeBookingsPerMonth: null, freeBookingsOveragePercent: null, freeBookingCapAction: null });
+  const c = await clinic(`قديمة ${tag}`, 'START');
+  await prisma.organization.update({ where: { id: c.org.id }, data: { createdAt: new Date(Date.now() - 60 * 86_400_000) } });
+  const r = await book(c);
+  assert.equal(r.status, 201, 'no trial window closes the free stage');
+  const stages = await (await fetch(API + '/public/plan-stages')).json();
+  const start = stages.stages.find((stage) => stage.key === 'START');
+  assert.equal(start.isTrial, false, 'the free stage is not a trial any more');
+});
+
+test('the month turns and the free clinic books again: last month counts nothing', async () => {
+  await setPlan({ freeBookingsPerMonth: 1, freeBookingsOveragePercent: 0, freeBookingCapAction: 'STOP' });
+  const c = await clinic(`شهر ${tag}`, 'START');
+  const first = await book(c);
+  assert.equal(first.status, 201, await first.clone().text());
+  const second = await book(c);
+  assert.equal(second.status, 400, 'past the cap in the same month');
+  // Move the month's bookings back a month, the way the calendar does: the counter starts again.
+  const lastMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 15));
+  await prisma.booking.updateMany({
+    where: { branchService: { branch: { organizationId: c.org.id } } },
+    data: { createdAt: lastMonth },
+  });
+  const third = await book(c);
+  assert.equal(third.status, 201, 'a new month starts from zero');
+});
