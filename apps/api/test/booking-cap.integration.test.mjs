@@ -10,6 +10,8 @@ import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
+import * as argon2 from 'argon2';
+import { login, TEST_PASSWORD as PW } from './helpers/auth.mjs';
 
 let API = '';
 const ORIGIN = 'http://localhost:3000';
@@ -71,6 +73,14 @@ before(async () => {
   ctx.villageId = village.id;
   ctx.free = await clinic(`مجانية ${tag}`, 'START');
   ctx.paid = await clinic(`مدفوعة ${tag}`, 'SUBSCRIBER');
+  const hash = await argon2.hash(PW);
+  const owner = await prisma.user.create({
+    data: { email: `cap-${tag}@t.test`, displayName: 'مالك', passwordHash: hash, status: 'ACTIVE' },
+  });
+  await prisma.organizationMembership.create({
+    data: { userId: owner.id, organizationId: ctx.free.org.id, branchId: null, role: 'OWNER', status: 'ACTIVE' },
+  });
+  ctx.ownerSession = await login(API, owner.email);
 });
 
 after(async () => {
@@ -101,4 +111,21 @@ test('«تنبيه بس» lets the booking through past the cap, and the margin 
   await setPlan({ freeBookingsPerMonth: 5, freeBookingsOveragePercent: 100, freeBookingCapAction: 'STOP' });
   const stillInsideMargin = await book(ctx.free);
   assert.equal(stillInsideMargin.status, 201, 'a booking inside the margin goes through even on STOP');
+});
+
+test('the clinic reads its own month against the cap, so the dashboard can warn before a patient is refused', async () => {
+  await setPlan({ freeBookingsPerMonth: 300, freeBookingsOveragePercent: 10, freeBookingCapAction: 'STOP' });
+  const r = await fetch(`${API}/organizations/${ctx.free.org.id}/booking-cap`, {
+    method: 'GET',
+    headers: { cookie: ctx.ownerSession.cookie, origin: ORIGIN, 'x-csrf-token': ctx.ownerSession.csrf ?? '' },
+  });
+  assert.equal(r.status, 200, await r.clone().text());
+  const cap = await r.json();
+  assert.equal(cap.applies, true);
+  assert.equal(cap.cap, 300);
+  assert.equal(cap.limit, 330);
+  assert.equal(cap.action, 'STOP');
+  assert.ok(cap.used >= 1, 'the bookings made above are counted in the month');
+  assert.equal(typeof cap.overCap, 'boolean');
+  assert.equal(typeof cap.overLimit, 'boolean');
 });

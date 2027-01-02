@@ -37,6 +37,7 @@ import ClinicWhatsappPanel from '../_components/ClinicWhatsappPanel';
 import { useWhatsappTemplates } from '../_lib/whatsapp-client';
 import ClinicPhoneNav from '../_components/ClinicPhoneNav';
 import LabOrdersPanel from '../_components/LabOrdersPanel';
+import BookingCapNotice from '../_components/BookingCapNotice';
 import { staffPageTitle } from './page-title';
 import { checkSession } from '../_lib/session-check';
 import { useConfirm } from '../_lib/use-confirm';
@@ -823,6 +824,7 @@ export default function StaffPage() {
                 أنت على باقة {packageNames[scope.split('|')[0]]}.
               </p>
             )}
+            <BookingCapNotice call={api3} organizationId={scope.split('|')[0]} />
             <div className="scope-row">
               <select
                 value={scope}
