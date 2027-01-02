@@ -70,7 +70,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # The flows target testIDs that the shipped release APK (apk-1.0.6) predates, so this job builds the APK from
       # the commit it is testing. It is a release build signed with the Expo template's debug keystore: self-contained,
@@ -78,7 +78,7 @@ jobs:
       # workflow file, so it runs only when one of them changes and every other run restores it in seconds.
       - name: Restore the APK built from this commit's app source
         id: apk-cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .apk-cache
           # The workflow file is in the key because the API address the build bakes in lives in this file. On
@@ -88,13 +88,13 @@ jobs:
 
       - name: Set up Node 22 for the build
         if: steps.apk-cache.outputs.cache-hit != 'true'
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
 
       - name: Set up JDK 17 for the build
         if: steps.apk-cache.outputs.cache-hit != 'true'
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '17'
@@ -145,7 +145,7 @@ jobs:
           echo "the bundle carries $expected"
 
       - name: Keep the APK for the emulator job
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: app-apk
           path: .apk-cache/app.apk
@@ -160,7 +160,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install maestro-runner (npm, no JVM, no account)
         run: |
@@ -173,7 +173,7 @@ jobs:
         run: maestro-runner lint quality/e2e/flows
 
       - name: Fetch the APK built from this commit
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: app-apk
           path: /tmp/apk-download
@@ -197,7 +197,7 @@ jobs:
           /usr/local/lib/android/sdk/emulator/emulator -accel-check || true
 
       - name: Install the app and run the flows on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 31
           arch: x86_64
@@ -216,7 +216,7 @@ jobs:
             find reports -maxdepth 2 -type f | sort | head -40
 
       - name: Keep the report and the screenshots
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: app-e2e-report
@@ -228,7 +228,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install maestro-runner (npm, no JVM, no account)
         run: |
@@ -300,7 +300,7 @@ jobs:
           exit $rc
 
       - name: Keep the reports
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: web-e2e-report
@@ -313,7 +313,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install conductor and maestro-runner
         run: |
@@ -371,7 +371,7 @@ jobs:
           /usr/local/lib/android/sdk/emulator/emulator -accel-check || true
 
       - name: Drive the app step by step and record the flow
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 31
           arch: x86_64
@@ -389,7 +389,7 @@ jobs:
             find reports -maxdepth 2 -type f | sort | head -20
 
       - name: Keep the screenshots and the recorded flow
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: conductor-recording
@@ -405,10 +405,10 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: The JVM path needs Java, which is the point of the comparison
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '17'
@@ -445,7 +445,7 @@ jobs:
           /usr/local/lib/android/sdk/emulator/emulator -accel-check || true
 
       - name: Time both runners on one emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 31
           arch: x86_64
@@ -458,7 +458,7 @@ jobs:
             bash quality/e2e/bench/compare.sh /tmp/app.apk || true
 
       - name: Keep the numbers
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: benchmark
