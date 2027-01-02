@@ -37,7 +37,7 @@ async function bootstrap() {
   // deployment names addresses in BLOCKED_IPS, so an unset variable changes nothing at all.
   const refused = blockedAddresses();
   if (refused.length) {
-    app.use((req: any, res: any, next: () => void) => {
+    app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
       const address = clientIp(req);
       if (!isBlockedAddress(address, refused)) return next();
       console.warn(`refused blocked address ${address}: ${req.method} ${String(req.path ?? '')}`);
