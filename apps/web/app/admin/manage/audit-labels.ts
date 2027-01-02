@@ -65,6 +65,8 @@ const ENTITY_AR: Record<string, string> = {
   PatientAccount: 'حساب مريض',
   MedicalRecordField: 'سؤال في الملف الطبي',
   VisitNote: 'ملاحظة زيارة',
+  // «الروشتة الإلكترونية»: the doctor's prescription on one visit.
+  Prescription: 'روشتة',
   VisitReview: 'تقييم زيارة',
   // «تذكير المتابعة»: the reminder a clinic put on a visit, and the panel's own numbers behind it.
   VisitFollowUp: 'تذكير متابعة',
@@ -208,6 +210,7 @@ const ACTION_AR: Record<string, string> = {
   ADMIN_PROFILE_UPDATED: 'تعديل بيانات حساب الإدارة',
   MANAGE_TOKEN_REISSUED: 'إعادة إصدار رمز إدارة الحجز',
   VISIT_NOTE_SAVED: 'حفظ ملاحظة زيارة',
+  PRESCRIPTION_SAVED: 'حفظ روشتة',
   VISIT_NOTE_CLEARED: 'مسح ملاحظة زيارة',
   BOOKING_CHECKED_IN: 'تسجيل وصول المريض',
   PATIENT_ACCOUNT_VERIFIED: 'توثيق حساب مريض',

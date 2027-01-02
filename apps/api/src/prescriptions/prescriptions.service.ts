@@ -8,6 +8,25 @@ import { SavePrescriptionDto } from './prescriptions.dto';
 /** How many medicines one prescription holds. A prescription longer than this is a list, not a prescription. */
 export const PRESCRIPTION_ITEMS_MAX = 20;
 
+/** One shape for every patient-side read: the same fields, so the list, one, and the app's read cannot drift apart. */
+const PATIENT_PRESCRIPTION_SELECT = {
+  id: true,
+  diagnosisAr: true,
+  notesAr: true,
+  createdAt: true,
+  updatedAt: true,
+  booking: {
+    select: {
+      doctor: { select: { fullName: true } },
+      branchService: { select: { branch: { select: { name: true, organization: { select: { name: true, type: true } } } } } },
+    },
+  },
+  items: {
+    orderBy: { position: 'asc' as const },
+    select: { id: true, nameAr: true, doseAr: true, durationAr: true, instructionsAr: true, dispensedAt: true },
+  },
+};
+
 /** The words a patient reads on his own prescription, and nothing else: no doctor id, no branch id, no phone. */
 export type PatientPrescription = {
   id: string;
@@ -205,23 +224,7 @@ export class PrescriptionsService {
       where: { booking: { patientPhoneSnapshot: account.phone } },
       orderBy: { createdAt: 'desc' },
       take: 200,
-      select: {
-        id: true,
-        diagnosisAr: true,
-        notesAr: true,
-        createdAt: true,
-        updatedAt: true,
-        booking: {
-          select: {
-            doctor: { select: { fullName: true } },
-            branchService: { select: { branch: { select: { name: true, organization: { select: { name: true, type: true } } } } } },
-          },
-        },
-        items: {
-          orderBy: { position: 'asc' },
-          select: { id: true, nameAr: true, doseAr: true, durationAr: true, instructionsAr: true, dispensedAt: true },
-        },
-      },
+      select: PATIENT_PRESCRIPTION_SELECT,
     });
     return rows.map((row) => this.toPatient(row));
   }
@@ -236,23 +239,7 @@ export class PrescriptionsService {
     await this.assertOpen(branch?.organizationId);
     const row = await this.prisma.prescription.findUnique({
       where: { bookingId: booking.id },
-      select: {
-        id: true,
-        diagnosisAr: true,
-        notesAr: true,
-        createdAt: true,
-        updatedAt: true,
-        booking: {
-          select: {
-            doctor: { select: { fullName: true } },
-            branchService: { select: { branch: { select: { name: true, organization: { select: { name: true, type: true } } } } } },
-          },
-        },
-        items: {
-          orderBy: { position: 'asc' },
-          select: { id: true, nameAr: true, doseAr: true, durationAr: true, instructionsAr: true, dispensedAt: true },
-        },
-      },
+      select: PATIENT_PRESCRIPTION_SELECT,
     });
     return { prescription: row ? this.toPatient(row) : null };
   }
@@ -263,23 +250,7 @@ export class PrescriptionsService {
     if (!account) throw new NotFoundException({ code: 'PRESCRIPTION_NOT_FOUND', message: 'Prescription not found' });
     const row = await this.prisma.prescription.findFirst({
       where: { id: prescriptionId, booking: { patientPhoneSnapshot: account.phone } },
-      select: {
-        id: true,
-        diagnosisAr: true,
-        notesAr: true,
-        createdAt: true,
-        updatedAt: true,
-        booking: {
-          select: {
-            doctor: { select: { fullName: true } },
-            branchService: { select: { branch: { select: { name: true, organization: { select: { name: true, type: true } } } } } },
-          },
-        },
-        items: {
-          orderBy: { position: 'asc' },
-          select: { id: true, nameAr: true, doseAr: true, durationAr: true, instructionsAr: true, dispensedAt: true },
-        },
-      },
+      select: PATIENT_PRESCRIPTION_SELECT,
     });
     if (!row) throw new NotFoundException({ code: 'PRESCRIPTION_NOT_FOUND', message: 'Prescription not found' });
     return this.toPatient(row);
