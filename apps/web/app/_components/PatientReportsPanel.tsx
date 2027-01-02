@@ -25,6 +25,13 @@ type PatientRow = { bookingId: string; publicReference: string; patientName: str
   diagnosisTag: string | null;
 };
 
+/** What a clinic on the free plan reads: its own real numbers for this month, and where the full report opens. */
+type LockedReport = {
+  locked: true;
+  message: string;
+  summary: { month: string; visits: number; noShows: number; avgWaitMinutes: number | null };
+};
+
 /** What the page reads: the totals, the breakdowns, and the visits themselves. */
 type Report = {
   window: { from: string; to: string };
@@ -146,6 +153,7 @@ export default function PatientReportsPanel({
   const [tagId, setTagId] = useState('');
   const [tags, setTags] = useState<Array<{ id: string; nameAr: string }>>([]);
   const [report, setReport] = useState<Report | null>(null);
+  const [locked, setLocked] = useState<LockedReport | null>(null);
   const [error, setError] = useState('');
   const [exportError, setExportError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -169,7 +177,14 @@ export default function PatientReportsPanel({
         return;
       }
       setError('');
-      setReport(response.data as Report);
+      const data = response.data as Report | LockedReport;
+      if ((data as LockedReport)?.locked) {
+        setLocked(data as LockedReport);
+        setReport(null);
+        return;
+      }
+      setLocked(null);
+      setReport(data as Report);
     },
     [load, base, from, to, q, minAge, maxAge, tagId],
   );
@@ -229,6 +244,33 @@ export default function PatientReportsPanel({
     return (
       <section className="manage-panel" data-patient-reports-error>
         <p className="note">{error}</p>
+      </section>
+    );
+
+  if (locked)
+    return (
+      <section className="manage-panel" aria-label="تقارير العيادة" data-patient-reports-locked>
+        <div className="section-heading">
+          <h2>تقارير العيادة</h2>
+          <span className="note">أرقام العيادة الحقيقية للشهر ده</span>
+        </div>
+        <div className="rep-stats">
+          <div className="rep-stat">
+            <strong>{figure(locked.summary.visits)}</strong>
+            <span>زيارة الشهر ده</span>
+          </div>
+          <div className="rep-stat">
+            <strong>{figure(locked.summary.noShows)}</strong>
+            <span>ما حضروش</span>
+          </div>
+          <div className="rep-stat">
+            <strong>{locked.summary.avgWaitMinutes === null ? '—' : figure(locked.summary.avgWaitMinutes)}</strong>
+            <span>متوسط الانتظار (دقيقة)</span>
+          </div>
+        </div>
+        <p className="note" data-reports-locked-message>
+          🔒 {locked.message}
+        </p>
       </section>
     );
 

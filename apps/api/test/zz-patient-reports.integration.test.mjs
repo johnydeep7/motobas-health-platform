@@ -182,13 +182,62 @@ test('another clinic does not read this one', async () => {
   assert.equal(r.status, 403);
 });
 
-test('a clinic on the free plan gets no report, and the refusal says why', async () => {
+test('a clinic on the free plan reads its own real numbers for the month, locked, and the sentence says where the rest opens', async () => {
   await prisma.organization.update({ where: { id: ctx.org.id }, data: { plan: 'FREE' } });
   const r = await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01`);
-  assert.equal(r.status, 403);
+  assert.equal(r.status, 200, await r.clone().text());
   const body = await r.json();
-  assert.match(body.message, /المستوى الأول/, 'the refusal names the level the reports start at: ' + JSON.stringify(body));
+  assert.equal(body.locked, true);
+  assert.match(body.message, /المستوى الأول/, 'the lock names the level the reports start at: ' + JSON.stringify(body));
+  assert.equal(typeof body.summary.visits, 'number');
+  assert.equal(typeof body.summary.noShows, 'number');
+  assert.ok(body.summary.avgWaitMinutes === null || typeof body.summary.avgWaitMinutes === 'number');
+  assert.match(body.summary.month, /^\d{4}-\d{2}$/);
+  // The locked answer carries no visits list: the numbers are the clinic's own, the rows stay behind the plan.
+  assert.equal(body.rows, undefined);
   const org = await prisma.organization.findUnique({ where: { id: ctx.org.id }, select: { verificationStatus: true } });
   assert.equal(org.verificationStatus, 'VERIFIED');
+
+  // «متوسط الانتظار»: a visit checked in and then closed this month gives a real number; the count is the clinic's own.
+  const now = new Date();
+  const started = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 9));
+  const seenSlot = await prisma.availabilitySlot.create({
+    data: {
+      branchServiceId: ctx.offering.id,
+      slotKey: randomUUID(),
+      startsAt: started,
+      endsAt: new Date(started.getTime() + 30 * 60_000),
+    },
+    select: { id: true },
+  });
+  const seen = await prisma.booking.create({
+    data: {
+      slotId: seenSlot.id,
+      publicReference: `MTB-${randomUUID().slice(0, 8).toUpperCase()}`,
+      patientNameSnapshot: 'منى حسن',
+      patientPhoneSnapshot: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'),
+      branchId: ctx.branch.id,
+      branchServiceId: ctx.offering.id,
+      status: 'COMPLETED',
+      mode: 'DIRECT',
+      source: 'WEBSITE',
+      confirmedStartAt: started,
+      confirmedEndAt: new Date(started.getTime() + 30 * 60_000),
+      idempotencyKey: randomUUID(),
+      manageTokenHash: randomUUID(),
+      manageTokenExpiresAt: new Date(now.getTime() + 86_400_000),
+    },
+    select: { id: true },
+  });
+  await prisma.bookingEvent.createMany({
+    data: [
+      { bookingId: seen.id, eventType: 'BOOKING_CHECKED_IN', createdAt: new Date(started.getTime()) },
+      { bookingId: seen.id, eventType: 'BOOKING_COMPLETED', createdAt: new Date(started.getTime() + 20 * 60_000) },
+    ],
+  });
+  const again = await (await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01`)).json();
+  assert.equal(again.locked, true);
+  assert.ok(again.summary.visits >= 1, 'the visit counted in this month');
+  assert.equal(again.summary.avgWaitMinutes, 20, 'the wait is the real minutes from check-in to closing');
   await prisma.organization.update({ where: { id: ctx.org.id }, data: { plan: 'TIER_1' } });
 });

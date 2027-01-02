@@ -148,3 +148,48 @@ describe('«تقارير العيادة»', () => {
     expect(block.querySelector('input')).toBeNull();
   });
 });
+
+describe('«تقارير العيادة» على الباقة المجانية', () => {
+  it('shows the clinic’s own numbers for the month, locked, with the sentence that says where the rest opens', async () => {
+    setup(async (path) =>
+      path.includes('/patients')
+        ? {
+            ok: true,
+            data: {
+              locked: true,
+              message: 'التقارير والبيانات متاحة من المستوى الأول: تقارير الشهر كله. اطلب من إدارة ميعاد ترقية خطة العيادة.',
+              summary: { month: '2027-01', visits: 37, noShows: 4, avgWaitMinutes: 18 },
+            },
+          }
+        : { ok: true, data: { tags: [] } },
+    );
+
+    expect(await screen.findByText('37')).toBeInTheDocument();
+    expect(screen.getByText('زيارة الشهر ده')).toBeInTheDocument();
+    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.getByText('ما حضروش')).toBeInTheDocument();
+    expect(screen.getByText('18')).toBeInTheDocument();
+    expect(screen.getByText('متوسط الانتظار (دقيقة)')).toBeInTheDocument();
+    expect(screen.getByText(/التقارير والبيانات متاحة من المستوى الأول/)).toBeInTheDocument();
+    // No full report on the free plan: no visits list, no download buttons.
+    expect(screen.queryByRole('button', { name: 'تنزيل ملف (CSV)' })).toBeNull();
+  });
+
+  it('says a dash when no visit recorded a wait, rather than inventing an average', async () => {
+    setup(async (path) =>
+      path.includes('/patients')
+        ? {
+            ok: true,
+            data: {
+              locked: true,
+              message: 'التقارير من المستوى الأول',
+              summary: { month: '2027-01', visits: 0, noShows: 0, avgWaitMinutes: null },
+            },
+          }
+        : { ok: true, data: { tags: [] } },
+    );
+
+    expect(await screen.findByText('—')).toBeInTheDocument();
+    expect(screen.getByText(/التقارير من المستوى الأول/)).toBeInTheDocument();
+  });
+});
