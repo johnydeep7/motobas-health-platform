@@ -320,3 +320,36 @@ describe('«حالة الأمان» - managing a second factor that is already o
     await waitFor(() => expect(screen.getByText(/docs\/OPERATIONS.md/)).toBeInTheDocument());
   });
 });
+
+describe('«حذف مجدول» - the retention notice on the tab he opens when he is worried about data', () => {
+  it('says how many rows are going and when, with the way to the audit log', async () => {
+    const { call } = stub({
+      status: {
+        ok: true,
+        status: 200,
+        data: status({
+          retention: {
+            pending: true,
+            noticedAt: '2027-01-02T04:20:00.000Z',
+            deletesAt: '2027-01-09T04:20:00.000Z',
+            daysLeft: 7,
+            counts: { bookings: 12, messages: 3, accounts: 1 },
+          },
+        }),
+      },
+    });
+    render(<SecurityPanel call={call} />);
+
+    expect(await screen.findByText('حذف مجدول بعد ٧ أيام')).toBeInTheDocument();
+    expect(screen.getByText('١٢ حجز، ٣ رسائل، حساب واحد.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'سجل الإدارة' })).toHaveAttribute('href', '#audit');
+  });
+
+  it('says nothing about a deletion when none is coming', async () => {
+    const { call } = stub();
+    render(<SecurityPanel call={call} />);
+
+    await screen.findByText(/مفيش تنبيه دلوقتي/);
+    expect(screen.queryByText(/حذف مجدول/)).not.toBeInTheDocument();
+  });
+});
