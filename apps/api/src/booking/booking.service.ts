@@ -11,11 +11,12 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { resolveWhatsappNumber } from '@motobas/contracts';
 import { AuditActorType, BookingMode, BookingSource, BookingStatus, Prisma } from '../generated/prisma/client';
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto, PublicBookingMode, PublicPaymentMethod } from './create-booking.dto';
-import { isDeliverablePhone, normalizePhone } from './phone';
+import { normalizePhone } from './phone';
 import { OtpService, otpRequired } from '../messaging/otp.service';
 import { OutboxDispatcher } from '../messaging/outbox.dispatcher';
 import { assertTransition } from './booking.state';
@@ -35,6 +36,9 @@ import { BookingCodesService, type IssuedCode } from '../booking-codes/booking-c
 import { cancelCutoffHours, lateCancelReason } from '../common/cancel-window';
 import { birthDateKey, isPatientGender, parseBirthDate } from './patient-details';
 import { isTestPatient } from '../common/test-patients';
+import { PatientPushService } from '../patient-push/patient-push.service';
+import { createOffersForFreedSlot } from '../waitlist/waitlist-offers';
+import { readWaitlistSettings } from '../waitlist/waitlist.settings';
 import { publicBookingWhere } from '../common/public-booking';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -118,7 +122,7 @@ export const PENDING_REQUEST_TTL_MS = 48 * 60 * 60 * 1000;
  * holding an older text is told to show the current one instead of recording an agreement to words nobody read.
  * Staff phone bookings skip this: a person took the booking, the patient never saw the page.
  */
-function assertBookingConsent(accepted?: boolean, version?: string) {
+export function assertBookingConsent(accepted?: boolean, version?: string) {
   if (accepted !== true)
     throw new BadRequestException({
       code: 'CONSENT_REQUIRED',
@@ -155,6 +159,7 @@ export class BookingService {
     private readonly features: FeaturesService,
     private readonly codes: BookingCodesService,
     private readonly rules: PlatformRulesService,
+    private readonly patientPush?: PatientPushService,
   ) {}
 
   async create(
@@ -267,7 +272,13 @@ export class BookingService {
               code: 'BOOKING_SERVICE_CONTACT_ONLY',
               message: 'This service does not accept online bookings',
             });
-          if (service.bookingMode !== (input.mode as unknown as BookingMode))
+          // A service whose mode does not match the request is normally refused. The one exception is a direct service
+          // that has nothing to offer: no published time to pick means «اتصل بالعيادة» was the only thing left, and the
+          // owner's rule is that the patient sends a request instead. A direct service that does have a time keeps
+          // requiring a slot, so a crafted link cannot turn an instant booking into a pending request.
+          const requestFallback =
+            service.bookingMode === 'DIRECT' && input.mode === PublicBookingMode.REQUEST && !(await this.hasBookableSlot(tx, service.id));
+          if (service.bookingMode !== (input.mode as unknown as BookingMode) && !requestFallback)
             throw new BadRequestException({
               code: 'BOOKING_SERVICE_MODE_ONLY',
               message: `This service accepts ${service.bookingMode} bookings only`,
@@ -297,8 +308,21 @@ export class BookingService {
               AND s.status = 'OPEN' AND s.starts_at > NOW()
               AND s.booked_count + ${Prisma.raw(liveHoldSeatsSql('s', sqlTable('slot_holds')))} < s.capacity
             RETURNING s.id, s.starts_at, s.ends_at`);
-            if (allocated.length !== 1)
+            if (allocated.length !== 1) {
+              // Two different refusals were sharing one code. A seat somebody else holds is «اتحجز»; an hour the clinic
+              // has closed is «اتقفل», and telling the patient it was taken sends them back to the same shut door.
+              const state = await tx.availabilitySlot.findUnique({
+                where: { id: input.slotId },
+                select: { status: true, startsAt: true },
+              });
+              if (state && (state.status !== 'OPEN' || state.startsAt <= now))
+                throw new ConflictException({
+                  code: 'BOOKING_SLOT_CLOSED',
+                  message: 'This time was closed by the clinic',
+                  messageAr: 'الميعاد ده اتقفل في العيادة. اختار ميعاد تاني.',
+                });
               throw new ConflictException({ code: 'BOOKING_SLOT_TAKEN', message: 'Selected time is no longer available' });
+            }
             slot = { id: allocated[0].id, startsAt: allocated[0].starts_at, endsAt: allocated[0].ends_at };
             manageTokenExpiresAt = computeManageTokenExpiry(now, slot.startsAt);
           }
@@ -449,6 +473,24 @@ export class BookingService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Does this service have a time a patient could actually take right now?
+   *
+   * The same question the public slot list answers, asked inside the booking transaction: an OPEN future slot with a
+   * free seat, counting the seats a live hold is keeping. It is what tells «this clinic has times and the patient must
+   * pick one» apart from «this clinic has published nothing yet», and only the second one may take a request.
+   */
+  private async hasBookableSlot(tx: Prisma.TransactionClient, branchServiceId: string): Promise<boolean> {
+    const rows = await tx.$queryRaw<Array<{ found: number }>>(Prisma.sql`
+      SELECT 1 AS found FROM ${Prisma.raw(sqlTable('availability_slots'))} s
+      WHERE s.branch_service_id = ${branchServiceId}::uuid
+        AND s.status = 'OPEN'
+        AND s.starts_at > NOW()
+        AND s.booked_count + ${Prisma.raw(liveHoldSeatsSql('s', sqlTable('slot_holds')))} < s.capacity
+      LIMIT 1`);
+    return rows.length > 0;
   }
 
   async confirm(organizationId: string, branchId: string, bookingId: string, slotId: string, actorUserId: string, reason?: string) {
@@ -871,7 +913,16 @@ export class BookingService {
         priceVerifiedAt: true,
         currency: true,
         medicalService: { select: { nameAr: true } },
-        branch: { select: { name: true, phone: true, addressLine: true } },
+        branch: {
+          select: {
+            name: true,
+            phone: true,
+            addressLine: true,
+            whatsappNumber: true,
+            whatsappEnabled: true,
+            organization: { select: { name: true } },
+          },
+        },
         doctor: { select: { fullName: true } },
       },
     });
@@ -920,7 +971,14 @@ export class BookingService {
         name: svc.medicalService.nameAr,
         doctorName: doctor?.fullName ?? svc.doctor?.fullName ?? null,
         clinicName: svc.branch.name,
+        // The clinic's own name, beside the branch's: a patient confirming a booking says the clinic, not the branch.
+        clinicOrganization: svc.branch.organization.name,
         clinicPhone: svc.branch.phone,
+        // «واتساب»: the number the tracking page's confirmation button opens, from the branch's own record.
+        clinicWhatsapp: resolveWhatsappNumber({
+          whatsappNumber: svc.branch.whatsappNumber,
+          whatsappEnabled: svc.branch.whatsappEnabled,
+        }),
         address: svc.branch.addressLine,
         price: priceForPatient(svc),
         priceUnverified: priceIsUnverified(svc),
@@ -1648,7 +1706,7 @@ export class BookingService {
         return {
           id: bookingId,
           status: BookingStatus.CANCELLED,
-          handedOverTo: handedOver?.publicReference ?? null,
+          offers: handedOver?.offers ?? [],
           heldUntil: handedOver?.heldUntil ?? null,
         };
       },
@@ -1656,6 +1714,15 @@ export class BookingService {
     );
     // The freed slot and the cancelled appointment are both news the clinic wants at once, not on the next 30s tick.
     this.outbox.kick();
+    // «الميعاد فتح»: the people in line hear about it on their own browsers. A push that fails changes nothing about
+    // the cancellation or the offer: the time is still kept, and the clinic's list still shows who was offered it.
+    for (const offer of cancelled.offers) {
+      try {
+        await this.patientPush?.sendWaitlistOffer(offer.offerId, offer.token);
+      } catch (e) {
+        this.logger.warn(`waitlist offer ${offer.offerId} not pushed: ${(e as Error).message}`);
+      }
+    }
     return cancelled;
   }
 
@@ -1664,37 +1731,6 @@ export class BookingService {
    * goes to the first person who asked for it. No account and no message credit: the clinic gets a normal pending
    * request with the phone number on it, and confirms it the way it confirms any other request.
    */
-  async joinWaitlist(input: {
-    branchServiceId: string;
-    dayKey: string;
-    patientName: string;
-    patientPhone: string;
-    consentAccepted?: boolean;
-    consentVersion?: string;
-  }) {
-    assertBookingConsent(input.consentAccepted, input.consentVersion);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dayKey ?? ''))
-      throw new BadRequestException({ code: 'BOOKING_DAY_KEY_INVALID', message: 'dayKey must be YYYY-MM-DD' });
-    const phone = normalizePhone(input.patientPhone);
-    if (!phone) throw new BadRequestException({ code: 'BOOKING_PHONE_REQUIRED', message: 'A phone number is required' });
-    const name = (input.patientName ?? '').trim();
-    if (name.length < 2) throw new BadRequestException({ code: 'BOOKING_NAME_REQUIRED', message: 'A name is required' });
-    const service = await this.prisma.branchService.findUnique({
-      where: { id: input.branchServiceId },
-      select: { id: true, isActive: true, branch: { select: { isActive: true, organization: { select: { verificationStatus: true } } } } },
-    });
-    if (!service || !service.isActive || !service.branch.isActive)
-      throw new NotFoundException({ code: 'BOOKING_SERVICE_INACTIVE', message: 'Service is not available' });
-    const entry = await this.prisma.slotWaitlistEntry.create({
-      data: { branchServiceId: service.id, dayKey: input.dayKey, patientName: name, patientPhone: phone },
-      select: { id: true, createdAt: true },
-    });
-    const ahead = await this.prisma.slotWaitlistEntry.count({
-      where: { branchServiceId: service.id, dayKey: input.dayKey, status: 'WAITING', createdAt: { lt: entry.createdAt } },
-    });
-    return { id: entry.id, position: ahead + 1 };
-  }
-
   /**
    * The freed slot, handed to the first person waiting for that day, and kept for them for a short window. Runs inside
    * the cancel transaction: either the cancellation, the request and the hold all happen, or none of them does. A day
@@ -1712,111 +1748,21 @@ export class BookingService {
     },
   ) {
     if (!cancelled.slotId || !cancelled.confirmedStartAt) return null;
-    // «قواعد المنصة»: how long the kept time stays kept, and how long the request lives, are his numbers.
-    const rules = await this.rules.get();
-    const dayKey = cairoDayKey(cancelled.confirmedStartAt);
-    const entry = await tx.slotWaitlistEntry.findFirst({
-      where: { branchServiceId: cancelled.branchServiceId, dayKey, status: 'WAITING' },
-      orderBy: { createdAt: 'asc' },
-      select: { id: true, patientName: true, patientPhone: true },
+    // «قايمة الانتظار»: the time is offered to the first few people waiting for that day, kept for them for the window
+    // «قواعد المنصة» sets, and each of them is told on their own browser. Nothing is written for a patient who never
+    // answers: the booking is made when one of them takes the time.
+    const [rules, settings] = await Promise.all([this.rules.get(), readWaitlistSettings(this.prisma)]);
+    if (!settings.enabled) return null;
+    return createOffersForFreedSlot(tx, {
+      slotId: cancelled.slotId,
+      branchServiceId: cancelled.branchServiceId,
+      doctorId: cancelled.doctorId,
+      startsAt: cancelled.confirmedStartAt,
+      notifyCount: settings.notifyCount,
+      holdMinutes: rules.waitlistHoldMinutes,
     });
-    if (!entry) return null;
-    const slot = await tx.availabilitySlot.findUnique({ where: { id: cancelled.slotId }, select: { startsAt: true, endsAt: true } });
-    if (!slot) return null;
-    const now = new Date();
-    const booking = await tx.booking.create({
-      data: {
-        publicReference: `MTB-${randomBytes(5).toString('hex').toUpperCase()}`,
-        patientProfileId: await this.patientProfileFor(tx, entry.patientPhone, entry.patientName),
-        patientNameSnapshot: entry.patientName,
-        patientPhoneSnapshot: entry.patientPhone,
-        branchId: cancelled.branchId,
-        branchServiceId: cancelled.branchServiceId,
-        doctorId: cancelled.doctorId,
-        // A request, not a confirmed visit: the clinic still decides, and it has the phone number to call. It names the
-        // time that just opened and does not own a slot: a request never reserves one (the database refuses it), and
-        // owning it here would keep the slot away from the very patient the clinic is about to call. What keeps the
-        // time instead is the hold below: a separate, time-boxed reservation that everyone else's booking has to count.
-        status: BookingStatus.PENDING,
-        mode: BookingMode.REQUEST,
-        preferredStartAt: slot.startsAt,
-        operationalNote: 'من قايمة الانتظار: الميعاد اتفتح بعد إلغاء حجز قبله',
-        idempotencyKey: `waitlist-${entry.id}`,
-        manageTokenHash: hash(randomBytes(32).toString('base64url')),
-        manageTokenExpiresAt: computeManageTokenExpiry(now, slot.startsAt),
-        expiresAt: computePendingExpiry(now, slot.startsAt, rules.pendingRequestTtlHours * 60 * 60 * 1000),
-      },
-      select: { id: true, publicReference: true },
-    });
-    await tx.bookingEvent.create({
-      data: {
-        bookingId: booking.id,
-        eventType: 'BOOKING_CREATED',
-        newStatus: BookingStatus.PENDING,
-        metadata: { source: 'WAITLIST', fromCancelledBookingId: cancelled.id },
-      },
-    });
-    // The kept time. One live hold per slot is a unique index, so a slot another hold is already keeping answers with no
-    // row instead of failing the whole cancellation: the request is still made, it just is not the one holding the time.
-    const heldUntil = new Date(now.getTime() + rules.waitlistHoldMinutes * 60_000);
-    const hold = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-      INSERT INTO ${Prisma.raw(sqlTable('slot_holds'))} (id, slot_id, booking_id, waitlist_entry_id, expires_at)
-      VALUES (${randomUUID()}::uuid, ${cancelled.slotId}::uuid, ${booking.id}::uuid, ${entry.id}::uuid, ${heldUntil})
-      ON CONFLICT DO NOTHING
-      RETURNING id`);
-    if (hold.length === 1) {
-      await tx.bookingEvent.create({
-        data: {
-          bookingId: booking.id,
-          eventType: 'WAITLIST_SLOT_HELD',
-          newStatus: BookingStatus.PENDING,
-          metadata: { slotId: cancelled.slotId, holdId: hold[0].id, heldUntil: heldUntil.toISOString() },
-        },
-      });
-    }
-    await tx.bookingConsent.create({
-      data: {
-        bookingId: booking.id,
-        version: BOOKING_CONSENT_VERSION,
-        textAr: BOOKING_CONSENT_TEXT,
-        textSha256: BOOKING_CONSENT_SHA256,
-        channel: 'WEBSITE',
-      },
-    });
-    await tx.slotWaitlistEntry.update({ where: { id: entry.id }, data: { status: 'CLAIMED', claimedAt: now, bookingId: booking.id } });
-    await tx.auditLog.create({
-      data: {
-        action: 'WAITLIST_SLOT_HANDED_OVER',
-        entityType: 'BOOKING',
-        entityId: booking.id,
-        actorType: 'SYSTEM',
-        metadata: {
-          waitlistEntryId: entry.id,
-          cancelledBookingId: cancelled.id,
-          slotId: cancelled.slotId,
-          heldUntil: hold.length === 1 ? heldUntil.toISOString() : null,
-        },
-      },
-    });
-    await tx.notificationOutbox.create({
-      data: {
-        eventKey: `booking-created:${booking.id}`,
-        eventType: 'BOOKING_CREATED',
-        aggregateType: 'BOOKING',
-        aggregateId: booking.id,
-        payload: { bookingId: booking.id, publicReference: booking.publicReference },
-      },
-    });
-    return { ...booking, heldUntil: hold.length === 1 ? heldUntil : null };
   }
 
-  /**
-   * The patient record for this phone, created once and reused by every later booking from it.
-   *
-   * The name is only written when the record is created: a family can book from one phone under different names, and
-   * each booking already carries its own name snapshot for the clinic. Rewriting the record's name on every booking
-   * would quietly change who the earlier visits belong to.
-   */
   private async patientProfileFor(tx: Prisma.TransactionClient, phone: string, fullName: string): Promise<string> {
     const existing = await tx.patientProfile.findFirst({ where: { phone }, orderBy: { createdAt: 'asc' }, select: { id: true } });
     if (existing) return existing.id;
@@ -2319,6 +2265,9 @@ export class BookingService {
    * on screens that get shared.
    */
   async submitReview(reference: string, token: string, rating: number, comment?: string) {
+    // تقييمات المرضى ليها مفتاح: مقفول = مفيش تقييم جديد بيتقبل، والقديم بيفضل زي ما هو.
+    if (!(await this.features.isOn('PATIENT_RATINGS')))
+      throw new BadRequestException({ code: 'FEATURE_CLOSED', message: 'Feature closed' });
     const booking = await this.findPublicManaged(reference, token);
     const row = await this.prisma.booking.findUnique({
       where: { id: booking.id },

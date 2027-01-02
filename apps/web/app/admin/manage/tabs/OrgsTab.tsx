@@ -1,12 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ORG_TYPES, ORG_STATUS, ORG_SOURCE, ORG_FILTERS, ROLES } from '../labels';
 import { DeleteBtn, ReasonBtn, EditBtn, parseMapLink, withLocation, errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Gov, Branch, Org, MedSvc, Doctor, Member } from '../types';
 import PasswordAction from '../../../_components/PasswordAction';
-import { BOOKING_MODE_AR } from '../../../_lib/labels';
+import { BOOKING_MODE_AR, bookingModeLabelAr } from '../../../_lib/labels';
 import { PlaceName } from '../../../_lib/place-name';
 import { formatPrice } from '../../../_lib/facility';
 import { doctorName } from '../../../_lib/names';
@@ -23,6 +23,8 @@ export type OrgSummary = {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Twenty rows a page: the list is 159 facilities, and one scroll that long is not a list anyone reads. */
+const PAGE_SIZE = 20;
 
 /**
  * The list as the owner asked to read it: a search box and four ways to cut it. The source and the usage are asked
@@ -33,16 +35,20 @@ export function filterOrgs<
   T extends {
     id: string;
     name: string;
+    type?: string;
     specialtyAr?: string | null;
     verificationStatus: string;
     createdAt?: string;
     branches: { village?: { nameAr: string } }[];
   },
->(orgs: T[], summary: Record<string, OrgSummary | undefined>, q: string, filter: string, now = Date.now()): T[] {
+>(orgs: T[], summary: Record<string, OrgSummary | undefined>, q: string, filter: string, now = Date.now(), type = ''): T[] {
   const needle = q.trim();
-  const rows = needle
+  const searched = needle
     ? orgs.filter((o) => [o.name, o.specialtyAr ?? '', ...o.branches.map((b) => b.village?.nameAr ?? '')].some((v) => v.includes(needle)))
     : orgs;
+  // The kind is a filter like the others: a pharmacy and a lab are not the same row to look through, and the list
+  // mixes every kind in one place.
+  const rows = type ? searched.filter((o) => o.type === type) : searched;
   if (filter === 'PENDING') return rows.filter((o) => o.verificationStatus === 'PENDING');
   if (filter === 'MOST_BOOKED') return [...rows].sort((a, b) => (summary[b.id]?.bookings ?? 0) - (summary[a.id]?.bookings ?? 0));
   if (filter === 'INACTIVE')
@@ -61,13 +67,22 @@ const countAr = (n: number | undefined) => (typeof n === 'number' ? n.toLocaleSt
 
 export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [orgs, setOrgs] = useState<Org[]>([]);
+  // A read that failed is not an empty list: the two are drawn apart, and this is what tells them apart.
+  const [orgsErr, setOrgsErr] = useState('');
+  // A facility that was just deleted stays for the length of one fade, so the row leaves instead of the list blinking.
+  const [leaving, setLeaving] = useState<string[]>([]);
   const [places, setPlaces] = useState<Gov[]>([]);
   const [medSvcs, setMedSvcs] = useState<MedSvc[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+  // «المنشأة الجديدة تبدأ إزاي»: the platform's own answer, read from «قواعد المنصة» and shown where facilities are
+  // added, because that is where the question comes up. Empty means the read has not come back yet.
+  const [newPolicy, setNewPolicy] = useState<'AUTO' | 'CONFIRM' | ''>('');
+  const [policySaving, setPolicySaving] = useState(false);
   const [form, setForm] = useState({
     name: '',
     type: 'CLINIC',
     status: 'UNVERIFIED',
+    acceptance: '' as '' | 'AUTO' | 'CONFIRM',
     withBranch: false,
     villageId: '',
     branchName: '',
@@ -81,23 +96,33 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [expanded, setExpanded] = useState('');
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('NEWEST');
+  const [orgType, setOrgType] = useState('');
+  const [page, setPage] = useState(1);
   const [summary, setSummary] = useState<Record<string, OrgSummary | undefined>>({});
   const [fileId, setFileId] = useState('');
   const [members, setMembers] = useState<Member[]>([]);
   const [memberForm, setMemberForm] = useState({ email: '', displayName: '', role: 'RECEPTION', branchId: '', reason: '' });
   const load = useCallback(async () => {
-    const [o, p, ms, dc, sm] = await Promise.all([
+    const [o, p, ms, dc, sm, rules] = await Promise.all([
       api('/manage/organizations'),
       api('/manage/places'),
       api('/manage/medical-services'),
       api('/manage/doctors'),
       api('/manage/organizations/summary'),
+      api('/manage/rules'),
     ]);
+    if (rules.ok) {
+      const value = (rules.data as { newFacilityBookingAcceptance?: { value?: string } }).newFacilityBookingAcceptance?.value;
+      setNewPolicy(value === 'CONFIRM' ? 'CONFIRM' : 'AUTO');
+    }
     if (sm.ok && Array.isArray(sm.data)) {
       const rows = sm.data as OrgSummary[];
       setSummary(Object.fromEntries(rows.map((r) => [r.id, r])));
     }
-    if (o.ok) setOrgs(o.data as Org[]);
+    if (o.ok) {
+      setOrgs(o.data as Org[]);
+      setOrgsErr('');
+    } else setOrgsErr('مقدرتش أجيب المنشآت. جرّب تحديث الصفحة.');
     if (p.ok) setPlaces(p.data as Gov[]);
     if (ms.ok) setMedSvcs(ms.data as MedSvc[]);
     if (dc.ok) setDoctors(dc.data as Doctor[]);
@@ -105,9 +130,35 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   useEffect(() => {
     void load();
   }, [load]);
+  // A row that fades out asks for a re-read 180ms later. If the screen is gone by then the timer is cleared, so no
+  // request is left running against a page nobody is looking at.
+  const rowTimers = useRef<number[]>([]);
+  useEffect(() => () => rowTimers.current.forEach((t) => window.clearTimeout(t)), []);
   const allVillages = places.flatMap((g) => g.districts.flatMap((d) => d.villages.map((v) => ({ ...v, district: d.nameAr }))));
+  /**
+   * The platform's answer for new facilities, saved from the screen where they are created. Existing facilities are not
+   * touched: the value decides what the next one opens with, nothing else.
+   */
+  async function saveNewPolicy(next: 'AUTO' | 'CONFIRM') {
+    setPolicySaving(true);
+    const r = await api('/manage/rules', 'PATCH', { newFacilityBookingAcceptance: next });
+    setPolicySaving(false);
+    if (!r.ok) {
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setNewPolicy(next);
+    setMsg(
+      next === 'CONFIRM'
+        ? 'المنشآت الجديدة بقت تبدأ بطلب حجز. المنشآت الموجودة زي ما هي، ومفيش حجز اتغير.'
+        : 'المنشآت الجديدة بقت تبدأ بحجز مباشر: المريض يختار ميعاد من المواعيد المنشورة والميعاد يتأكد على طول.',
+    );
+  }
   async function createOrg() {
     const body: Json = { name: form.name, type: form.type, status: form.status };
+    // Left empty, the facility follows the platform's answer; chosen here, this facility's policy is its own from the
+    // first moment, before any service exists to fall back on.
+    if (form.acceptance) body.bookingAcceptance = form.acceptance;
     if (form.withBranch)
       body.branch = { villageId: form.villageId, name: form.branchName, addressLine: form.addressLine, phone: form.phone || undefined };
     if (form.withOwner)
@@ -129,13 +180,43 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   // «ملف المنشأة» takes the whole section rather than opening a drawer: it is a page of history, and the list stays
   // one click behind it.
   if (fileId) return <FacilityFile orgId={fileId} onBack={() => setFileId('')} />;
-  const shown = filterOrgs(orgs, summary, q, filter);
+  const shown = filterOrgs(orgs, summary, q, filter, Date.now(), orgType);
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  // The page number is kept while the list shrinks under it (a facility deleted on the last page), so the screen
+  // shows the last page that still has rows instead of an empty one.
+  const current = Math.min(page, pages);
+  const pageRows = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   return (
     <>
       <h2>إضافة منشأة جديدة</h2>
+      <div className="manage-panel" data-new-facility-default style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {/* A plain div with the select's own aria-label, not a wrapping <label>: the panel keeps this section in the page
+            after it is left, and a wrapping label is one more label found by its text, here and by a screen reader. */}
+        <div>
+          <strong>المنشأة الجديدة بتبدأ بـ:</strong>{' '}
+          <select
+            aria-label="المنشأة الجديدة بتبدأ بـ"
+            value={newPolicy}
+            disabled={policySaving || newPolicy === ''}
+            onChange={(e) => void saveNewPolicy(e.target.value === 'CONFIRM' ? 'CONFIRM' : 'AUTO')}
+          >
+            <option value="AUTO">حجز مباشر: المريض يختار ميعاد من المواعيد المنشورة، والميعاد يتأكد على طول</option>
+            <option value="CONFIRM">طلب حجز: المريض يختار اليوم بس، والعيادة تأكد الميعاد</option>
+          </select>
+        </div>
+        {newPolicy === 'CONFIRM' ? (
+          <p className="hint" role="status" data-new-facility-warning>
+            <strong>تنبيه:</strong> المريض مش هيشوف ميعاد في المنشآت الجديدة. هيختار اليوم بس، والحجز يفضل غير مؤكد لحد ما العيادة تأكده. ده
+            عكس وعد ميعاد (ميعاد مؤكد على طول)، فسيبه كده بس لو ده اللي انت عايزه فعلًا.
+          </p>
+        ) : (
+          <p className="hint">ده اللي بيطبق على أي منشأة تتضاف من هنا أو تسجل نفسها. المنشآت الموجودة مش بتتغير.</p>
+        )}
+      </div>
       <div className="manage-panel" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <input
           aria-label="اسم المنشأة"
+          id="orgs-create-name"
           placeholder="اسم المنشأة"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -151,6 +232,15 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
         <select aria-label="الحالة" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
           <option value="UNVERIFIED">غير موثقة (تحتاج مراجعة)</option>
           <option value="VERIFIED">موثقة</option>
+        </select>
+        <select
+          aria-label="قبول الحجز"
+          value={form.acceptance}
+          onChange={(e) => setForm({ ...form, acceptance: e.target.value as '' | 'AUTO' | 'CONFIRM' })}
+        >
+          <option value="">قبول الحجز: زي الافتراضي ({newPolicy === 'CONFIRM' ? 'طلب حجز' : 'حجز مباشر'})</option>
+          <option value="AUTO">قبول الحجز: حجز مباشر</option>
+          <option value="CONFIRM">قبول الحجز: طلب حجز (العيادة تأكد الميعاد)</option>
         </select>
         <label>
           <input type="checkbox" checked={form.withBranch} onChange={(e) => setForm({ ...form, withBranch: e.target.checked })} /> إضافة فرع
@@ -227,16 +317,38 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
           aria-label="بحث في المنشآت"
           placeholder="بحث بالاسم أو التخصص أو القرية"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
           style={{ padding: 8, flex: 1, minWidth: 200 }}
         />
+        <select
+          aria-label="نوع المنشأة"
+          value={orgType}
+          onChange={(e) => {
+            setOrgType(e.target.value);
+            setPage(1);
+          }}
+          style={{ padding: 8 }}
+        >
+          <option value="">كل الأنواع</option>
+          {Object.entries(ORG_TYPES).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
         {ORG_FILTERS.map(([key, label]) => (
           <button
             key={key}
             type="button"
             className={filter === key ? 'admin-submit' : undefined}
             aria-pressed={filter === key}
-            onClick={() => setFilter(key)}
+            onClick={() => {
+              setFilter(key);
+              setPage(1);
+            }}
           >
             {label}
           </button>
@@ -245,9 +357,42 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <p className="hint">
         {shown.length.toLocaleString('ar-EG')} من {orgs.length.toLocaleString('ar-EG')} منشأة
       </p>
+      {pages > 1 ? (
+        <div className="manage-panel result-meta" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button type="button" onClick={() => setPage(Math.max(1, current - 1))} disabled={current === 1}>
+            السابق
+          </button>
+          <span className="hint">
+            صفحة {current.toLocaleString('ar-EG')} من {pages.toLocaleString('ar-EG')}
+          </span>
+          <button type="button" onClick={() => setPage(Math.min(pages, current + 1))} disabled={current === pages}>
+            التالي
+          </button>
+        </div>
+      ) : null}
+      {orgsErr ? (
+        <p className="manage-message" role="alert">
+          {orgsErr}
+        </p>
+      ) : null}
+      {!orgsErr && orgs.length === 0 ? (
+        <div className="empty-state" data-orgs-empty>
+          <h3>مفيش منشآت لسه</h3>
+          <p>أول منشأة تضيفها بتبدأ غير موثقة، وبتظهر في الدليل بعد المراجعة.</p>
+          <button
+            type="button"
+            onClick={() => {
+              const field = document.getElementById('orgs-create-name');
+              if (field && typeof field.focus === 'function') field.focus();
+            }}
+          >
+            ضيف أول منشأة
+          </button>
+        </div>
+      ) : null}
       <div className="results-list">
-        {shown.map((o) => (
-          <article className="result-card" key={o.id}>
+        {pageRows.map((o) => (
+          <article className={`result-card${leaving.includes(o.id) ? ' is-leaving' : ''}`} key={o.id}>
             <h2>
               {o.name}{' '}
               <span className="result-type">
@@ -270,6 +415,8 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
             <BookingAcceptance org={o} reload={load} setMsg={setMsg} />
             <CancelWindow org={o} reload={load} setMsg={setMsg} />
             <QueueSwitch org={o} reload={load} setMsg={setMsg} />
+            <FollowUpsSwitch org={o} reload={load} setMsg={setMsg} />
+            <AttachmentsSwitch org={o} reload={load} setMsg={setMsg} />
             <ClinicModules org={o} reload={load} setMsg={setMsg} />
             <div className="result-meta" style={{ flexWrap: 'wrap' }}>
               <button type="button" className="admin-submit" onClick={() => setFileId(o.id)}>
@@ -290,15 +437,18 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                 }}
               />
               <ReasonBtn
-                label="توثيق"
+                label={o.verificationStatus === 'SUSPENDED' ? 'إعادة التفعيل' : 'توثيق'}
                 onRun={async (reason) => {
+                  const wasSuspended = o.verificationStatus === 'SUSPENDED';
                   const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'VERIFIED', reason });
                   if (!r.ok) return errOf(r.data as Json);
                   // Approval is also what puts the place in the directory, so the message says which of the two happened:
                   // a new place listed, or the place already in the directory linked to this facility.
                   const listing = (r.data as { listing?: { created: boolean; listingName: string } | null }).listing;
                   setMsg(
-                    `تم التوثيق${listing ? (listing.created ? `، واتضاف «${listing.listingName}» للدليل.` : `، واتربط بـ«${listing.listingName}» اللي في الدليل.`) : '.'} تحت، جنب كل عضو، تقدر تحدد كلمة مرور المالك دلوقتي.`,
+                    wasSuspended
+                      ? `تمت إعادة التفعيل: المنشأة رجعت موثقة وبتستقبل حجوزات${listing ? `، ومربوطة بـ«${listing.listingName}» في الدليل` : ''}.`
+                      : `تم التوثيق${listing ? (listing.created ? `، واتضاف «${listing.listingName}» للدليل.` : `، واتربط بـ«${listing.listingName}» اللي في الدليل.`) : '.'} تحت، جنب كل عضو، تقدر تحدد كلمة مرور المالك دلوقتي.`,
                   );
                   setExpanded(o.id);
                   void loadMembers(o.id);
@@ -313,7 +463,9 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'SUSPENDED', reason });
                   if (!r.ok) return errOf(r.data as Json);
                   const hidden = (r.data as { listingsHidden?: number }).listingsHidden ?? 0;
-                  setMsg(`تم الإيقاف: المكان مش هيستقبل حجوزات، وصفحته وقفت.${hidden ? ' واتشال من الدليل.' : ''}`);
+                  setMsg(
+                    `تم الإيقاف: المكان مش هيستقبل حجوزات إلكترونية. صفحته في الدليل فضلت شغالة، والحجوزات القائمة زي ما هي.${hidden ? ' واتشال من الدليل.' : ''}`,
+                  );
                   void load();
                   return '';
                 }}
@@ -331,13 +483,17 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                 }}
               />
               <EditBtn
+                clearable={['specialtyAr']}
                 fields={[
                   { key: 'name', label: 'الاسم', value: o.name },
                   { key: 'type', label: 'النوع', value: o.type, type: 'select', options: Object.entries(ORG_TYPES) },
                   { key: 'specialtyAr', label: 'التخصص (القسم في الدليل)', value: o.specialtyAr ?? '' },
                 ]}
                 onSave={async (c, reason) => {
-                  const r = await api(`/manage/organizations/${o.id}`, 'PATCH', c);
+                  // An emptied section is a decision: it goes out as null, not as an empty string the API would keep.
+                  const body: Record<string, unknown> = { ...c };
+                  if (body.specialtyAr === '') body.specialtyAr = null;
+                  const r = await api(`/manage/organizations/${o.id}`, 'PATCH', body);
                   if (!r.ok) return errOf(r.data as Json);
                   setMsg('اتحفظ التعديل.');
                   void load();
@@ -350,7 +506,10 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   const r = await api(`/manage/organizations/${o.id}`, 'DELETE', { reason, confirmName: o.name });
                   if (!r.ok) return errOf(r.data as Json);
                   setMsg('اتحذفت المنشأة.');
-                  void load();
+                  setLeaving((prev) => [...prev, o.id]);
+                  // The row fades first, then the list is read again; deleting on top of the fade would take the row
+                  // away before the eye had caught which row it was.
+                  rowTimers.current.push(window.setTimeout(() => void load(), 180));
                   return '';
                 }}
               />
@@ -371,6 +530,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   <div key={b.id} style={{ border: '1px solid #e3e9ec', borderRadius: 8, padding: 8, marginBottom: 8 }}>
                     <p>
                       <strong>{b.name}</strong> · {b.village.nameAr} · {b.addressLine} · {b.isActive ? 'مفعّل' : 'غير مفعّل'}
+                      {' · '}واتساب: {b.whatsappEnabled === false ? 'مقفول' : b.whatsappNumber ? b.whatsappNumber : 'تليفون الفرع'}
                     </p>
                     <div className="result-meta">
                       <EditBtn
@@ -379,6 +539,11 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                           { key: 'name', label: 'اسم الفرع', value: b.name },
                           { key: 'addressLine', label: 'العنوان', value: b.addressLine },
                           { key: 'phone', label: 'التليفون', value: b.phone },
+                          {
+                            key: 'whatsappNumber',
+                            label: 'رقم واتساب (فاضي = تليفون الفرع لو موبايل)',
+                            value: b.whatsappNumber ?? '',
+                          },
                           { key: 'directions', label: 'الوصف/الاتجاهات', value: b.directions },
                           { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' },
                         ]}
@@ -392,6 +557,21 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                           return '';
                         }}
                       />{' '}
+                      {/* «واتساب»: the switch that hides the branch's WhatsApp buttons everywhere it appears. */}
+                      <button
+                        type="button"
+                        style={{ fontSize: 12, padding: '4px 8px' }}
+                        onClick={async () => {
+                          const r = await api(`/manage/organizations/${o.id}/branches/${b.id}`, 'PATCH', {
+                            whatsappEnabled: b.whatsappEnabled === false,
+                          });
+                          if (!r.ok) return setMsg(errOf(r.data as Json));
+                          setMsg(b.whatsappEnabled === false ? 'زرار الواتساب رجع يظهر.' : 'زرار الواتساب اتقفل للفرع ده.');
+                          void load();
+                        }}
+                      >
+                        {b.whatsappEnabled === false ? 'شغّل واتساب' : 'اقفل واتساب'}
+                      </button>{' '}
                       <DeleteBtn
                         small
                         name={b.name}
@@ -404,7 +584,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                         }}
                       />
                     </div>
-                    <BranchServices branch={b} medSvcs={medSvcs} doctors={doctors} reload={load} setMsg={setMsg} />
+                    <BranchServices branch={b} placeType={o.type} medSvcs={medSvcs} doctors={doctors} reload={load} setMsg={setMsg} />
                   </div>
                 ))}
                 <AddBranch orgId={o.id} villages={allVillages} reload={load} setMsg={setMsg} />
@@ -672,9 +852,9 @@ export function BookingAcceptance({ org, reload, setMsg }: { org: Org; reload: (
       </button>
       <span className="hint">
         {auto
-          ? 'المريض بياخد ميعاد مؤكد على طول.'
+          ? 'المريض بياخد ميعاد مؤكد على طول، من المواعيد اللي العيادة نشرتها.'
           : confirm
-            ? 'المريض بيبعت طلب، والاستقبال يأكد الميعاد.'
+            ? 'المريض مش هيشوف ميعاد: هيختار اليوم بس، والاستقبال لازم يأكد الميعاد، ولحد ما يأكده الحجز مش مؤكد.'
             : modes.length
               ? 'الخدمات مختلفة دلوقتي: فيه خدمات بتتأكد فورًا وفيه بتستنى تأكيد. اختار واحد يطبق على كل الخدمات.'
               : 'مفيش خدمة بتستقبل حجز على المنشأة دي.'}
@@ -924,18 +1104,21 @@ export function AddBranch({
 
 export function BranchServices({
   branch,
+  placeType,
   medSvcs,
   doctors,
   reload,
   setMsg,
 }: {
   branch: Branch;
+  /** The facility's type: a laboratory's service is «تواصل مع المعمل», not «تواصل مع العيادة». */
+  placeType?: string | null;
   medSvcs: MedSvc[];
   doctors: Doctor[];
   reload: () => void;
   setMsg: (m: string) => void;
 }) {
-  const [f, setF] = useState({ medicalServiceId: '', doctorId: '', bookingMode: 'REQUEST', price: '', durationMinutes: '' });
+  const [f, setF] = useState({ medicalServiceId: '', doctorId: '', bookingMode: 'DIRECT', price: '', durationMinutes: '' });
   return (
     <div style={{ marginRight: 8 }}>
       <p>
@@ -945,7 +1128,7 @@ export function BranchServices({
         <p key={s.id}>
           · {s.medicalService.nameAr}
           {s.doctor ? ` · د. ${doctorName(s.doctor.fullName)}` : ''} · {s.price !== null ? formatPrice(s.price, s.currency) : 'بدون سعر'} ·{' '}
-          {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode} · {s.isActive ? 'مفعّلة' : 'موقوفة'} · حجوزات: {s._count.bookings}
+          {bookingModeLabelAr(s.bookingMode, placeType)} · {s.isActive ? 'مفعّلة' : 'موقوفة'} · حجوزات: {s._count.bookings}
           {s.price !== null && (
             <>
               {' '}
@@ -970,8 +1153,15 @@ export function BranchServices({
           </button>{' '}
           <EditBtn
             small
+            clearable={['price']}
             fields={[
-              { key: 'bookingMode', label: 'طريقة الحجز', value: s.bookingMode, type: 'select', options: Object.entries(BOOKING_MODE_AR) },
+              {
+                key: 'bookingMode',
+                label: 'طريقة الحجز',
+                value: s.bookingMode,
+                type: 'select',
+                options: Object.keys(BOOKING_MODE_AR).map((k) => [k, bookingModeLabelAr(k, placeType)] as [string, string]),
+              },
               {
                 key: 'doctorId',
                 label: 'الطبيب',
@@ -985,6 +1175,8 @@ export function BranchServices({
             ]}
             onSave={async (c, reason) => {
               const body: Record<string, unknown> = { ...c };
+              // Empty box = remove the price. The API reads null as «مفيش سعر», and a missing key as «متغيّرش».
+              if (body.price === '') body.price = null;
               if (typeof body.doctorId === 'string' && body.doctorId === '__none') {
                 delete body.doctorId;
                 body.clearDoctor = true;
@@ -1110,6 +1302,81 @@ export function QueueSwitch({ org, reload, setMsg }: { org: Org; reload: () => v
         {on
           ? 'الاستقبال بيحرّك الحالة بضغطة، والمريض بيشوف دوره. لو المفتاح العام مقفول، الشاشة هتفضل مقفولة للكل.'
           : 'مقفول: مفيش شاشة طابور ولا ترتيب للمريض عند العيادة دي.'}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * «تذكير المتابعة» for one clinic: whether this clinic may put a follow-up reminder on a finished visit.
+ *
+ * Closed until it is opened here — the trial clinics first. The platform switch VISIT_FOLLOW_UP sits above it.
+ */
+export function FollowUpsSwitch({ org, reload, setMsg }: { org: Org; reload: () => void; setMsg: (m: string) => void }) {
+  const on = org.followUpsEnabled === true;
+  const [busy, setBusy] = useState(false);
+  async function flip() {
+    setBusy(true);
+    const r = await api(`/manage/organizations/${org.id}/follow-ups`, 'PATCH', { enabled: !on });
+    setBusy(false);
+    if (!r.ok) {
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setMsg(
+      on
+        ? 'اتقفل تذكير المتابعة للعيادة دي: مفيش تذكيرات جديدة، واللي متسجل مش هيتبعت.'
+        : 'اتفتح تذكير المتابعة للعيادة دي. اتأكد إن مفتاح «تذكير المتابعة» العام مفتوح كمان من «المفاتيح والمساحات».',
+    );
+    reload();
+  }
+  return (
+    <div className="queue-switch" data-follow-ups-switch={org.id}>
+      <strong>تذكير المتابعة:</strong>
+      <button type="button" disabled={busy} aria-pressed={on} className={on ? 'chip on' : 'chip'} onClick={() => void flip()}>
+        {on ? 'مفتوح للعيادة دي' : 'مقفول'}
+      </button>
+      <span className="hint">
+        {on ? 'الدكتور يحدد بعد كام يوم، والمريض بيوصله تذكير مجاني على إشعارات المتصفح.' : 'مقفول: مفيش تذكيرات متابعة عند العيادة دي.'}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * «مرفقات الزيارة» for one clinic: whether this clinic may file a prescription, a lab result or a scan against a visit.
+ *
+ * Closed for every clinic until it is opened here — the trial clinics first. The platform switch VISIT_ATTACHMENTS sits
+ * above it, and the panel says so plainly: opening this one on its own shows nothing until that one is open too.
+ */
+export function AttachmentsSwitch({ org, reload, setMsg }: { org: Org; reload: () => void; setMsg: (m: string) => void }) {
+  const on = org.attachmentsEnabled === true;
+  const [busy, setBusy] = useState(false);
+  async function flip() {
+    setBusy(true);
+    const r = await api(`/manage/organizations/${org.id}/attachments`, 'PATCH', { enabled: !on });
+    setBusy(false);
+    if (!r.ok) {
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setMsg(
+      on
+        ? 'اتقفلت مرفقات الزيارة للعيادة دي: مفيش رفع ولا تنزيل، والمرفقات المحفوظة مش بتتقرأ.'
+        : 'اتفتحت مرفقات الزيارة للعيادة دي. اتأكد إن مفتاح «مرفقات الزيارة» العام مفتوح كمان من «المفاتيح والمساحات».',
+    );
+    reload();
+  }
+  return (
+    <div className="queue-switch" data-attachments-switch={org.id}>
+      <strong>مرفقات الزيارة:</strong>
+      <button type="button" disabled={busy} aria-pressed={on} className={on ? 'chip on' : 'chip'} onClick={() => void flip()}>
+        {on ? 'مفتوحة للعيادة دي' : 'مقفولة'}
+      </button>
+      <span className="hint">
+        {on
+          ? 'الدكتور والاستقبال يرفعوا روشتة أو تحاليل أو أشعة على الزيارة، والعيادة دي بس هي اللي تشوفها.'
+          : 'مقفولة: مفيش رفع ولا عرض لمرفقات الزيارة عند العيادة دي.'}
       </span>
     </div>
   );

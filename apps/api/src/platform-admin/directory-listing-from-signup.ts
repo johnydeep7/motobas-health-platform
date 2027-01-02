@@ -119,7 +119,7 @@ export async function publishSignupListing(
         where: { isActive: true },
         orderBy: { name: 'asc' },
         take: 1,
-        select: { addressLine: true, phone: true, village: { select: { nameAr: true } } },
+        select: { id: true, addressLine: true, phone: true, village: { select: { nameAr: true } } },
       },
     },
   });
@@ -173,6 +173,9 @@ export async function publishSignupListing(
       where: { id: match.id },
       data: {
         organizationId,
+        // The place is this branch: a facility that signs up with one branch is that one, and naming it here is what
+        // keeps a second branch added later from changing what this page answers.
+        branchId: branch?.id ?? null,
         ...verified,
         // The owner's own registration fills what the public sources never had; nothing it does have is overwritten.
         ...(match.phone ? {} : branch?.phone ? { phone: branch.phone } : {}),
@@ -194,6 +197,7 @@ export async function publishSignupListing(
       // The listing belongs to the facility from its first row: without this the place page cannot offer its owner
       // the page, the card cannot read its photos or next slot, and a second approval would list the place again.
       organizationId,
+      branchId: branch?.id ?? null,
       key: `signup-${kind.toLowerCase()}-${organizationId.slice(0, 8)}`,
       kind,
       nameAr: org.name.trim().slice(0, 200),

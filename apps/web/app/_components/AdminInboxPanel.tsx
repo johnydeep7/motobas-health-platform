@@ -29,7 +29,12 @@ type Row = {
   createdAt: string;
 };
 type Counts = { byStatus: Record<string, number>; byKind: Record<string, number>; new: number };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const PARTNER: Record<string, string> = {
   CLINIC: 'عيادة',
@@ -72,28 +77,38 @@ export default function AdminInboxPanel({ call }: { call: Call }) {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [noteFor, setNoteFor] = useState<string | null>(null);
+  // A message that was just deleted stays for the length of one fade, so the row leaves instead of the list blinking
+  // away under the hand that deleted it.
+  const [leaving, setLeaving] = useState<string[]>([]);
   const [note, setNote] = useState('');
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const query = new URLSearchParams();
-    if (kind) query.set('kind', kind);
-    if (status) query.set('status', status);
-    if (q.trim()) query.set('q', q.trim());
-    const r = await call(`/manage/inbox${query.size ? `?${query.toString()}` : ''}`);
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب الرسائل. جرّب تحديث الصفحة.');
-      return;
-    }
-    const data = r.data as { items?: Row[]; counts?: Counts };
-    setRows(data.items ?? []);
-    if (data.counts) setCounts(data.counts);
-  }, [call, kind, status, q]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      const query = new URLSearchParams();
+      if (kind) query.set('kind', kind);
+      if (status) query.set('status', status);
+      if (q.trim()) query.set('q', q.trim());
+      const r = await call(`/manage/inbox${query.size ? `?${query.toString()}` : ''}`, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!r.ok) {
+        setErr('مقدرتش أجيب الرسائل. جرّب تحديث الصفحة.');
+        return;
+      }
+      const data = r.data as { items?: Row[]; counts?: Counts };
+      setRows(data.items ?? []);
+      if (data.counts) setCounts(data.counts);
+    },
+    [call, kind, status, q],
+  );
 
+  // The desk moves between panels all day, so this one is unmounted often and its read can still be in flight.
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   async function setRowStatus(row: Row, next: string) {
@@ -177,7 +192,7 @@ export default function AdminInboxPanel({ call }: { call: Call }) {
 
       <div className="facility-admin-list">
         {rows.map((row) => (
-          <article className="facility-admin-row" key={row.id}>
+          <article className={`facility-admin-row${leaving.includes(row.id) ? ' is-leaving' : ''}`} key={row.id}>
             <div className="facility-row-main">
               <strong>{row.name}</strong>
               <span className="facility-badge">{row.kind === 'PARTNER' ? 'شريك' : 'تواصل'}</span>
@@ -260,6 +275,9 @@ export default function AdminInboxPanel({ call }: { call: Call }) {
                   const r = await call(`/manage/inbox/${row.id}`, 'DELETE', { confirmReference: row.reference, reason });
                   if (!r.ok) return 'الرسالة ما اتحذفتش. جرّب تاني.';
                   setMsg(`الرسالة ${row.reference} اتحذفت نهائي.`);
+                  setLeaving((prev) => [...prev, row.id]);
+                  // The row fades first, then the list is read again without it.
+                  await new Promise((done) => window.setTimeout(done, 180));
                   await load();
                   return '';
                 }}

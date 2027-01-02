@@ -1,14 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { arabicDigits } from '../_lib/digits';
 import { serverErrorText } from '../_lib/server-error';
-import { phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
+import { phoneDisplay, phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
+import { renderWhatsappMessage, WHATSAPP_TEMPLATE_DEFAULTS } from '@motobas/contracts';
+import type { WhatsappTemplates } from '../_lib/whatsapp-client';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
 import { relativeDayLabel } from '../_lib/cairo';
 import DateField from './DateField';
 import QRCode from 'qrcode';
 import { doctorName } from '../_lib/names';
+import VisitFollowUpControl from './VisitFollowUpControl';
+import VisitAttachmentsPanel from './VisitAttachmentsPanel';
+import { useConfirm } from '../_lib/use-confirm';
 
 /**
  * «شاشة اليوم»: the first thing reception sees when the panel opens.
@@ -57,7 +61,12 @@ type Slot = {
   holdBookingId?: string | null;
 };
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
 
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 const dayKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d);
@@ -68,14 +77,23 @@ export default function TodayPanel({
   organizationId,
   branchId,
   clinicName,
+  clinicPhone = null,
+  whatsapp = WHATSAPP_TEMPLATE_DEFAULTS,
   canConfirm = false,
   factsOpen = false,
+  followUpsOpen = false,
+  attachmentsOpen = false,
+  patientCodesOpen = false,
   onChanged,
 }: {
   call: Call;
   organizationId: string;
   branchId: string;
   clinicName: string;
+  /** «واتساب»: the clinic's own phone, printed in the message when the patient needs to call back. */
+  clinicPhone?: string | null;
+  /** «واتساب»: the four messages the panel writes. The shipped ones show until the read lands. */
+  whatsapp?: WhatsappTemplates;
   /** Confirming a request is a desk action: owner, manager and reception hold it, a doctor does not. */
   canConfirm?: boolean;
   /**
@@ -85,6 +103,19 @@ export default function TodayPanel({
    * same way the public booking page hides it.
    */
   factsOpen?: boolean;
+  /** «تذكير المتابعة»: whether the platform's switch is open. The clinic's own switch is the server's answer. */
+  followUpsOpen?: boolean;
+  /**
+   * «مرفقات الزيارة»: whether the platform's switch is open. The clinic's own switch is decided by the server when the
+   * panel asks for the visit's files, so a clinic that has not been opened sees one clear line instead of a button that
+   * would fail.
+   */
+  attachmentsOpen?: boolean;
+  /**
+   * «كود للمريض» opens only when the platform opened `PATIENT_ACCOUNT`. The server refuses the call either way, and a
+   * button that can only fail is worse than no button: the desk presses it all day.
+   */
+  patientCodesOpen?: boolean;
   /** The list behind the day screen reloads from the same event, so both views agree after an action. */
   onChanged?: () => void;
 }) {
@@ -100,6 +131,14 @@ export default function TodayPanel({
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [busyId, setBusyId] = useState('');
+
+  /** «تذكير المتابعة»: the visit whose reminder is open under the list, and nothing else. */
+  const [followUpFor, setFollowUpFor] = useState('');
+
+  const { confirm, dialog } = useConfirm();
+
+  /** «مرفقات الزيارة»: the visit whose files are open under the list, and nothing else. */
+  const [attachFor, setAttachFor] = useState('');
   const [picker, setPicker] = useState<{ booking: DayBooking; date: string; slots: Slot[]; loading: boolean } | null>(null);
   // out or written down: the server keeps only its hash.
   // The six digits reception shows for the booking in front of it, and the QR the patient can scan instead of typing.
@@ -111,10 +150,11 @@ export default function TodayPanel({
   const selected = days.find((d) => d.offset === offset) ?? days[1];
 
   const load = useCallback(
-    async (date: string) => {
+    async (date: string, signal?: AbortSignal) => {
       setLoading(true);
       try {
-        const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/day?date=${date}`);
+        const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/day?date=${date}`, 'GET', undefined, signal);
+        if (signal?.aborted) return;
         if (r.ok) setReport(r.data as unknown as DayReport);
         else {
           setReport(null);
@@ -132,14 +172,14 @@ export default function TodayPanel({
     [branchId, call, organizationId],
   );
 
+  // The desk leaves this panel for another all day: the day it was reading is not worth an answer once it is gone.
   useEffect(() => {
-    void load(selected.key);
+    const controller = new AbortController();
+    void load(selected.key, controller.signal);
+    return () => controller.abort();
   }, [load, selected.key]);
 
   const act = async (b: DayBooking, action: 'check-in' | 'no-show' | 'complete') => {
-    if (action === 'no-show' && !window.confirm(`تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`)) return;
-    // Closing a visit is the moment it lands in the clinic's reports, so it asks first like the other two actions.
-    if (action === 'complete' && !window.confirm(`تأكيد إن زيارة ${b.patientNameSnapshot} خلصت؟`)) return;
     setBusyId(b.id);
     setMsg('');
     const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/${b.id}/${action}`, 'POST');
@@ -208,21 +248,36 @@ export default function TodayPanel({
     onChanged?.();
   };
 
-  const reminder = (b: DayBooking) => {
+  /**
+   * «واتساب»: the words the desk sends, from the panel's templates rather than typed into this file.
+   *
+   * The confirmation and the reminder are one tap each: WhatsApp opens on the clinic's own phone with the message
+   * written, and the desk presses send. Nothing is sent by the platform, so there is no account, no credit and no
+   * message that can arrive from a number the patient does not know.
+   */
+  const messageFor = (b: DayBooking, key: 'deskConfirm' | 'deskReminder') => {
     const when = b.confirmedStartAt
-      ? timeOnly.format(new Date(b.confirmedStartAt))
+      ? `${dayLabel(selected.key, offset)} · ${timeOnly.format(new Date(b.confirmedStartAt))}`
       : b.preferredStartAt
         ? timeOnly.format(new Date(b.preferredStartAt))
         : '';
-    return `تذكير بميعادك في ${clinicName}. رقم الحجز: ${b.publicReference}.${when ? ` الميعاد: ${when}.` : ''}`;
+    return renderWhatsappMessage(whatsapp[key], {
+      clinic: clinicName,
+      name: b.patientNameSnapshot,
+      reference: b.publicReference,
+      when,
+      service: b.service ?? '',
+      phone: clinicPhone ? phoneDisplay(clinicPhone) : '',
+    });
   };
+  const reminder = (b: DayBooking) => messageFor(b, 'deskReminder');
+  const confirmation = (b: DayBooking) => messageFor(b, 'deskConfirm');
 
   /**
    * «حساب المريض»: the desk confirms that the number on this visit belongs to the person in front of it. The visit is
    * the proof: the server reads the number off this booking, so a confirmation cannot land on somebody else by a typo.
    */
   const verifyAccount = async (b: DayBooking) => {
-    if (!window.confirm(`تأكيد إن رقم ${b.patientNameSnapshot} بتاع حساب المريض ده؟ المريض لازم يكون قدامك.`)) return;
     setBusyId(b.id);
     setMsg('');
     const r = await call(`/organizations/${organizationId}/branches/${branchId}/patient-account/verify`, 'POST', { bookingId: b.id });
@@ -244,14 +299,18 @@ export default function TodayPanel({
    * desk needs to know who is standing there, not what the doctor wrote.
    */
   const issuePatientCode = async (b: DayBooking) => {
-    if (!window.confirm(`نطلع كود لـ ${b.patientNameSnapshot}؟ المريض لازم يكون قدامك ومعه رقمه.`)) return;
     setBusyId(b.id);
     setMsg('');
     setPatientCode(null);
     const r = await call(`/organizations/${organizationId}/branches/${branchId}/patient-code`, 'POST', { bookingId: b.id });
     setBusyId('');
     if (!r.ok) {
-      setMsg('مقدرناش نطلع الكود دلوقتي. جرّب تاني.');
+      // A refused code is either a closed feature or a booking that cannot take one; neither is worth a retry.
+      setMsg(
+        r.status === 403 || r.status === 404
+          ? 'ميزة «كود المريض» مقفولة دلوقتي. مش محتاج تجرّب تاني — كلّم إدارة ميعاد لو محتاجها.'
+          : 'مقدرناش نطلع الكود دلوقتي. جرّب تاني.',
+      );
       return;
     }
     const data = r.data as { code?: string; expiresAt?: string; qrPayload?: string; patientName?: string };
@@ -393,30 +452,102 @@ export default function TodayPanel({
         </button>
       )}
       {(b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && (
-        <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'complete')}>
+        <button
+          type="button"
+          disabled={busyId === b.id}
+          onClick={() =>
+            confirm({
+              title: `تأكيد إن زيارة ${b.patientNameSnapshot} خلصت؟`,
+              description: 'الزيارة هتتقفل وتنزل في تقارير العيادة، ومش هترجع مفتوحة تاني.',
+              confirmLabel: 'أيوة، خلصت',
+              cancelLabel: 'سيبها',
+              onConfirm: () => act(b, 'complete'),
+            })
+          }
+        >
           تمت الزيارة
         </button>
       )}
       {(b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && (
-        <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'no-show')}>
+        <button
+          type="button"
+          disabled={busyId === b.id}
+          onClick={() =>
+            confirm({
+              title: `تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`,
+              description: 'الحجز هيتسجل غياب، ودوره هيمشي للي بعده.',
+              confirmLabel: 'أيوة، ماحضرش',
+              cancelLabel: 'سيبها',
+              danger: true,
+              onConfirm: () => act(b, 'no-show'),
+            })
+          }
+        >
           لم يحضر
         </button>
       )}
       <a className="chip" href={phoneTel(b.patientPhoneSnapshot)}>
         اتصل
       </a>
+      {/* «ابعت تأكيد واتساب»: the confirmation a patient is waiting for, written and ready to send. It sits on a
+          booking that is actually confirmed, so the desk never confirms a request by WhatsApp before confirming it. */}
+      {phoneIsMobile(b.patientPhoneSnapshot) && b.status === 'CONFIRMED' && (
+        <a
+          className="chip"
+          href={whatsappTo(b.patientPhoneSnapshot, confirmation(b))}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-wa-confirm
+        >
+          ابعت تأكيد واتساب
+        </a>
+      )}
       {phoneIsMobile(b.patientPhoneSnapshot) && (primary || ['PENDING', 'CONFIRMED'].includes(b.status)) && (
-        <a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminder(b))} target="_blank" rel="noopener noreferrer">
+        <a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminder(b))} target="_blank" rel="noopener noreferrer" data-wa-remind>
           تذكير
         </a>
       )}
       {canConfirm && b.account?.exists && !b.account.verified && (
-        <button type="button" disabled={busyId === b.id} onClick={() => void verifyAccount(b)}>
+        <button
+          type="button"
+          disabled={busyId === b.id}
+          onClick={() =>
+            confirm({
+              title: `تأكيد إن رقم ${b.patientNameSnapshot} بتاع حساب المريض ده؟`,
+              description: 'المريض لازم يكون قدامك. التأكيد بيربط زياراته بملفه.',
+              confirmLabel: 'أيوة، اتأكد',
+              cancelLabel: 'سيبها',
+              onConfirm: () => verifyAccount(b),
+            })
+          }
+        >
           تأكيد حساب المريض
         </button>
       )}
-      {canConfirm && (
-        <button type="button" disabled={busyId === b.id} onClick={() => void issuePatientCode(b)}>
+      {followUpsOpen && b.status === 'COMPLETED' && (
+        <button type="button" onClick={() => setFollowUpFor(followUpFor === b.id ? '' : b.id)}>
+          {followUpFor === b.id ? 'إغلاق المتابعة' : 'متابعة'}
+        </button>
+      )}
+      {attachmentsOpen && ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(b.status) && (
+        <button type="button" onClick={() => setAttachFor(attachFor === b.id ? '' : b.id)}>
+          {attachFor === b.id ? 'إغلاق المرفقات' : 'المرفقات'}
+        </button>
+      )}
+      {canConfirm && patientCodesOpen && (
+        <button
+          type="button"
+          disabled={busyId === b.id}
+          onClick={() =>
+            confirm({
+              title: `نطلع كود لـ ${b.patientNameSnapshot}؟`,
+              description: 'المريض لازم يكون قدامك ومعه رقمه.',
+              confirmLabel: 'أيوة، اطلع الكود',
+              cancelLabel: 'سيبها',
+              onConfirm: () => issuePatientCode(b),
+            })
+          }
+        >
           كود للمريض
         </button>
       )}
@@ -451,7 +582,7 @@ export default function TodayPanel({
       )}
       {awaitingCode.length > 0 && (
         <div className="manage-message today-codes" aria-label="أكواد التحقق">
-          <strong>أكواد تحقق من المريض ({arabicDigits(awaitingCode.length)})</strong>
+          <strong>أكواد تحقق من المريض ({awaitingCode.length})</strong>
           <p>
             الكود هنا بيتأكد إن الرقم بتاع المريض صح، مش بيأكد الحجز نفسه. الحجز المؤكد مؤكد بالفعل من أول ما اتحجز، والطلب بيفضل طلب لحد ما
             تقبله. اكتب الكود اللي وصل، أو ارفض لو مفيش رسالة.
@@ -543,11 +674,11 @@ export default function TodayPanel({
           <p className="today-totals" role="status">
             {(report?.totals?.activeBookings ?? 0) === 0
               ? 'مفيش حجوزات النهارده'
-              : `${arabicDigits(report?.totals?.activeBookings ?? 0)} حجز في اليوم ده`}
-            {byStatus.CHECKED_IN ? ` · وصل ${arabicDigits(byStatus.CHECKED_IN)}` : ''}
-            {byStatus.PENDING ? ` · مستني تأكيد ${arabicDigits(byStatus.PENDING)}` : ''}
-            {byStatus.COMPLETED ? ` · خلصوا ${arabicDigits(byStatus.COMPLETED)}` : ''}
-            {byStatus.NO_SHOW ? ` · ماجوش ${arabicDigits(byStatus.NO_SHOW)}` : ''}
+              : `${report?.totals?.activeBookings ?? 0} حجز في اليوم ده`}
+            {byStatus.CHECKED_IN ? ` · وصل ${byStatus.CHECKED_IN}` : ''}
+            {byStatus.PENDING ? ` · مستني تأكيد ${byStatus.PENDING}` : ''}
+            {byStatus.COMPLETED ? ` · خلصوا ${byStatus.COMPLETED}` : ''}
+            {byStatus.NO_SHOW ? ` · ماجوش ${byStatus.NO_SHOW}` : ''}
           </p>
           {next && (
             <article className="result-card result-card-focus" data-booking={next.id}>
@@ -583,6 +714,21 @@ export default function TodayPanel({
                       {b.patientPhoneSnapshot} · {b.publicReference}
                     </p>
                     {actions(b, false)}
+                    {followUpFor === b.id ? (
+                      <VisitFollowUpControl
+                        call={call}
+                        base={`/organizations/${organizationId}/branches/${branchId}/bookings/${b.id}/follow-up`}
+                        defaultDays={14}
+                        onClose={() => setFollowUpFor('')}
+                      />
+                    ) : null}
+                    {attachFor === b.id ? (
+                      <VisitAttachmentsPanel
+                        call={call}
+                        base={`/organizations/${organizationId}/branches/${branchId}/bookings/${b.id}/attachments`}
+                        onClose={() => setAttachFor('')}
+                      />
+                    ) : null}
                   </article>
                 );
               })}
@@ -598,6 +744,7 @@ export default function TodayPanel({
           )}
         </>
       )}
+      {dialog}
     </div>
   );
 }

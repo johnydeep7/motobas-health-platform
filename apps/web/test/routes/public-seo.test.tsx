@@ -8,6 +8,8 @@ import HomePage, { generateMetadata as homeMetadata } from '../../app/page';
 import { metadata as searchMetadata } from '../../app/search/page';
 import robots from '../../app/robots';
 import sitemap from '../../app/sitemap';
+import RegisterClinicLayout, { metadata as registerClinicMetadata } from '../../app/register-clinic/layout';
+import { generateMetadata as trustMetadata } from '../../app/trust/page';
 import { mockFetch } from '../helpers/fetch';
 
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
@@ -238,6 +240,26 @@ describe('the search results page', () => {
   });
 });
 
+describe('the two pages that had no canonical of their own', () => {
+  it('gives the clinic sign-up page its own title, description and canonical', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    expect(registerClinicMetadata.alternates?.canonical).toBe(`${SITE}/register-clinic`);
+    expect(String(registerClinicMetadata.description)).toContain('سجّل');
+    // It used to inherit the site's own description, which is what made it and /trust read the same in a result.
+    expect(String(registerClinicMetadata.description)).not.toContain('ابحث عن الأطباء والعيادات');
+    // The layout only exists to carry that head; it wraps the page and changes nothing else.
+    expect(RegisterClinicLayout({ children: null })).toBeNull();
+  });
+
+  it('gives the trust page a description and a canonical beside its title', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    mockFetch(() => ({ body: { texts: {} } }));
+    const meta = await trustMetadata();
+    expect(meta.alternates?.canonical).toBe(`${SITE}/trust`);
+    expect(String(meta.description)).toContain('مطوبس');
+  });
+});
+
 describe('robots and the sitemap', () => {
   it('points crawlers at the sitemap and keeps only private screens out', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
@@ -260,6 +282,14 @@ describe('robots and the sitemap', () => {
     const byUrl = new Map(entries.map((e) => [e.url, e]));
     expect(byUrl.get(`${SITE}/clinic/b1`)?.lastModified).toBeInstanceOf(Date);
     expect(byUrl.get(`${SITE}/directory/place/l1`)?.changeFrequency).toBe('monthly');
+  });
+
+  it('lists a doctor page, which was reachable from a clinic but never in the sitemap', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'false');
+    mockFetch((url) => (url.endsWith('/directory/doctor-pages') ? { body: { items: [{ id: 'd1' }] } } : { body: {} }));
+    const entries = await sitemap();
+    expect(entries.map((e) => e.url)).toContain(`${SITE}/doctor/d1`);
   });
 
   it('lists a place whose speciality nobody has set, the same one the directory page draws', async () => {

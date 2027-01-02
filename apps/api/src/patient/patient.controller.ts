@@ -1,10 +1,12 @@
-import { Body, Controller, Delete, Get, Header, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Post, Put, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { randomBytes } from 'node:crypto';
 import { clientIp } from '../common/client-ip';
 import { SessionAuthGuard, AuthenticatedRequest } from '../auth/guards/session-auth.guard';
 import { AuthService } from '../auth/auth.service';
 import { PatientService } from './patient.service';
+import { MedicalRecordService } from '../medical-record/medical-record.service';
+import { SaveMedicalRecordDto } from '../medical-record/medical-record.dto';
 
 const COOKIE_NAME = 'motobas_session';
 
@@ -16,6 +18,7 @@ const COOKIE_NAME = 'motobas_session';
 export class PatientController {
   constructor(
     private readonly patients: PatientService,
+    private readonly medical: MedicalRecordService,
     private readonly auth: AuthService,
   ) {}
 
@@ -53,6 +56,25 @@ export class PatientController {
   @Header('Cache-Control', 'no-store')
   record(@Req() req: AuthenticatedRequest) {
     return this.patients.record(req.authUser!.id);
+  }
+
+  /**
+   * «الملف الطبي»: what this patient wrote about their own health — blood type, allergies, long-term conditions and the
+   * rest of the owner's questions. It is theirs to fill and theirs to read; a doctor reaches it only through a visit of
+   * his own, and reception never reaches it at all.
+   */
+  @UseGuards(SessionAuthGuard)
+  @Get('medical-record')
+  @Header('Cache-Control', 'no-store')
+  medicalRecord(@Req() req: AuthenticatedRequest) {
+    return this.medical.patientRecord(req.authUser!.id);
+  }
+
+  @UseGuards(SessionAuthGuard)
+  @Put('medical-record')
+  @Header('Cache-Control', 'no-store')
+  saveMedicalRecord(@Req() req: AuthenticatedRequest, @Body() body: SaveMedicalRecordDto) {
+    return this.medical.savePatientRecord(req.authUser!.id, body ?? { values: {} });
   }
 
   /** Closing the account. The visits stay with the clinics that recorded them; this removes the login. */

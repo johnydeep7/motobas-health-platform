@@ -39,6 +39,7 @@ function staffApi(overrides: (url: string, init?: RequestInit) => { status?: num
     if (override) return override;
     if (url.endsWith('/public/features')) return { body: { switches: {} } };
     if (url.endsWith('/auth/me')) return { status: 401, body: {} };
+    if (url.includes('/bookings/organizations/') && url.includes('/waitlist')) return { body: { items: [] } };
     if (url.includes('/bookings/organizations/')) return { body: { bookings: [booking] } };
     if (url.includes('/doctors')) return { body: [] };
     return { body: {} };
@@ -73,6 +74,13 @@ describe('staff page, who is at the desk', () => {
     expect(await screen.findByRole('button', { name: 'مواعيد النهاردة' })).toBeInTheDocument();
     // The branch picker carries the clinic and the role the account holds there.
     expect(screen.getByRole('option', { name: /عيادة النور \(استقبال\)/ })).toBeInTheDocument();
+    // The title and the branch picker are one block. On a desk screen that block is the first row of the column the
+    // cards sit in, so it has to move with them: a title left at the page's own width starts somewhere else than the
+    // cards under it, and that is what made the desk look pinned to the list instead of centred on the screen.
+    const title = screen.getByRole('heading', { name: 'مواعيد النهاردة' });
+    const head = title.closest('.staff-head');
+    expect(head).not.toBeNull();
+    expect(head?.contains(screen.getByRole('combobox'))).toBe(true);
     const sent = api.calls.find((c) => c.url.endsWith('/auth/login'));
     expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ identifier: 'desk@clinic.test' });
   });
@@ -87,6 +95,48 @@ describe('staff page, who is at the desk', () => {
     // The one thing it must not do is ask for bookings it has no branch for, or blame the request.
     expect(api.calls.some((c) => c.url.includes('/bookings/organizations/'))).toBe(false);
     expect(screen.queryByText('مقدرناش نحمّل الحجوزات.')).toBeNull();
+  });
+
+  it('opens the clinic for a receptionist who works across all its branches', async () => {
+    resetNav();
+    const api = staffApi((url) => {
+      if (url.endsWith('/auth/me')) {
+        return { body: { csrfToken: 'csrf', user: { memberships: [{ ...membership, branchId: null, branchName: null }] } } };
+      }
+      if (url.endsWith('/organizations/org1')) {
+        return {
+          body: {
+            branches: [
+              { id: 'br1', name: 'الفرع الرئيسي' },
+              { id: 'br2', name: 'فرع تاني' },
+            ],
+          },
+        };
+      }
+      return undefined;
+    });
+    render(<StaffPage />);
+
+    // A membership with no branch is the whole clinic, not an account that was never linked.
+    await waitFor(() => expect(api.calls.some((c) => c.url.includes('/bookings/organizations/org1/branches/br1'))).toBe(true));
+    expect(screen.queryByRole('heading', { name: 'الحساب مش مربوط بأي مكان' })).toBeNull();
+    // The clinic's branches are in the picker, so the desk can move between them.
+    await waitFor(() => expect(screen.getByRole('option', { name: /فرع تاني/ })).toBeInTheDocument());
+  });
+
+  it('still says the account is not linked when the clinic it belongs to has no branch to open', async () => {
+    resetNav();
+    const api = staffApi((url) => {
+      if (url.endsWith('/auth/me')) {
+        return { body: { csrfToken: 'csrf', user: { memberships: [{ ...membership, branchId: null, branchName: null }] } } };
+      }
+      if (url.endsWith('/organizations/org1')) return { body: { branches: [] } };
+      return undefined;
+    });
+    render(<StaffPage />);
+
+    expect(await screen.findByRole('heading', { name: 'الحساب مش مربوط بأي مكان' })).toBeInTheDocument();
+    expect(api.calls.some((c) => c.url.includes('/bookings/organizations/'))).toBe(false);
   });
 
   it('sends a doctor to his own screen instead of the desk’s booking list', async () => {

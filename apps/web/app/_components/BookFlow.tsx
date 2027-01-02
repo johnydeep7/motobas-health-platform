@@ -1,5 +1,6 @@
 'use client';
 
+import BookingModeNote from './BookingModeNote';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -20,7 +21,7 @@ import { saveBookingHere } from '../_lib/saved-booking';
 import AddToCalendar from './AddToCalendar';
 import PatientReminders from './PatientReminders';
 import TurnstileGate from './TurnstileGate';
-import { addressMapLink } from '../_lib/clinic';
+import { addressMapLink, whatsappShareLink } from '../_lib/clinic';
 import { formatPrice } from '../_lib/facility';
 import { BOOKED_EVENT } from './InstallPrompt';
 import { track } from '../_lib/track';
@@ -30,6 +31,9 @@ import SiteHeader from './SiteHeader';
 import { PlaceName } from '../_lib/place-name';
 import { textReader, type SiteTexts } from '../_lib/texts';
 import BookingPass from './BookingPass';
+import BookingPrint from './BookingPrint';
+import { WHATSAPP_TEMPLATE_DEFAULTS, renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
+import type { WhatsappTemplates } from '../_lib/whatsapp';
 import BookingCodeCard from './BookingCodeCard';
 import WaitlistForm from './WaitlistForm';
 
@@ -37,11 +41,15 @@ type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: n
 type ServiceDetail = {
   medicalService: { nameAr: string };
   bookingMode: string;
+  /** What the API says a patient can do here: BOOKABLE, REQUEST, CONTACT_ONLY or NO_SLOTS. */
+  bookingState?: string;
   preparationInstructions: string | null;
   branch: {
     name: string;
     addressLine: string;
     phone: string | null;
+    /** «واتساب»: the number this branch answers on, resolved by the API; null means there is no chat to open. */
+    whatsapp?: string | null;
     organizationId: string;
     organization: { name: string };
     village: { nameAr: string };
@@ -113,7 +121,7 @@ const api = apiClient();
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) => api(path, 'POST', body, headers);
 const get = (path: string) => api(path);
 
-function BookForm({ texts }: { texts: SiteTexts }) {
+function BookForm({ texts, whatsapp = WHATSAPP_TEMPLATE_DEFAULTS }: { texts: SiteTexts; whatsapp?: WhatsappTemplates }) {
   const t = textReader(texts);
   const fill = (sentence: string, vars: Record<string, string>) => sentence.replace(/\{(\w+)\}/g, (_, key: string) => vars[key] ?? '');
   const params = useSearchParams();
@@ -127,6 +135,8 @@ function BookForm({ texts }: { texts: SiteTexts }) {
   // The link decides how the page starts; the service itself decides what it can accept. A shared or stale link that
   // says DIRECT for a service that only takes requests would otherwise fail at the last step.
   const [mode, setMode] = useState<'DIRECT' | 'REQUEST'>(queryMode);
+  // The patient just joined the waiting list: the form below is for another day, so it starts folded.
+  const [joined, setJoined] = useState(false);
   const [days, setDays] = useState<string[]>([]);
   const [date, setDate] = useState('');
   const [slotsLoading, setSlotsLoading] = useState(mode === 'DIRECT');
@@ -234,7 +244,11 @@ function BookForm({ texts }: { texts: SiteTexts }) {
         if (r.ok) {
           const d = r.data as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null; currency: string | null };
           setDetail(d);
-          setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT');
+          // The service decides how the page starts, with one exception: a direct service that has published nothing has
+          // no time to offer, and the patient arrived from «اطلب حجز». Honouring that link is the difference between a
+          // request the clinic can answer and a form with an empty slot list.
+          const nothingToPick = d.bookingState === 'NO_SLOTS';
+          setMode(d.bookingMode === 'REQUEST' || (queryMode === 'REQUEST' && nothingToPick) ? 'REQUEST' : 'DIRECT');
           setCanOnline(!!d.onlinePaymentAvailable);
           setPriceText(d.price !== null ? formatPrice(d.price, d.currency) : '');
           // Funnel step: the patient opened the booking form for this service. Counted once per page load.
@@ -285,7 +299,9 @@ function BookForm({ texts }: { texts: SiteTexts }) {
     void get(`/directory/services/${encodeURIComponent(serviceId)}/slots?date=${date}`)
       .then((res) => {
         if (!live || !res.ok) return;
-        const items = (res.data as { items: Slot[] }).items;
+        // The slot list is read defensively: a reply with no `items` (an older API, a proxy page, a 200 that is not the
+        // shape expected) must leave the day empty rather than throw on a page a patient is standing on.
+        const items = (res.data as { items?: Slot[] }).items ?? [];
         setSlots(items);
         const asked = items.find((item) => item.id === wantedSlot);
         if (asked) setSlotId(asked.id);
@@ -381,6 +397,13 @@ function BookForm({ texts }: { texts: SiteTexts }) {
     }
     setVtoken('');
     const code = (r.data as { code?: string }).code;
+    if (code === 'BOOKING_SERVICE_MODE_ONLY' && (r.data as { mode?: string }).mode === 'DIRECT') {
+      // A time appeared between opening the page and sending it: the place takes bookings on published times now, so the
+      // patient picks one here instead of reading a refusal with nothing to do next.
+      setMode('DIRECT');
+      setMsg(t('book.error.slotsOpened'));
+      return;
+    }
     if (code === 'CONSENT_REQUIRED' || code === 'CONSENT_VERSION_MISMATCH') {
       // Either the box went back to unchecked, or the notice changed under this page: show the current words and ask again.
       setAgreed(false);
@@ -415,7 +438,11 @@ function BookForm({ texts }: { texts: SiteTexts }) {
         <strong>{t('book.summary.service')}</strong> {detail.medicalService.nameAr}
       </p>
       <p>
-        <strong>{t('book.summary.clinic')}</strong> <PlaceName name={detail.branch.organization.name} /> · {detail.branch.name}
+        <strong>{t('book.summary.clinic')}</strong> <PlaceName name={detail.branch.organization.name} />
+        {/* The branch line is there to say which branch, so it only earns its place when it says something the
+            organisation's name does not: a single-branch clinic names both rows the same, and the summary read
+            «عيادة د. سامي عبد العاطي - باطنة · عيادة د. سامي عبد العاطي - باطنة». */}
+        {detail.branch.name.trim() !== detail.branch.organization.name.trim() ? ` · ${detail.branch.name}` : ''}
       </p>
       <p>
         <strong>{t('book.summary.address')}</strong> {detail.branch.addressLine}، {detail.branch.village.nameAr}
@@ -465,7 +492,11 @@ function BookForm({ texts }: { texts: SiteTexts }) {
         </p>
       </div>
     );
-  if (result)
+  if (result) {
+    // Everything below the visit row needs the booking's own reference and manage code: the pass, the reminders, the
+    // copy and share buttons, the manage link, and the words that tell the patient to keep them. A response that omits
+    // either one must not leave a sentence asking for something that is not on the page.
+    const hasCredentials = Boolean(result.publicReference && result.manageToken);
     return (
       <div className="booking-summary">
         <h2>{result.status === 'CONFIRMED' ? t('book.receipt.confirmed') : t('book.receipt.requested')}</h2>
@@ -479,25 +510,31 @@ function BookForm({ texts }: { texts: SiteTexts }) {
               : t('book.unspecified')}
         </p>
         {mode === 'REQUEST' && receiptAt && <p className="security-note">{t('book.receipt.finalNote')}</p>}
-        <p>
-          {t('book.receipt.reference')} <strong>{result.publicReference}</strong>
-        </p>
+        {result.publicReference ? (
+          <p>
+            {t('book.receipt.reference')} <strong>{result.publicReference}</strong>
+          </p>
+        ) : null}
         {/* «كود واتساب»: the six digits and the one button that sends them to the clinic, while the owner's switch is
             open. Nothing is drawn on a site that never opened it. */}
         {result.verification && <BookingCodeCard issued={result.verification} />}
-        <p>
-          {t('book.receipt.manageCode')}{' '}
-          <strong className="token-value" dir="ltr">
-            {result.manageToken}
-          </strong>
-        </p>
-        <BookingPass
-          reference={result.publicReference}
-          token={result.manageToken}
-          patientName={name}
-          clinicName={detail?.branch.organization.name}
-          when={mode === 'DIRECT' ? visitDate(receiptWhen) : null}
-        />
+        {result.manageToken ? (
+          <p>
+            {t('book.receipt.manageCode')}{' '}
+            <strong className="token-value" dir="ltr">
+              {result.manageToken}
+            </strong>
+          </p>
+        ) : null}
+        {hasCredentials ? (
+          <BookingPass
+            reference={result.publicReference}
+            token={result.manageToken}
+            patientName={name}
+            clinicName={detail?.branch.organization.name}
+            when={mode === 'DIRECT' ? visitDate(receiptWhen) : null}
+          />
+        ) : null}
         <div className="receipt-actions">
           <a className="btn btn-brand" href="/manage-booking">
             {t('book.receipt.mine')}
@@ -512,40 +549,83 @@ function BookForm({ texts }: { texts: SiteTexts }) {
             />
           )}
         </div>
-        <PatientReminders reference={result.publicReference} token={result.manageToken} start={mode === 'DIRECT' ? receiptWhen : null} />
-        <p className="security-note">{t('book.receipt.saved')}</p>
-        <div className="receipt-actions">
-          <button type="button" className="btn btn-ghost" onClick={() => void keepBooking(false)}>
-            {t('book.receipt.copy')}
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={() => void keepBooking(true)}>
-            {t('book.receipt.sharePrivate')}
-          </button>
-        </div>
-        <p className="security-note">{t('book.receipt.shareWarn')}</p>
+        {hasCredentials ? (
+          <>
+            <PatientReminders
+              reference={result.publicReference}
+              token={result.manageToken}
+              start={mode === 'DIRECT' ? receiptWhen : null}
+            />
+            <p className="security-note">{t('book.receipt.saved')}</p>
+            <div className="receipt-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => void keepBooking(false)}>
+                {t('book.receipt.copy')}
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => void keepBooking(true)}>
+                {t('book.receipt.sharePrivate')}
+              </button>
+            </div>
+            <p className="security-note">{t('book.receipt.shareWarn')}</p>
+          </>
+        ) : null}
         {saveMsg && (
           <p role="status" className="manage-message">
             {saveMsg}
           </p>
         )}
-        <p className="receipt-line">
-          <a
-            className="btn btn-ghost"
-            href={`/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`}
-          >
-            {t('book.receipt.manage')}
-          </a>
-        </p>
-        <p className="receipt-line">
-          <a
-            className="btn btn-ghost"
-            href={`https://wa.me/?text=${encodeURIComponent(`حجزي في ميعاد. رقم الحجز: ${result.publicReference}`)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t('book.receipt.whatsapp')}
-          </a>
-        </p>
+        {hasCredentials ? (
+          <p className="receipt-line">
+            <a
+              className="btn btn-ghost"
+              href={`/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`}
+            >
+              {t('book.receipt.manage')}
+            </a>
+          </p>
+        ) : null}
+        {hasCredentials ? (
+          <>
+            <p className="receipt-line">
+              {/* «واتساب»: one tap opens the clinic's own chat with the confirmation already written. With no number to open,
+                the button says «شارك» and shares the booking number to whoever the patient chooses — the words come from
+                the panel's templates like every other WhatsApp message, so the label and the sentence never promise a chat
+                that does not exist. */}
+              <a
+                className="btn btn-ghost"
+                href={
+                  detail?.branch.whatsapp
+                    ? whatsappLink(
+                        detail.branch.whatsapp,
+                        renderWhatsappMessage(whatsapp.bookingConfirm, {
+                          clinic: detail.branch.organization.name,
+                          branch: detail.branch.name,
+                          service: detail.medicalService.nameAr,
+                          reference: result.publicReference,
+                          when: mode === 'DIRECT' ? visitDate(receiptWhen) : '',
+                        }),
+                      )
+                    : whatsappShareLink(renderWhatsappMessage(whatsapp.bookingShare, { reference: result.publicReference }))
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                data-receipt-whatsapp
+              >
+                {detail?.branch.whatsapp ? 'ابعت التأكيد للعيادة على واتساب' : t('book.receipt.whatsapp')}
+              </a>
+              <BookingPrint
+                reference={result.publicReference}
+                token={result.manageToken}
+                patientName={name}
+                clinicName={detail?.branch.organization.name}
+                branchName={detail?.branch.name}
+                address={detail ? `${detail.branch.addressLine}، ${detail.branch.village.nameAr}` : null}
+                when={mode === 'DIRECT' ? visitDate(receiptWhen) : null}
+                status={result.status === 'CONFIRMED' ? 'حجز مؤكد' : 'طلب حجز — في انتظار تأكيد العيادة'}
+                serviceName={detail?.medicalService.nameAr}
+              />
+            </p>
+          </>
+        ) : null}
         {result.payment && (
           <p className="receipt-line">
             <a className="btn btn-accent" href={result.payment.checkoutUrl} rel="noopener noreferrer">
@@ -560,10 +640,15 @@ function BookForm({ texts }: { texts: SiteTexts }) {
           </p>
         )}
         {!result.payment && <p className="security-note">{t('book.receipt.cash')}</p>}
-        <p className="security-note">{t('book.receipt.waOnlyRef')}</p>
-        <p className="security-note">{t('book.receipt.keepNow')}</p>
+        {hasCredentials ? (
+          <>
+            <p className="security-note">{t('book.receipt.waOnlyRef')}</p>
+            <p className="security-note">{t('book.receipt.keepNow')}</p>
+          </>
+        ) : null}
       </div>
     );
+  }
   const needsCode = otpOn && !vtoken;
   if (serviceMissing)
     return (
@@ -600,80 +685,22 @@ function BookForm({ texts }: { texts: SiteTexts }) {
         </p>
       </div>
     );
-  return (
-    <form className="manage-form" onSubmit={submit}>
-      {context}
-      <p className="manage-message flush">{mode === 'DIRECT' ? t('book.mode.direct') : t('book.mode.request')}</p>
-      <span className="field-label" id="days-l">
-        {t('book.pickDay')}
-      </span>
-      <div className="chips" role="radiogroup" aria-labelledby="days-l">
-        {days.map((d) => (
-          <button
-            type="button"
-            role="radio"
-            aria-checked={d === date}
-            className={`chip${d === date ? ' on' : ''}`}
-            key={d}
-            onClick={() => setDate(d)}
-          >
-            {dayLabel(d)}
-          </button>
-        ))}
-      </div>
-      {mode === 'REQUEST' && requestAt && (
-        <p className="hint" role="status">
-          {t('book.requestedTime')} <strong>{timeFmt.format(new Date(requestAt))}</strong> · {t('book.requestedNote')}
-        </p>
-      )}
-      {mode === 'DIRECT' && (
-        <>
-          <span className="field-label" id="slots-l">
-            {t('book.slots.title')}
-          </span>
-          {slotsLoading ? (
-            <p className="loading-note">{t('book.slots.loading')}</p>
-          ) : slots.length ? (
-            <div className="chips" role="radiogroup" aria-labelledby="slots-l">
-              {slots.map((s) => (
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={slotId === s.id}
-                  className={`chip${slotId === s.id ? ' on' : ''}`}
-                  key={s.id}
-                  onClick={() => setSlotId(s.id)}
-                >
-                  {timeFmt.format(new Date(s.startsAt))}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div>
-              <p className="manage-message">
-                {t('book.slots.empty')}
-                {detail?.branch.phone ? (
-                  <>
-                    , {t('book.slots.emptyOr')}{' '}
-                    <a href={`tel:${detail.branch.phone}`} dir="ltr">
-                      {detail.branch.phone}
-                    </a>
-                  </>
-                ) : null}
-                .
-              </p>
-              {detail && date ? (
-                <WaitlistForm branchServiceId={serviceId} dayKey={date} dayLabel={dayLabel(date)} consentVersion={consent?.version} />
-              ) : null}
-            </div>
-          )}
-          {chosenSlot && (
-            <p className="hint" role="status">
-              {t('book.slot.chosen')} <strong>{timeFmt.format(new Date(chosenSlot.startsAt))}</strong> · {dayLabel(date)}
-            </p>
-          )}
-        </>
-      )}
+  // Everything under the day's list: how to pay, who it is for, and the button that confirms it. It is one
+  // node so the page can fold it away once the patient has joined the waiting list instead.
+  /**
+   * What is still missing before the booking can be sent, in the order the patient meets it. This only names fields: the
+   * submit rules themselves are unchanged, and the button keeps its own `disabled` condition below.
+   */
+  const missing: string[] = [];
+  if (!detail) missing.push(t('book.hint.preparing'));
+  if (mode === 'DIRECT' && !slotId) missing.push(t('book.field.slot'));
+  if (name.trim().length < 2) missing.push(forSomeoneElse ? t('book.field.nameOther') : t('book.field.name'));
+  if (!phone.trim() || phoneProblem(phone, t)) missing.push(forSomeoneElse ? t('book.field.phoneOther') : t('book.field.phone'));
+  if (needsCode) missing.push(t('book.field.code'));
+  if (consent && !agreed) missing.push(t('book.field.consent'));
+
+  const bookingFields = (
+    <>
       <span className="field-label" id="pay-l">
         {t('book.payment.method')}
         {priceText ? fill(t('book.payment.priceNote'), { price: priceText }) : ''}
@@ -809,17 +836,9 @@ function BookForm({ texts }: { texts: SiteTexts }) {
           )}
         </>
       )}
-      {!busy && (needsCode || (mode === 'DIRECT' && !slotId) || !consent || !detail) && (
-        <p className="hint">
-          {!detail
-            ? t('book.hint.preparing')
-            : needsCode
-              ? t('book.hint.fillAndVerify')
-              : mode === 'DIRECT' && !slotId
-                ? t('book.hint.pickSlot')
-                : t('book.hint.consentNotLoaded')}
-        </p>
-      )}
+      {/* «لسه ناقص: …» — one line under the last field and above the button, naming exactly what is still missing, so the
+          dim button never leaves a patient guessing. It is a list of names, not a sentence, so it stays short on a
+          phone and disappears the moment the last field is filled. */}
       <section className="consent-box" aria-labelledby="consent-h">
         <h2 id="consent-h">{consent?.title ?? t('book.consent.title')}</h2>
         {consent ? (
@@ -857,9 +876,30 @@ function BookForm({ texts }: { texts: SiteTexts }) {
         )}
       </section>
       <TurnstileGate onToken={setTurnstileToken} resetSignal={turnstileReset} />
-      <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}>
-        {mode === 'DIRECT' ? t('book.submit.confirm') : t('book.submit.request')}
-      </button>
+      {/* The confirm button rides at the bottom of the screen on a phone: the form is long (day, slot, payment, name,
+          phone, consent), and a patient who has filled it should not have to hunt for the button at the end of it.
+          It is the same button, sticky in the form's own flow, so it is the last thing on the page and always in
+          reach. */}
+      {/* «إزاي الميعاد بيتأكد»: the last thing read before the button, because it decides what the patient expects
+          after tapping it. */}
+      <p className="book-mode-line">
+        <BookingModeNote mode={mode} />
+      </p>
+      {/* The booking page carries the notice the policy's §9 promises: what a visit's notes and attachments are, and
+          who reads them. One line, next to the button that sends the booking, not buried in a footer. */}
+      <p className="note" data-visit-records-notice>
+        ملاحظات الدكتور والمرفقات بتتحفظ على الزيارة، وبيشوفها العيادة اللي كتبتها، وبتظهر ليك في سجل زياراتك لما يبقى عندك حساب.
+      </p>
+      <div className="book-submit-bar" data-book-submit-bar>
+        {!busy && missing.length > 0 && (
+          <p className="form-missing" data-form-missing role="status">
+            <b>{t('book.missing.line')}</b> {missing.join(' · ')}
+          </p>
+        )}
+        <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}>
+          {mode === 'DIRECT' ? t('book.submit.confirm') : t('book.submit.request')}
+        </button>
+      </div>
       {msg && (
         <p className="manage-message" role="alert">
           {msg}
@@ -872,11 +912,121 @@ function BookForm({ texts }: { texts: SiteTexts }) {
           </a>
         </p>
       )}
+    </>
+  );
+
+  return (
+    <form className="manage-form" onSubmit={submit}>
+      {context}
+      <p className="manage-message flush">{mode === 'DIRECT' ? t('book.mode.direct') : t('book.mode.request')}</p>
+      <span className="field-label" id="days-l">
+        {t('book.pickDay')}
+      </span>
+      <div className="chips" role="radiogroup" aria-labelledby="days-l">
+        {days.map((d) => (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={d === date}
+            className={`chip${d === date ? ' on' : ''}`}
+            key={d}
+            onClick={() => setDate(d)}
+          >
+            {dayLabel(d)}
+          </button>
+        ))}
+      </div>
+      {mode === 'REQUEST' && requestAt && (
+        <p className="hint" role="status">
+          {t('book.requestedTime')} <strong>{timeFmt.format(new Date(requestAt))}</strong> · {t('book.requestedNote')}
+        </p>
+      )}
+      {/* «مفيش مواعيد منشورة»: the service books on published times and has none, so a slot list can only ever be empty.
+          The patient is offered the request instead of a phone call, in place, without going back to the place page. */}
+      {mode === 'DIRECT' && detail?.bookingState === 'NO_SLOTS' && (
+        <div className="mode-warning" role="status" data-no-slots-request>
+          <p>
+            <strong>{t('book.noslots.title')}</strong> {t('book.noslots.body')}
+          </p>
+          <button type="button" onClick={() => setMode('REQUEST')}>
+            {t('book.noslots.cta')}
+          </button>
+        </div>
+      )}
+      {mode === 'DIRECT' && (
+        <>
+          <span className="field-label" id="slots-l">
+            {t('book.slots.title')}
+          </span>
+          {slotsLoading ? (
+            <p className="loading-note">{t('book.slots.loading')}</p>
+          ) : slots.length ? (
+            <div className="chips" role="radiogroup" aria-labelledby="slots-l">
+              {slots.map((s) => (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={slotId === s.id}
+                  className={`chip${slotId === s.id ? ' on' : ''}`}
+                  key={s.id}
+                  onClick={() => setSlotId(s.id)}
+                >
+                  {timeFmt.format(new Date(s.startsAt))}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div>
+              <p className="manage-message">
+                {t('book.slots.empty')}
+                {detail?.branch.phone ? (
+                  <>
+                    , {t('book.slots.emptyOr')}{' '}
+                    <a href={`tel:${detail.branch.phone}`} dir="ltr">
+                      {detail.branch.phone}
+                    </a>
+                  </>
+                ) : null}
+                .
+              </p>
+              {detail && date ? (
+                <WaitlistForm
+                  branchServiceId={serviceId}
+                  dayKey={date}
+                  dayLabel={dayLabel(date)}
+                  consentVersion={consent?.version}
+                  onJoined={() => setJoined(true)}
+                />
+              ) : null}
+            </div>
+          )}
+          {chosenSlot && (
+            <p className="hint" role="status">
+              {t('book.slot.chosen')} <strong>{timeFmt.format(new Date(chosenSlot.startsAt))}</strong> · {dayLabel(date)}
+            </p>
+          )}
+        </>
+      )}
+      {joined ? (
+        <details className="book-more" data-book-more>
+          <summary>عايز تحجز يوم تاني؟</summary>
+          <p className="hint">إنت مسجل في قايمة الانتظار. الفورم ده لسه شغال عادي لو عايز تحجز يوم تاني.</p>
+          {bookingFields}
+        </details>
+      ) : (
+        bookingFields
+      )}
     </form>
   );
 }
 
-export default function BookFlow({ texts = {} }: { texts?: SiteTexts }) {
+export default function BookFlow({
+  texts = {},
+  whatsapp = WHATSAPP_TEMPLATE_DEFAULTS,
+}: {
+  texts?: SiteTexts;
+  whatsapp?: WhatsappTemplates;
+}) {
   const t = textReader(texts);
   return (
     <main className="shell manage-page">
@@ -884,7 +1034,7 @@ export default function BookFlow({ texts = {} }: { texts?: SiteTexts }) {
       <section className="manage-panel">
         <h1 className="page-title">{t('book.page.title')}</h1>
         <Suspense fallback={<p>{t('book.loading')}</p>}>
-          <BookForm texts={texts} />
+          <BookForm texts={texts} whatsapp={whatsapp} />
         </Suspense>
       </section>
     </main>

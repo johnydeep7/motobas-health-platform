@@ -5,13 +5,19 @@ import LoginForm from '../../_components/LoginForm';
 import type { LoginResult } from '../../_components/LoginForm';
 import { STAFF_RECOVERY } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
+import { checkSession } from '../../_lib/session-check';
 import { BOOKING_MODE_AR, BOOKING_STATUS_AR } from '../../_lib/labels';
-import { arabicDigits, arabicDateTime } from '../../_lib/digits';
-import { RATING_SCALE, stars } from '../../_lib/ratings';
+import { arabicDigits, arabicDateTime, figure } from '../../_lib/digits';
+import { RATING_SCALE, ratingFigure, stars } from '../../_lib/ratings';
 import { doctorName } from '../../_lib/names';
 import { formatPrice } from '../../_lib/facility';
 import SiteHeader from '../../_components/SiteHeader';
 import DoctorVideosPanel from '../../_components/DoctorVideosPanel';
+import VisitFormPanel from '../../_components/VisitFormPanel';
+import VisitFormPrint from '../../_components/VisitFormPrint';
+import MedicalRecordPanel, { type MedicalRecord } from '../../_components/MedicalRecordPanel';
+import { serverErrorText } from '../../_lib/server-error';
+import type { VisitForm } from '../../_components/VisitFormPanel';
 
 type Slot = { id: string; startsAt: string; endsAt: string; capacity: number; bookedCount: number };
 type Schedule = { id: string; weekday: number; startTime: string; endTime: string; effectiveFrom: string; effectiveTo: string | null };
@@ -51,6 +57,8 @@ type DayItem = {
   branch: string;
   branchId: string;
   organizationId: string;
+  /** «الملف الطبي»: the server says whether this visit opens the file, and why not. The screen never counts the days. */
+  medicalRecord?: { open: boolean; reason: string | null; windowDays: number } | null;
 };
 type Patient = { name: string; phone?: string; phoneTail: string; visits: number; lastVisit: string | null };
 /** One of his own past visits, with the short note he writes on it. */
@@ -70,6 +78,10 @@ type PastVisit = {
   noteUpdatedAt: string | null;
   /** «وسم التشخيص» on the note, when the doctor picked one from the owner's list. */
   diagnosisTag?: { id: string; nameAr: string } | null;
+  /** «نموذج التخصص»: what he answered on this visit, when the owner has the form open. */
+  formAnswers?: Record<string, unknown> | null;
+  /** «الملف الطبي»: the server's answer for this visit, so a closed one says why instead of opening a dead screen. */
+  medicalRecord?: { open: boolean; reason: string | null; windowDays: number } | null;
 };
 type Review = {
   id: string;
@@ -121,15 +133,30 @@ type Summary = {
 /* The name after «د.» comes from _lib/names, so the clinic's reviews panel writes his name the same way. */
 
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const slotFmt = new Intl.DateTimeFormat('ar-EG', {
-  timeZone: 'Africa/Cairo',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
+const dayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayLabelFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' });
+
+/**
+ * The free slots of the next two weeks, one day at a time.
+ *
+ * Hour by hour, fourteen days of slots is a column of chips thousands of pixels long on a phone: the doctor scrolls
+ * past it and learns nothing. Grouped per day, the head says how many free times the day has and the day opens to
+ * show them, so nothing is hidden and the page stays readable.
+ */
+function slotsByDay(slots: Slot[]) {
+  const days = new Map<string, Slot[]>();
+  for (const slot of slots) {
+    const at = new Date(slot.startsAt);
+    const key = dayKeyFmt.format(at);
+    const list = days.get(key);
+    if (list) list.push(slot);
+    else days.set(key, [slot]);
+  }
+  return [...days.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, list]) => ({ key, label: dayLabelFmt.format(new Date(`${key}T12:00:00Z`)), slots: list }));
+}
 
 const api = apiClient('');
 
@@ -157,6 +184,20 @@ export default function DoctorMePage() {
   const [tags, setTags] = useState<Array<{ id: string; nameAr: string }>>([]);
   // «أنت على باقة …»: one line, read once with the rest of the page, from the stages the panel owns.
   const [packageName, setPackageName] = useState('');
+  /** «نموذج التخصص»: the fields the owner wrote for this doctor's specialty, or nothing when it is closed. */
+  const [visitForm, setVisitForm] = useState<VisitForm | null>(null);
+  /** The visit whose printed card is open. The browser prints it; nothing leaves the machine. */
+  const [printFor, setPrintFor] = useState<PastVisit | null>(null);
+  /**
+   * «الملف الطبي»: the patient's own file, read on one of this doctor's visits. It opens only through a booking of his,
+   * only when the patient has an account and a clinic has confirmed the number; anything else answers with the reason
+   * to say plainly instead of an empty box.
+   */
+  const [recordFor, setRecordFor] = useState('');
+  const [recordData, setRecordData] = useState<{
+    bookingId: string;
+    record: MedicalRecord & { available: boolean; reason: string | null };
+  } | null>(null);
 
   const load = useCallback(async () => {
     const [r, s] = await Promise.all([api('/me/doctor'), api('/me/doctor/summary')]);
@@ -173,7 +214,19 @@ export default function DoctorMePage() {
       );
     if (s.ok && (s.data as Summary)?.today) setSummary(s.data as Summary);
     // «سجل الزيارات»: only what the owner switched on is drawn; with the switch off the API answers 404 and the list stays empty.
-    const [p, t] = await Promise.all([api('/me/doctor/bookings?filter=past'), api('/me/doctor/diagnosis-tags')]);
+    const [p, t, vf] = await Promise.all([
+      api('/me/doctor/bookings?filter=past'),
+      api('/me/doctor/diagnosis-tags'),
+      api('/me/doctor/visit-form'),
+    ]);
+    const form = vf.ok
+      ? (vf.data as { open?: boolean; formId?: string; specialty?: { id: string; nameAr: string }; sections?: VisitForm['sections'] })
+      : null;
+    setVisitForm(
+      form?.open && form.formId && form.specialty
+        ? { formId: form.formId, specialty: form.specialty, sections: form.sections ?? [] }
+        : null,
+    );
     const mine = await api('/plan-stages/mine');
     if (mine.ok) {
       const first = ((mine.data as { stages?: Array<{ stageNameAr: string; priceText?: string | null }> }).stages ?? [])[0];
@@ -185,23 +238,24 @@ export default function DoctorMePage() {
     setPast(p.ok ? ((p.data as { bookings?: PastVisit[] }).bookings ?? []).filter((b) => b.status === 'COMPLETED').slice(0, 20) : []);
   }, []);
 
+  // The same deadline the staff door runs under: a session check that never answers opens the door instead of holding
+  // the doctor on a waiting line. A late answer still signs him in.
   useEffect(() => {
     let alive = true;
-    void (async () => {
-      try {
-        const r = await api('/auth/me');
-        if (alive && r.ok) {
-          setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
-          setSignedIn(true);
-          await load();
-        }
-      } catch {
-        /* not signed in */
-      }
-      if (alive) setChecking(false);
-    })();
+    const stop = checkSession(api('/auth/me'), {
+      onAnswer: (r) => {
+        if (!alive || !r.ok) return;
+        setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
+        setSignedIn(true);
+        void load();
+      },
+      onSettled: () => {
+        if (alive) setChecking(false);
+      },
+    });
     return () => {
       alive = false;
+      stop();
     };
   }, [load]);
 
@@ -224,8 +278,11 @@ export default function DoctorMePage() {
     } catch {
       return { ok: false, status: 0, networkError: true };
     }
+    const data = r.data as { csrfToken?: string; totpChallenge?: string } | null;
     if (!r.ok) return { ok: false, status: r.status };
-    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
+    // Same as the desk's door: a challenge is answered out loud, never dropped on the floor.
+    if (data?.totpChallenge) return { ok: false, status: r.status, totpChallenge: data.totpChallenge };
+    setCsrfToken(data?.csrfToken ?? '');
     setSignedIn(true);
     await load();
     return { ok: true, status: r.status };
@@ -343,7 +400,7 @@ export default function DoctorMePage() {
     setNoteFor('');
     setNoteText('');
     setNoteTag('');
-    setMsg('اتحفظت الملاحظة، وهتظهر للمريض في سجل زياراته.');
+    setMsg('اتحفظت الملاحظة على الزيارة.');
     await load();
   }
 
@@ -356,6 +413,35 @@ export default function DoctorMePage() {
     if (r.ok) await load();
   }
 
+  /** Opening one patient's file on one of his visits. The booking id is the whole permission the server asks for. */
+  async function openMedicalRecord(bookingId: string) {
+    if (recordFor === bookingId) {
+      setRecordFor('');
+      setRecordData(null);
+      return;
+    }
+    setRecordFor(bookingId);
+    setRecordData(null);
+    setMsg('');
+    const r = await api(`/me/doctor/bookings/${bookingId}/medical-record`);
+    if (!r.ok) {
+      setMsg(serverErrorText(r.data, 'مقدرناش نفتح الملف الطبي. جرّب تاني.'));
+      setRecordFor('');
+      return;
+    }
+    setRecordData({ bookingId, record: r.data as MedicalRecord & { available: boolean; reason: string | null } });
+  }
+
+  /** What the screen says when there is no file to draw, and why. */
+  const recordAbsent = (reason: string | null) =>
+    reason === 'NOT_CONFIRMED'
+      ? 'المريض عنده ملف طبي، بس رقمه لسه ما اتأكدش من عيادة، فالملف ما بيتفتحش من هنا.'
+      : reason === 'ERASED'
+        ? 'الحجز ده اتمسحت منه بيانات المريض، فمفيش ملف يتفتح.'
+        : 'المريض ده مالوش ملف طبي. الملف بيتفتح لما المريض يعمل حساب ويكتب فيه.';
+
+  /** The card is a pregnancy card when the specialty's form works a due date out of the last period. */
+  const pregnancyCard = Boolean(visitForm?.sections.some((section) => section.fields.some((f) => f.ruleKey === 'EDD_FROM_LMP')));
   const n = summary?.numbers;
   /** The figure as arithmetic he can check, not only the name of the rule: visits, price, result. */
   const incomeLine = (income: Summary['numbers']['income']) => {
@@ -430,17 +516,17 @@ export default function DoctorMePage() {
                 <>
                   <section className="card panel-card">
                     <h2>النهاردة</h2>
-                    <ul className="stat-strip">
+                    <ul className="stat-strip stat-strip-compact">
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(summary.today.bookings)}</strong>
+                        <strong className="stat-figure">{figure(summary.today.bookings)}</strong>
                         <span>حجز</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(summary.today.remaining)}</strong>
+                        <strong className="stat-figure">{figure(summary.today.remaining)}</strong>
                         <span>لسه جايين</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(summary.today.completed)}</strong>
+                        <strong className="stat-figure">{figure(summary.today.completed)}</strong>
                         <span>خلصوا</span>
                       </li>
                     </ul>
@@ -474,6 +560,42 @@ export default function DoctorMePage() {
                                 </button>
                               </div>
                             )}
+                            {/* «الملف الطبي»: drawn only when the server says this visit opens it. */}
+                            {item.medicalRecord?.open && (
+                              <div className="inline-actions">
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm"
+                                  aria-expanded={recordFor === item.id}
+                                  onClick={() => void openMedicalRecord(item.id)}
+                                >
+                                  {recordFor === item.id ? 'اقفل الملف الطبي' : 'الملف الطبي'}
+                                </button>
+                              </div>
+                            )}
+                            {item.medicalRecord?.reason === 'WINDOW_CLOSED' && (
+                              <p className="note">
+                                الملف الطبي بيتقفل بعد {item.medicalRecord.windowDays} يوم من ميعاد الزيارة، فمش بيتفتح من الزيارة دي.
+                              </p>
+                            )}
+                            {recordFor === item.id && (
+                              <div className="manage-message" data-doctor-medical-record>
+                                {!recordData ? (
+                                  <p className="note">جاري فتح الملف...</p>
+                                ) : recordData.record.available ? (
+                                  <>
+                                    <strong>الملف الطبي · {item.patientName}</strong>
+                                    <MedicalRecordPanel
+                                      fields={recordData.record.fields}
+                                      values={recordData.record.values}
+                                      emptyText="المريض لسه ما كتبش حاجة في ملفه الطبي."
+                                    />
+                                  </>
+                                ) : (
+                                  <p className="note">{recordAbsent(recordData.record.reason)}</p>
+                                )}
+                              </div>
+                            )}
                           </article>
                         ))}
                       </div>
@@ -482,34 +604,36 @@ export default function DoctorMePage() {
 
                   <section className="card panel-card">
                     <h2>أرقامك</h2>
-                    <ul className="stat-strip">
+                    <ul className="stat-strip stat-strip-compact">
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.today.completed)}</strong>
+                        <strong className="stat-figure">{figure(n!.today.completed)}</strong>
                         <span>كشف النهاردة</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.week.completed)}</strong>
+                        <strong className="stat-figure">{figure(n!.week.completed)}</strong>
                         <span>كشف آخر ٧ أيام</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.month.completed)}</strong>
+                        <strong className="stat-figure">{figure(n!.month.completed)}</strong>
                         <span>كشف آخر {arabicDigits(n!.windowDays)} يوم</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.month.returningPatients)}</strong>
+                        <strong className="stat-figure">{figure(n!.month.returningPatients)}</strong>
                         <span>مريض رجع لك</span>
                       </li>
                       <li className="stat-tile">
-                        <strong className="stat-figure">{arabicDigits(n!.month.noShow)}</strong>
+                        <strong className="stat-figure">{figure(n!.month.noShow)}</strong>
                         <span>مجاش</span>
                       </li>
                     </ul>
                     <p className="note">
-                      من {arabicDigits(n!.month.distinctPatients)} مريض شفتهم في {arabicDigits(n!.windowDays)} يوم،{' '}
+                      من {arabicDigits(n!.month.distinctPatients)} مريض حجزوا عندك في {arabicDigits(n!.windowDays)} يوم،{' '}
                       {arabicDigits(n!.month.returningPatients)} رجعوا لك تاني.
                     </p>
                     <div className="income-line">
-                      <strong>دخلك من الكشوف: {formatPrice(n!.income.amount, 'EGP')}</strong>
+                      {/* «٠» في الأرقام العربية نقطة صغيرة: على الشاشة بتتقري فراغ، والرقم ده هو اللي الدكتور بيبص
+                          عليه. الصفر بيتكتب كلمة عشان يبان. */}
+                      <strong>دخلك من الكشوف: {n!.income.amount === 0 ? 'صفر جنيه' : formatPrice(n!.income.amount, 'EGP')}</strong>
                       <p className="note">
                         {n!.income.basis === 'SHARE'
                           ? 'طريقة الحساب: نسبة متفق عليها من إيراد الكشوف'
@@ -547,7 +671,8 @@ export default function DoctorMePage() {
                     <section className="card panel-card">
                       <h2>ملاحظات الزيارات</h2>
                       <p className="note">
-                        اكتب على كل زيارة خلصت كلمتك: الحالة والكلام والوصية، في سطرين. المريض بيشوفها في سجل زياراته هو بس، ومحدش تاني.
+                        اكتب على كل زيارة خلصت كلمتك: الحالة والكلام والوصية، في سطرين. الملاحظة بتتحفظ على الزيارة، وبتظهر للمريض في سجل
+                        زياراته لما يبقى عنده حساب.
                       </p>
                       <div className="results-list">
                         {past.map((v) => (
@@ -633,6 +758,59 @@ export default function DoctorMePage() {
                                 {v.note ? 'عدّل الملاحظة' : 'اكتب ملاحظة'}
                               </button>
                             )}
+                            {visitForm && v.formAnswers && (
+                              <div className="inline-actions" style={{ marginTop: 6 }}>
+                                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPrintFor(v)}>
+                                  {pregnancyCard ? 'اطبع كارت متابعة الحمل' : 'اطبع ملخص الزيارة'}
+                                </button>
+                              </div>
+                            )}
+                            {/* «الملف الطبي»: drawn only when the server says this visit opens it. */}
+                            {v.medicalRecord?.open && (
+                              <div className="inline-actions">
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm"
+                                  aria-expanded={recordFor === v.id}
+                                  onClick={() => void openMedicalRecord(v.id)}
+                                >
+                                  {recordFor === v.id ? 'اقفل الملف الطبي' : 'الملف الطبي'}
+                                </button>
+                              </div>
+                            )}
+                            {v.medicalRecord?.reason === 'WINDOW_CLOSED' && (
+                              <p className="note">
+                                الملف الطبي بيتقفل بعد {v.medicalRecord.windowDays} يوم من ميعاد الزيارة، فمش بيتفتح من الزيارة دي.
+                              </p>
+                            )}
+                            {recordFor === v.id && (
+                              <div className="manage-message" data-doctor-medical-record>
+                                {!recordData ? (
+                                  <p className="note">جاري فتح الملف...</p>
+                                ) : recordData.record.available ? (
+                                  <>
+                                    <strong>الملف الطبي · {v.patientName}</strong>
+                                    <MedicalRecordPanel
+                                      fields={recordData.record.fields}
+                                      values={recordData.record.values}
+                                      emptyText="المريض لسه ما كتبش حاجة في ملفه الطبي."
+                                    />
+                                  </>
+                                ) : (
+                                  <p className="note">{recordAbsent(recordData.record.reason)}</p>
+                                )}
+                              </div>
+                            )}
+                            {visitForm && (
+                              <VisitFormPanel
+                                key={`${v.id}-${visitForm.formId}`}
+                                form={visitForm}
+                                bookingId={v.id}
+                                initialAnswers={v.formAnswers ?? null}
+                                call={api}
+                                onSaved={load}
+                              />
+                            )}
                           </div>
                         ))}
                       </div>
@@ -648,7 +826,7 @@ export default function DoctorMePage() {
                         <p className="note">
                           {arabicDigits(summary.reviews.count)} تقييم ·{' '}
                           <span aria-hidden="true">{stars(Math.round(summary.reviews.average ?? 0))}</span> المتوسط{' '}
-                          {arabicDigits(summary.reviews.average ?? 0)} من {RATING_SCALE}
+                          {ratingFigure(summary.reviews.average)} من {RATING_SCALE}
                         </p>
                         <div className="results-list">
                           {summary.reviews.items.map((r) => (
@@ -755,7 +933,10 @@ export default function DoctorMePage() {
                 <p className="note">
                   فيديو قصير بيظهر على صفحتك العامة. لينك يوتيوب بس، والصفحة مش بتحمّل حاجة منه غير لما المريض يدوس تشغيل.
                 </p>
-                <DoctorVideosPanel path="/me/doctor/videos" call={api} />
+                <DoctorVideosPanel
+                  path="/me/doctor/videos"
+                  call={(path, method, body, signal) => api(path, method, body, undefined, signal)}
+                />
               </section>
 
               <section id="doctor-hours" className="card panel-card doctor-hours">
@@ -831,14 +1012,23 @@ export default function DoctorMePage() {
               <section className="card panel-card">
                 <h2>المواعيد الفاضية الجاية (14 يوم)</h2>
                 {me.upcomingSlots.length ? (
-                  <p>
-                    {me.upcomingSlots.map((s) => (
-                      <span key={s.id} className="chip">
-                        {slotFmt.format(new Date(s.startsAt))}
-                        {s.capacity > 1 ? ` (${s.capacity - s.bookedCount} متاح)` : ''}
-                      </span>
+                  <div className="slot-days">
+                    {slotsByDay(me.upcomingSlots).map((day, index) => (
+                      <details className="slot-day" key={day.key} open={index === 0}>
+                        <summary>
+                          <strong>{day.label}</strong> · {arabicDigits(day.slots.length)} ميعاد فاضي
+                        </summary>
+                        <p>
+                          {day.slots.map((s) => (
+                            <span key={s.id} className="chip">
+                              {timeOnly.format(new Date(s.startsAt))}
+                              {s.capacity > 1 ? ` (${arabicDigits(s.capacity - s.bookedCount)} متاح)` : ''}
+                            </span>
+                          ))}
+                        </p>
+                      </details>
                     ))}
-                  </p>
+                  </div>
                 ) : (
                   <p>مفيش مواعيد فاضية متاحة للحجز دلوقتي. المواعيد بتتولد من مواعيد العمل المسجلة، فلما تتسجل هتظهر هنا.</p>
                 )}
@@ -846,6 +1036,19 @@ export default function DoctorMePage() {
             </>
           )}
         </>
+      )}
+      {printFor && visitForm && (
+        <VisitFormPrint
+          title={pregnancyCard ? 'كارت متابعة الحمل' : 'ملخص الزيارة'}
+          doctorName={me?.fullName ?? ''}
+          clinicName={printFor.branch}
+          specialtyName={visitForm.specialty.nameAr}
+          patientLabel={`${printFor.patientName} · حجز ${printFor.publicReference}`}
+          visitDate={printFor.time}
+          sections={visitForm.sections}
+          answers={printFor.formAnswers ?? {}}
+          onClose={() => setPrintFor(null)}
+        />
       )}
     </main>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { filterListings, hoursSummary, sourceLabel } from '../../../_lib/directory-admin';
 import { KINDS, LISTING_STATUS, LISTING_STATUS_FILTERS, LISTING_VISIBILITY_FILTERS } from '../labels';
 import { DeleteBtn, ReasonBtn, EditBtn, HoursBtn, parseMapLink, withLocation, errOf } from '../shared';
@@ -11,8 +11,14 @@ import { isListingPublished } from '../listing-visibility';
 
 export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [items, setItems] = useState<Listing[]>([]);
+  // How the whole directory splits: linked to a facility (it takes bookings) or still a page of information. It is the
+  // owner's own measure of the expansion, so it comes from the panel's answer and never from the public one.
+  const [counts, setCounts] = useState<{ total: number; linked: number; unlinked: number } | null>(null);
   const [orgs, setOrgs] = useState<Array<{ id: string; name: string; branches: Array<{ id: string; name: string }> }>>([]);
   const [pick, setPick] = useState<Record<string, string>>({});
+  // The branch, when the chosen facility has more than one: a place is one address, so linking it to a facility with two
+  // branches is a choice nobody should make for it. One branch needs no choice, and the server names it.
+  const [pickBranch, setPickBranch] = useState<Record<string, string>>({});
   const [why, setWhy] = useState<Record<string, string>>({});
   const [f, setF] = useState({
     kind: 'CLINIC',
@@ -34,13 +40,24 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [bulkReason, setBulkReason] = useState('');
   const [bulkNote, setBulkNote] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
+  // «حوّل المكان لمنشأة»: the count comes first (a dry run that writes nothing), then the batch itself.
+  const [convReason, setConvReason] = useState('');
+  const [convLimit, setConvLimit] = useState('20');
+  const [convNote, setConvNote] = useState('');
+  const [convBusy, setConvBusy] = useState(false);
+  const [convPreview, setConvPreview] = useState<string | null>(null);
   const [toggling, setToggling] = useState<Record<string, boolean>>({});
+  // A place that was just deleted stays in the list for the length of one fade, so the row leaves instead of the whole
+  // list blinking away under the hand that deleted it.
+  const [leaving, setLeaving] = useState<string[]>([]);
+  const nameRef = useRef<HTMLInputElement | null>(null);
   const load = useCallback(async () => {
     setLoading(true);
     const [r, o] = await Promise.all([api('/manage/directory-listings'), api('/manage/organizations')]);
     const rows = (r.data as { items?: unknown }).items;
     if (r.ok && Array.isArray(rows)) {
       setItems(rows as Listing[]);
+      setCounts((r.data as { counts?: { total: number; linked: number; unlinked: number } }).counts ?? null);
       setErr('');
     }
     // A failed request used to leave the section saying "الأماكن (0)", which reads as an empty directory.
@@ -116,6 +133,82 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
     setBulkReason('');
     void load();
   }
+  /** «حوّل المكان لمنشأة»: one place, from the row it sits on. The button asks for a reason, like every other write here. */
+  async function convertOne(listing: Listing, reason: string): Promise<string> {
+    const r = await api(`/manage/directory-listings/${listing.id}/convert`, 'POST', { reason });
+    if (!r.ok) return errOf(r.data as Json);
+    setMsg(`اتحوّل ${listing.nameAr} لمنشأة: منشأة + فرع + خدمة «تواصل فقط». الحجز عليها مقفول.`);
+    void load();
+    return '';
+  }
+  /**
+   * The dry run: how many facilities, branches and services a batch would make, and which places are held back because
+   * their village has no row yet. It writes nothing, so it is safe to ask at any time.
+   */
+  async function previewConversion() {
+    setConvBusy(true);
+    setConvNote('');
+    const r = await api('/manage/directory-listings/convert', 'POST', {
+      reason: convReason.trim().length >= 5 ? convReason.trim() : 'معاينة تحويل الأماكن لمنشآت',
+      dryRun: true,
+    });
+    setConvBusy(false);
+    if (!r.ok) {
+      setConvPreview(null);
+      setConvNote(errOf(r.data as Json));
+      return;
+    }
+    const d = r.data as {
+      considered: number;
+      ready: number;
+      already: number;
+      needsVillage: number;
+      addressFromVillage: number;
+      villagesNeeded: Array<{ villageNameAr: string; places: number }>;
+    };
+    setConvPreview(
+      `هيتعمل ${d.ready} منشأة و${d.ready} فرع و${d.ready} خدمة افتراضية من ${d.considered} مكان · متحوّل خلاص ${d.already} · ` +
+        `مش هينفع ${d.needsVillage} (قراهم ناقصة) · عنوان مبدئي من القرية ${d.addressFromVillage}` +
+        (d.villagesNeeded.length ? ` · القرى الناقصة: ${d.villagesNeeded.map((v) => `${v.villageNameAr} (${v.places})`).join('، ')}` : ''),
+    );
+  }
+  /** The batch itself: the next N places that are not facilities yet, one transaction each. */
+  async function convertBatch() {
+    const reason = convReason.trim();
+    if (reason.length < 5) {
+      setConvNote('اكتب سبب 5 حروف على الأقل.');
+      return;
+    }
+    const limit = Number(convLimit) || 20;
+    setConvBusy(true);
+    setConvNote(`جاري التحويل (${limit} مكان)...`);
+    const r = await api('/manage/directory-listings/convert', 'POST', { reason, limit });
+    setConvBusy(false);
+    if (!r.ok) {
+      setConvNote(errOf(r.data as Json));
+      return;
+    }
+    const d = r.data as {
+      considered: number;
+      converted: number;
+      already: number;
+      needsVillage: string[];
+      failed: Array<{ listingName: string; error: string }>;
+    };
+    setConvNote(
+      `اتعمل ${d.converted} منشأة (فرع + خدمة لكل واحدة) من ${d.considered} مكان` +
+        (d.already ? ` · ${d.already} كان متحوّل خلاص` : '') +
+        (d.needsVillage.length ? ` · ${d.needsVillage.length} محتاجين قرية: ${d.needsVillage.slice(0, 3).join('، ')}` : '') +
+        (d.failed.length
+          ? ` · فشل ${d.failed.length}: ${d.failed
+              .slice(0, 2)
+              .map((x) => x.listingName)
+              .join('، ')}`
+          : ''),
+    );
+    setMsg(`تحويل الأماكن لمنشآت: ${d.converted} منشأة جديدة، والحجز عليها مقفول (تواصل فقط).`);
+    void load();
+  }
   return (
     <>
       <h2>إضافة مكان</h2>
@@ -131,6 +224,7 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
         <input
           aria-label="الاسم"
           placeholder="الاسم"
+          ref={nameRef}
           value={f.nameAr}
           onChange={(e) => setF({ ...f, nameAr: e.target.value })}
           style={{ padding: 8 }}
@@ -227,6 +321,23 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
         </button>
       </div>
       <h2>{loading || err ? 'الأماكن' : `الأماكن (${items.length})`}</h2>
+      {counts && (
+        <p className="note" data-listing-link-counts>
+          من {counts.total} مكان: {counts.linked} مربوطين بمنشأة (ممكن يتحجز منهم)، و{counts.unlinked} معلومات بس.
+        </p>
+      )}
+      {/* An empty directory is the one state where the next step is a single button, so the section offers it here
+          instead of leaving him to find the form above. It only appears when the read succeeded: a failed read says
+          so in its own line and must not look like an empty list. */}
+      {!loading && !err && items.length === 0 && (
+        <div className="empty-state" data-listings-empty>
+          <h3>مفيش أماكن لسه</h3>
+          <p>أول مكان تضيفه بيبدأ غير موثق، وبيظهر للناس بعد المراجعة.</p>
+          <button type="button" onClick={() => nameRef.current?.focus()}>
+            ضيف أول مكان
+          </button>
+        </div>
+      )}
       {/* Skeleton rows: the section used to show one line of text and then jump to a full list. */}
       {loading && (
         <div className="results-list" aria-busy="true" role="status" aria-label="جاري تحميل الأماكن">
@@ -305,9 +416,46 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
               )}
             </div>
           )}
+          {/* «حوّل المكان لمنشأة»: the whole directory becomes facilities, in batches the owner controls. The count comes
+              first and writes nothing; the batch after it converts the next N places, one transaction each. */}
+          <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <strong style={{ fontSize: 13 }}>تحويل الأماكن لمنشآت</strong>
+            <input
+              aria-label="سبب التحويل"
+              placeholder="سبب التحويل (5 حروف على الأقل)"
+              value={convReason}
+              onChange={(e) => setConvReason(e.target.value)}
+              style={{ padding: 6, flex: 1, minWidth: 220 }}
+            />
+            <input
+              aria-label="عدد الأماكن في الدفعة"
+              placeholder="عدد الدفعة"
+              value={convLimit}
+              onChange={(e) => setConvLimit(e.target.value.replace(/[^0-9]/g, ''))}
+              style={{ padding: 6, width: 90 }}
+            />
+            <button type="button" disabled={convBusy} onClick={() => void previewConversion()}>
+              {convBusy ? '...' : 'معاينة (مفيش كتابة)'}
+            </button>
+            <button type="button" disabled={convBusy} onClick={() => void convertBatch()}>
+              {convBusy ? 'جاري التحويل...' : 'حوّل الدفعة'}
+            </button>
+            {(convPreview || convNote) && (
+              <span className="note" role="status">
+                {convNote || convPreview}
+              </span>
+            )}
+            <span className="note" style={{ flexBasis: '100%' }}>
+              كل منشأة بتتعمل بفرع وخدمة افتراضية «تواصل فقط»: مفيش حجز ومفيش رسالة بتطلع لأي رقم.
+            </span>
+          </div>
           <div className="results-list">
             {shown.map((l) => (
-              <article className="result-card" key={l.id} style={l.isPublished === false ? { opacity: 0.6 } : undefined}>
+              <article
+                className={`result-card${leaving.includes(l.id) ? ' is-leaving' : ''}`}
+                key={l.id}
+                style={l.isPublished === false && !leaving.includes(l.id) ? { opacity: 0.6 } : undefined}
+              >
                 <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   {l.nameAr}
                   <span className="result-type">
@@ -359,10 +507,20 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                       { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' },
                       { key: 'notes', label: 'ملاحظات', value: l.notes },
                     ]}
+                    clearable={['addressText', 'phone', 'notes']}
                     onSave={async (c, reason) => {
                       const w = withLocation(c);
                       if (w.error) return w.error;
-                      const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...w.body, reason });
+                      // The name, the section and the village are columns the place cannot be without, so they are not
+                      // clearable. The address, the phone and the notes can be emptied: an emptied box goes as null and
+                      // the place shows without them, the same way it shows when they were never filled.
+                      const body = {
+                        ...w.body,
+                        ...(c.addressText === '' ? { addressText: null } : {}),
+                        ...(c.phone === '' ? { phone: null } : {}),
+                        ...(c.notes === '' ? { notes: null } : {}),
+                      };
+                      const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...body, reason });
                       if (!r.ok) return errOf(r.data as Json);
                       setMsg('اتحفظ التعديل.');
                       void load();
@@ -377,11 +535,19 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                 </p>
                 <p>
                   {l.organization ? (
-                    <span className="result-type">مربوط بمنشأة: {l.organization.name}</span>
+                    <span className="result-type">
+                      مربوط بمنشأة: {l.organization.name}
+                      {l.branch ? ` · الفرع: ${l.branch.name}` : ''}
+                    </span>
                   ) : (
                     <span className="note">مش مربوط بمنشأة (معلومات بس، مش بيتحجز منه).</span>
                   )}
                 </p>
+                {!l.organization && (
+                  <p>
+                    <ReasonBtn label="حوّل المكان لمنشأة" onRun={(reason) => convertOne(l, reason)} />
+                  </p>
+                )}
                 <ListingSources listing={l} />
                 <p className="note">المواعيد: {hoursSummary(l.hours)}</p>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' }}>
@@ -394,6 +560,25 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                       </option>
                     ))}
                   </select>
+                  {(() => {
+                    // Only a facility with more than one branch asks which one: with one, the server names it.
+                    const branches = orgs.find((o) => o.id === pick[l.id])?.branches ?? [];
+                    if (branches.length < 2) return null;
+                    return (
+                      <select
+                        aria-label="الفرع"
+                        value={pickBranch[l.id] ?? ''}
+                        onChange={(e) => setPickBranch({ ...pickBranch, [l.id]: e.target.value })}
+                      >
+                        <option value="">اختار الفرع...</option>
+                        {branches.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                      </select>
+                    );
+                  })()}
                   <input
                     aria-label="سبب الربط"
                     placeholder="سبب الربط (5 حروف+)"
@@ -409,17 +594,26 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                         setMsg('اختار المنشأة الأول.');
                         return;
                       }
+                      if ((orgs.find((o) => o.id === pick[l.id])?.branches?.length ?? 0) > 1 && !pickBranch[l.id]) {
+                        setMsg('المنشأة دي أكتر من فرع: اختار الفرع اللي المكان ده.');
+                        return;
+                      }
                       if (reason.length < 5) {
                         setMsg('اكتب سبب 5 حروف على الأقل.');
                         return;
                       }
-                      const r = await api(`/manage/directory-listings/${l.id}/link`, 'POST', { organizationId: pick[l.id], reason });
+                      const r = await api(`/manage/directory-listings/${l.id}/link`, 'POST', {
+                        organizationId: pick[l.id],
+                        ...(pickBranch[l.id] ? { branchId: pickBranch[l.id] } : {}),
+                        reason,
+                      });
                       if (!r.ok) {
                         setMsg(errOf(r.data as Json));
                         return;
                       }
                       setMsg('اتربط المكان بالمنشأة. صفحة المكان هتعرض مواعيدها المتاحة.');
                       setPick({ ...pick, [l.id]: '' });
+                      setPickBranch({ ...pickBranch, [l.id]: '' });
                       setWhy({ ...why, [l.id]: '' });
                       void load();
                     }}
@@ -464,7 +658,10 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                       const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr });
                       if (!r.ok) return errOf(r.data as Json);
                       setMsg('اتحذف المكان.');
-                      void load();
+                      setLeaving((prev) => [...prev, l.id]);
+                      // The row fades first, then the list is read again; deleting on top of the fade would take the
+                      // row away before the eye had caught which row it was.
+                      window.setTimeout(() => void load(), 180);
                       return '';
                     }}
                   />

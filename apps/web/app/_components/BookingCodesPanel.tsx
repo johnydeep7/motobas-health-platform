@@ -41,7 +41,12 @@ type Settings = {
   stats?: { last24h?: Record<string, number>; pendingNow?: number };
   awaiting?: Awaiting[];
 };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const errOf = (data: unknown): string => {
   const body = data as { message?: unknown } | null;
@@ -97,25 +102,31 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
     setPhone(data.receivingPhone ?? '');
   }, []);
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/booking-codes');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب إعدادات كود الواتساب. جرّب تحديث الصفحة.');
-      return;
-    }
-    apply(r.data as Settings);
-  }, [call, apply]);
+  // The panel's read is started once per mount and follows the values it needs, not the identity of the `call` prop:
+  // a parent that re-renders must not wipe the confirmation he just got or what he typed but has not saved.
+  const callRef = useRef(call);
+  callRef.current = call;
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setErr('');
+      const r = await callRef.current('/manage/booking-codes', 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      setBusy(false);
+      if (!r.ok) {
+        setErr('مقدرتش أجيب إعدادات كود الواتساب. جرّب تحديث الصفحة.');
+        return;
+      }
+      apply(r.data as Settings);
+    },
+    [apply],
+  );
 
-  // Read once when the section opens: `call` is a new function on every render of the panel around it, and following it
-  // would wipe the confirmation he just got and anything he had typed but not saved.
-  const read = useRef(false);
+  // Read once when the section opens, and cancel it if the section closes before the answer comes.
   useEffect(() => {
-    if (read.current) return;
-    read.current = true;
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   async function toggle() {
@@ -218,38 +229,42 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
           والمتابعة بس، والأرقام مش متخزنة عندنا عشان تتعرض.
         </p>
         {settings?.awaiting?.length ? (
-          <table className="review-table">
-            <thead>
-              <tr>
-                <th>الحجز</th>
-                <th>المريض</th>
-                <th>التليفون</th>
-                <th>العيادة</th>
-                <th>الميعاد</th>
-                <th>الكود بيخلص</th>
-                <th>الحالة</th>
-              </tr>
-            </thead>
-            <tbody>
-              {settings.awaiting.map((row) => (
-                <tr key={row.bookingId}>
-                  <td>
-                    <bdi>{row.reference}</bdi>
-                  </td>
-                  <td>{row.patientName}</td>
-                  <td dir="ltr">{row.patientPhone}</td>
-                  <td>
-                    {row.clinic}
-                    <br />
-                    <span className="note">{row.service}</span>
-                  </td>
-                  <td>{whenAr(row.when, true)}</td>
-                  <td>{whenAr(row.expiresAt)}</td>
-                  <td>{leftAr(row)}</td>
+          <div className="table-scroll table-cards-wrap">
+            <table className="review-table table-cards">
+              <thead>
+                <tr>
+                  <th>الحجز</th>
+                  <th>المريض</th>
+                  <th>التليفون</th>
+                  <th>العيادة</th>
+                  <th>الميعاد</th>
+                  <th>الكود بيخلص</th>
+                  <th>الحالة</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {settings.awaiting.map((row) => (
+                  <tr key={row.bookingId}>
+                    <td data-card-title>
+                      <bdi>{row.reference}</bdi>
+                    </td>
+                    <td data-label="المريض">{row.patientName}</td>
+                    <td data-label="التليفون" dir="ltr">
+                      {row.patientPhone}
+                    </td>
+                    <td data-label="العيادة">
+                      {row.clinic}
+                      <br />
+                      <span className="note">{row.service}</span>
+                    </td>
+                    <td data-label="الميعاد">{whenAr(row.when, true)}</td>
+                    <td data-label="الكود بيخلص">{whenAr(row.expiresAt)}</td>
+                    <td data-label="الحالة">{leftAr(row)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <p className="manage-message" role="status">
             مفيش أكواد تحقق مستنية دلوقتي.

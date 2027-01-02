@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { usePanelRead, type PanelCall } from '../_lib/use-panel-read';
 
 /**
  * The header's links, written by him.
@@ -10,31 +11,22 @@ import { useCallback, useEffect, useState } from 'react';
  * The destination of each item is a page of the site and is shown beside it, so nothing here can point nowhere.
  */
 type Item = { id: string; label: string; enabled: boolean; href: string; title: string };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = PanelCall;
 
 export default function SiteNavSettingsPanel({ call }: { call: Call }) {
   const [items, setItems] = useState<Item[]>([]);
-  const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/site-nav');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب روابط الناف بار. جرّب تحديث الصفحة.');
-      return;
-    }
-    const data = r.data as { items?: Item[] };
-    setItems(Array.isArray(data.items) ? data.items : []);
-  }, [call]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const { busy } = usePanelRead<{ items?: Item[] }>(
+    call,
+    '/manage/site-nav',
+    (data) => setItems(Array.isArray(data.items) ? data.items : []),
+    'مقدرتش أجيب روابط الناف بار. جرّب تحديث الصفحة.',
+    setErr,
+    () => setErr(''),
+  );
 
   const move = (index: number, delta: number) =>
     setItems((rows) => {

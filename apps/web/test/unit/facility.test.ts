@@ -14,6 +14,7 @@ import {
   servicePrice,
   servicesHeading,
 } from '../../app/_lib/facility';
+import { bookingModeLabelAr } from '../../app/_lib/labels';
 
 describe('facility page helpers', () => {
   it('shapes a page by the kind of place it is', () => {
@@ -111,7 +112,24 @@ describe('what a patient can do with a service', () => {
     expect(bookingCta('BOOKABLE', 'sv1').href).toBe('/book?service=sv1&mode=DIRECT');
     expect(bookingCta('REQUEST', 'sv1').href).toBe('/book?service=sv1&mode=REQUEST');
     expect(bookingCta('CONTACT_ONLY', 'sv1').href).toBeNull();
-    expect(bookingCta('NO_SLOTS', 'sv1').href).toBeNull();
+  });
+
+  it('sends a direct service with no published time to a request, never to the phone', () => {
+    const cta = bookingCta('NO_SLOTS', 'sv1');
+    expect(cta.href).toBe('/book?service=sv1&mode=REQUEST');
+    expect(cta.label).toBe('اطلب حجز');
+    expect(cta.note).not.toMatch(/اتصل/);
+  });
+
+  it("names the booking mode in the place's own word, and leaves a clinic's exactly as it was", () => {
+    expect(bookingModeLabelAr('CONTACT_ONLY', 'CLINIC')).toBe('تواصل مع العيادة');
+    expect(bookingModeLabelAr('CONTACT_ONLY', null)).toBe('تواصل مع العيادة');
+    expect(bookingModeLabelAr('CONTACT_ONLY', 'LABORATORY')).toBe('تواصل مع المعمل');
+    expect(bookingModeLabelAr('CONTACT_ONLY', 'PHARMACY')).toBe('تواصل مع الصيدلية');
+    expect(bookingModeLabelAr('CONTACT_ONLY', 'HOSPITAL')).toBe('تواصل مع المستشفى');
+    // Only the contact-only mode carries the word: a booked mode reads the same everywhere.
+    expect(bookingModeLabelAr('DIRECT', 'LABORATORY')).toBe('حجز مباشر بميعاد');
+    expect(bookingModeLabelAr('REQUEST', 'PHARMACY')).toBe('طلب حجز يأكده الاستقبال');
   });
 
   it('names the place in the panel the way its own owner would', () => {

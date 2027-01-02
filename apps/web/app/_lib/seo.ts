@@ -16,12 +16,36 @@ const WEEKDAY_SCHEMA = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 
 
 export type HourRow = { weekday: number; opensAt: string; closesAt: string };
 
+/** One step of a page's trail, as the visible breadcrumb and the structured data both name it. */
+export type Breadcrumb = { name: string; path: string };
+
+/**
+ * The trail Google shows in place of the raw address under a result.
+ *
+ * The same crumbs the page draws are the ones the structured data carries, so a page can never tell Google it sits
+ * somewhere it does not. A place page is four steps deep (home › directory › village › place) and that is the shortest
+ * honest path a crawler can walk from the front page to a pharmacy in إبيانة.
+ */
+export function breadcrumbJsonLd(crumbs: Breadcrumb[]): Record<string, unknown> {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((crumb, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: crumb.name,
+      item: absoluteUrl(crumb.path),
+    })),
+  };
+}
+
 /** The part of a facility page's data that search engines read. Same shape the API returns. */
 export type SeoClinic = {
   id: string;
   name: string;
   addressLine: string;
   phone: string | null;
+  /** «واتساب»: the number a one-tap message opens, resolved by the API from the branch's own record; null = no button. */
+  whatsapp?: string | null;
   latitude: number | null;
   longitude: number | null;
   village: { nameAr: string; district: { nameAr: string; governorate?: { nameAr: string } } };
@@ -251,6 +275,9 @@ export function facilityJsonLd(c: SeoClinic): Record<string, unknown> {
     ...(c.name && c.name !== c.organization.name ? { alternateName: c.name } : {}),
     url,
     description: facilityDescription(c),
+    areaServed: { '@type': 'AdministrativeArea', name: `${c.village.nameAr}، مركز ${c.village.district.nameAr}` },
+    isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: absoluteUrl('/') },
+    breadcrumb: breadcrumbJsonLd(clinicCrumbs(c)),
     ...(c.phone ? { telephone: c.phone } : {}),
     ...(images.length ? { image: images } : {}),
     ...(c.organization.logoUrl ? { logo: c.organization.logoUrl } : {}),
@@ -310,6 +337,8 @@ export function placeDescription(p: SeoPlace, booking?: PlaceBooking | null): st
   if (p.phone) parts.push(`تليفون: ${p.phone}.`);
   const priced = (booking?.services ?? []).filter((s) => s.price !== null).slice(0, 3);
   if (priced.length) parts.push(`خدمات بأسعار: ${priced.map((s) => `${s.name} ${s.price} جنيه`).join('، ')}.`);
+  // «احجز» is what the person searching types, and it is only said on a page that can actually take a booking.
+  if ((booking?.services ?? []).length) parts.push('تقدر تحجز ميعاد من غير حساب.');
   if (p.verification !== 'VERIFIED') parts.push('البيانات دي اتجمعت من مصدر عام ولسه محتاجة تأكيد بالتليفون.');
   return clip(parts.join(' '), 200);
 }
@@ -336,6 +365,26 @@ export function shareCard({ title, description, url }: { title: string; descript
     openGraph: { type: 'website' as const, locale: 'ar_EG', siteName: SITE_NAME, url, title, description, images: [SHARE_IMAGE] },
     twitter: { card: 'summary_large_image' as const, title, description, images: [SHARE_IMAGE.url] },
   };
+}
+
+/** The trail a place page draws: home › the directory › its village › the place itself. */
+export function placeCrumbs(p: SeoPlace): Breadcrumb[] {
+  return [
+    { name: 'الرئيسية', path: '/' },
+    { name: 'ميعادك', path: '/directory' },
+    { name: p.villageNameAr, path: `/directory/village/${encodeURIComponent(p.villageNameAr)}` },
+    { name: p.nameAr, path: `/directory/place/${p.id}` },
+  ];
+}
+
+/** The same trail for a facility's own page, which sits in the same village. */
+export function clinicCrumbs(c: SeoClinic): Breadcrumb[] {
+  return [
+    { name: 'الرئيسية', path: '/' },
+    { name: 'ميعادك', path: '/directory' },
+    { name: c.village.nameAr, path: `/directory/village/${encodeURIComponent(c.village.nameAr)}` },
+    { name: c.organization.name, path: `/clinic/${c.id}` },
+  ];
 }
 
 export function placeMetadata(p: SeoPlace, booking?: PlaceBooking | null): Metadata {
@@ -379,6 +428,11 @@ export function placeJsonLd(p: SeoPlace, booking?: PlaceBooking | null): Record<
     name: p.nameAr,
     url,
     description: placeDescription(p, booking),
+    // Where the place serves, and the trail from the front page to it: a crawler that lands on one pharmacy in a village
+    // learns the directory and the village page exist, and a result shows «ميعاد › إبيانة › صيدلية النور» instead of a URL.
+    areaServed: { '@type': 'AdministrativeArea', name: `${p.villageNameAr}، مركز مطوبس، ${GOVERNORATE_AR}` },
+    isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: absoluteUrl('/') },
+    breadcrumb: breadcrumbJsonLd(placeCrumbs(p)),
     ...(p.phone ? { telephone: p.phone } : {}),
     address: {
       '@type': 'PostalAddress',
@@ -484,12 +538,22 @@ export function directoryPageMetadata(page: number): Metadata {
   };
 }
 
-/** One village's page: its own title, its own description, and the count it really holds. */
-export function villageMetadata(nameAr: string, count: number): Metadata {
-  const title = `دكاترة وعيادات ${nameAr}`;
-  const description = count
-    ? `${count} دكتور وعيادة وصيدلية ومعمل في ${nameAr}، مركز مطوبس: عناوين وتليفونات ومواعيد العمل، والتخصصات المتاحة في البلد.`
-    : `دكاترة وعيادات وصيدليات ومعامل تحاليل في ${nameAr}، مركز مطوبس: عناوين وتليفونات ومواعيد العمل.`;
+/**
+ * One village's page: its own title, its own description, and the facts it really holds.
+ *
+ * The description names the sections the village actually has («أسنان، صيدليات، معامل») instead of promising
+ * «التخصصات المتاحة في البلد» to every village alike: two villages are two different pages to a person reading the
+ * result, and Google reads the same difference.
+ */
+export function villageMetadata(nameAr: string, count: number, facts?: { specialties?: string[]; nextSlot?: string | null }): Metadata {
+  const title = `دكاترة وعيادات وصيدليات ${nameAr} (مطوبس)`;
+  const sections = (facts?.specialties ?? []).filter(Boolean).slice(0, 4);
+  const parts = count
+    ? [`${count} مكان طبي في ${nameAr}، مركز مطوبس${sections.length ? `: ${sections.join('، ')}` : ''}`]
+    : [`دكاترة وعيادات وصيدليات ومعامل تحاليل في ${nameAr}، مركز مطوبس`];
+  parts.push('بعناوينهم وتليفوناتهم ومواعيد العمل');
+  if (count && facts?.nextSlot) parts.push(`وأقرب ميعاد متاح للحجز ${facts.nextSlot}`);
+  const description = clip(`${parts.join('، ')}.`, 200);
   const url = absoluteUrl(`/directory/village/${encodeURIComponent(nameAr)}`);
   return {
     title,
@@ -505,7 +569,7 @@ export function villageJsonLd(nameAr: string, places: SeoPlace[]): Record<string
   return {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: `دكاترة وعيادات ${nameAr}`,
+    name: `دكاترة وعيادات وصيدليات ${nameAr}`,
     url: absoluteUrl(`/directory/village/${encodeURIComponent(nameAr)}`),
     isPartOf: { '@type': 'CollectionPage', name: 'دكاترة وعيادات مطوبس وقراها', url: absoluteUrl('/directory') },
     breadcrumb: {
@@ -513,7 +577,7 @@ export function villageJsonLd(nameAr: string, places: SeoPlace[]): Record<string
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: absoluteUrl('/') },
         { '@type': 'ListItem', position: 2, name: 'ميعادك', item: absoluteUrl('/directory') },
-        { '@type': 'ListItem', position: 3, name: nameAr },
+        { '@type': 'ListItem', position: 3, name: nameAr, item: absoluteUrl(`/directory/village/${encodeURIComponent(nameAr)}`) },
       ],
     },
     mainEntity: {

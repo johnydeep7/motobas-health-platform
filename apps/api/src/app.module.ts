@@ -6,6 +6,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
 import { BookingModule } from './booking/booking.module';
 import { BookingCodesModule } from './booking-codes/booking-codes.module';
+import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { DirectoryModule } from './directory/directory.module';
 import { HealthModule } from './health/health.module';
 import { MessagingModule } from './messaging/messaging.module';
@@ -31,7 +32,14 @@ import { PatientPushModule } from './patient-push/patient-push.module';
 import { PatientModule } from './patient/patient.module';
 import { GrowthModule } from './growth/growth.module';
 import { SubmissionsModule } from './submissions/submissions.module';
+import { WaitlistModule } from './waitlist/waitlist.module';
 import { ClinicModulesModule } from './clinic-modules/clinic-modules.module';
+import { VisitFollowUpsModule } from './visit-follow-ups/visit-follow-ups.module';
+import { VisitAttachmentsModule } from './visit-attachments/visit-attachments.module';
+import { SpecialtyFormsModule } from './specialty-forms/specialty-forms.module';
+import { LabsModule } from './labs/labs.module';
+import { RetentionModule } from './retention/retention.module';
+import { MedicalRecordModule } from './medical-record/medical-record.module';
 
 @Module({
   imports: [
@@ -46,6 +54,7 @@ import { ClinicModulesModule } from './clinic-modules/clinic-modules.module';
     DirectoryModule,
     BookingModule,
     BookingCodesModule,
+    WhatsappModule,
     OrganizationsModule,
     PlatformAdminModule,
     SchedulingModule,
@@ -67,7 +76,14 @@ import { ClinicModulesModule } from './clinic-modules/clinic-modules.module';
     PatientModule,
     GrowthModule,
     SubmissionsModule,
+    WaitlistModule,
     ClinicModulesModule,
+    VisitFollowUpsModule,
+    VisitAttachmentsModule,
+    SpecialtyFormsModule,
+    LabsModule,
+    RetentionModule,
+    MedicalRecordModule,
   ],
 })
 export class AppModule {}

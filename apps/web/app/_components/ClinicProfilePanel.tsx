@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { clinicPath, mapLink as osmLink } from '../_lib/safe-links';
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type HourBlock = { weekday: number; opensAt: string; closesAt: string };
 type Profile = {
   organization: { id: string; name: string; description: string | null; logoUrl: string | null };
@@ -114,19 +119,30 @@ export default function ClinicProfilePanel({
   }, []);
 
   const submissionBase = `${base}-submission`;
-  const loadSubmission = useCallback(async () => {
-    const r = await call(submissionBase);
-    if (r.ok) setSubmission(r.data as SubmissionState);
-  }, [call, submissionBase]);
+  const loadSubmission = useCallback(
+    async (signal?: AbortSignal) => {
+      const r = await call(submissionBase, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      if (r.ok) setSubmission(r.data as SubmissionState);
+    },
+    [call, submissionBase],
+  );
 
-  const load = useCallback(async () => {
-    const [r] = await Promise.all([call(base), loadSubmission()]);
-    if (r.ok) apply(r.data as Profile);
-    else setMsg(`مقدرناش نحمّل بيانات ${placeWord}.`);
-    setLoading(false);
-  }, [call, base, apply, loadSubmission]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const [r] = await Promise.all([call(base, 'GET', undefined, signal), loadSubmission(signal)]);
+      if (signal?.aborted) return;
+      if (r.ok) apply(r.data as Profile);
+      else setMsg(`مقدرناش نحمّل بيانات ${placeWord}.`);
+      setLoading(false);
+    },
+    [call, base, apply, loadSubmission, placeWord],
+  );
+  // The panel is dropped as the desk moves between sections: both of its reads go with it.
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   function useMapLink() {

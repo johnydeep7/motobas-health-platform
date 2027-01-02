@@ -24,9 +24,13 @@ import type { PlaceBooking, PlaceHourWindow, SeoPlace } from '../_lib/seo';
 import { openNowLabel } from '../_lib/kinds';
 import { KIND_AR } from '../_lib/kinds';
 import SiteHeader from './SiteHeader';
+import Breadcrumbs from './Breadcrumbs';
+import StickyCtaBar from './StickyCtaBar';
 import { PlaceName } from '../_lib/place-name';
 import { doctorName } from '../_lib/names';
 import { textReader, type SiteTexts } from '../_lib/texts';
+import { WHATSAPP_TEMPLATE_DEFAULTS, renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
+import type { WhatsappTemplates } from '../_lib/whatsapp';
 
 type HoursWindow = PlaceHourWindow;
 
@@ -57,11 +61,14 @@ export default function PlaceView({
   booking,
   pageUrl,
   texts = {},
+  whatsapp = WHATSAPP_TEMPLATE_DEFAULTS,
 }: {
   listing: SeoPlace;
   booking: PlaceBooking | null;
   pageUrl: string;
   texts?: SiteTexts;
+  /** «واتساب مباشر»: the words the WhatsApp button opens with, from the panel. */
+  whatsapp?: WhatsappTemplates;
 }) {
   const t = textReader(texts);
   const fill = (sentence: string, vars: Record<string, string>) => sentence.replace(/\{(\w+)\}/g, (_, key: string) => vars[key] ?? '');
@@ -92,12 +99,33 @@ export default function PlaceView({
   const specialty = (l.specialtyAr ?? '').trim();
   const eyebrow = !specialty || specialty === kindLabel ? kindLabel : `${kindLabel} · ${specialty}`;
   const shareText = `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${pageUrl}`;
+  // «واتساب»: the message a visitor sends is already written — the place's own name, section and village, so the clinic
+  // knows who is asking before the patient types a word. A place with no words for it keeps the plain chat.
+  const introMessage = renderWhatsappMessage(whatsapp.clinicIntro, {
+    clinic: l.nameAr,
+    specialty: l.specialtyAr,
+    village: l.villageNameAr,
+    link: pageUrl,
+  });
 
   return (
-    <main className="shell search-page facility-page">
-      <SiteHeader />
+    <main className="shell search-page facility-page has-cta-bar">
+      <SiteHeader back={false} />
+      {/* One trail, not two: the page's own breadcrumb lives in the hero below («الرئيسية › التخصص › القرية › المكان»).
+          The second line that used to sit here repeated the same path in different words. */}
       <section className="clinic-head place-head clinic-hero">
         <div className="place-head-main">
+          {/* «الرئيسية › التخصص › القرية» instead of a lone «رجوع»: a visitor from a Google result sees what this page
+              belongs to, and can step up one level rather than back one screen. */}
+          <Breadcrumbs
+            light
+            items={[
+              { label: 'الرئيسية', href: '/' },
+              ...(l.specialtyAr ? [{ label: l.specialtyAr, href: `/directory?specialty=${encodeURIComponent(l.specialtyAr)}` }] : []),
+              { label: l.villageNameAr, href: `/directory/village/${encodeURIComponent(l.villageNameAr)}` },
+              { label: l.nameAr },
+            ]}
+          />
           <p className="eyebrow">{eyebrow}</p>
           <h1 className="page-title">
             <PlaceName name={l.nameAr} />
@@ -145,7 +173,7 @@ export default function PlaceView({
           {l.phone && isMobile(l.phone) && (
             <a
               className="btn btn-ghost"
-              href={waHref(l.phone)}
+              href={introMessage ? whatsappLink(l.phone, introMessage) : waHref(l.phone)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id })}
@@ -391,6 +419,33 @@ export default function PlaceView({
           <ClaimOwnerForm listingId={l.id} listingName={l.nameAr} />
         </section>
       )}
+
+      {/* The phone's one action, always in reach: call the place, or book it when it takes bookings. A desk draws nothing
+          here, because the same action is already on the screen beside the name. */}
+      {/* The bar carries the same action the page already shows beside the name, so it is named apart for a screen
+          reader and for anything counting taps: one action, two places, never two different actions. */}
+      <StickyCtaBar>
+        {l.phone ? (
+          <a
+            className="btn btn-accent"
+            href={telHref(l.phone)}
+            aria-label={`${t('place.call')} — شريط سفلي`}
+            onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id })}
+          >
+            {t('place.call')}
+          </a>
+        ) : (
+          <a
+            className="btn btn-accent"
+            href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)}
+            aria-label={`${approximate ? t('place.directionsApprox') : t('place.directions')} — شريط سفلي`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {approximate ? t('place.directionsApprox') : t('place.directions')}
+          </a>
+        )}
+      </StickyCtaBar>
     </main>
   );
 }

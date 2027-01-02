@@ -1,23 +1,36 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import * as argon2 from 'argon2';
+import { resolveWhatsappNumber, whatsappNumberProblem } from '@motobas/contracts';
 import { AuditActorType, MembershipRole, MembershipStatus, Prisma, UserStatus } from '../generated/prisma/client';
+import { refuseForeignLabRole } from '../common/membership-roles';
 import { CreateMemberDto } from './dto/create-member.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { ClinicLimitsService } from '../common/clinic-limits.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { CreateBranchDto } from './dto/create-branch.dto';
 import { CreateDoctorDto } from './dto/create-doctor.dto';
 import { CreateBranchServiceDto, UpdateBranchServiceDto } from './dto/create-branch-service.dto';
 import { BranchHourInput, UpdateBranchProfileDto } from './dto/update-branch-profile.dto';
+import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 
 @Injectable()
 export class OrganizationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly limits: ClinicLimitsService,
+    private readonly rules: PlatformRulesService,
+  ) {}
 
   async createOrganization(userId: string, dto: CreateOrganizationDto) {
+    // Same policy as every other door that creates a facility, read from «قواعد المنصة» rather than written here: the
+    // owner decides in «المنشآت والفروع» whether a new facility books directly or takes requests, and a rule nobody
+    // saved still means direct booking, so a service added without a mode takes an appointment on a published time.
+    const bookingAcceptance = await this.rules.newFacilityBookingAcceptance();
     return this.prisma.$transaction(async (tx) => {
-      // Same default as the public sign-up: a facility created here has not been verified, so it starts on
-      // «يحتاج تأكيد من العيادة» and its services inherit that policy.
-      const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type, bookingAcceptance: 'CONFIRM' } });
+      const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type, bookingAcceptance } });
+      // A brand-new organisation has no stage yet, so the cap passes; the check is here so the owner membership is
+      // created through the same rule as every other membership.
+      await this.limits.assertStaffAllowed(organization.id, tx);
       await tx.organizationMembership.create({
         data: {
           userId,
@@ -142,6 +155,74 @@ export class OrganizationsService {
     return branch;
   }
 
+  /**
+   * «واتساب المكان»: the branch's own number and switch, read for its own screen.
+   *
+   * The resolved number is answered too, so the screen can say «الزرار هيظهر على الرقم ده» before anyone saves — the
+   * same resolution the public pages use, which is what keeps the panel and the page from disagreeing.
+   */
+  async getBranchWhatsapp(organizationId: string, branchId: string) {
+    const branch = await this.prisma.branch.findFirst({
+      where: { id: branchId, organizationId },
+      select: { id: true, name: true, phone: true, whatsappNumber: true, whatsappEnabled: true },
+    });
+    if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
+    return {
+      branchId: branch.id,
+      branchName: branch.name,
+      phone: branch.phone,
+      whatsappNumber: branch.whatsappNumber,
+      whatsappEnabled: branch.whatsappEnabled,
+      resolved: resolveWhatsappNumber({ whatsappNumber: branch.whatsappNumber, whatsappEnabled: branch.whatsappEnabled }),
+    };
+  }
+
+  /**
+   * The clinic writes its WhatsApp number and switch. An empty number means «no WhatsApp button», not «use the phone on
+   * the record»: a landline is a valid phone and an impossible chat, and a button that cannot work is worse than none.
+   */
+  async updateBranchWhatsapp(
+    userId: string,
+    organizationId: string,
+    branchId: string,
+    dto: { whatsappNumber?: string | null; whatsappEnabled?: boolean },
+  ) {
+    const branch = await this.prisma.branch.findFirst({
+      where: { id: branchId, organizationId },
+      select: { id: true, phone: true, whatsappNumber: true, whatsappEnabled: true },
+    });
+    if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
+    const data: Prisma.BranchUpdateInput = {};
+    if (dto.whatsappNumber !== undefined) {
+      const cleaned = dto.whatsappNumber === null ? '' : dto.whatsappNumber.trim();
+      // A landline is a real phone number and an impossible WhatsApp chat. Saving it would draw a button that cannot
+      // work, so it is refused here with the words the clinic can act on.
+      const problem = cleaned ? whatsappNumberProblem(cleaned) : null;
+      if (problem) throw new BadRequestException({ code: 'BRANCH_WHATSAPP_INVALID', message: problem });
+      data.whatsappNumber = cleaned === '' ? null : cleaned;
+    }
+    if (dto.whatsappEnabled !== undefined) data.whatsappEnabled = dto.whatsappEnabled;
+    if (!Object.keys(data).length) throw new BadRequestException({ code: 'NOTHING_TO_UPDATE', message: 'Nothing to update' });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.branch.update({ where: { id: branchId }, data });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: userId,
+          actorType: AuditActorType.USER,
+          action: 'BRANCH_WHATSAPP_UPDATED',
+          entityType: 'Branch',
+          entityId: branchId,
+          metadata: {
+            organizationId,
+            whatsappNumber: data.whatsappNumber ?? null,
+            whatsappEnabled: data.whatsappEnabled ?? branch.whatsappEnabled,
+          },
+        },
+      });
+    });
+    return this.getBranchWhatsapp(organizationId, branchId);
+  }
+
   /** What the clinic has chosen to publish about one branch: intro, logo, photo links, opening hours and the map point. */
   async getBranchProfile(organizationId: string, branchId: string) {
     const branch = await this.prisma.branch.findFirst({
@@ -151,6 +232,8 @@ export class OrganizationsService {
         name: true,
         addressLine: true,
         phone: true,
+        whatsappNumber: true,
+        whatsappEnabled: true,
         directions: true,
         latitude: true,
         longitude: true,
@@ -167,6 +250,8 @@ export class OrganizationsService {
         name: branch.name,
         addressLine: branch.addressLine,
         phone: branch.phone,
+        whatsappNumber: branch.whatsappNumber,
+        whatsappEnabled: branch.whatsappEnabled,
         directions: branch.directions,
         latitude: branch.latitude === null ? null : Number(branch.latitude),
         longitude: branch.longitude === null ? null : Number(branch.longitude),
@@ -206,6 +291,11 @@ export class OrganizationsService {
     }
     // A phone number is optional; an empty string means "remove it", which the page then leaves out.
     if (dto.phone !== undefined) branchData.phone = dto.phone === null ? null : dto.phone.trim() === '' ? null : dto.phone.trim();
+    // «واتساب»: the number the branch answers on, and whether it shows the buttons. An empty value puts the branch back
+    // on its own published phone instead of leaving a dead number behind.
+    if (dto.whatsappNumber !== undefined)
+      branchData.whatsappNumber = dto.whatsappNumber === null ? null : dto.whatsappNumber.trim() === '' ? null : dto.whatsappNumber.trim();
+    if (dto.whatsappEnabled !== undefined) branchData.whatsappEnabled = dto.whatsappEnabled;
     if (dto.directions !== undefined) branchData.directions = this.cleanText(dto.directions, 500);
     if (dto.photoUrls !== undefined) branchData.photoUrls = dto.photoUrls.map((u) => u.trim()).filter(Boolean);
     if (dto.latitude !== undefined) branchData.latitude = nextLat === null ? null : new Prisma.Decimal(nextLat.toFixed(6));
@@ -357,6 +447,8 @@ export class OrganizationsService {
     return this.prisma.$transaction(async (tx) => {
       const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
       if (!organization) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+      // «حدود الباقة»: a clinic on the free stage gets one branch; a clinic already above the cap keeps what it has.
+      await this.limits.assertBranchAllowed(organizationId, tx);
       const branch = await tx.branch.create({
         data: {
           organizationId,
@@ -534,6 +626,10 @@ export class OrganizationsService {
    * account needs a name and a temporary password that the owner hands over in person.
    */
   async addMember(actorUserId: string, actorRole: MembershipRole, organizationId: string, dto: CreateMemberDto) {
+    // «فني معمل» exists only where there is a result to hand over, and this is the screen a lab's owner adds people from.
+    const organization = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { type: true } });
+    if (!organization) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    refuseForeignLabRole(dto.role, organization.type);
     const email = dto.email.trim().toLowerCase();
     // The DTO already refuses OWNER, so ownership never moves through this screen.
     if (dto.role === 'MANAGER' && actorRole !== MembershipRole.OWNER)
@@ -571,6 +667,9 @@ export class OrganizationsService {
       if (current && current.status !== MembershipStatus.REVOKED)
         throw new ConflictException({ code: 'ORG_ALREADY_MEMBER', message: 'Already a member of this clinic' });
       const data = { role: dto.role as MembershipRole, branchId: dto.branchId ?? null, status: MembershipStatus.ACTIVE, revokedAt: null };
+      // «حدود الباقة»: only a NEW membership meets the cap. Bringing back someone this clinic already had is churn inside
+      // its own count, so a grandfathered clinic keeps the right to do it.
+      if (!current) await this.limits.assertStaffAllowed(organizationId, tx);
       const membership = current
         ? await tx.organizationMembership.update({ where: { id: current.id }, data })
         : await tx.organizationMembership.create({ data: { ...data, userId: user.id, organizationId } });

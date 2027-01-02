@@ -1,5 +1,8 @@
 'use client';
 
+import { PAID_LABEL_FEATURED, PAID_REASON_FEATURED } from '../_lib/paid-labels';
+import BookingModeNote from './BookingModeNote';
+
 import { useState } from 'react';
 import TrackLink from './TrackLink';
 import BookingSheet, { type BookingSheetSlot } from './BookingSheet';
@@ -10,6 +13,7 @@ import { phoneDisplay, phoneIsMobile, phoneTel, phoneWa } from '../_lib/clinic';
 import { PlaceName } from '../_lib/place-name';
 import { formatDistance } from '../_lib/distance';
 import FavoriteButton from './FavoriteButton';
+import { PlaceCardActions, PlaceCardDivider, PlaceCardPhone, PlaceCardSlot, PlaceCardTags } from './PlaceCard';
 
 /**
  * The place's card in the search results and the directory: a photo, the name, the kind and speciality, the area,
@@ -71,14 +75,19 @@ export function slotLabel(iso: string, now: Date = new Date()): string {
 }
 
 /** The one action the card offers: book it, call it, or read more about it. */
-function primaryAction(place: FacilityCardPlace): { label: string; href: string; tracked: boolean } {
+function primaryAction(place: FacilityCardPlace): { label: string; href: string; tracked: boolean; booking: boolean } {
   const serviceId = place.bookingServiceId;
   if (serviceId) {
     const mode = place.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT';
-    return { label: mode === 'REQUEST' ? 'اطلب حجز' : 'احجز', href: `/book?service=${serviceId}&mode=${mode}`, tracked: false };
+    return {
+      label: mode === 'REQUEST' ? 'اطلب حجز' : 'احجز',
+      href: `/book?service=${serviceId}&mode=${mode}`,
+      tracked: false,
+      booking: true,
+    };
   }
-  if (place.phone) return { label: 'اتصل', href: phoneTel(place.phone), tracked: true };
-  return { label: 'التفاصيل', href: `/directory/place/${place.id}`, tracked: false };
+  if (place.phone) return { label: 'اتصل', href: phoneTel(place.phone), tracked: true, booking: false };
+  return { label: 'التفاصيل', href: `/directory/place/${place.id}`, tracked: false, booking: false };
 }
 
 export default function FacilityCard({
@@ -130,11 +139,16 @@ export default function FacilityCard({
         </a>
       )}
       <div className="facility-card-body">
-        <div className="facility-card-tags">
-          {place.isFeatured && <span className="ad-mark">إعلان</span>}
+        <PlaceCardTags>
+          {/* A featured place bought a position in the order, not an ad: the label says so, and the line under the
+              card says why it is up here. The words come from one file so no page can drop them. */}
+          {place.isFeatured && <span className="ad-mark">{PAID_LABEL_FEATURED}</span>}
           <span className="result-type">{kind}</span>
           {/* The speciality is worth its own chip only when it says something the kind does not: «صيدلية · صيدلية» reads as a mistake. */}
           {place.specialtyAr && place.specialtyAr !== kind && <span className="facility-card-specialty">{place.specialtyAr}</span>}
+          {/* «إزاي الميعاد بيتأكد»: on the card, so the patient knows before opening the place whether the time is
+              confirmed on the spot or waits for the clinic. */}
+          <BookingModeNote mode={place.bookingMode} className="book-mode-on-card" />
           {open && <span className={`open-now ${open.tone}`}>{open.text}</span>}
           {typeof distanceMeters === 'number' && (
             <span className="open-now" data-distance>
@@ -142,7 +156,7 @@ export default function FacilityCard({
             </span>
           )}
           {unverified && <span className="badge-unverified">قيد التوثيق</span>}
-        </div>
+        </PlaceCardTags>
         <h2>
           <a href={href}>
             <PlaceName name={place.nameAr} />
@@ -152,22 +166,30 @@ export default function FacilityCard({
           {place.villageNameAr}
           {place.addressText ? ` · ${place.addressText}` : ''}
         </p>
+        {/* Why this card is above the others: the visitor reads the reason next to the thing it explains, not in a
+            footer he may never reach. */}
+        {place.isFeatured && (
+          <p className="paid-reason" data-paid-reason>
+            {PAID_REASON_FEATURED}
+          </p>
+        )}
+        {/* «أقرب ميعاد» is the first thing the eye lands on after the name: one green chip, the same shape and the same
+            place on every card, whether it opens the booking sheet or says the time in words. */}
         {place.nextSlotAt && (
           <p className="facility-card-slot">
-            أقرب موعد:{' '}
             {nearestClickable && place.nearestSlot ? (
-              <button
-                type="button"
-                className="card-slot-link"
-                data-card-nearest
+              <PlaceCardSlot
                 onClick={() =>
                   setSheet({ slot: place.nearestSlot as BookingSheetSlot, mode: place.bookingMode === 'DIRECT' ? 'DIRECT' : 'REQUEST' })
                 }
+                ariaLabel={`أقرب موعد ${slotLabel(place.nextSlotAt)}`}
               >
-                {slotLabel(place.nextSlotAt)}
-              </button>
+                <span data-card-nearest>أقرب موعد · {slotLabel(place.nextSlotAt)}</span>
+              </PlaceCardSlot>
             ) : (
-              slotLabel(place.nextSlotAt)
+              <PlaceCardSlot href={`/directory/place/${place.id}`} ariaLabel={`أقرب موعد ${slotLabel(place.nextSlotAt)}`}>
+                أقرب موعد · {slotLabel(place.nextSlotAt)}
+              </PlaceCardSlot>
             )}
           </p>
         )}
@@ -221,22 +243,19 @@ export default function FacilityCard({
             onClose={() => setSheet(null)}
           />
         )}
-        {place.phone && (
-          <p className="facility-card-phone">
-            تليفون: <span dir="ltr">{phoneDisplay(place.phone)}</span>
-          </p>
-        )}
-        <div className="facility-card-actions">
+        {place.phone && <PlaceCardPhone href={phoneTel(place.phone)} label={phoneDisplay(place.phone)} />}
+        <PlaceCardDivider />
+        <PlaceCardActions>
           {action.tracked ? (
             <TrackLink
-              className="cta cta-brand"
+              className={`cta ${action.booking ? 'cta-accent' : 'cta-brand'}`}
               href={action.href}
               event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: place.id }}
             >
               {action.label}
             </TrackLink>
           ) : (
-            <a className="cta cta-brand" href={action.href}>
+            <a className={`cta ${action.booking ? 'cta-accent' : 'cta-brand'}`} href={action.href}>
               {action.label}
             </a>
           )}
@@ -260,7 +279,7 @@ export default function FacilityCard({
               villageNameAr: place.villageNameAr,
             }}
           />
-        </div>
+        </PlaceCardActions>
       </div>
     </article>
   );

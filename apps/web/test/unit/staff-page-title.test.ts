@@ -33,6 +33,11 @@ describe('staffPageTitle', () => {
       'facility',
       'queue',
       'modules',
+      'clinicHome',
+      'labInbox',
+      'labWorking',
+      'labReady',
+      'labNew',
       'password',
     ];
     const titles = views.map((v) => staffPageTitle(v, WORDS));
@@ -40,5 +45,14 @@ describe('staffPageTitle', () => {
     // Only the password screen may carry that heading.
     expect(titles.filter((t) => t === 'كلمة المرور')).toHaveLength(1);
     expect(new Set(titles).size).toBe(views.length);
+  });
+
+  it('heads each lab screen with the name of its own queue', () => {
+    // A heading over a queue that says anything else is how a lab reads the wrong list: «طلبات واردة» over work already
+    // taken in would have the technician looking for a sample he already drew.
+    expect(staffPageTitle('labInbox', WORDS)).toBe('طلبات واردة');
+    expect(staffPageTitle('labWorking', WORDS)).toBe('شغال عليها');
+    expect(staffPageTitle('labReady', WORDS)).toBe('جاهزة للتسليم');
+    expect(staffPageTitle('labNew', WORDS)).toBe('طلب تحليل جديد');
   });
 });

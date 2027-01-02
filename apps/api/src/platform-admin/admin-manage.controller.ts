@@ -10,6 +10,7 @@ import {
   FacilityDeleteDto,
   FacilityItemCreateDto,
   FacilityItemUpdateDto,
+  FacilityItemsOrderDto,
   FacilityOfferCreateDto,
   FacilityOfferUpdateDto,
   FacilityPhotoUploadDto,
@@ -38,6 +39,8 @@ import {
   DoctorUpdateDto,
   DoctorVisibilityDto,
   ListingCreateDto,
+  ListingConvertOneDto,
+  ListingConversionDto,
   ListingHoursDto,
   ListingUpdateDto,
   ListingVisibilityDto,
@@ -79,13 +82,17 @@ export class AdminManageController {
   /** The same page content the facility sees in its own account, so the admin can fix anything the facility left wrong. */
   @Get('branches/:branchId/page')
   async facilityPage(@Param('branchId', new ParseUUIDPipe()) branchId: string) {
-    const [items, offers, photos, seo] = await Promise.all([
+    const [items, offers, photos, seo, services] = await Promise.all([
       this.facility.listItems(branchId),
       this.facility.listOffers(branchId),
       this.facility.listPhotos(branchId),
       this.facility.seoReadiness(branchId),
+      // The bookable services live in another table, but a panel that shows a place's catalogue without them shows an
+      // empty screen for every clinic. They come with the catalogue, labelled by source, so one tab lists what a patient
+      // actually sees and each row is edited where it lives.
+      this.manage.catalogueServices(branchId),
     ]);
-    return { items, offers, photos, seo };
+    return { items, offers, photos, seo, services };
   }
 
   @Post('branches/:branchId/items')
@@ -115,6 +122,19 @@ export class AdminManageController {
     @Body() body: FacilityDeleteDto,
   ) {
     return this.facility.deleteItem(branchId, itemId, { kind: 'ADMIN', adminId: req.platformAdmin!.id }, body.reason);
+  }
+
+  /**
+   * The catalogue in the panel's new order. A drag sends the whole list, so the write is one transaction and a screen
+   * that went stale is refused rather than half-applied.
+   */
+  @Post('branches/:branchId/items/reorder')
+  reorderFacilityItems(
+    @Req() req: PlatformAdminRequest,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Body() body: FacilityItemsOrderDto,
+  ) {
+    return this.facility.reorderItems(branchId, body.ids, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
   }
 
   @Post('branches/:branchId/offers')
@@ -181,6 +201,18 @@ export class AdminManageController {
   }
 
   // ---------- Organizations ----------
+  /**
+   * The phone's sections screen: how much work is waiting in each section that has a queue. Counts only, no rows.
+   *
+   * `Cache-Control: no-store` because it is a number about right now: a cached count is a count that lies about a
+   * booking that just came in.
+   */
+  @Get('section-counts')
+  @Header('Cache-Control', 'no-store')
+  sectionCounts() {
+    return this.manage.sectionCounts();
+  }
+
   @Get('organizations') listOrganizations() {
     return this.manage.listOrganizations();
   }
@@ -338,6 +370,29 @@ export class AdminManageController {
     @Body() body: QueueSwitchDto,
   ) {
     return this.manage.setQueue(req.platformAdmin!.id, organizationId, body.enabled, body.reason);
+  }
+
+  /** «تذكير المتابعة» for one clinic, behind the platform switch of the same name. */
+  @Patch('organizations/:organizationId/follow-ups')
+  setFollowUps(
+    @Req() req: PlatformAdminRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Body() body: QueueSwitchDto,
+  ) {
+    return this.manage.setFollowUps(req.platformAdmin!.id, organizationId, body.enabled, body.reason);
+  }
+
+  /**
+   * «مرفقات الزيارة» for one clinic. The platform switch stays the emergency stop; this is the clinic's own choice, and
+   * it starts closed for every clinic.
+   */
+  @Patch('organizations/:organizationId/attachments')
+  setAttachments(
+    @Req() req: PlatformAdminRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Body() body: QueueSwitchDto,
+  ) {
+    return this.manage.setAttachments(req.platformAdmin!.id, organizationId, body.enabled, body.reason);
   }
 
   // ---------- Branch services (offerings) ----------
@@ -573,9 +628,29 @@ export class AdminManageController {
   @Post('directory-listings/:id/link') linkListing(
     @Req() req: PlatformAdminRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: { organizationId: string; reason: string },
+    @Body() body: { organizationId: string; reason: string; branchId?: string },
   ) {
-    return this.manage.linkDirectoryListing(req.platformAdmin!.id, id, body.organizationId, body.reason);
+    return this.manage.linkDirectoryListing(req.platformAdmin!.id, id, body.organizationId, body.reason, body.branchId);
+  }
+
+  /**
+   * «حوّل المكان لمنشأة»: one place becomes an organisation, a branch and one default service, and the place is linked
+   * to them. Idempotent: a place that is already a facility comes back as ALREADY with nothing written.
+   */
+  @Post('directory-listings/:id/convert') convertListing(
+    @Req() req: PlatformAdminRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: ListingConvertOneDto,
+  ) {
+    return this.manage.convertDirectoryListing(req.platformAdmin!.id, id, body);
+  }
+
+  /**
+   * The same for a batch, with `dryRun` for the count that comes before it: what would be made, what is already a
+   * facility, and which villages have no row yet. A dry run writes nothing.
+   */
+  @Post('directory-listings/convert') convertListings(@Req() req: PlatformAdminRequest, @Body() body: ListingConversionDto) {
+    return this.manage.convertDirectoryListings(req.platformAdmin!.id, body);
   }
 
   @Post('directory-listings/:id/unlink') unlinkListing(

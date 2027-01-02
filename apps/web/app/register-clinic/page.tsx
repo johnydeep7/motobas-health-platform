@@ -7,6 +7,7 @@ import SiteHeader from '../_components/SiteHeader';
 import PlanCard from '../_components/PlanCard';
 import LoginHero from '../_components/LoginHero';
 import { EyeMark } from '../_components/field-icons';
+import { arabicDigits } from '../_lib/digits';
 
 type Village = { id: string; nameAr: string; districtNameAr?: string };
 /**
@@ -19,6 +20,8 @@ type PlanStage = {
   nameAr: string;
   priceText: string | null;
   yearlyPriceText?: string | null;
+  /** The number behind `priceText`, so the page can say «تبدأ من» without parsing a sentence. */
+  monthlyPriceEgp?: number | null;
   isTrial?: boolean;
   items: Array<{ key: string; nameAr: string }>;
 };
@@ -79,6 +82,9 @@ export default function RegisterClinicPage() {
   const [showPrices, setShowPrices] = useState(false);
   // The one-time fee and the pilot count travel with the same switch: while prices are off the API sends neither.
   const [setupFeeText, setSetupFeeText] = useState<string | null>(null);
+  // The trial's length in days, as the server publishes it: the «تبدأ من» line names it, and a site that never set it
+  // prints the price alone instead of inventing a number.
+  const [trialDays, setTrialDays] = useState<number | null>(null);
   const [freePilotText, setFreePilotText] = useState<string | null>(null);
   // The levels, and whether their prices may be printed: the fallback list, read from the same switch as the cards.
   const [plans, setPlans] = useState<PlanLevel[]>([]);
@@ -93,8 +99,10 @@ export default function RegisterClinicPage() {
           showPrices?: boolean;
           setupFeeText?: string | null;
           freePilotText?: string | null;
+          trialDays?: number;
         };
         if (Array.isArray(data.stages) && data.stages.length) setStages(data.stages);
+        setTrialDays(typeof data.trialDays === 'number' && data.trialDays > 0 ? data.trialDays : null);
         setShowPrices(data.showPrices === true);
         setSetupFeeText(typeof data.setupFeeText === 'string' ? data.setupFeeText : null);
         setFreePilotText(typeof data.freePilotText === 'string' ? data.freePilotText : null);
@@ -182,6 +190,12 @@ export default function RegisterClinicPage() {
     setBusy(false);
   }
 
+  // The cheapest package that is actually on sale: a trial stage is free by definition, so it is not a starting price.
+  const paidPrices = stages
+    .filter((stage) => !stage.isTrial && typeof stage.monthlyPriceEgp === 'number' && stage.monthlyPriceEgp > 0)
+    .map((stage) => stage.monthlyPriceEgp as number);
+  const fromPrice = paidPrices.length ? Math.min(...paidPrices) : null;
+
   return (
     <main className="shell manage-page">
       <SiteHeader />
@@ -191,6 +205,15 @@ export default function RegisterClinicPage() {
           title="سجّل عيادتك أو معملك أو صيدليتك"
           intro="حسابك أولًا، ثم بيانات المكان. تراجع الإدارة الطلب وتفعّل المكان، ولا يظهر للناس إلا بعد التوثيق."
         />
+        {/* One line, before the form asks for anything: what a place starts at. The number is the cheapest package that
+            is really on sale — a trial stage has no price to start from, and while the price switch is off the page
+            says nothing at all. */}
+        {showPrices && fromPrice !== null && (
+          <p className="page-head-sub" data-plan-from-price>
+            الأسعار بتبدأ من <strong>{arabicDigits(fromPrice)} جنيه في الشهر</strong>
+            {trialDays !== null ? `، وأول ${arabicDigits(trialDays)} يوم تجربة.` : '.'}
+          </p>
+        )}
         {done ? (
           <div className="empty-state" role="status">
             <h2>وصلنا طلبك</h2>

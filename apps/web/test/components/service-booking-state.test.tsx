@@ -104,10 +104,12 @@ describe('a facility page books only what the API would accept', () => {
     expect(container.querySelector('a[href="/book?service=svc-slot&mode=DIRECT"]')).not.toBeNull();
   });
 
-  it('sends a direct service with no slot to the phone instead of a booking form', () => {
+  it('sends a direct service with no published time to a request instead of the phone', () => {
     const { container } = render(<ClinicView clinic={lab} pageUrl={pageUrl} />);
-    expect(container.querySelector('a[href^="/book?service=svc-noslot"]')).toBeNull();
-    expect(screen.getByText('لا توجد مواعيد متاحة للحجز الآن. اتصل بالمكان للحجز.')).toBeInTheDocument();
+    expect(container.querySelector('a[href="/book?service=svc-noslot&mode=REQUEST"]')).not.toBeNull();
+    expect(
+      screen.getByText('مفيش مواعيد منشورة للحجز المباشر دلوقتي. ابعت طلب حجز واختار اليوم، والمكان هيأكدلك الميعاد.'),
+    ).toBeInTheDocument();
   });
 
   it('lets a request-based service take a request without any hours', () => {
@@ -177,7 +179,7 @@ describe('a directory place books only what the API would accept', () => {
     expect(screen.getByText('تُقدَّم هذه الخدمة بالتواصل مع المكان، ولا يوجد حجز إلكتروني.')).toBeInTheDocument();
   });
 
-  it('offers no booking link for a direct service with no slot, and says so', () => {
+  it('offers a request for a direct service with no slot, and says what it is', () => {
     const { container } = render(
       <PlaceView
         listing={listing}
@@ -197,7 +199,9 @@ describe('a directory place books only what the API would accept', () => {
         pageUrl={pageUrl}
       />,
     );
-    expect(container.querySelector('a[href^="/book"]')).toBeNull();
-    expect(screen.getByText('لا توجد مواعيد متاحة للحجز الآن. اتصل بالمكان للحجز.')).toBeInTheDocument();
+    expect(container.querySelector('a[href="/book?service=svc-noslot&mode=REQUEST"]')).not.toBeNull();
+    expect(
+      screen.getByText('مفيش مواعيد منشورة للحجز المباشر دلوقتي. ابعت طلب حجز واختار اليوم، والمكان هيأكدلك الميعاد.'),
+    ).toBeInTheDocument();
   });
 });

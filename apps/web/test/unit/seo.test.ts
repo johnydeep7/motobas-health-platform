@@ -13,6 +13,7 @@ import {
   placeMetadata,
   placeTitle,
   siteJsonLd,
+  villageMetadata,
   typeLabelOf,
   SHARE_IMAGE,
 } from '../../app/_lib/seo';
@@ -253,5 +254,55 @@ describe('the site itself', () => {
 
   it('falls back to a plain label for an unknown place type', () => {
     expect(typeLabelOf('SOMETHING_NEW')).toBe('منشأة صحية');
+  });
+});
+
+describe('the trail a page hands Google', () => {
+  type Step = { '@type': string; position: number; name: string; item: string };
+  type Trail = { breadcrumb: { '@type': string; itemListElement: Step[] } };
+
+  it('names every step from the front page to one pharmacy in a village', () => {
+    const ld = placeJsonLd(place) as Trail & { areaServed: { name: string }; isPartOf: { '@type': string } };
+    expect(ld.breadcrumb['@type']).toBe('BreadcrumbList');
+    expect(ld.breadcrumb.itemListElement.map((step) => step.name)).toEqual(['الرئيسية', 'ميعادك', 'مطوبس', 'صيدلية الشفا']);
+    expect(ld.breadcrumb.itemListElement[2].item).toContain(`/directory/village/${encodeURIComponent('مطوبس')}`);
+    // Where the place serves, in the words a person would use, so a result can be placed in a governorate.
+    expect(ld.areaServed.name).toContain('كفر الشيخ');
+    expect(ld.isPartOf['@type']).toBe('WebSite');
+  });
+
+  it('gives a facility page the same trail, ending at the facility', () => {
+    const ld = facilityJsonLd(clinic) as Trail;
+    expect(ld.breadcrumb['@type']).toBe('BreadcrumbList');
+    expect(ld.breadcrumb.itemListElement.at(-1)?.name).toBe('عيادة النور');
+    expect(ld.breadcrumb.itemListElement.at(-1)?.item).toMatch(/\/clinic\/b1$/);
+  });
+
+  it('says a place can be booked only when it really can', () => {
+    const bookable = { services: [{ id: 's1', name: 'كشف', price: 100, currency: 'EGP' }] } as unknown as Parameters<
+      typeof placeDescription
+    >[1];
+    expect(placeDescription(place, bookable)).toContain('تحجز ميعاد');
+    expect(placeDescription(place)).not.toContain('تحجز ميعاد');
+  });
+});
+
+describe('a village page in the directory', () => {
+  it('names the sections the village really holds and the nearest appointment it can offer', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas-web.onrender.com');
+    const meta = villageMetadata('برمبال', 8, { specialties: ['أسنان', 'صيدلية', 'معامل التحاليل'], nextSlot: 'النهاردة ٦:٣٠ م' });
+    expect(meta.title).toBe('دكاترة وعيادات وصيدليات برمبال (مطوبس)');
+    expect(String(meta.description)).toContain('8 مكان طبي في برمبال');
+    expect(String(meta.description)).toContain('أسنان، صيدلية، معامل التحاليل');
+    expect(String(meta.description)).toContain('وأقرب ميعاد متاح للحجز النهاردة ٦:٣٠ م');
+    expect(meta.alternates?.canonical).toContain(`/directory/village/${encodeURIComponent('برمبال')}`);
+    expect(meta.robots).toEqual({ index: true, follow: true });
+  });
+
+  it('says nothing it does not know: no sections and no appointment still read as a page', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas-web.onrender.com');
+    const meta = villageMetadata('الروس', 0);
+    expect(String(meta.description)).toContain('الروس');
+    expect(String(meta.description)).not.toContain('أقرب ميعاد');
   });
 });

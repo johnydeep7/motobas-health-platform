@@ -59,14 +59,12 @@ describe('team page, signed in as the owner', () => {
       if (url.endsWith('/organizations/o1/members')) return { body: members };
       return { body: {} };
     });
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
     render(<TeamPage />);
     await screen.findByText(/هالة سمير/);
 
     fireEvent.click(screen.getByRole('button', { name: 'إيقاف الوصول' }));
+    // The question is the page's own dialog now, not the browser's box that no automated run can answer.
+    fireEvent.click(await screen.findByRole('button', { name: 'أوقف الوصول' }));
     await waitFor(() => expect(api.calls.some((c) => c.init?.method === 'PATCH')).toBe(true));
     const patch = api.calls.find((c) => c.init?.method === 'PATCH');
     expect(patch?.url.endsWith('/members/m1')).toBe(true);
@@ -121,6 +119,34 @@ describe('doctor page, signed in', () => {
     expect(screen.getByText(/كشف باطنة/)).toBeInTheDocument();
     expect(screen.getByText(/الأحد 09:00-17:00/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'ولّد المواعيد (14 يوم)' })).toBeInTheDocument();
+  });
+
+  it('puts the free slots under the day they belong to, and opens the first day, instead of one long column of chips', async () => {
+    doctorApi((url) =>
+      url.endsWith('/me/doctor')
+        ? {
+            body: {
+              ...me,
+              upcomingSlots: [
+                { id: 'a1', startsAt: '2026-12-27T07:00:00Z', endsAt: '2026-12-27T07:20:00Z', capacity: 1, bookedCount: 0 },
+                { id: 'a2', startsAt: '2026-12-27T07:20:00Z', endsAt: '2026-12-27T07:40:00Z', capacity: 1, bookedCount: 0 },
+                { id: 'b1', startsAt: '2026-12-28T07:00:00Z', endsAt: '2026-12-28T07:20:00Z', capacity: 2, bookedCount: 1 },
+              ],
+            },
+          }
+        : undefined,
+    );
+    const { container } = render(<DoctorMePage />);
+
+    expect(await screen.findByText(/المواعيد الفاضية الجاية/)).toBeInTheDocument();
+    // Two days, each a day of its own, with how many free times it holds.
+    const days = container.querySelectorAll('details.slot-day');
+    expect(days).toHaveLength(2);
+    expect(days[0].querySelector('summary')?.textContent).toContain('٢ ميعاد فاضي');
+    expect(days[1].querySelector('summary')?.textContent).toContain('١ ميعاد فاضي');
+    // The first day is open so the nearest times are on the screen without a tap; the rest stay one tap away.
+    expect((days[0] as HTMLDetailsElement).open).toBe(true);
+    expect((days[1] as HTMLDetailsElement).open).toBe(false);
   });
 
   it('saves the bio and the visit length', async () => {
@@ -269,6 +295,22 @@ describe('doctor page: his day, his patients, his numbers and what they said', (
     });
   }
 
+  it('writes a zero income as «صفر جنيه», because «٠» reads as nothing on the screen', async () => {
+    doctorApi((url) =>
+      url.endsWith('/me/doctor/summary')
+        ? {
+            body: {
+              ...summary,
+              numbers: { ...summary.numbers, income: { ...summary.numbers.income, amount: 0, revenue: 0, completedVisits: 0 } },
+            },
+          }
+        : undefined,
+    );
+    render(<DoctorMePage />);
+    expect(await screen.findByText(/دخلك من الكشوف: صفر جنيه/)).toBeInTheDocument();
+    expect(screen.queryByText(/دخلك من الكشوف: ٠ جنيه/)).toBeNull();
+  });
+
   it('shows his own day, his numbers, the patients who came back and the rating', async () => {
     doctorApi();
     render(<DoctorMePage />);
@@ -281,8 +323,8 @@ describe('doctor page: his day, his patients, his numbers and what they said', (
     expect(screen.getByText('٩ كشف × ١٥٠ جنيه = ١٣٥٠ جنيه')).toBeInTheDocument();
     expect(screen.getByText(/سعر الكشف كامل × عدد الكشوف/)).toBeInTheDocument();
     expect(screen.getByText(/دكتورة محترمة/)).toBeInTheDocument();
-    // The scale is spelled: «٥» is a circle in Arabic-Indic digits and reads as a zero at a glance.
-    expect(screen.getByText(/المتوسط ٥ من خمس/)).toBeInTheDocument();
+    // Western digits: «٥» is a circle in Arabic-Indic and reads as a zero at a glance.
+    expect(screen.getByText(/المتوسط 5 من خمس/)).toBeInTheDocument();
   });
 
   it('marks a patient as arrived from his own day', async () => {
@@ -352,6 +394,19 @@ describe('team page - adding a member, and the doors out', () => {
     fireEvent.click(screen.getByRole('button', { name: 'إضافة للفريق' }));
 
     expect(await screen.findByText(/اختار الفرع اللي الاستقبال بيشتغل فيه/)).toBeInTheDocument();
+    expect(calls.filter((c) => (c.init?.method ?? 'GET') === 'POST').length).toBe(0);
+  });
+
+  it("asks for the doctor's section before adding him, so his file never reaches patients as «بدون تخصص»", async () => {
+    const { calls } = team();
+    render(<TeamPage />);
+    await screen.findByRole('heading', { name: 'فريق العمل - عيادة النور' });
+
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), { target: { value: 'karim@example.com' } });
+    fireEvent.change(screen.getByLabelText('الدور'), { target: { value: 'DOCTOR' } });
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة للفريق' }));
+
+    expect(await screen.findByText(/اختار تخصص الدكتور\. من غيره/)).toBeInTheDocument();
     expect(calls.filter((c) => (c.init?.method ?? 'GET') === 'POST').length).toBe(0);
   });
 
@@ -432,13 +487,14 @@ describe('team page - adding a member, and the doors out', () => {
     render(<TeamPage />);
     await screen.findByText(/هالة سمير/);
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
     fireEvent.click(screen.getByRole('button', { name: 'إيقاف الوصول' }));
-    expect(confirmSpy).toHaveBeenCalled();
+    expect(await screen.findByText(/إيقاف وصول هالة سمير؟/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'سيبها' }));
+    await waitFor(() => expect(screen.queryByText(/إيقاف وصول هالة سمير؟/)).toBeNull());
     expect(writes.length).toBe(0);
 
-    confirmSpy.mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'إيقاف الوصول' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أوقف الوصول' }));
 
     await waitFor(() => expect(writes.length).toBe(1));
     expect(writes[0].url).toContain('/organizations/o1/members/m1');

@@ -7,6 +7,14 @@ import PaymentsPanel from '../../app/_components/PaymentsPanel';
 import PhoneBookingPanel from '../../app/_components/PhoneBookingPanel';
 import ClinicProfilePanel from '../../app/_components/ClinicProfilePanel';
 import { pickDate } from '../helpers/date-picker';
+import { downloadXlsx } from '../../app/_lib/xlsx';
+
+// The workbook is built by its own module, tested in test/unit/xlsx.test.ts. Here the panel is asked whether it hands
+// the right day to it, so the library is replaced with a recorder.
+vi.mock('../../app/_lib/xlsx', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../app/_lib/xlsx')>();
+  return { ...actual, downloadXlsx: vi.fn(async () => true) };
+});
 
 type Reply = { ok?: boolean; status?: number; data?: unknown };
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
@@ -107,14 +115,15 @@ describe('reports panel', () => {
     render(<ReportsPanel load={load} base="/reports" />);
 
     expect(await screen.findByText('تقرير اليوم')).toBeInTheDocument();
-    expect(screen.getByText('٢')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('مريض (بدون إلغاءات)')).toBeInTheDocument();
     expect(screen.getByText(/مؤكد: ٢ · قيد المراجعة: ١/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /حجوزات يوم 2026-12-07 بالساعة/ })).toBeInTheDocument();
     expect(screen.getByText('محمد علي')).toBeInTheDocument();
-    expect(screen.getByText('تنزيل كملف Excel')).toBeInTheDocument();
+    expect(screen.getByText('تنزيل ملف (CSV)')).toBeInTheDocument();
+    expect(screen.getByText('تنزيل ملف (Excel)')).toBeInTheDocument();
     expect(screen.getByText('أكتر يوم زحمة الأحد.')).toBeInTheDocument();
-    expect(screen.getByText('+١٢٪')).toBeInTheDocument();
+    expect(screen.getByText('+12% عن الفترة اللي قبلها')).toBeInTheDocument();
     expect(screen.getByText(/متوسط آخر ٤ أسابيع/)).toBeInTheDocument();
     expect(screen.getByText('كشف باطنة: ٢٠ (٥٠٪)')).toBeInTheDocument();
     expect(call).toBeTypeOf('function');
@@ -159,14 +168,15 @@ describe('reports panel', () => {
     render(<ReportsPanel load={load} base="/reports" />);
     await screen.findByText('تقرير اليوم');
 
-    fireEvent.change(screen.getByLabelText('الفترة'), { target: { value: 'custom' } });
+    // The window is a row of pills now, not a select: one press, and the custom dates appear beside it.
+    fireEvent.click(screen.getByRole('button', { name: 'فترة مخصصة' }));
     expect(screen.getByLabelText('من')).toBeInTheDocument();
     expect(screen.getByLabelText('إلى')).toBeInTheDocument();
 
     pickDate('من', '2026-11-01');
     await waitFor(() => expect(seen.some((p) => p.includes('from=2026-11-01'))).toBe(true));
 
-    fireEvent.change(screen.getByLabelText('الفترة'), { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'آخر ٧ أيام' }));
     await waitFor(() => expect(screen.queryByLabelText('من')).not.toBeInTheDocument());
   });
 
@@ -178,10 +188,41 @@ describe('reports panel', () => {
     const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: true, data: day } : { ok: true, data: stats });
     render(<ReportsPanel load={load} base="/reports" />);
 
-    fireEvent.click(await screen.findByText('تنزيل كملف Excel'));
+    fireEvent.click(await screen.findByText('تنزيل ملف (CSV)'));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(click).toHaveBeenCalledTimes(1);
     click.mockRestore();
+  });
+
+  it('downloads the same day as a workbook, with the day typed as a date and the price as a number', async () => {
+    const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: true, data: day } : { ok: true, data: stats });
+    render(<ReportsPanel load={load} base="/reports" />);
+
+    fireEvent.click(await screen.findByText('تنزيل ملف (Excel)'));
+    await waitFor(() => expect(vi.mocked(downloadXlsx)).toHaveBeenCalledTimes(1));
+    const [filename, sheet] = vi.mocked(downloadXlsx).mock.calls[0];
+    expect(filename).toBe('حجوزات-2026-12-07.xlsx');
+    // The same fourteen columns as the CSV, in the same order.
+    expect(sheet.columns.map((column) => column.header)).toEqual([
+      'التاريخ',
+      'الوقت',
+      'الاسم',
+      'الموبايل',
+      'الحالة',
+      'الخدمة',
+      'الدكتور',
+      'العيادة',
+      'الفرع',
+      'الدفع',
+      'حالة الدفع',
+      'السعر',
+      'ملاحظة',
+      'مرجع',
+    ]);
+    expect(sheet.rows).toHaveLength(day.bookings.length);
+    expect(sheet.rows[0][0]).toMatchObject({ date: new Date(Date.UTC(2026, 11, 7)) });
+    expect(sheet.rows[0][11]).toMatchObject({ number: 150 });
+    expect(sheet.rows[0][2]).toMatchObject({ text: 'محمد علي' });
   });
 
   it('warns when the day was truncated to the first thousand bookings', async () => {
@@ -373,21 +414,34 @@ describe('services panel', () => {
     expect(post?.body).toMatchObject({ serviceName: 'كشف أطفال', bookingMode: 'REQUEST', durationMinutes: 20 });
   });
 
-  it('opens a new service on «طلب يحتاج تأكيد», so a clinic nobody has reviewed cannot confirm on its own', async () => {
+  it('opens a new service on «حجز مباشر», the same default a new facility is created with', async () => {
     const { call, calls } = fakeCall({ [`GET ${base}`]: { data: [] }, [`POST ${base}`]: { data: {} } });
     render(<ServicesPanel call={call} organizationId="o1" branchId="b1" />);
     await screen.findByText('إضافة خدمة');
 
-    expect((screen.getByLabelText('نوع الحجز') as HTMLSelectElement).value).toBe('REQUEST');
+    expect((screen.getByLabelText('نوع الحجز') as HTMLSelectElement).value).toBe('DIRECT');
 
     fireEvent.change(screen.getByLabelText('اسم الخدمة'), { target: { value: 'كشف أطفال' } });
     fireEvent.change(screen.getByLabelText('مدة الكشف بالدقايق'), { target: { value: '20' } });
     fireEvent.click(screen.getByText('إضافة'));
 
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
-    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ bookingMode: 'REQUEST' });
-    // And the form comes back to the same default, so the next service is not silently an instant booking.
-    expect((screen.getByLabelText('نوع الحجز') as HTMLSelectElement).value).toBe('REQUEST');
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ bookingMode: 'DIRECT' });
+    // And the form comes back to the same default, so the next service is not silently a request.
+    expect((screen.getByLabelText('نوع الحجز') as HTMLSelectElement).value).toBe('DIRECT');
+  });
+
+  it('warns what «طلب حجز» costs before the clinic saves it', async () => {
+    const { call } = fakeCall({ [`GET ${base}`]: { data: list } });
+    render(<ServicesPanel call={call} organizationId="o1" branchId="b1" />);
+    await screen.findByText(/كشف باطنة/);
+
+    // A direct service says nothing: the patient sees a time, so there is nothing to warn about.
+    expect(document.querySelector('[data-request-warning="s1"]')).toBeNull();
+    fireEvent.change(screen.getByLabelText('نوع الحجز كشف باطنة'), { target: { value: 'REQUEST' } });
+    const warning = document.querySelector('[data-request-warning="s1"]');
+    expect(warning?.textContent).toContain('المريض مش هيشوف ميعاد');
+    expect(warning?.textContent).toContain('الحجز مش مؤكد');
   });
 
   it('saves an edited price after checking it', async () => {

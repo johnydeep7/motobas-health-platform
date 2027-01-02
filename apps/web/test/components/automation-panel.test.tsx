@@ -79,8 +79,8 @@ describe('«حالة الأتمتة» - what the platform is doing', () => {
     render(<AutomationPanel call={call} />);
 
     expect(await screen.findByText('مفيش إنذارات. كل حاجة شغالة.')).toBeInTheDocument();
-    expect(call).toHaveBeenCalledWith('/automation/status');
-    expect(call).toHaveBeenCalledWith('/automation/digest');
+    expect(call).toHaveBeenCalledWith('/automation/status', 'GET', undefined, expect.any(AbortSignal));
+    expect(call).toHaveBeenCalledWith('/automation/digest', 'GET', undefined, expect.any(AbortSignal));
   });
 
   it('lists what tripped, worst first as the API orders it, with the sentence that explains it', async () => {

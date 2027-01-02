@@ -2,13 +2,18 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  NEW_FACILITY_BOOKING_ACCEPTANCE_AR,
+  NEW_FACILITY_BOOKING_ACCEPTANCE_DEFAULT,
+  NEW_FACILITY_BOOKING_ACCEPTANCE_VALUES,
   PLATFORM_RULES_ID,
   RULES,
   RULE_KEYS,
   RULE_DEFAULTS,
+  effectiveNewFacilityBookingAcceptance,
   effectiveRules,
   minuteToClock,
   windowProblem,
+  type NewFacilityBookingAcceptance,
   type RuleKey,
   type RuleValues,
 } from './platform-rules.defaults';
@@ -17,7 +22,7 @@ import type { UpdatePlatformRulesDto } from './platform-rules.dto';
 /** How long a reader may keep the values: short, so a change he saves is live on the next request. */
 export const PLATFORM_RULES_CACHE_MS = 15_000;
 
-type Cached = { at: number; values: RuleValues };
+type Cached = { at: number; values: RuleValues; newFacilityBookingAcceptance: NewFacilityBookingAcceptance };
 
 /**
  * «قواعد المنصة»: one row the owner writes, read by the parts of the platform those numbers govern.
@@ -35,14 +40,30 @@ export class PlatformRulesService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /** What every part of the platform reads. */
-  async get(): Promise<RuleValues> {
+  /** The row as it stands, read once and held for a few seconds: the numbers and the policy a new facility opens with. */
+  private async read(): Promise<Cached> {
     const now = Date.now();
-    if (this.cached && now - this.cached.at < PLATFORM_RULES_CACHE_MS) return this.cached.values;
+    if (this.cached && now - this.cached.at < PLATFORM_RULES_CACHE_MS) return this.cached;
     const row = await this.prisma.platformRule.findUnique({ where: { id: PLATFORM_RULES_ID } });
     const values = effectiveRules(row as Partial<Record<RuleKey, number | null>> | null);
-    this.cached = { at: now, values };
-    return values;
+    const newFacilityBookingAcceptance = effectiveNewFacilityBookingAcceptance(
+      (row as { newFacilityBookingAcceptance?: string | null } | null)?.newFacilityBookingAcceptance,
+    );
+    this.cached = { at: now, values, newFacilityBookingAcceptance };
+    return this.cached;
+  }
+
+  /** What every part of the platform reads. */
+  async get(): Promise<RuleValues> {
+    return (await this.read()).values;
+  }
+
+  /**
+   * The booking policy a facility opens with. Every door that creates one asks here, so the panel is the single place
+   * the choice is made, and a column nobody saved still means the product's own promise: a confirmed appointment.
+   */
+  async newFacilityBookingAcceptance(): Promise<NewFacilityBookingAcceptance> {
+    return (await this.read()).newFacilityBookingAcceptance;
   }
 
   /**
@@ -57,9 +78,18 @@ export class PlatformRulesService {
 
   /** The panel's copy: every rule with its label, unit, the shipped default, the limits, and the value in force. */
   async readForAdmin() {
-    const [row, values] = await Promise.all([this.prisma.platformRule.findUnique({ where: { id: PLATFORM_RULES_ID } }), this.get()]);
+    const [row, current] = await Promise.all([this.prisma.platformRule.findUnique({ where: { id: PLATFORM_RULES_ID } }), this.read()]);
+    const values = current.values;
+    const savedPolicy = (row as { newFacilityBookingAcceptance?: string | null } | null)?.newFacilityBookingAcceptance ?? null;
     return {
       values,
+      newFacilityBookingAcceptance: {
+        value: current.newFacilityBookingAcceptance,
+        saved: savedPolicy,
+        isDefault: savedPolicy !== 'AUTO' && savedPolicy !== 'CONFIRM',
+        default: NEW_FACILITY_BOOKING_ACCEPTANCE_DEFAULT,
+        options: NEW_FACILITY_BOOKING_ACCEPTANCE_VALUES.map((value) => ({ value, label: NEW_FACILITY_BOOKING_ACCEPTANCE_AR[value] })),
+      },
       rules: RULE_KEYS.map((key) => {
         const spec = RULES[key];
         const saved = (row as Partial<Record<RuleKey, number | null>> | null)?.[key];
@@ -87,7 +117,8 @@ export class PlatformRulesService {
    * result would contradict itself is refused before anything is written.
    */
   async update(adminId: string, dto: UpdatePlatformRulesDto) {
-    const before = await this.get();
+    const current = await this.read();
+    const before = current.values;
     const reason = typeof dto.reason === 'string' && dto.reason.trim() ? dto.reason.trim() : null;
 
     const next: RuleValues = { ...before };
@@ -103,11 +134,21 @@ export class PlatformRulesService {
       next[key] = effective;
       written[key] = raw as number | null;
     }
+    // «المنشأة الجديدة تبدأ إزاي»: one choice, not a number, so it is written and logged beside the numbers rather than
+    // through their range check. A null puts it back on the shipped answer, which is direct booking.
+    const policyRaw = (dto as { newFacilityBookingAcceptance?: NewFacilityBookingAcceptance | null }).newFacilityBookingAcceptance;
+    const policyGiven = policyRaw === 'AUTO' || policyRaw === 'CONFIRM' || policyRaw === null;
+    const policyNext = policyRaw ?? NEW_FACILITY_BOOKING_ACCEPTANCE_DEFAULT;
+    const policyMoved = policyGiven && policyNext !== current.newFacilityBookingAcceptance;
+
     const problem = windowProblem(next);
     if (problem) throw new BadRequestException(problem);
-    if (!moved.length) return { ...(await this.readForAdmin()), changed: 0 };
+    if (!moved.length && !policyMoved) return { ...(await this.readForAdmin()), changed: 0 };
 
-    const data = Object.fromEntries(moved.map((key) => [key, written[key]])) as Prisma.PlatformRuleUpdateInput;
+    const data = {
+      ...Object.fromEntries(moved.map((key) => [key, written[key]])),
+      ...(policyMoved ? { newFacilityBookingAcceptance: policyRaw } : {}),
+    } as Prisma.PlatformRuleUpdateInput;
     await this.prisma.$transaction(async (tx) => {
       await tx.platformRule.upsert({
         where: { id: PLATFORM_RULES_ID },
@@ -131,9 +172,26 @@ export class PlatformRulesService {
           },
         });
       }
+      if (policyMoved) {
+        await tx.auditLog.create({
+          data: {
+            actorType: AuditActorType.ADMIN,
+            action: 'PLATFORM_RULE_CHANGED',
+            entityType: 'PlatformRule',
+            entityId: PLATFORM_RULES_ID,
+            reason,
+            metadata: {
+              platformAdminId: adminId,
+              field: 'newFacilityBookingAcceptance',
+              from: current.newFacilityBookingAcceptance,
+              to: policyNext,
+            },
+          },
+        });
+      }
     });
     this.cached = null;
-    return { ...(await this.readForAdmin()), changed: moved.length };
+    return { ...(await this.readForAdmin()), changed: moved.length + (policyMoved ? 1 : 0) };
   }
 
   /** The shipped values, for a reader that must not wait on the database (tests and pure helpers). */

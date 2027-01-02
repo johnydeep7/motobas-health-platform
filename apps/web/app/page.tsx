@@ -1,7 +1,8 @@
+import { Fragment } from 'react';
 import type { Metadata } from 'next';
 import SiteFooter from './_components/SiteFooter';
 import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
-import { getSiteTexts } from './_lib/texts';
+import { getSiteTexts, textReader } from './_lib/texts';
 import { getSiteContact } from './_lib/site-contact';
 import { getFeatures } from './_lib/features';
 import { getAd } from './_lib/ads';
@@ -91,13 +92,13 @@ export default async function HomePage() {
       case 'offers':
         return <HomeOffers offers={offers.slice(0, Math.max(0, section.limit))} texts={siteTexts} />;
       case 'steps':
-        return <HomeSteps steps={section.steps ?? []} />;
+        return <HomeSteps steps={section.steps ?? []} texts={siteTexts} />;
       case 'widget':
         return <HomeWidget section={section} />;
       case 'partner':
         return <HomePartner section={section} texts={siteTexts} />;
       case 'faq':
-        return <HomeFaq faqs={faqs} limit={section.limit} />;
+        return <HomeFaq faqs={faqs} limit={section.limit} texts={siteTexts} />;
       default:
         return null;
     }
@@ -114,10 +115,14 @@ export default async function HomePage() {
           visitor should read, then the promise it makes, then the greeting, then the directory line as the smallest of
           them. They come from the settings row he edits, so their words are his and their order is the page's.
         */}
-        <h1 className="hero-line hero-slogan">{settings.headlineAr}</h1>
-        <p className="hero-line hero-promise">{settings.sublineAr}</p>
+        {/*
+          A line he cleared is not drawn at all: an empty heading leaves the gap of a line nobody wrote, and the panel
+          is the one place he can put the line back. Only a line that was never saved keeps the approved wording.
+        */}
+        {settings.headlineAr && <h1 className="hero-line hero-slogan">{settings.headlineAr}</h1>}
+        {settings.sublineAr && <p className="hero-line hero-promise">{settings.sublineAr}</p>}
         {settings.greetingAr && <p className="hero-line home-greeting">{settings.greetingAr}</p>}
-        <p className="hero-line home-kicker">{settings.kickerAr}</p>
+        {settings.kickerAr && <p className="hero-line home-kicker">{settings.kickerAr}</p>}
         <form className="search" action="/search" method="get" role="search">
           <label className="sr-only" htmlFor="home-search">
             ابحث في الدليل
@@ -126,6 +131,11 @@ export default async function HomePage() {
           <button type="submit">ابحث</button>
         </form>
         <p className="note">مطوبس وقُراها</p>
+        {/* One line about how a time gets confirmed. It promises nothing fixed: every place carries its own badge, so
+            the sentence stays true when a clinic switches between the two modes. */}
+        <p className="home-book-mode" data-home-book-mode>
+          {textReader(siteTexts)('home.bookMode')}
+        </p>
         {chips.length > 0 && (
           <div className="chips">
             {chips.map((chip) => (
@@ -143,8 +153,9 @@ export default async function HomePage() {
         )}
       </section>
 
+      {/* The sections are direct children of <main> so the stylesheet can alternate their surfaces down the page. */}
       {settings.sections.map((section) => (
-        <div key={section.key}>{draw(section.key)}</div>
+        <Fragment key={section.key}>{draw(section.key)}</Fragment>
       ))}
 
       <SiteFooter contact={contact} rankingNote={settings.rankingNoteAr} />

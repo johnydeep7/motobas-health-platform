@@ -184,7 +184,7 @@ export function PhoneBooking({ organizationId, branchId }: { organizationId: str
           : [],
       );
     })();
-  }, [base, cur?.id, date]);
+  }, [base, cur, date]);
   async function submit() {
     setMsg('');
     setDone('');

@@ -202,12 +202,22 @@ describe('clinic page', () => {
 describe('provider page', () => {
   it('renders the service page with its price and booking button', async () => {
     window.history.replaceState(null, '', '/provider?id=s1');
-    mockFetch(() => ({ body: service }));
+    // A service with a published time: the page offers the direct booking, which is the case this test is about.
+    mockFetch(() => ({ body: { ...service, bookingMode: 'DIRECT', bookingState: 'BOOKABLE', nextSlotAt: '2026-12-30T09:00:00.000Z' } }));
     render(<ProviderPage />);
 
     expect(await screen.findByRole('heading', { name: 'كشف باطنة' })).toBeInTheDocument();
     expect(screen.getByText(/١٥٠ جنيه/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'احجز' })).toHaveAttribute('href', '/book?service=s1&mode=DIRECT');
+  });
+
+  it('offers a request on the service page when nothing is published', async () => {
+    window.history.replaceState(null, '', '/provider?id=s1');
+    mockFetch(() => ({ body: { ...service, bookingMode: 'DIRECT', bookingState: 'NO_SLOTS', nextSlotAt: null } }));
+    render(<ProviderPage />);
+
+    expect(await screen.findByRole('link', { name: 'اطلب حجز' })).toHaveAttribute('href', '/book?service=s1&mode=REQUEST');
+    expect(screen.queryByRole('link', { name: 'احجز' })).toBeNull();
   });
 });
 

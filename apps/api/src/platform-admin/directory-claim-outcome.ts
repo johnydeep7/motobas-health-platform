@@ -55,9 +55,17 @@ export async function settleDirectoryClaim(
     // first, and the claim is still closed so nothing stays half-approved.
     if (claim.listing.organizationId === null) {
       const phone = claim.listing.phone ?? usablePhone(claim.submittedPlacePhone);
+      // The branch the claim's own sign-up created, so the place answers with that branch's services and times. A
+      // facility with one branch is the usual case; where there are several the first by name is the one the
+      // registration made for this place.
+      const branch = await tx.branch.findFirst({
+        where: { organizationId, isActive: true },
+        orderBy: { name: 'asc' },
+        select: { id: true },
+      });
       await tx.directoryListing.update({
         where: { id: claim.listing.id },
-        data: { organizationId, ...(phone && !claim.listing.phone ? { phone } : {}) },
+        data: { organizationId, branchId: branch?.id ?? null, ...(phone && !claim.listing.phone ? { phone } : {}) },
       });
       linked = true;
       phoneFilled = Boolean(phone && !claim.listing.phone);

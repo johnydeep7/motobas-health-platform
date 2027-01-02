@@ -11,13 +11,23 @@ import {
   VerificationStatus,
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ClinicLimitsService } from '../common/clinic-limits.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
 import { settleDirectoryClaim } from './directory-claim-outcome';
 import { hideListingsForOrganization, publishSignupListing } from './directory-listing-from-signup';
+import {
+  LISTING_SELECT,
+  convertListingToFacility,
+  previewConversion,
+  type ConversionOutcome,
+  type ListingRow,
+} from './directory-listing-to-facility';
 import { generateStrongPassword, passwordProblem, passwordRuleText } from '../auth/password-policy';
 import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
+import { refuseForeignLabRole } from '../common/membership-roles';
 import { looksLikeCode } from '../common/name-guard';
+import { specialtyClaiming } from '../common/specialty-groups';
 import { decodeImagePayload } from '../common/image-payload';
 import { DoctorPublicProfileDto, MAX_DOCTOR_PHOTO_BYTES } from '../doctor-profiles/doctor-profile.dto';
 import { invalidatePublicCache } from '../common/public-cache';
@@ -35,6 +45,8 @@ import type {
   DoctorCreateDto,
   DoctorUpdateDto,
   ListingCreateDto,
+  ListingConvertOneDto,
+  ListingConversionDto,
   ListingHoursDto,
   ListingUpdateDto,
   MedicalServiceDto,
@@ -74,7 +86,27 @@ export class AdminManageService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly rules: PlatformRulesService,
+    private readonly limits: ClinicLimitsService,
   ) {}
+
+  /**
+   * What is waiting in each section of the panel, in one answer.
+   *
+   * The phone's sections screen opens on these four numbers, and each one is the same count the section's own list
+   * shows: messages nobody has answered, bookings still waiting for a decision, places waiting to be claimed, and
+   * facility edits waiting to be published. A section with no queue is not in this answer at all, so the screen cannot
+   * print a number that means nothing. Four counts, one round trip: on the free instance a request costs more than a
+   * count does.
+   */
+  async sectionCounts() {
+    const [inbox, bookings, claims, review] = await Promise.all([
+      this.prisma.inboundMessage.count({ where: { status: 'NEW' } }),
+      this.prisma.booking.count({ where: { status: 'PENDING' } }),
+      this.prisma.directoryClaim.count({ where: { status: 'PENDING' } }),
+      this.prisma.facilitySubmission.count({ where: { status: 'PENDING' } }),
+    ]);
+    return { inbox, bookings, claims, review };
+  }
 
   private audit(
     tx: Tx,
@@ -132,6 +164,8 @@ export class AdminManageService {
         moduleDental: true,
         modulePhysio: true,
         queueEnabled: true,
+        followUpsEnabled: true,
+        attachmentsEnabled: true,
         paymentDestination: true,
         paymentAccount: { select: { id: true } },
         branches: {
@@ -142,6 +176,8 @@ export class AdminManageService {
             addressLine: true,
             isActive: true,
             phone: true,
+            whatsappNumber: true,
+            whatsappEnabled: true,
             directions: true,
             village: { select: { id: true, nameAr: true, district: { select: { id: true, nameAr: true } } } },
             services: {
@@ -312,14 +348,71 @@ export class AdminManageService {
     });
   }
 
+  /**
+   * «تذكير المتابعة» for one clinic: whether this clinic may put a follow-up reminder on a visit it finished. Closed
+   * until the owner opens it here — the trial clinics first — and the platform switch VISIT_FOLLOW_UP still sits above
+   * it: closing that one stops every clinic's reminders at once.
+   */
+  async setFollowUps(adminId: string, organizationId: string, enabled: boolean, reason?: string | null) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true, name: true, followUpsEnabled: true },
+    });
+    if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    return this.prisma.$transaction(async (tx) => {
+      await tx.organization.update({ where: { id: organizationId }, data: { followUpsEnabled: enabled } });
+      await this.audit(
+        tx,
+        adminId,
+        enabled ? 'ORGANIZATION_FOLLOW_UPS_ON' : 'ORGANIZATION_FOLLOW_UPS_OFF',
+        'Organization',
+        organizationId,
+        reason ?? undefined,
+        { followUpsEnabled: enabled, from: org.followUpsEnabled, name: org.name },
+      );
+      return { followUpsEnabled: enabled };
+    });
+  }
+
+  /**
+   * «مرفقات الزيارة» for one clinic: whether this clinic may file a prescription, a lab result or a scan against a
+   * visit. Closed for every clinic until the owner opens it here — the trial clinics first — and the platform switch
+   * VISIT_ATTACHMENTS still sits above it: closing that one closes the feature at every clinic at once.
+   */
+  async setAttachments(adminId: string, organizationId: string, enabled: boolean, reason?: string | null) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true, name: true, attachmentsEnabled: true },
+    });
+    if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    return this.prisma.$transaction(async (tx) => {
+      await tx.organization.update({ where: { id: organizationId }, data: { attachmentsEnabled: enabled } });
+      await this.audit(
+        tx,
+        adminId,
+        enabled ? 'ORGANIZATION_ATTACHMENTS_ON' : 'ORGANIZATION_ATTACHMENTS_OFF',
+        'Organization',
+        organizationId,
+        reason ?? undefined,
+        { attachmentsEnabled: enabled, from: org.attachmentsEnabled, name: org.name },
+      );
+      return { attachmentsEnabled: enabled };
+    });
+  }
+
   async createOrganization(adminId: string, dto: OrganizationCreateDto) {
     const status = dto.status ?? 'UNVERIFIED';
+    // «المنشأة الجديدة تبدأ إزاي»: the add form can name this facility's policy, and left alone it takes the one the owner
+    // set for new facilities in «المنشآت والفروع». Before this, a facility added from here stored no policy at all, and
+    // every service it added afterwards fell back to «طلب حجز», so the patient picked a day and never a time.
+    const acceptance = dto.bookingAcceptance ?? (await this.rules.newFacilityBookingAcceptance());
     return this.prisma.$transaction(async (tx) => {
       const org = await tx.organization.create({
         data: {
           name: dto.name.trim(),
           type: dto.type,
           verificationStatus: status,
+          bookingAcceptance: acceptance,
           verifiedAt: status === 'VERIFIED' ? new Date() : null,
           lastReviewedAt: status === 'VERIFIED' ? new Date() : null,
         },
@@ -328,6 +421,9 @@ export class AdminManageService {
       if (dto.branch) {
         const village = await tx.village.findUnique({ where: { id: dto.branch.villageId }, select: { id: true } });
         if (!village) throw new BadRequestException({ code: 'SIGNUP_UNKNOWN_VILLAGE', message: 'Unknown village' });
+        // A brand-new organisation has no stage yet, so this passes; it is here so no branch is created anywhere without
+        // the same check.
+        await this.limits.assertBranchAllowed(org.id, tx);
         branch = await tx.branch.create({
           data: {
             organizationId: org.id,
@@ -343,6 +439,9 @@ export class AdminManageService {
       }
       let owner: { userId: string; email: string; temporaryPassword?: string } | null = null;
       if (dto.owner) {
+        // A brand-new organisation has no stage yet, so the cap passes; the check is here so the owner membership is
+        // created through the same rule as every other membership.
+        await this.limits.assertStaffAllowed(org.id, tx);
         const email = dto.owner.email.trim().toLowerCase();
         const existing = await tx.user.findUnique({ where: { email }, select: { id: true } });
         if (existing) {
@@ -441,6 +540,10 @@ export class AdminManageService {
           verificationStatus: dto.status as VerificationStatus,
           verifiedAt: dto.status === 'VERIFIED' ? new Date() : null,
           lastReviewedAt: new Date(),
+          // The instant the 90-day retention period for this facility's accounts counts from: stamped when the status
+          // becomes SUSPENDED, and cleared when the facility leaves SUSPENDED, so the column always answers "since
+          // when" and never describes a facility that is running.
+          suspendedAt: dto.status === 'SUSPENDED' ? (current.verificationStatus === 'SUSPENDED' ? undefined : new Date()) : null,
         },
       });
       // The facility's verification is the one switch that decides whether it takes bookings at all: the public page,
@@ -461,12 +564,15 @@ export class AdminManageService {
       // that signs itself up is visible where patients browse instead of only on its own page. A claim already
       // linked its place, and publishSignupListing leaves that alone.
       const listing = dto.status === 'VERIFIED' ? await publishSignupListing(tx, id, { type: 'ADMIN', id: adminId }) : null;
-      // A facility the platform rejects or suspends stops being a place in the directory in the same action, so the
-      // two never disagree: no live listing with nothing behind it.
-      const hidden =
-        dto.status === 'REJECTED' || dto.status === 'SUSPENDED'
-          ? await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason)
-          : 0;
+      // A rejected facility stops being a place in the directory in the same action, so the two never disagree: no
+      // live listing with nothing behind it.
+      //
+      // A **suspended** one does not. Suspension and hiding are two different statements: a clinic that stops paying is
+      // still a real place in Mutubas, and a directory that drops it loses a patient the place it exists for. What a
+      // suspension closes is the booking — serviceIsBookable reads the status, so no new booking is taken — and the
+      // place keeps its page. Hiding stays the owner's own switch on the listing (isPublished), which is the one thing
+      // that takes a place out of the directory.
+      const hidden = dto.status === 'REJECTED' ? await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason) : 0;
       await this.audit(tx, adminId, `ORGANIZATION_STATUS_${dto.status}`, 'Organization', id, dto.reason, {
         previousStatus: current.verificationStatus,
         // What this decision did to the place as a patient sees it: whether it takes bookings, and how many directory
@@ -485,11 +591,20 @@ export class AdminManageService {
     });
     if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
     this.assertConfirm(dto.confirmName, org.name);
+    // Who works here now, read before the delete takes their memberships with it.
+    const members = await this.prisma.organizationMembership.findMany({
+      where: { organizationId: id },
+      select: { userId: true },
+    });
+    const memberUserIds = [...new Set(members.map((m) => m.userId))];
     const bookings = await this.prisma.booking.count({ where: { branchService: { branch: { organizationId: id } } } });
     if (bookings > 0)
       throw new ConflictException({
         code: 'ADMIN_CANNOT_DELETE_ORGANIZATION_WITH_BOOKINGS',
         message: `Cannot delete: ${bookings} bookings reference this organization. Suspend it instead.`,
+        // The panel is Arabic. A refusal that only arrives in English is a wall in the middle of the screen, and the
+        // staff delete below it already answered in Arabic, so the language was not even the same across one list.
+        messageAr: `مقدرناش نحذف المنشأة: فيها ${bookings} حجز. أوقفها بدل ما تحذفها.`,
         bookings: bookings,
       });
     return this.prisma.$transaction(async (tx) => {
@@ -500,12 +615,26 @@ export class AdminManageService {
       const listingsHidden = await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason);
       await tx.branch.deleteMany({ where: { organizationId: id } });
       await tx.organization.delete({ where: { id } });
+      // «حساب بلا عيادة»: the facility is gone, and its people's accounts used to stay ACTIVE for ever, able to sign in
+      // to nothing. Suspending is the reversible answer: it closes the door at sign-in and on every live session, keeps
+      // the history and the audit trail they wrote, and reactivating is one switch if the person is hired somewhere else.
+      // Anyone who still belongs to another facility is left exactly as they are.
+      const stranded = memberUserIds.length
+        ? (
+            await tx.user.findMany({
+              where: { id: { in: memberUserIds }, status: 'ACTIVE', memberships: { none: {} } },
+              select: { id: true },
+            })
+          ).map((u) => u.id)
+        : [];
+      if (stranded.length) await tx.user.updateMany({ where: { id: { in: stranded } }, data: { status: 'SUSPENDED' } });
       await this.audit(tx, adminId, 'ORGANIZATION_DELETED', 'Organization', id, dto.reason, {
         name: org.name,
         branchesRemoved: org.branches.length,
         listingsHidden,
+        accountsSuspended: stranded.length,
       });
-      return { deleted: true, listingsHidden };
+      return { deleted: true, listingsHidden, accountsSuspended: stranded.length };
     });
   }
 
@@ -604,6 +733,8 @@ export class AdminManageService {
         moduleDental: true,
         modulePhysio: true,
         queueEnabled: true,
+        followUpsEnabled: true,
+        attachmentsEnabled: true,
         isFeatured: true,
         branches: {
           orderBy: { name: 'asc' },
@@ -789,6 +920,8 @@ export class AdminManageService {
         moduleDental: org.moduleDental,
         modulePhysio: org.modulePhysio,
         queueEnabled: org.queueEnabled,
+        followUpsEnabled: org.followUpsEnabled,
+        attachmentsEnabled: org.attachmentsEnabled,
         isFeatured: org.isFeatured,
       },
       source: {
@@ -847,6 +980,9 @@ export class AdminManageService {
     const village = await this.prisma.village.findUnique({ where: { id: dto.villageId }, select: { id: true } });
     if (!village) throw new BadRequestException({ code: 'SIGNUP_UNKNOWN_VILLAGE', message: 'Unknown village' });
     return this.prisma.$transaction(async (tx) => {
+      // «حدود الباقة»: the panel adds a branch through the same rule the clinic does, so a free stage cannot be pushed
+      // past its cap by the screen that is supposed to enforce it.
+      await this.limits.assertBranchAllowed(organizationId, tx);
       const branch = await tx.branch.create({
         data: {
           organizationId,
@@ -872,7 +1008,7 @@ export class AdminManageService {
       if (!village) throw new BadRequestException({ code: 'SIGNUP_UNKNOWN_VILLAGE', message: 'Unknown village' });
     }
     const data: Record<string, unknown> = {};
-    for (const key of ['villageId', 'directions', 'phone', 'latitude', 'longitude'] as const)
+    for (const key of ['villageId', 'directions', 'phone', 'whatsappNumber', 'whatsappEnabled', 'latitude', 'longitude'] as const)
       if (dto[key] !== undefined) data[key] = dto[key];
     if (dto.name !== undefined) data.name = dto.name.trim();
     if (dto.addressLine !== undefined) data.addressLine = dto.addressLine.trim();
@@ -893,6 +1029,7 @@ export class AdminManageService {
       throw new ConflictException({
         code: 'ADMIN_CANNOT_DELETE_BRANCH_WITH_BOOKINGS',
         message: `Cannot delete: ${bookings} bookings reference this branch. Deactivate it instead.`,
+        messageAr: `مقدرناش نحذف الفرع: فيه ${bookings} حجز. عطّله بدل ما تحذفه.`,
         bookings: bookings,
       });
     return this.prisma.$transaction(async (tx) => {
@@ -960,6 +1097,7 @@ export class AdminManageService {
       throw new ConflictException({
         code: 'ADMIN_CANNOT_DELETE_SERVICE_IN_USE',
         message: `Cannot delete: ${offerings} branch services use it. Deactivate it instead.`,
+        messageAr: `مقدرناش نحذف الخدمة: ${offerings} فرع بيستخدمها. عطّلها بدل ما تحذفها.`,
         offerings: offerings,
       });
     return this.prisma.$transaction(async (tx) => {
@@ -1031,6 +1169,8 @@ export class AdminManageService {
     // The platform admin has the final say on a price. An explicit switch wins; otherwise a price the admin types here
     // is itself a confirmation, so no path can leave a stored price permanently unreadable by patients.
     if (dto.priceVerified !== undefined) data.priceVerifiedAt = dto.priceVerified ? new Date() : null;
+    // Clearing a price clears its confirmation with it: a service with no price has nothing to confirm.
+    else if (dto.price === null) data.priceVerifiedAt = null;
     else if (dto.price !== undefined) data.priceVerifiedAt = new Date();
     if (dto.clearDoctor) data.doctorId = null;
     else if (dto.doctorId !== undefined) data.doctorId = dto.doctorId;
@@ -1040,6 +1180,57 @@ export class AdminManageService {
       await this.audit(tx, adminId, 'BRANCH_SERVICE_UPDATED', 'BranchService', serviceId, undefined, { branchId, changes: data });
       return updated;
     });
+  }
+
+  /**
+   * A branch's bookable services, as «بنود الفروع والأسعار» lists them next to the catalogue.
+   *
+   * A clinic's real services are `BranchService` rows, not catalogue items, so a tab that reads only the catalogue says
+   * «٠ بند» for every clinic while its page shows three services to patients. Each row carries what the panel needs to
+   * edit it safely: whether it is switched on (a switched-off service is not on the page), and how many branches share
+   * the name (the name is one catalogue row, not one per branch).
+   */
+  async catalogueServices(branchId: string) {
+    const branch = await this.prisma.branch.findUnique({ where: { id: branchId }, select: { id: true } });
+    if (!branch) throw new NotFoundException({ code: 'ADMIN_BRANCH_NOT_FOUND', message: 'Branch not found' });
+    const rows = await this.prisma.branchService.findMany({
+      where: { branchId },
+      orderBy: [{ isActive: 'desc' }, { medicalService: { nameAr: 'asc' } }],
+      select: {
+        id: true,
+        isActive: true,
+        bookingMode: true,
+        durationMinutes: true,
+        price: true,
+        currency: true,
+        priceVerifiedAt: true,
+        medicalServiceId: true,
+        medicalService: { select: { nameAr: true, category: true, description: true, isActive: true } },
+        doctor: { select: { fullName: true } },
+      },
+    });
+    if (!rows.length) return [];
+    const shared = await this.prisma.branchService.groupBy({
+      by: ['medicalServiceId'],
+      where: { medicalServiceId: { in: rows.map((row) => row.medicalServiceId) } },
+      _count: { _all: true },
+    });
+    const sharedBranches = new Map(shared.map((row) => [row.medicalServiceId, row._count._all]));
+    return rows.map((row) => ({
+      id: row.id,
+      nameAr: row.medicalService.nameAr,
+      category: row.medicalService.category,
+      description: row.medicalService.description,
+      // What a patient sees: the branch's own switch and the catalogue's switch both have to be on.
+      isActive: row.isActive && row.medicalService.isActive,
+      bookingMode: row.bookingMode,
+      durationMinutes: row.durationMinutes,
+      price: row.price === null ? null : Number(row.price),
+      currency: row.currency,
+      priceVerified: row.priceVerifiedAt !== null,
+      doctorName: row.doctor?.fullName ?? null,
+      sharedBranches: sharedBranches.get(row.medicalServiceId) ?? 1,
+    }));
   }
 
   async deleteBranchService(adminId: string, branchId: string, serviceId: string, dto: DeleteDto) {
@@ -1054,6 +1245,7 @@ export class AdminManageService {
       throw new ConflictException({
         code: 'ADMIN_CANNOT_DELETE_SERVICE_WITH_BOOKINGS',
         message: `Cannot delete: ${bookings} bookings reference this service. Deactivate it instead.`,
+        messageAr: `مقدرناش نحذف الخدمة: عليها ${bookings} حجز. عطّلها بدل ما تحذفها.`,
         bookings: bookings,
       });
     return this.prisma.$transaction(async (tx) => {
@@ -1211,6 +1403,10 @@ export class AdminManageService {
             where: { userId: user.id, organizationId: dto.organizationId, branchId: dto.branchId ?? null, role: MembershipRole.DOCTOR },
             select: { id: true },
           });
+          if (!already) {
+            // «حدود الباقة»: only a new membership meets the staff cap; an existing one is never touched.
+            await this.limits.assertStaffAllowed(dto.organizationId, tx);
+          }
           if (!already)
             await tx.organizationMembership.create({
               data: {
@@ -1399,13 +1595,22 @@ export class AdminManageService {
   async deleteDoctor(adminId: string, id: string, dto: DeleteDto) {
     const doctor = await this.prisma.doctorProfile.findUnique({ where: { id }, select: { id: true, fullName: true } });
     if (!doctor) throw new NotFoundException({ code: 'ADMIN_DOCTOR_NOT_FOUND', message: 'Doctor not found' });
-    // The name is stored without its "د." title, but the admin reads it on screen as "د. <name>", so the confirmation accepts either form.
-    this.assertConfirm(cleanDoctorName(dto.confirmName), doctor.fullName);
+    // Both sides go through the same normalisation. The title is stripped from what the admin types, and rows that were
+    // imported or seeded kept it, so comparing a cleaned name against a raw one refused every attempt to delete them:
+    // the admin typed exactly what the screen showed and got "Confirmation name does not match". The stored name is
+    // cleaned the same way, so the title being there or not no longer changes the answer.
+    this.assertConfirm(cleanDoctorName(dto.confirmName), cleanDoctorName(doctor.fullName));
     const upcoming = await this.prisma.booking.count({
       where: {
-        branchService: { doctorId: id },
-        status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] },
-        OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null }],
+        // A booking names its doctor twice: on the visit itself (booking.doctorId, set when the patient books and moved
+        // by reception when the visit goes to someone else) and through the service it was booked on. Counting only the
+        // service's doctor let a doctor with a live booking be deleted: the visit stayed CONFIRMED and lost its doctor
+        // without a word to anyone. Both routes are counted here.
+        AND: [
+          { OR: [{ doctorId: id }, { branchService: { doctorId: id } }] },
+          { status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] } },
+          { OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null }] },
+        ],
       },
     });
     if (upcoming > 0)
@@ -1448,6 +1653,10 @@ export class AdminManageService {
     // A key saved as a name reaches a patient as «تخصص am7b78d7aa», so it is refused here where it is typed.
     if (looksLikeCode(nameAr))
       throw new BadRequestException({ code: 'SPECIALTY_NAME_LOOKS_LIKE_CODE', message: 'A specialty name must be a name, not a code' });
+    // The words are the section: a word another section already answers to would give a patient two sections for one
+    // thing, one of them empty. The panel is told which section has the word so he can add it there instead.
+    const aliases = (dto.aliases ?? [nameAr]).map((alias) => alias.trim()).filter(Boolean);
+    await this.assertNoSpecialtyClaims([nameAr, ...aliases]);
     const key = dto.key?.trim() || `s-${randomUUID().slice(0, 8)}`;
     // A new section lands at the end of the list, so adding one never moves the sections a patient already knows.
     const last = await this.prisma.specialty.aggregate({ _max: { sortOrder: true } });
@@ -1457,7 +1666,7 @@ export class AdminManageService {
           nameAr,
           key,
           nameEn: dto.nameEn ?? null,
-          aliases: (dto.aliases ?? [nameAr]).map((alias) => alias.trim()).filter(Boolean),
+          aliases,
           kind: dto.kind ?? 'SPECIALITY',
           sortOrder: dto.sortOrder ?? (last._max.sortOrder ?? 0) + 10,
           isActive: dto.isActive ?? true,
@@ -1476,10 +1685,14 @@ export class AdminManageService {
    * break a link a patient saved. Everything else is his to change, including hiding the section from every surface.
    */
   async updateSpecialty(adminId: string, id: string, dto: SpecialtyDto) {
-    const current = await this.prisma.specialty.findUnique({ where: { id }, select: { id: true } });
+    const current = await this.prisma.specialty.findUnique({ where: { id }, select: { id: true, aliases: true } });
     if (!current) throw new NotFoundException({ code: 'ADMIN_SPECIALTY_NOT_FOUND', message: 'Specialty not found' });
     if (looksLikeCode(dto.nameAr))
       throw new BadRequestException({ code: 'SPECIALTY_NAME_LOOKS_LIKE_CODE', message: 'A specialty name must be a name, not a code' });
+    // The same check as adding one, against the words this section would carry after the edit, so a rename cannot
+    // recreate the duplicate that adding one is refused for.
+    const aliases = (dto.aliases ?? current.aliases).map((alias) => alias.trim()).filter(Boolean);
+    await this.assertNoSpecialtyClaims([dto.nameAr.trim(), ...aliases], id);
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.specialty.update({
         where: { id },
@@ -1498,6 +1711,23 @@ export class AdminManageService {
       });
       return updated;
     });
+  }
+
+  /**
+   * Refuses a section whose words another section already answers to, naming the one that has them.
+   *
+   * The site carried two sections for one thing: «أشعة» beside «الأشعة», the second empty and reading «مفيش دلوقتي».
+   * Nothing in the panel stopped that, so the stop is here, where a section is written: the words are what a section is.
+   */
+  private async assertNoSpecialtyClaims(words: string[], exceptId?: string): Promise<void> {
+    const rows = await this.prisma.specialty.findMany({ select: { id: true, nameAr: true, aliases: true }, take: 500 });
+    const claimed = specialtyClaiming(rows, words, exceptId);
+    if (claimed)
+      throw new BadRequestException({
+        code: 'SPECIALTY_ALREADY_EXISTS',
+        message: `A section already answers to that word: ${claimed.nameAr}`,
+        name: claimed.nameAr,
+      });
   }
 
   /** The order he dragged the sections into, written in one step so no half-reordered list is ever visible. */
@@ -1714,6 +1944,9 @@ export class AdminManageService {
         isFeatured: true,
         organizationId: true,
         organization: { select: { id: true, name: true } },
+        // The branch the place is, so the panel shows which address a facility with several branches answers with.
+        branchId: true,
+        branch: { select: { id: true, name: true } },
         hoursNote: true,
         hoursCheckedAt: true,
         hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } },
@@ -1724,47 +1957,194 @@ export class AdminManageService {
         ...row,
         hours: toPublicHours(hours, hoursNote, hoursCheckedAt),
       })),
+      // How much of the directory is a facility that takes bookings and how much is still a page of information: the
+      // number that says whether the expansion is moving. Counted over the whole table rather than over the rows the
+      // panel happens to be showing, and administrator-only: the public answer carries no operational counts.
+      counts: await this.listingLinkCounts(),
     };
   }
 
+  /** The directory by whether it can be booked: linked to a facility, or still a page of information. */
+  private async listingLinkCounts() {
+    const [total, linked] = await Promise.all([
+      this.prisma.directoryListing.count(),
+      this.prisma.directoryListing.count({ where: { organizationId: { not: null } } }),
+    ]);
+    return { total, linked, unlinked: total - linked };
+  }
+
   /** Links a place to the organisation that owns it. Never automatic: an admin decides, and the reason is audited. */
-  async linkDirectoryListing(adminId: string, id: string, organizationId: string, reason: string) {
+  async linkDirectoryListing(adminId: string, id: string, organizationId: string, reason: string, branchId?: string) {
     const [listing, org] = await Promise.all([
-      this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, organizationId: true } }),
+      this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, organizationId: true, branchId: true } }),
       this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true } }),
     ]);
     if (!listing) throw new NotFoundException({ code: 'ADMIN_LISTING_NOT_FOUND', message: 'Listing not found' });
     if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    // Which branch this place is. Named by the admin when the organisation runs several; when it runs exactly one, that
+    // branch is the place and nobody has to choose. Several with none named leaves it empty rather than guessing: the
+    // page then answers with every branch, which is what it did before the column existed.
+    const branch = await this.branchOfLink(organizationId, branchId);
     return this.directoryWrite(
       this.prisma.$transaction(async (tx) => {
-        await tx.directoryListing.update({ where: { id }, data: { organizationId } });
+        await tx.directoryListing.update({ where: { id }, data: { organizationId, branchId: branch?.id ?? null } });
         await this.audit(tx, adminId, 'DIRECTORY_LISTING_LINKED', 'DirectoryListing', id, reason, {
           listing: listing.nameAr,
           organization: org.name,
+          branch: branch?.name ?? null,
           previousOrganizationId: listing.organizationId,
+          previousBranchId: listing.branchId,
         });
-        return { id, organizationId, organization: org.name };
+        return { id, organizationId, branchId: branch?.id ?? null, organization: org.name };
       }),
     );
+  }
+
+  /**
+   * The branch a link points at: the one the admin named, or the organisation's only active branch.
+   *
+   * A branch that belongs to another organisation is refused rather than quietly ignored: the two rows would otherwise
+   * say the place is somewhere it is not.
+   */
+  private async branchOfLink(organizationId: string, branchId?: string) {
+    if (branchId) {
+      const named = await this.prisma.branch.findFirst({
+        where: { id: branchId, organizationId },
+        select: { id: true, name: true },
+      });
+      if (!named) throw new NotFoundException({ code: 'ADMIN_BRANCH_NOT_IN_ORGANIZATION', message: 'That branch is not this facility' });
+      return named;
+    }
+    const active = await this.prisma.branch.findMany({
+      where: { organizationId, isActive: true },
+      take: 2,
+      select: { id: true, name: true },
+    });
+    return active.length === 1 ? active[0] : null;
   }
 
   async unlinkDirectoryListing(adminId: string, id: string, reason: string) {
     const listing = await this.prisma.directoryListing.findUnique({
       where: { id },
-      select: { id: true, nameAr: true, organizationId: true },
+      select: { id: true, nameAr: true, organizationId: true, branchId: true },
     });
     if (!listing) throw new NotFoundException({ code: 'ADMIN_LISTING_NOT_FOUND', message: 'Listing not found' });
-    if (!listing.organizationId) return { id, organizationId: null };
+    if (!listing.organizationId) return { id, organizationId: null, branchId: null };
     return this.directoryWrite(
       this.prisma.$transaction(async (tx) => {
-        await tx.directoryListing.update({ where: { id }, data: { organizationId: null } });
+        // Both halves of the link go together: a place left pointing at a branch of an organisation it no longer
+        // belongs to would answer with that branch's services and times.
+        await tx.directoryListing.update({ where: { id }, data: { organizationId: null, branchId: null } });
         await this.audit(tx, adminId, 'DIRECTORY_LISTING_UNLINKED', 'DirectoryListing', id, reason, {
           listing: listing.nameAr,
           previousOrganizationId: listing.organizationId,
+          previousBranchId: listing.branchId,
         });
-        return { id, organizationId: null };
+        return { id, organizationId: null, branchId: null };
       }),
     );
+  }
+
+  /**
+   * «حوّل المكان لمنشأة»: one directory place becomes an organisation, a branch and one default service, and the place
+   * is linked to them. Idempotent and audited, and it writes nothing for a place that is already a facility.
+   *
+   * What it is not: a migration. The place keeps its own name, address, phone and pin and stays the source of them; this
+   * only builds the facility its page needs. Nothing is sent to anybody: no owner account is created, and the service it
+   * adds is CONTACT_ONLY, which the booking service refuses outright.
+   */
+  async convertDirectoryListing(adminId: string, id: string, dto: ListingConvertOneDto) {
+    const outcome = await this.directoryWrite(
+      this.prisma.$transaction((tx) =>
+        convertListingToFacility(
+          tx,
+          id,
+          (t, action, entityType, entityId, reason, metadata) => this.audit(t, adminId, action, entityType, entityId, reason, metadata),
+          { villageId: dto.villageId, reason: dto.reason },
+        ),
+      ),
+    );
+    if (outcome.status === 'NOT_FOUND') throw new NotFoundException({ code: 'ADMIN_LISTING_NOT_FOUND', message: 'Listing not found' });
+    if (outcome.status === 'NEEDS_VILLAGE')
+      throw new BadRequestException({
+        code: 'ADMIN_LISTING_VILLAGE_MISSING',
+        message: `The village «${outcome.villageNameAr}» has no row yet`,
+        messageAr: `القرية «${outcome.villageNameAr}» مش موجودة في جدول القرى. ضيفها الأول وبعدين حوّل المكان.`,
+      });
+    return outcome;
+  }
+
+  /**
+   * The same conversion for a batch: one transaction per place, so a single failure does not take the batch with it and
+   * every place that did convert stays converted. With `dryRun` it answers place by place and writes nothing at all.
+   */
+  async convertDirectoryListings(adminId: string, dto: ListingConversionDto) {
+    const villages = await this.prisma.village.findMany({ select: { id: true, nameAr: true } });
+    const where = dto.ids?.length ? { id: { in: dto.ids } } : { organizationId: null };
+    // A dry run with no limit covers every place that is not a facility yet: that is the number the owner approves.
+    // A real run without a limit takes the next 20, so one request can never rewrite the whole directory by accident.
+    const take = dto.ids?.length ? undefined : (dto.limit ?? (dto.dryRun ? undefined : 20));
+    const rows = (await this.prisma.directoryListing.findMany({
+      where,
+      select: LISTING_SELECT,
+      orderBy: [{ villageNameAr: 'asc' }, { nameAr: 'asc' }],
+      ...(take ? { take } : {}),
+    })) as ListingRow[];
+
+    if (dto.dryRun) {
+      const preview = rows.map((row) => previewConversion(row, villages));
+      const ready = preview.filter((r) => r.status === 'READY');
+      const needsVillage = preview.filter((r) => r.status === 'NEEDS_VILLAGE');
+      const villagesNeeded = [...new Set(needsVillage.map((r) => r.villageNameAr))]
+        .map((villageNameAr) => ({ villageNameAr, places: needsVillage.filter((r) => r.villageNameAr === villageNameAr).length }))
+        .sort((a, b) => b.places - a.places);
+      return {
+        dryRun: true,
+        considered: rows.length,
+        ready: ready.length,
+        already: preview.filter((r) => r.status === 'ALREADY').length,
+        needsVillage: needsVillage.length,
+        villagesNeeded,
+        addressFromVillage: ready.filter((r) => r.addressFromVillage).length,
+        organizations: ready.length,
+        branches: ready.length,
+        services: ready.length,
+        rows: preview.slice(0, 60),
+      };
+    }
+
+    const done: ConversionOutcome[] = [];
+    const failed: Array<{ listingId: string; listingName: string; error: string }> = [];
+    for (const row of rows) {
+      try {
+        done.push(
+          await this.prisma.$transaction((tx) =>
+            convertListingToFacility(
+              tx,
+              row.id,
+              (t, action, entityType, entityId, reason, metadata) => this.audit(t, adminId, action, entityType, entityId, reason, metadata),
+              { villageId: dto.villageId, reason: dto.reason, villages },
+            ),
+          ),
+        );
+      } catch (error) {
+        failed.push({ listingId: row.id, listingName: row.nameAr, error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    if (done.length) invalidatePublicCache();
+    const made = done.filter((r) => r.status === 'CONVERTED').length;
+    return {
+      dryRun: false,
+      considered: rows.length,
+      converted: made,
+      already: done.filter((r) => r.status === 'ALREADY').length,
+      needsVillage: done.flatMap((r) => (r.status === 'NEEDS_VILLAGE' ? [r.villageNameAr] : [])),
+      failed,
+      organizations: made,
+      branches: made,
+      services: made,
+      rows: done.slice(0, 60),
+    };
   }
 
   async updateDirectoryListing(adminId: string, id: string, dto: ListingUpdateDto) {
@@ -2270,8 +2650,11 @@ export class AdminManageService {
   }
 
   async addMember(adminId: string, organizationId: string, dto: MemberAddDto) {
-    const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
+    const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, type: true } });
     if (!org) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
+    // «فني معمل» exists only where there is a result to hand over. The panel offers the role in the same list as the
+    // others, so the refusal is here rather than in a screen that could be bypassed.
+    refuseForeignLabRole(dto.role, org.type);
     const email = dto.email.trim().toLowerCase();
     if (dto.branchId) {
       const branch = await this.prisma.branch.findFirst({ where: { id: dto.branchId, organizationId }, select: { id: true } });
@@ -2302,6 +2685,8 @@ export class AdminManageService {
       if (current && current.status !== MembershipStatus.REVOKED)
         throw new ConflictException({ code: 'ADMIN_ALREADY_A_MEMBER_WITH_THIS_ROLE', message: 'Already a member with this role' });
       const data = { status: MembershipStatus.ACTIVE, revokedAt: null };
+      // «حدود الباقة»: a new membership meets the cap; bringing back someone this clinic already had does not.
+      if (!current) await this.limits.assertStaffAllowed(organizationId, tx);
       const membership = current
         ? await tx.organizationMembership.update({ where: { id: current.id }, data })
         : await tx.organizationMembership.create({
@@ -2424,12 +2809,20 @@ export class AdminManageService {
 
   // ---------- Admin's own password ----------
   async updateUser(adminId: string, id: string, dto: UserUpdateDto) {
-    const current = await this.prisma.user.findUnique({ where: { id }, select: { id: true } });
+    const current = await this.prisma.user.findUnique({ where: { id }, select: { id: true, email: true } });
     if (!current) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND', message: 'User not found' });
     const data: Record<string, unknown> = {};
     if (dto.displayName !== undefined) data.displayName = dto.displayName.trim();
     if (dto.email !== undefined) data.email = dto.email.trim().toLowerCase();
-    if (dto.phone !== undefined) data.phone = dto.phone.trim();
+    // An emptied phone is a decision, not a missing value: the number goes away instead of the row keeping one nobody
+    // can remove. The sign-in screen accepts an email or a phone, so a number that is the only way in is refused:
+    // clearing it would lock the person out of their own account.
+    if (dto.phone !== undefined) {
+      const phone = dto.phone?.trim() || null;
+      if (!phone && !current.email)
+        throw new BadRequestException({ code: 'ADMIN_USER_NEEDS_A_LOGIN', message: 'User has no other way to sign in' });
+      data.phone = phone;
+    }
     if (!Object.keys(data).length) throw new BadRequestException({ code: 'NOTHING_TO_UPDATE', message: 'Nothing to update' });
     if (typeof data.email === 'string') {
       const clash = await this.prisma.user.findFirst({ where: { email: data.email, id: { not: id } }, select: { id: true } });

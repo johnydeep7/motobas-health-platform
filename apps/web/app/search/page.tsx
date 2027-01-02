@@ -13,6 +13,7 @@ import { bookingCta, bookingState } from '../_lib/facility';
 import { KIND_AR, openNowLabel, placeMapsHref } from '../_lib/kinds';
 import { phoneDisplay, phoneIsMobile, phoneTel, phoneWa } from '../_lib/clinic';
 import SiteHeader from '../_components/SiteHeader';
+import SectionHeader from '../_components/SectionHeader';
 
 import DoctorProfileLinks from '../_components/DoctorProfileLinks';
 import { findDoctors } from '../_lib/doctor-profile';
@@ -189,7 +190,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   // A price band keeps only the services whose clinic published a price inside it: a service with no published price is
   // not «cheap», it is unknown, and showing it under «حتى ١٠٠ جنيه» would be a claim the clinic never made.
   const band = bandOf(params.price);
-  const results = band ? allResults.filter((item) => typeof item.price === 'number' && band.test(item.price)) : allResults;
+  const results = (band ? allResults.filter((item) => typeof item.price === 'number' && band.test(item.price)) : allResults).filter(
+    // A service whose booking mode is «تواصل فقط» is not a bookable result: it is the default service the directory
+    // conversion gives every place, and the place itself is already a card below. Leaving them in showed the same
+    // pharmacy twice — «طلب من الصيدلية» and then its place — and counted it twice in «نتيجة».
+    (item) => item.bookingMode !== 'CONTACT_ONLY',
+  );
   const doctorsWithResults = new Set(results.filter((item) => item.doctor?.publicProfileEnabled).map((item) => item.doctor?.id));
   const doctors = matchingDoctors.filter((doctor) => !doctorsWithResults.has(doctor.id));
   const villageNameAr = params.villageId ? villages.find((v) => v.id === params.villageId)?.nameAr : undefined;
@@ -303,7 +309,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                     </span>
                     <h2>{item.medicalService.nameAr}</h2>
                     <p>
-                      {item.branch.organization.name} · {item.branch.name}
+                      {item.branch.organization.name}
+                      {/* Same rule as the booking summary: the branch line is only drawn when it names a branch the
+                          organisation's own name does not — otherwise the card read «صيدلية د. رائف شمس · صيدلية د. رائف شمس». */}
+                      {item.branch.name.trim() !== item.branch.organization.name.trim() ? ` · ${item.branch.name}` : ''}
                     </p>
                     <p>
                       {item.branch.village.nameAr}، مركز {item.branch.village.district.nameAr}
@@ -333,7 +342,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                         : state === 'REQUEST'
                           ? 'طلب حجز تؤكده المنشأة'
                           : state === 'NO_SLOTS'
-                            ? 'لا توجد مواعيد متاحة للحجز الآن'
+                            ? 'مفيش مواعيد منشورة — اطلب حجز'
                             : 'اتصل بالمكان'}
                     </span>
                     {state === 'BOOKABLE' && item.nextSlotAt && <span>{`أقرب موعد: ${nextFmt.format(new Date(item.nextSlotAt))}`}</span>}
@@ -369,10 +378,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           can call it, message it or open its location right here. */}
         {places.items.length > 0 && (
           <section data-places-section aria-label="أماكن">
-            <div className="section-heading">
-              <h2>أماكن في الدليل</h2>
-              <span>{places.count} مكان</span>
-            </div>
+            <SectionHeader
+              title="أماكن في الدليل"
+              meta={
+                <span className="section-head__meta" data-places-count>
+                  {places.count} مكان
+                </span>
+              }
+            />
             {cards ? (
               <div className="directory-grid">
                 {shownPlaces.slice(0, PLACES_SHOWN).map((p) => (
@@ -459,10 +472,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           places that actually list it instead of only the places whose name happens to match. */}
         {catalog.items.length > 0 && (
           <section data-catalog-section aria-label="دوا أو تحليل">
-            <div className="section-heading">
-              <h2>دوا أو تحليل عند مين</h2>
-              <span>{catalog.count} نتيجة</span>
-            </div>
+            <SectionHeader
+              title="دوا أو تحليل عند مين"
+              meta={
+                <span className="section-head__meta" data-catalog-count>
+                  {catalog.count} نتيجة
+                </span>
+              }
+            />
             <div className="results-list">
               {catalog.items.map((item) => (
                 <article className="result-card" key={item.id} data-catalog-card>

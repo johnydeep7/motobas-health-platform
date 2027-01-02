@@ -4,6 +4,7 @@ import ClinicView from '../../_components/ClinicView';
 import { getClinic } from '../../_lib/facility-data';
 import { facilityJsonLd, facilityMetadata, jsonLdScript } from '../../_lib/seo';
 import { absoluteUrl } from '../../_lib/site';
+import { getWhatsappTemplates } from '../../_lib/whatsapp';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export default async function ClinicByIdPage({ params }: { params: Params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(facilityJsonLd(clinic)) }} />
-      <ClinicView clinic={clinic} pageUrl={absoluteUrl(`/clinic/${clinic.id}`)} />
+      <ClinicView clinic={clinic} pageUrl={absoluteUrl(`/clinic/${clinic.id}`)} whatsapp={await getWhatsappTemplates()} />
     </>
   );
 }

@@ -17,11 +17,9 @@ import {
   WEEKDAYS_AR,
 } from '../facility';
 import { BackLink, Btn, Card, Loading, Notice, T, arNum, colors, priceAr, shape as radii, space, type } from '../ui';
-import { BOOKING_MODE_AR } from '../labels';
+import { bookingModeLabelAr } from '../labels';
 
 const CATEGORY: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
-// The booking mode in the words the site uses, from the shared contracts package.
-const MODE_AR = BOOKING_MODE_AR;
 const slotFmt = (iso: string) =>
   new Date(iso).toLocaleString('ar-EG', {
     timeZone: 'Africa/Cairo',
@@ -127,7 +125,7 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
         return (
           <Card key={s.id}>
             <T muted size={type.small}>
-              {CATEGORY[s.medicalService.category] ?? 'خدمة'} · {MODE_AR[s.bookingMode] ?? s.bookingMode}
+              {CATEGORY[s.medicalService.category] ?? 'خدمة'} · {bookingModeLabelAr(s.bookingMode, c.organization.type)}
             </T>
             <T bold size={type.body}>
               {s.medicalService.nameAr}

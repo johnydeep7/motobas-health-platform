@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { usePanelRead, type PanelCall } from '../_lib/use-panel-read';
 
 /**
  * «تحكم الموقع»: the site's colours and its logo, written by him.
@@ -16,7 +17,7 @@ import { useCallback, useEffect, useState } from 'react';
 type AppearanceKey = 'brandColor' | 'brandDarkColor' | 'accentColor' | 'pageColor' | 'bandColor' | 'gradientStart' | 'gradientEnd';
 type Appearance = Record<AppearanceKey, string> & { logoUrl: string | null };
 type Ratio = { key: AppearanceKey; against: string; ratio: number; min: number };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = PanelCall;
 
 const KEYS: AppearanceKey[] = ['brandColor', 'brandDarkColor', 'accentColor', 'pageColor', 'bandColor', 'gradientStart', 'gradientEnd'];
 const HINTS: Record<AppearanceKey, string> = {
@@ -33,29 +34,22 @@ export default function SiteAppearancePanel({ call }: { call: Call }) {
   const [look, setLook] = useState<Appearance | null>(null);
   const [ratios, setRatios] = useState<Ratio[]>([]);
   const [defaults, setDefaults] = useState<Appearance | null>(null);
-  const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/site-appearance');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب ألوان الموقع. جرّب تحديث الصفحة.');
-      return;
-    }
-    const data = r.data as Appearance & { defaults?: Appearance; contrast?: Ratio[] };
-    setLook({ ...data, logoUrl: data.logoUrl ?? null });
-    setDefaults(data.defaults ?? null);
-    setRatios(Array.isArray(data.contrast) ? data.contrast : []);
-  }, [call]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const { busy } = usePanelRead<Appearance & { defaults?: Appearance; contrast?: Ratio[] }>(
+    call,
+    '/manage/site-appearance',
+    (data) => {
+      setLook({ ...data, logoUrl: data.logoUrl ?? null });
+      setDefaults(data.defaults ?? null);
+      setRatios(Array.isArray(data.contrast) ? data.contrast : []);
+    },
+    'مقدرتش أجيب ألوان الموقع. جرّب تحديث الصفحة.',
+    setErr,
+    () => setErr(''),
+  );
 
   async function save() {
     if (!look) return;

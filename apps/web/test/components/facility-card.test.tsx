@@ -98,11 +98,18 @@ describe('the facility card', () => {
     expect(screen.getByRole('link', { name: 'اتصل' }).getAttribute('href')).toBe('tel:+201004419520');
   });
 
-  it('marks a pinned place with «إعلان»', () => {
+  // A featured place bought a position in the order, not a banner: the label says «مميز», and the line under it says
+  // why the card is above the others. «إعلان» belongs to the bought spaces, not to a ranked result.
+  it('marks a pinned place «مميز» and says why it is up here', () => {
     const { container } = render(<FacilityCard place={{ ...place, isFeatured: true }} showPhoto={false} />);
-    expect(screen.getByText('إعلان')).toBeInTheDocument();
+    expect(screen.getByText('مميز')).toBeInTheDocument();
+    expect(screen.queryByText('إعلان')).toBeNull();
+    const reason = container.querySelector('[data-paid-reason]');
+    expect(reason).not.toBeNull();
+    expect(reason!.textContent).toBe('مكان مدفوع، بيظهر في أول التخصص');
     const plain = render(<FacilityCard place={place} showPhoto={false} />);
-    expect(plain.container.textContent).not.toContain('إعلان');
+    expect(plain.container.textContent).not.toContain('مميز');
+    expect(plain.container.querySelector('[data-paid-reason]')).toBeNull();
     expect(container.querySelector('[data-dir-card]')).not.toBeNull();
   });
 });

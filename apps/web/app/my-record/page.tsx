@@ -8,7 +8,9 @@ import { doctorName } from '../_lib/names';
 import { phoneDisplay } from '../_lib/clinic';
 import { serverErrorText } from '../_lib/server-error';
 import SiteHeader from '../_components/SiteHeader';
+import MedicalRecordPanel, { type MedicalRecord } from '../_components/MedicalRecordPanel';
 import EntryScreen from './EntryScreen';
+import { useConfirm } from '../_lib/use-confirm';
 
 /**
  * «ملفك عند ميعاد»: the patient's own file.
@@ -89,10 +91,12 @@ const money = (visit: Visit) =>
 
 export default function MyRecordPage() {
   const [checking, setChecking] = useState(true);
+  const { confirm, dialog } = useConfirm();
   const [enabled, setEnabled] = useState(false);
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [record, setRecord] = useState<RecordData | null>(null);
+  const [medical, setMedical] = useState<MedicalRecord | null>(null);
   const [devices, setDevices] = useState<Device[]>([]);
   const [identities, setIdentities] = useState<Identity[]>([]);
   const [msg, setMsg] = useState('');
@@ -112,10 +116,18 @@ export default function MyRecordPage() {
     const health = await api('/health');
     if (health.ok) setCsrfToken((health.data as { csrfToken?: string | null }).csrfToken ?? '');
     setMe(who.data as Me);
-    const [rec, dev, ids] = await Promise.all([api('/patient/record'), api('/patient/devices'), api('/patient/identities')]);
+    const [rec, dev, ids, med] = await Promise.all([
+      api('/patient/record'),
+      api('/patient/devices'),
+      api('/patient/identities'),
+      api('/patient/medical-record'),
+    ]);
     if (rec.ok) setRecord(rec.data as RecordData);
     if (dev.ok) setDevices((dev.data as { devices?: Device[] }).devices ?? []);
     if (ids.ok) setIdentities((ids.data as { identities?: Identity[] }).identities ?? []);
+    // The medical file is its own switch: a closed file leaves the page exactly as it was before this section existed.
+    if (med.ok) setMedical(med.data as MedicalRecord);
+    else setMedical(null);
   }, []);
 
   useEffect(() => {
@@ -223,7 +235,6 @@ export default function MyRecordPage() {
   }
 
   async function signOutDevice(device: Device) {
-    if (!window.confirm(`نخرج ${device.labelAr}؟ الجهاز ده هيطلب تأكيد تاني في المرة الجاية.`)) return;
     setBusy(true);
     const r = await api(`/patient/devices/${device.id}`, 'DELETE');
     setBusy(false);
@@ -245,7 +256,6 @@ export default function MyRecordPage() {
   }
 
   async function deleteAccount() {
-    if (!window.confirm('تمسح ملفك؟ هتخرج ومش هتقدر تدخل تاني، وزياراتك بتفضل في العيادات زي ما هي.')) return;
     const r = await api('/patient/account', 'DELETE');
     if (r.ok) {
       setMe(null);
@@ -254,6 +264,17 @@ export default function MyRecordPage() {
       return;
     }
     setMsg('مقدرناش نمسح الملف دلوقتي. جرّب تاني.');
+  }
+
+  /**
+   * «الملف الطبي»: the patient's own answers. The server checks each one against its question and answers with the file
+   * as it now stands, so the form follows the stored version rather than what was typed.
+   */
+  async function saveMedical(values: Record<string, string>) {
+    const r = await api('/patient/medical-record', 'PUT', { values });
+    if (!r.ok) return serverErrorText(r.data, 'مقدرناش نحفظ الملف الطبي. جرّب تاني.');
+    setMedical(r.data as MedicalRecord);
+    return null;
   }
 
   if (checking)
@@ -382,6 +403,17 @@ export default function MyRecordPage() {
         </>
       )}
 
+      {medical && (
+        <section className="card panel-card" aria-label="ملفك الطبي" data-medical-section>
+          <h2>ملفك الطبي</h2>
+          <p className="note">اكتب هنا اللي أي دكتور محتاج يعرفه عنك قبل الزيارة. كل حقل اختياري، وتقدر ترجع تعدله أو تمسحه في أي وقت.</p>
+          {!record?.verified && (
+            <p className="note">الدكتور مش هيشوف الملف ده غير لما رقمك يتأكد من عيادة وإنت قدامها. قبلكده الملف محفوظ ليك إنت بس.</p>
+          )}
+          <MedicalRecordPanel fields={medical.fields} values={medical.values} editable onSave={saveMedical} />
+        </section>
+      )}
+
       {record?.verified && (
         <section className="manage-message" aria-label="الدخول من غير العيادة">
           <h2>تدخل بيه من أي جهاز</h2>
@@ -446,7 +478,21 @@ export default function MyRecordPage() {
                 {device.current ? ' — الجهاز ده' : ''} · {VIA_AR[device.verifiedVia] ?? device.verifiedVia} · آخر استخدام{' '}
                 {arabicDateTime(device.lastSeenAt)}{' '}
                 {!device.current && (
-                  <button type="button" className="chip" disabled={busy} onClick={() => void signOutDevice(device)}>
+                  <button
+                    type="button"
+                    className="chip"
+                    disabled={busy}
+                    onClick={() =>
+                      confirm({
+                        title: `نخرج ${device.labelAr}؟`,
+                        description: 'الجهاز ده هيطلب تأكيد تاني في المرة الجاية.',
+                        confirmLabel: 'أيوة، اخرج',
+                        cancelLabel: 'سيبها',
+                        danger: true,
+                        onConfirm: () => signOutDevice(device),
+                      })
+                    }
+                  >
                     اخرج الجهاز ده
                   </button>
                 )}
@@ -461,10 +507,24 @@ export default function MyRecordPage() {
         <button type="button" className="chip" onClick={() => void signOut()}>
           خروج
         </button>
-        <button type="button" className="chip" onClick={() => void deleteAccount()}>
+        <button
+          type="button"
+          className="chip"
+          onClick={() =>
+            confirm({
+              title: 'تمسح ملفك؟',
+              description: 'هتخرج ومش هتقدر تدخل تاني، وزياراتك بتفضل في العيادات زي ما هي.',
+              confirmLabel: 'أيوة، امسح',
+              cancelLabel: 'سيبها',
+              danger: true,
+              onConfirm: deleteAccount,
+            })
+          }
+        >
           امسح ملفي
         </button>
       </div>
+      {dialog}
     </main>
   );
 }

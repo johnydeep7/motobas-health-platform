@@ -219,3 +219,136 @@ export function buildPatientReport(
       })),
   };
 }
+
+/**
+ * «عن الفترة اللي قبلها»: one figure beside another, and nothing at all when the two cannot be compared.
+ *
+ * A report that says «أعلى بـ12%» has made a promise: there was an earlier period, it was counted the same way, and it
+ * was long enough for the percentage to mean something. This file keeps that promise in one place.
+ *
+ * Two rules, both of them about not inventing:
+ *   * Below `PREVIOUS_PERIOD_MIN_VISITS` there is no comparison. A clinic in its first week would otherwise read «+300%»
+ *     off a base of one visit, which is noise dressed as growth.
+ *   * The earlier period is exactly as long as the current one and sits immediately before it, so the two windows never
+ *     overlap and no visit is counted twice.
+ */
+
+/** The fewest visits an earlier period needs before a percentage about it is worth printing. */
+export const PREVIOUS_PERIOD_MIN_VISITS = 5;
+
+export type PeriodDelta = {
+  /** Whole percent, signed by `direction`. */
+  pct: number;
+  direction: 'up' | 'down' | 'flat';
+  /** The sentence the page shows, already in Arabic. */
+  text: string;
+};
+
+export type PeriodComparison = {
+  /** The earlier window these figures came from, so the page can say what it compared against. */
+  window: PatientReportWindow;
+  visits: PeriodDelta;
+  patients: PeriodDelta;
+};
+
+export type PeriodFigures = { visits: number; patients: number };
+
+/** One figure against another. Equal counts are «زي الفترة اللي قبلها», not «+0%». */
+function deltaOf(current: number, previous: number): PeriodDelta {
+  if (current === previous) return { pct: 0, direction: 'flat', text: 'زي الفترة اللي قبلها' };
+  const pct = Math.round(((current - previous) / previous) * 100);
+  const direction = current > previous ? 'up' : 'down';
+  const word = direction === 'up' ? 'أعلى' : 'أقل';
+  return { pct: Math.abs(pct), direction, text: `${word} بـ${Math.abs(pct)}% من الفترة اللي قبلها` };
+}
+
+/**
+ * The comparison the page shows, or `null` when there is nothing honest to show.
+ *
+ * `previous` is the same set of filters over the window immediately before the current one. When that window holds
+ * fewer than `PREVIOUS_PERIOD_MIN_VISITS` visits - or none at all - the answer is `null` and the page prints no line.
+ */
+export function buildPeriodComparison(
+  current: PeriodFigures,
+  previous: PeriodFigures & { window: PatientReportWindow },
+): PeriodComparison | null {
+  if (previous.visits < PREVIOUS_PERIOD_MIN_VISITS) return null;
+  return {
+    window: previous.window,
+    visits: deltaOf(current.visits, previous.visits),
+    patients: deltaOf(current.patients, previous.patients),
+  };
+}
+
+/**
+ * The window immediately before this one, the same length, ending the day before it starts.
+ *
+ * Written here rather than in the service so the rule «same length, no overlap» is testable without a database.
+ */
+export function previousWindow(window: PatientReportWindow): PatientReportWindow {
+  const day = 86_400_000;
+  const start = Date.parse(`${window.from}T12:00:00Z`);
+  const end = Date.parse(`${window.to}T12:00:00Z`);
+  const days = Math.round((end - start) / day) + 1;
+  const previousTo = new Date(start - day).toISOString().slice(0, 10);
+  const previousFrom = new Date(start - days * day).toISOString().slice(0, 10);
+  return { from: previousFrom, to: previousTo };
+}
+
+/**
+ * «مسار الحجز»: where the bookings of this window ended up.
+ *
+ * The page already says how many visits happened. This says what happened to everything else, which is the question a
+ * clinic owner actually asks: of the people who started a booking, how many reached the chair, and how many fell out on
+ * the way. Every row is counted from the same window and the same filters as the rest of the page.
+ *
+ * Four steps, in the order a booking lives:
+ *   * «حجز بدأ» - every booking made in the window, whatever became of it.
+ *   * «اتأكد» - the clinic said yes: confirmed, checked in, completed, or a confirmed patient who then did not come.
+ *   * «حضَر» - the visit happened (COMPLETED), which is the same set the rest of this report counts.
+ *   * «ما جاش» - a confirmed booking the patient did not turn up for (NO_SHOW).
+ *
+ * A booking that is still PENDING, or was cancelled, expired or rejected, is in the first row and not in the second:
+ * that is the drop the owner is looking for, and it is never silently left out of the total.
+ */
+export const FUNNEL_STATUSES = {
+  confirmed: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED', 'NO_SHOW'],
+  attended: ['COMPLETED'],
+  noShow: ['NO_SHOW'],
+} as const;
+
+export type FunnelStep = {
+  key: 'started' | 'confirmed' | 'attended' | 'noShow';
+  labelAr: string;
+  count: number;
+  /** Out of 100 of the bookings that started, rounded: a row can be read without doing the division. */
+  pct: number;
+};
+
+export type BookingFunnel = {
+  /** Every booking in the window: the base the four rows are counted against. */
+  started: number;
+  steps: FunnelStep[];
+};
+
+/**
+ * The four rows, or `null` when nothing started in this window.
+ *
+ * `null` rather than four zeros: a funnel of zeros is a chart that says «0%» four times, which reads as a broken page
+ * instead of an empty period, and the page has a better answer for that case.
+ */
+export function buildBookingFunnel(counts: Record<string, number>): BookingFunnel | null {
+  const of = (statuses: readonly string[]) => statuses.reduce((sum, status) => sum + (counts[status] ?? 0), 0);
+  const started = Object.values(counts).reduce((sum, n) => sum + n, 0);
+  if (started === 0) return null;
+  const pct = (n: number) => Math.round((n / started) * 100);
+  return {
+    started,
+    steps: [
+      { key: 'started', labelAr: 'حجز بدأ', count: started, pct: 100 },
+      { key: 'confirmed', labelAr: 'اتأكد', count: of(FUNNEL_STATUSES.confirmed), pct: pct(of(FUNNEL_STATUSES.confirmed)) },
+      { key: 'attended', labelAr: 'حضَر', count: of(FUNNEL_STATUSES.attended), pct: pct(of(FUNNEL_STATUSES.attended)) },
+      { key: 'noShow', labelAr: 'ما جاش', count: of(FUNNEL_STATUSES.noShow), pct: pct(of(FUNNEL_STATUSES.noShow)) },
+    ],
+  };
+}

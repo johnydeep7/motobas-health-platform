@@ -46,6 +46,10 @@ enum MembershipRole {
   DOCTOR
   RECEPTION
   STAFF
+  /// «فني معمل»: the person who receives a test request, produces the result and hands it over. A laboratory's own
+  /// role, and the only one that exists outside the clinic's five: it opens the lab's queues and nothing a clinic does.
+  /// It is refused for every organisation that is not a laboratory, because a clinic has no result to hand over.
+  LABORATORY
 }
 
 enum MembershipStatus {
@@ -318,20 +322,20 @@ model PatientProfile {
 /// The number is stored in the same normalized form a booking stores (`normalizePhone`), so reading a record is an
 /// equality on one indexed column and never a fuzzy match on how somebody typed their number.
 model PatientAccount {
-  id        String @id @default(uuid()) @db.Uuid
-  userId    String @unique @map("user_id") @db.Uuid
-  phone     String @unique @db.VarChar(20)
-  fullName  String @map("full_name") @db.VarChar(120)
+  id                               String    @id @default(uuid()) @db.Uuid
+  userId                           String    @unique @map("user_id") @db.Uuid
+  phone                            String    @unique @db.VarChar(20)
+  fullName                         String    @map("full_name") @db.VarChar(120)
   /// The notice the person agreed to when they opened the account, kept with its own text so it can be produced later
   /// even after the wording changes. Health information is not collected on a silent checkbox.
-  consentVersion String   @map("consent_version") @db.VarChar(40)
-  consentTextAr  String   @map("consent_text_ar") @db.VarChar(2000)
-  consentedAt    DateTime @map("consented_at") @db.Timestamptz(3)
+  consentVersion                   String    @map("consent_version") @db.VarChar(40)
+  consentTextAr                    String    @map("consent_text_ar") @db.VarChar(2000)
+  consentedAt                      DateTime  @map("consented_at") @db.Timestamptz(3)
   /// When a clinic confirmed, with the patient in front of it, that this number is theirs. Null until then, and the
   /// record stays empty while it is null. Who confirmed it and where is kept beside the time.
-  verifiedAt       DateTime? @map("verified_at") @db.Timestamptz(3)
-  verifiedByUserId String?   @map("verified_by_user_id") @db.Uuid
-  verifiedBranchId String?   @map("verified_branch_id") @db.Uuid
+  verifiedAt                       DateTime? @map("verified_at") @db.Timestamptz(3)
+  verifiedByUserId                 String?   @map("verified_by_user_id") @db.Uuid
+  verifiedBranchId                 String?   @map("verified_branch_id") @db.Uuid
   /// The temporary password a clinic handed over at its desk, and the clinic it came from. While the account still runs
   /// on it, the record shows that clinic's visits and nothing else: the desk knows this password, so it must not open
   /// the cross-clinic file. Cleared the moment the patient chooses a password nobody at a clinic has seen.
@@ -341,13 +345,15 @@ model PatientAccount {
   tempPasswordIssuedOrganizationId String?   @map("temp_password_issued_organization_id") @db.Uuid
   /// The last time the patient was shown the resets done to their account, so the next sign-in reports the new ones:
   /// which clinic, and when. A reset the patient never hears about is a reset that hides a takeover.
-  resetsSeenAt DateTime? @map("resets_seen_at") @db.Timestamptz(3)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resetsSeenAt                     DateTime? @map("resets_seen_at") @db.Timestamptz(3)
+  createdAt                        DateTime  @default(now()) @map("created_at")
+  updatedAt                        DateTime  @updatedAt @map("updated_at")
+  user                             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  devices    PatientDevice[]
-  identities PatientIdentity[]
+  devices              PatientDevice[]
+  identities           PatientIdentity[]
+  /// «الملف الطبي»: what this patient wrote about their own health, read by a doctor only through a booking with him.
+  medicalRecordValues  PatientMedicalRecordValue[]
 
   @@map("patient_accounts")
 }
@@ -356,20 +362,20 @@ model PatientAccount {
 /// out makes it ask for verification again. The token lives in a cookie and is stored hashed here, so a copy of this
 /// table opens nothing.
 model PatientDevice {
-  id          String    @id @default(uuid()) @db.Uuid
-  accountId   String    @map("account_id") @db.Uuid
-  tokenHash   String    @unique @map("token_hash") @db.VarChar(64)
+  id          String         @id @default(uuid()) @db.Uuid
+  accountId   String         @map("account_id") @db.Uuid
+  tokenHash   String         @unique @map("token_hash") @db.VarChar(64)
   /// What the patient reads in their own list: «كروم على أندرويد», «سفاري على آيفون». Built from the user agent.
-  labelAr     String    @map("label_ar") @db.VarChar(120)
-  userAgent   String?   @map("user_agent") @db.VarChar(300)
+  labelAr     String         @map("label_ar") @db.VarChar(120)
+  userAgent   String?        @map("user_agent") @db.VarChar(300)
   /// How this device first got in: CLINIC_CODE, GOOGLE or EMAIL_CODE. Shown beside the device so the patient can tell
   /// an old phone from a device they do not recognise.
-  verifiedVia String    @map("verified_via") @db.VarChar(20)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  lastSeenAt  DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  verifiedVia String         @map("verified_via") @db.VarChar(20)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt  DateTime       @default(now()) @map("last_seen_at") @db.Timestamptz(3)
   /// The device's own expiry, so a phone left in a drawer does not stay a key to a medical file for ever.
-  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
-  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
+  expiresAt   DateTime       @map("expires_at") @db.Timestamptz(3)
+  revokedAt   DateTime?      @map("revoked_at") @db.Timestamptz(3)
   account     PatientAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@index([accountId, revokedAt])
@@ -380,16 +386,16 @@ model PatientDevice {
 /// new device in without the clinic, and it is deliberately never created at the entry screen: proving an email is not
 /// proving a phone number, and a medical file cannot be opened on the strength of an email.
 model PatientIdentity {
-  id         String    @id @default(uuid()) @db.Uuid
-  accountId  String    @map("account_id") @db.Uuid
+  id         String         @id @default(uuid()) @db.Uuid
+  accountId  String         @map("account_id") @db.Uuid
   /// GOOGLE or EMAIL.
-  kind       String    @db.VarChar(10)
+  kind       String         @db.VarChar(10)
   /// What is matched at sign-in: the Google subject for GOOGLE, the lower-cased address for EMAIL.
-  value      String    @db.VarChar(254)
+  value      String         @db.VarChar(254)
   /// The address as shown to the patient, so the list reads «ahmed@gmail.com» and not a subject id.
-  email      String    @db.VarChar(254)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+  email      String         @db.VarChar(254)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime?      @map("last_used_at") @db.Timestamptz(3)
   account    PatientAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@unique([kind, value])
@@ -426,6 +432,55 @@ model PatientCode {
   @@index([phone, kind, expiresAt])
   @@index([accountId, kind])
   @@map("patient_codes")
+}
+
+/// «الملف الطبي»: the questions a doctor wants answered before he treats somebody — blood type, allergies, long-term
+/// conditions, current medicines, past operations, a child's vaccinations — and the owner writes the list in the panel.
+///
+/// Two tables, because the questions and the answers have two different owners. This one is the owner's: he adds a
+/// question, renames it, moves it, hides it or deletes it, and the panel never shows him an answer. Nothing here is
+/// required: a patient who fills nothing still has a valid file, and an empty field reads as «مش مكتوب» and nothing
+/// worse. `fieldKey` is minted once and never shown to anybody, so renaming a label keeps the answers written under it.
+model MedicalRecordField {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// The name an answer is stored under. Permanent, because an answer is filed against it.
+  fieldKey  String   @unique @map("field_key") @db.VarChar(40)
+  labelAr   String   @map("label_ar") @db.VarChar(120)
+  /// TEXT, LONG_TEXT, SELECT or DATE. Checked in the service, never by the database.
+  fieldType String   @map("field_type") @db.VarChar(20)
+  /// The choices of a SELECT, and empty on every other shape.
+  options   String[] @default([])
+  helpAr    String?  @map("help_ar") @db.VarChar(300)
+  /// Where the question sits on the patient's form, low first.
+  sortOrder Int      @default(0) @map("sort_order")
+  /// A hidden question keeps the answers already written under it and stops being asked. Deleting the row takes the
+  /// question away and leaves those answers in the table with nothing drawing them, rather than destroying what a
+  /// patient wrote about their own health.
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([sortOrder])
+  @@map("medical_record_fields")
+}
+
+/// One answer in one patient's medical file. It belongs to the patient account, not to a clinic: the file is the
+/// patient's own, and a clinic only ever reads it through a booking of its own doctor. The row is keyed by the field's
+/// own key rather than its id, so a question the owner deletes or replaces can never hand one patient's answer to
+/// another field. Closing the account deletes the file with it; the visits stay with the clinics that recorded them.
+model PatientMedicalRecordValue {
+  id        String         @id @default(uuid()) @db.Uuid
+  accountId String         @map("account_id") @db.Uuid
+  fieldKey  String         @map("field_key") @db.VarChar(40)
+  /// What the patient wrote, or the choice they picked, or a date as YYYY-MM-DD. Never longer than the type allows.
+  valueAr   String         @map("value_ar") @db.VarChar(1000)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+  account   PatientAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, fieldKey])
+  @@index([fieldKey])
+  @@map("patient_medical_record_values")
 }
 
 model Governorate {
@@ -472,45 +527,52 @@ enum ClinicPlan {
 
 model Organization {
   paymentAccount     PaymentAccount?
-  paymentDestination String                   @default("CLINIC") @map("payment_destination") @db.VarChar(10)
-  id                 String                   @id @default(uuid()) @db.Uuid
-  name               String                   @db.VarChar(180)
+  paymentDestination String                    @default("CLINIC") @map("payment_destination") @db.VarChar(10)
+  id                 String                    @id @default(uuid()) @db.Uuid
+  name               String                    @db.VarChar(180)
   type               OrganizationType
   /// The clinic's plan. FREE is how every clinic starts, and it is what the platform did before the key existed.
-  plan               ClinicPlan                 @default(FREE)
+  plan               ClinicPlan                @default(FREE)
   /// «المرحلة» a clinic sits on, chosen by the owner in «المراحل والميزات». Null means the stage its level maps to,
   /// which is how every clinic that existed before stages still reads a package name. The level stays the thing that
   /// opens reports, so moving a clinic between stages also moves the level the stage carries.
-  planStageKey       String?                    @map("plan_stage_key") @db.VarChar(40)
+  planStageKey       String?                   @map("plan_stage_key") @db.VarChar(40)
   /// Clinic-written introduction shown on the public clinic page. Null means the clinic has not written one.
-  description        String?                  @db.VarChar(1200)
+  description        String?                   @db.VarChar(1200)
   /// The section the owner picked when the place registered, from the directory's own list. It is what files the
   /// place in a real specialty on the day it is approved instead of «تخصص غير محدد». Null when nobody chose one, and
   /// always null for a place that is its own section (a pharmacy, a lab, a radiology centre).
-  specialtyAr        String?                  @map("specialty_ar") @db.VarChar(120)
-  logoUrl            String?                  @map("logo_url") @db.VarChar(500)
+  specialtyAr        String?                   @map("specialty_ar") @db.VarChar(120)
+  logoUrl            String?                   @map("logo_url") @db.VarChar(500)
   /// The owner pinned this facility to the top of the results. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on.
-  isFeatured         Boolean                  @default(false) @map("is_featured")
+  isFeatured         Boolean                   @default(false) @map("is_featured")
   /// The reports this clinic switched off on its own screen: ["forecast", "peak"]. The owner's list is the ceiling — a
   /// report he switched off is off for everyone — and a clinic can only hide what he left available. Null means the
   /// clinic hid nothing, which is how every clinic starts.
-  reportHidden       Json?                    @map("report_hidden")
+  reportHidden       Json?                     @map("report_hidden")
   /// The reports the owner closed for this clinic alone, from «تحكم الموقع» with «يطبّق على: منشأة معينة». The global
   /// list is the floor for everyone; this one is the same idea aimed at one clinic. Null means none closed for it.
-  reportLocked       Json?                    @map("report_locked")
+  reportLocked       Json?                     @map("report_locked")
   /// «الطابور الحي»: whether this clinic runs the live queue — the desk board, the wall screen and the patient's own
   /// turn. Off for every clinic until the owner opens it, because a board that shows a patient their place is a promise
   /// the clinic has to keep at the desk. The platform switch LIVE_QUEUE sits above it: off there means off everywhere.
-  queueEnabled       Boolean                  @default(false) @map("queue_enabled")
+  queueEnabled       Boolean                   @default(false) @map("queue_enabled")
   /// The kind of clinic, which is what makes the dental or the physiotherapy module available to it. Null until the
   /// owner says, and a module is never opened for a clinic whose kind does not match it.
-  clinicKind         ClinicKind?              @map("clinic_kind")
+  clinicKind         ClinicKind?               @map("clinic_kind")
   /// «وحدة الأسنان»: consumables, procedure templates and the money on each case. Off until the owner opens it here,
   /// and the platform switch MODULE_DENTAL still sits above it.
-  moduleDental       Boolean                  @default(false) @map("module_dental")
+  moduleDental       Boolean                   @default(false) @map("module_dental")
   /// «وحدة العلاج الطبيعي»: treatment plans, sessions and packages. Off until the owner opens it here, and the
   /// platform switch MODULE_PHYSIO still sits above it.
-  modulePhysio       Boolean                  @default(false) @map("module_physio")
+  modulePhysio       Boolean                   @default(false) @map("module_physio")
+  /// «تذكير المتابعة»: whether this clinic may put a follow-up reminder on a visit it finished. Closed until the owner
+  /// opens it here — the trial clinics first — with the VISIT_FOLLOW_UP platform switch above it.
+  followUpsEnabled   Boolean                   @default(false) @map("follow_ups_enabled")
+  /// «مرفقات الزيارة»: whether this clinic may file a prescription, a lab result or a scan against a visit. Closed for
+  /// every clinic until the owner opens it here, and the platform switch VISIT_ATTACHMENTS still sits above it: closing
+  /// that one closes the feature at every clinic at once.
+  attachmentsEnabled Boolean                   @default(false) @map("attachments_enabled")
   dentalMaterials    DentalMaterial[]
   dentalTemplates    DentalProcedureTemplate[]
   dentalCases        DentalCase[]
@@ -522,22 +584,29 @@ model Organization {
   /// an existing service. A facility created from here on (self sign-up, claim, or a new organisation) starts on
   /// CONFIRM, so a clinic nobody has reviewed yet cannot take instantly confirmed bookings; rows created before that
   /// rule keep their null and their behaviour.
-  bookingAcceptance  String?                  @map("booking_acceptance") @db.VarChar(10)
+  bookingAcceptance  String?                   @map("booking_acceptance") @db.VarChar(10)
   /// How many hours before the appointment this facility's patients can still cancel or move their own booking from
   /// the site. Null means the platform default (2). Set per clinic from the admin panel; the clinic's own cancel is
   /// never subject to it, and the server is what refuses a late one, not the screen.
-  cancelCutoffHours Int?                     @map("cancel_cutoff_hours")
-  verificationStatus VerificationStatus       @default(UNVERIFIED) @map("verification_status")
-  verifiedAt         DateTime?                @map("verified_at")
-  lastReviewedAt     DateTime?                @map("last_reviewed_at")
-  createdAt          DateTime                 @default(now()) @map("created_at")
-  updatedAt          DateTime                 @updatedAt @map("updated_at")
+  cancelCutoffHours  Int?                      @map("cancel_cutoff_hours")
+  verificationStatus VerificationStatus        @default(UNVERIFIED) @map("verification_status")
+  verifiedAt         DateTime?                 @map("verified_at")
+  lastReviewedAt     DateTime?                 @map("last_reviewed_at")
+  /// «إمتى اتوقف»: the instant the platform suspended this facility, and null whenever it is not suspended.
+  /// §11 keeps a clinic's account 90 days after it was deactivated, and a rule that counts ninety days needs the day
+  /// it started: the status alone says «موقوفة» without saying since when, and a status column that changes under a
+  /// later review cannot stand in for the instant. Set when the status becomes SUSPENDED and cleared when it leaves.
+  suspendedAt        DateTime?                 @map("suspended_at")
+  createdAt          DateTime                  @default(now()) @map("created_at")
+  updatedAt          DateTime                  @updatedAt @map("updated_at")
   branches           Branch[]
   memberships        OrganizationMembership[]
   directoryListings  DirectoryListing[]
   directoryClaims    DirectoryClaim[]
   staffNotifications StaffNotification[]
   submissions        FacilitySubmission[]
+  visitAttachments   VisitAttachment[]
+  labOrders          LabOrder[]
 
   @@index([type, verificationStatus])
   @@map("organizations")
@@ -553,6 +622,13 @@ model Branch {
   latitude            Decimal?                 @db.Decimal(9, 6)
   longitude           Decimal?                 @db.Decimal(9, 6)
   phone               String?                  @db.VarChar(20)
+  /// «واتساب المكان»: the number this branch's WhatsApp buttons open. Null means the branch never named one, and its
+  /// published phone is used when that phone is a mobile — the number the clinic already answers. A landline never
+  /// becomes a WhatsApp link, because the chat would not open.
+  whatsappNumber      String?                  @map("whatsapp_number") @db.VarChar(20)
+  /// Whether this branch shows WhatsApp buttons at all. On by default, so a branch that names no number keeps the
+  /// phone-only page it had; a branch that does not want WhatsApp switches it off here and the buttons disappear.
+  whatsappEnabled     Boolean                  @default(true) @map("whatsapp_enabled")
   /// Photo links the clinic added itself (https only). Empty means the clinic has not added any.
   photoUrls           String[]                 @default([]) @map("photo_urls")
   isActive            Boolean                  @default(true) @map("is_active")
@@ -567,6 +643,8 @@ model Branch {
   offers              FacilityOffer[]
   staffNotifications  StaffNotification[]
   facilitySubmissions FacilitySubmission[]
+  directoryListings   DirectoryListing[]
+  labOrders           LabOrder[]
 
   @@unique([id, organizationId])
   @@index([villageId, isActive])
@@ -630,12 +708,85 @@ model FacilityItem {
   /// The facility hid it from its page without deleting it.
   isVisible   Boolean  @default(true) @map("is_visible")
   position    Int      @default(0)
+  /// «نوع العينة»: which sample this test needs (BLOOD, URINE, …), from the list the lab screen offers. Null for an
+  /// item that is not a test, and for a test whose sample the lab has not said yet.
+  sampleType  String?  @map("sample_type") @db.VarChar(20)
+  /// «مدة النتيجة»: how many hours the result takes, as the lab promised it. Null means the lab has not said, and the
+  /// page says that instead of promising a time nobody agreed to.
+  turnaroundHours Int? @map("turnaround_hours")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
   branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   @@index([branchId, isVisible])
   @@map("facility_items")
+}
+
+/// «طلب تحليل»: one patient's request for one or more tests at a laboratory, and where it stands.
+///
+/// The request is the lab's work order, not a booking: no slot, no doctor, no clinic day. It arrives from the lab's
+/// own page (a patient sends it) or from the lab's desk (a walk-in), which is why `source` is recorded — the two read
+/// the same in the queue, but the report can tell them apart.
+model LabOrder {
+  id              String         @id @default(uuid()) @db.Uuid
+  organizationId  String         @map("organization_id") @db.Uuid
+  branchId        String         @map("branch_id") @db.Uuid
+  /// The name and number the lab calls when the result is ready. Snapshots, not links: a patient who sent a request
+  /// is not an account here, and his name is what the lab typed or what he wrote.
+  patientName     String         @map("patient_name") @db.VarChar(160)
+  patientPhone    String         @map("patient_phone") @db.VarChar(20)
+  /// Whatever the patient or the desk added: «صايم», «محتاج النتيجة بسرعة».
+  note            String?        @db.VarChar(500)
+  status          LabOrderStatus @default(REQUESTED)
+  /// PATIENT (sent from the lab's page) or DESK (the lab entered a walk-in itself).
+  source          String         @default("PATIENT") @db.VarChar(10)
+  /// The sum of the test prices the lab had at the moment the request was taken. Null when a chosen test has no
+  /// price on record — the page then says the price is asked at the lab rather than inventing a zero.
+  totalPrice      Decimal?       @map("total_price") @db.Decimal(10, 2)
+  currency        String         @default("EGP") @db.VarChar(3)
+  acceptedAt      DateTime?      @map("accepted_at") @db.Timestamptz(3)
+  readyAt         DateTime?      @map("ready_at") @db.Timestamptz(3)
+  deliveredAt     DateTime?      @map("delivered_at") @db.Timestamptz(3)
+  cancelledAt     DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason    String?        @map("cancel_reason") @db.VarChar(300)
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  organization    Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch          Branch         @relation(fields: [branchId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  items           LabOrderItem[]
+
+  @@index([branchId, status, createdAt])
+  @@index([organizationId, status])
+  @@map("lab_orders")
+}
+
+/// One test inside a request. The name and price are copied when the request is taken, so a catalogue edit later
+/// cannot rewrite what a patient was told he would pay.
+model LabOrderItem {
+  id              String     @id @default(uuid()) @db.Uuid
+  orderId         String     @map("order_id") @db.Uuid
+  /// The catalogue row this came from, kept only as a pointer: deleting the test must not delete the patient's history.
+  facilityItemId  String?    @map("facility_item_id") @db.Uuid
+  nameAr          String     @map("name_ar") @db.VarChar(180)
+  price           Decimal?   @db.Decimal(10, 2)
+  sampleType      String?    @map("sample_type") @db.VarChar(20)
+  turnaroundHours Int?       @map("turnaround_hours")
+  position        Int        @default(0)
+  order           LabOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, position])
+  @@map("lab_order_items")
+}
+
+/// The five states of a laboratory's request: it arrives, the lab takes it into work, the result is ready, the patient
+/// has it. CANCELLED is the way out of the first three, and the last two are final — a delivered result is not reopened,
+/// because the patient already has it.
+enum LabOrderStatus {
+  REQUESTED
+  IN_PROGRESS
+  READY
+  DELIVERED
+  CANCELLED
 }
 
 /// A promotion the facility publishes on its page. Dates are optional; an offer whose end date has passed stops showing.
@@ -715,6 +866,7 @@ model DoctorProfile {
   availabilitySlots         AvailabilitySlot[]
   bookings                  Booking[]
   reviews                   VisitReview[]
+  waitlistEntries           SlotWaitlistEntry[]
 
   @@index([fullName])
   @@map("doctor_profiles")
@@ -735,21 +887,21 @@ model DoctorProfilePhoto {
 /// storage and a small database, so the bytes stay on YouTube and the page loads nothing from there until a patient
 /// presses play. One row per video, ordered by `position` inside its doctor.
 model DoctorVideo {
-  id        String         @id @default(uuid()) @db.Uuid
-  doctorId  String         @map("doctor_id") @db.Uuid
+  id        String        @id @default(uuid()) @db.Uuid
+  doctorId  String        @map("doctor_id") @db.Uuid
   /// YOUTUBE today. The column exists so a second source can be added without a rewrite; the API accepts one value.
-  provider  String         @default("YOUTUBE") @db.VarChar(20)
+  provider  String        @default("YOUTUBE") @db.VarChar(20)
   /// The eleven-character YouTube id the link was read into, so the page builds its player from this and not from
   /// whatever the doctor pasted.
-  videoId   String         @map("video_id") @db.VarChar(20)
+  videoId   String        @map("video_id") @db.VarChar(20)
   /// The doctor's own line about the video, e.g. «كلمة عن العيادة». Empty means the page shows no caption.
-  titleAr   String?        @map("title_ar") @db.VarChar(120)
-  position  Int            @default(0)
+  titleAr   String?       @map("title_ar") @db.VarChar(120)
+  position  Int           @default(0)
   /// The doctor hid it from his page without deleting it. The admin panel can hide it too.
-  isVisible Boolean        @default(true) @map("is_visible")
-  createdAt DateTime       @default(now()) @map("created_at")
-  updatedAt DateTime       @updatedAt @map("updated_at")
-  doctor    DoctorProfile  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  isVisible Boolean       @default(true) @map("is_visible")
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+  doctor    DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 
   @@unique([doctorId, videoId])
   @@index([doctorId, position])
@@ -776,6 +928,11 @@ model Specialty {
   createdAt DateTime          @default(now()) @map("created_at")
   updatedAt DateTime          @updatedAt @map("updated_at")
   doctors   DoctorSpecialty[]
+  /// «نموذج التخصص»: the visit screen this specialty gets, when the owner writes one for it.
+  form      SpecialtyForm?
+  /// What doctors wrote on visits under this specialty. Kept on the entry itself, not only through the form, so a form
+  /// the owner deletes and writes again does not orphan the answers already given.
+  visitFormEntries VisitFormEntry[]
 
   @@unique([nameAr])
   @@index([sortOrder, nameAr])
@@ -880,20 +1037,21 @@ model ScheduleException {
 }
 
 model AvailabilitySlot {
-  id              String         @id @default(uuid()) @db.Uuid
-  branchServiceId String         @map("branch_service_id") @db.Uuid
-  doctorId        String?        @map("doctor_id") @db.Uuid
-  slotKey         String         @unique @map("slot_key") @db.VarChar(180)
-  startsAt        DateTime       @map("starts_at") @db.Timestamptz(3)
-  endsAt          DateTime       @map("ends_at") @db.Timestamptz(3)
-  capacity        Int            @default(1)
-  bookedCount     Int            @default(0) @map("booked_count")
-  status          SlotStatus     @default(OPEN)
-  generatedAt     DateTime       @default(now()) @map("generated_at")
-  branchService   BranchService  @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
-  doctor          DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  id              String          @id @default(uuid()) @db.Uuid
+  branchServiceId String          @map("branch_service_id") @db.Uuid
+  doctorId        String?         @map("doctor_id") @db.Uuid
+  slotKey         String          @unique @map("slot_key") @db.VarChar(180)
+  startsAt        DateTime        @map("starts_at") @db.Timestamptz(3)
+  endsAt          DateTime        @map("ends_at") @db.Timestamptz(3)
+  capacity        Int             @default(1)
+  bookedCount     Int             @default(0) @map("booked_count")
+  status          SlotStatus      @default(OPEN)
+  generatedAt     DateTime        @default(now()) @map("generated_at")
+  branchService   BranchService   @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
+  doctor          DoctorProfile?  @relation(fields: [doctorId], references: [id], onDelete: SetNull)
   bookings        Booking[]
   holds           SlotHold[]
+  waitlistOffers  WaitlistOffer[]
 
   @@unique([id, branchServiceId])
   @@index([branchServiceId, startsAt, status])
@@ -911,14 +1069,14 @@ enum PatientGender {
 /// «الحالات المشابهة» without reading anyone's note. The list is the owner's: he adds, renames, reorders and hides tags
 /// from the admin panel, and a hidden tag stays on the visits that already carry it.
 model DiagnosisTag {
-  id        String      @id @default(uuid()) @db.Uuid
-  nameAr    String      @unique @map("name_ar") @db.VarChar(80)
+  id         String      @id @default(uuid()) @db.Uuid
+  nameAr     String      @unique @map("name_ar") @db.VarChar(80)
   /// Lowest first on the doctor's list; equal values fall back to the Arabic name.
-  sortOrder Int         @default(0) @map("sort_order")
+  sortOrder  Int         @default(0) @map("sort_order")
   /// A hidden tag is not offered on a new visit. Visits that already carry it keep it, and it still counts in reports.
-  isActive  Boolean     @default(true) @map("is_active")
-  createdAt DateTime    @default(now()) @map("created_at")
-  updatedAt DateTime    @updatedAt @map("updated_at")
+  isActive   Boolean     @default(true) @map("is_active")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
   visitNotes VisitNote[]
 
   @@index([isActive, sortOrder])
@@ -982,60 +1140,153 @@ model Booking {
   /// «كود واتساب»: the code the patient sends to the clinic's WhatsApp before the visit is trusted. Present only on a
   /// booking made while the owner's switch was open.
   code                 BookingCode?
+  /// «تذكير المتابعة»: the one reminder the doctor put on this visit, if any.
+  followUp             VisitFollowUp?
+  /// «مرفقات الزيارة»: the prescription, the lab result and the scan filed against this visit, each with the consent
+  /// that allowed it to be kept.
+  visitAttachments     VisitAttachment[]
+  attachmentConsents   VisitAttachmentConsent[]
+  holds                SlotHold[]
+  /// «نموذج الزيارة»: what the doctor's specialty asked for on this visit, and what he answered.
+  formEntry            VisitFormEntry?
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
   @@index([branchId, status, confirmedStartAt])
   @@index([branchServiceId, status, createdAt])
   @@index([patientPhoneSnapshot, createdAt])
   @@index([doctorId, confirmedStartAt])
-  holds                SlotHold[]
   @@map("bookings")
 }
 
 enum WaitlistStatus {
+  /// In line: nobody has been offered a time yet.
   WAITING
+  /// A time was just offered to this patient and is being kept for them for the offer window.
+  OFFERED
+  /// They took it: the freed time became their booking.
   CLAIMED
+  /// Their window passed without an answer, so the time went to the next person in line.
+  EXPIRED
+  /// The patient took themselves off the list, or said no to the time offered.
   CANCELLED
+}
+
+/// «العرض»: one freed time offered to one person in line, with its own short window and its own secret link.
+enum WaitlistOfferStatus {
+  /// Sent: waiting for the patient's answer until `expiresAt`.
+  SENT
+  /// The patient took the time, and it became their booking.
+  ACCEPTED
+  /// The patient said they cannot take it, so it moves on to the next person immediately.
+  DECLINED
+  /// The window ran out with no answer.
+  EXPIRED
+  /// Someone else took the same time first.
+  SUPERSEDED
 }
 
 /// «قايمة الانتظار»: a patient who wants a day that is full leaves a name and a phone, and takes the first slot that
 /// frees up on that day. No account: the clinic has the phone it needs to call, and the booking it gets is a normal
 /// pending request the clinic confirms like any other.
 model SlotWaitlistEntry {
-  id              String        @id @default(uuid()) @db.Uuid
-  branchServiceId String        @map("branch_service_id") @db.Uuid
+  id                String                    @id @default(uuid()) @db.Uuid
+  branchServiceId   String                    @map("branch_service_id") @db.Uuid
   /// The Cairo day the patient is waiting for, as YYYY-MM-DD, so a slot freed on another day does not go to them.
-  dayKey          String        @map("day_key") @db.VarChar(10)
-  patientName     String        @map("patient_name") @db.VarChar(120)
-  patientPhone    String        @map("patient_phone") @db.VarChar(20)
-  status          WaitlistStatus @default(WAITING)
-  createdAt       DateTime      @default(now()) @map("created_at")
-  claimedAt       DateTime?     @map("claimed_at")
+  dayKey            String                    @map("day_key") @db.VarChar(10)
+  patientName       String                    @map("patient_name") @db.VarChar(120)
+  patientPhone      String                    @map("patient_phone") @db.VarChar(20)
+  status            WaitlistStatus            @default(WAITING)
+  /// The doctor the patient asked for. Null means «أي دكتور» of that service, and a freed time goes to them only when
+  /// it is with the doctor they named.
+  doctorId          String?                   @map("doctor_id") @db.Uuid
+  /// The secret their own page is opened with, stored as a hash the way a booking's management token is. The patient
+  /// keeps it from the join screen, and it is the only thing that lets them see or answer their own offer.
+  tokenHash         String?                   @map("token_hash") @db.VarChar(255)
+  tokenExpiresAt    DateTime?                 @map("token_expires_at") @db.Timestamptz(3)
+  /// When a time was last offered to this patient: the staff list says «اتعرض عليه» from it.
+  offeredAt         DateTime?                 @map("offered_at") @db.Timestamptz(3)
+  createdAt         DateTime                  @default(now()) @map("created_at")
+  claimedAt         DateTime?                 @map("claimed_at")
   /// The booking the freed slot became, once it was handed over.
-  bookingId       String?       @map("booking_id") @db.Uuid
-  branchService   BranchService @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
+  bookingId         String?                   @map("booking_id") @db.Uuid
+  branchService     BranchService             @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
+  doctor            DoctorProfile?            @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  offers            WaitlistOffer[]
+  pushSubscriptions PatientPushSubscription[]
 
   @@index([branchServiceId, dayKey, status, createdAt])
+  @@index([doctorId])
   @@map("slot_waitlist_entries")
+}
+
+/// «العرض»: one freed time, offered to one person in line for a short window.
+///
+/// A freed slot is not handed to a stranger and not handed silently to the front of the line: the first few people
+/// waiting for that day are each told, at the same moment, that the time opened, and each of them gets a link only they
+/// hold. The first to answer gets the booking; the others go back to waiting for the next time that frees up. The time
+/// itself is kept by one `SlotHold` for the whole window, so nobody outside the list can take it while the offers stand.
+///
+/// A row is the record of one offer and never of a time: `expiresAt` is what ends it, and the sweep only tidies the row
+/// afterwards, so a stopped sweeper cannot keep a slot away from patients.
+model WaitlistOffer {
+  id          String              @id @default(uuid()) @db.Uuid
+  entryId     String              @map("entry_id") @db.Uuid
+  slotId      String              @map("slot_id") @db.Uuid
+  /// The booking this offer became, once the patient took the time.
+  bookingId   String?             @map("booking_id") @db.Uuid
+  /// The secret in the patient's link, stored as a hash: the link is the proof, and there is no account.
+  tokenHash   String              @map("token_hash") @db.VarChar(255)
+  status      WaitlistOfferStatus @default(SENT)
+  expiresAt   DateTime            @map("expires_at") @db.Timestamptz(3)
+  /// When the browser push for this offer went out. Null when the patient had no browser subscribed: the clinic still
+  /// sees the offer and can call them.
+  notifiedAt  DateTime?           @map("notified_at") @db.Timestamptz(3)
+  respondedAt DateTime?           @map("responded_at") @db.Timestamptz(3)
+  createdAt   DateTime            @default(now()) @map("created_at")
+  entry       SlotWaitlistEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  slot        AvailabilitySlot    @relation(fields: [slotId], references: [id], onDelete: Cascade)
+
+  @@index([slotId, status])
+  @@index([entryId])
+  @@index([status, expiresAt])
+  @@map("waitlist_offers")
+}
+
+/// «إعدادات قايمة الانتظار»: the switch, how many people hear about a freed time at once, and the words of the browser
+/// notification. One row with a fixed id; a null column reads as the value the code shipped with, and the offer window
+/// itself is not here: it is «مدة تثبيت الموعد» in «قواعد المنصة», so one number has one home.
+model WaitlistSettings {
+  id          String   @id @default("waitlist") @db.VarChar(20)
+  /// The switch he turns the whole thing off with. Null reads as on: he asked for this feature on 2026-12-27.
+  enabled     Boolean?
+  /// How many people in line are told about one freed time at the same moment. The first to answer takes it.
+  notifyCount Int?     @map("notify_count")
+  /// The notification's title and body, with {clinic} {service} {when} {minutes} filled in by the server.
+  pushTitleAr String?  @map("push_title_ar") @db.VarChar(120)
+  pushBodyAr  String?  @map("push_body_ar") @db.VarChar(300)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedBy   String?  @map("updated_by") @db.Uuid
+
+  @@map("waitlist_settings")
 }
 
 /// «سجل الزيارات»: one short note a doctor writes about one visit that actually happened, in his own words, and the
 /// patient reads it back on their own visit log. One row per booking, written only by the doctor the booking is with,
 /// and never shown to anyone else: the note is personal health information and is deleted with the booking.
 model VisitNote {
-  id        String   @id @default(uuid()) @db.Uuid
-  bookingId String   @unique @map("booking_id") @db.Uuid
-  doctorId  String?  @map("doctor_id") @db.Uuid
-  branchId  String   @map("branch_id") @db.Uuid
+  id             String        @id @default(uuid()) @db.Uuid
+  bookingId      String        @unique @map("booking_id") @db.Uuid
+  doctorId       String?       @map("doctor_id") @db.Uuid
+  branchId       String        @map("branch_id") @db.Uuid
   /// What the doctor wrote: his words, the condition, the advice, in a few lines. Never more than this.
-  bodyAr    String   @map("body_ar") @db.VarChar(1200)
+  bodyAr         String        @map("body_ar") @db.VarChar(1200)
   /// The short label the doctor picked for this visit, from the owner's list. Null when he picked none, and set back
   /// to null (not deleted) if the owner later removes the tag, so a visit never loses its note with its label.
-  diagnosisTagId String? @map("diagnosis_tag_id") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  diagnosisTag DiagnosisTag? @relation(fields: [diagnosisTagId], references: [id], onDelete: SetNull)
+  diagnosisTagId String?       @map("diagnosis_tag_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  booking        Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  diagnosisTag   DiagnosisTag? @relation(fields: [diagnosisTagId], references: [id], onDelete: SetNull)
 
   @@index([doctorId, updatedAt])
   @@index([diagnosisTagId])
@@ -1050,20 +1301,20 @@ model VisitNote {
 /// is kept. One live hold per slot, enforced by a unique index, so a slot kept for one patient cannot also be kept for
 /// another.
 model SlotHold {
-  id              String          @id @default(uuid()) @db.Uuid
-  slotId          String          @map("slot_id") @db.Uuid
+  id              String           @id @default(uuid()) @db.Uuid
+  slotId          String           @map("slot_id") @db.Uuid
   /// The request the freed slot became. Null once that booking is gone, and null on a hold placed by hand.
-  bookingId       String?         @map("booking_id") @db.Uuid
+  bookingId       String?          @map("booking_id") @db.Uuid
   /// The waiting-list entry whose turn this was, kept for the audit trail.
-  waitlistEntryId String?         @map("waitlist_entry_id") @db.Uuid
+  waitlistEntryId String?          @map("waitlist_entry_id") @db.Uuid
   /// When the slot goes back to everyone. The database refuses a window longer than the one the product promises.
-  expiresAt       DateTime        @map("expires_at") @db.Timestamptz(3)
-  releasedAt      DateTime?       @map("released_at") @db.Timestamptz(3)
+  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(3)
+  releasedAt      DateTime?        @map("released_at") @db.Timestamptz(3)
   /// Why it ended early: CONFIRMED, CANCELLED, EXPIRED, REPLACED. A released hold keeps its row as evidence.
-  releaseReason   String?         @map("release_reason") @db.VarChar(20)
-  createdAt       DateTime        @default(now()) @map("created_at")
+  releaseReason   String?          @map("release_reason") @db.VarChar(20)
+  createdAt       DateTime         @default(now()) @map("created_at")
   slot            AvailabilitySlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
-  booking         Booking?        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  booking         Booking?         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@index([slotId, releasedAt, expiresAt])
   @@index([bookingId])
@@ -1074,23 +1325,25 @@ model SlotHold {
 /// by the patient from the booking's own tracking page, with the same management token that lets them see or cancel it,
 /// so no account is needed. One row per booking, and only after the visit happened.
 model VisitReview {
-  id           String        @id @default(uuid()) @db.Uuid
-  bookingId    String        @unique @map("booking_id") @db.Uuid
-  doctorId     String?       @map("doctor_id") @db.Uuid
-  branchId     String        @map("branch_id") @db.Uuid
+  id           String         @id @default(uuid()) @db.Uuid
+  bookingId    String         @unique @map("booking_id") @db.Uuid
+  doctorId     String?        @map("doctor_id") @db.Uuid
+  branchId     String         @map("branch_id") @db.Uuid
   rating       Int
-  comment      String?       @db.VarChar(600)
-  /** The patient's first name and a letter, never the whole name: a review is read on screens that get shared. */
-  patientLabel String        @map("patient_label") @db.VarChar(120)
-  replyText    String?       @map("reply_text") @db.VarChar(600)
-  repliedAt    DateTime?     @map("replied_at") @db.Timestamptz(3)
+  comment      String?        @db.VarChar(600)
+  /**
+   * The patient's first name and a letter, never the whole name: a review is read on screens that get shared.
+   */
+  patientLabel String         @map("patient_label") @db.VarChar(120)
+  replyText    String?        @map("reply_text") @db.VarChar(600)
+  repliedAt    DateTime?      @map("replied_at") @db.Timestamptz(3)
   /// A review the platform admin took down: it leaves every list, every average and the public page, and the row stays
   /// so the audit log has something to point at. The reason is kept beside it.
-  hiddenAt     DateTime?     @map("hidden_at") @db.Timestamptz(3)
-  hiddenById   String?       @map("hidden_by_id") @db.Uuid
-  hiddenReason String?       @map("hidden_reason") @db.VarChar(300)
-  createdAt    DateTime      @default(now()) @map("created_at")
-  booking      Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  hiddenAt     DateTime?      @map("hidden_at") @db.Timestamptz(3)
+  hiddenById   String?        @map("hidden_by_id") @db.Uuid
+  hiddenReason String?        @map("hidden_reason") @db.VarChar(300)
+  createdAt    DateTime       @default(now()) @map("created_at")
+  booking      Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   doctor       DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
 
   @@index([doctorId, createdAt])
@@ -1123,21 +1376,28 @@ model BookingConsent {
 /// browser's own push service, so the platform needs no SMS or WhatsApp account to reach a patient.
 /// A row belongs to the booking, not to a patient account (a booking needs no account), and it dies with the booking.
 model PatientPushSubscription {
-  id                 String    @id @default(uuid()) @db.Uuid
-  bookingId          String    @map("booking_id") @db.Uuid
-  endpoint           String    @unique @db.VarChar(500)
-  p256dh             String    @db.VarChar(200)
-  auth               String    @db.VarChar(100)
-  createdAt          DateTime  @default(now()) @map("created_at")
-  lastSeenAt         DateTime  @default(now()) @map("last_seen_at")
+  id                 String             @id @default(uuid()) @db.Uuid
+  /// The booking this browser asked to be reminded about. Null on a browser that subscribed from the waiting list,
+  /// where there is no booking yet: the row then carries `waitlistEntryId` instead, and the database refuses a row
+  /// with both or neither.
+  bookingId          String?            @map("booking_id") @db.Uuid
+  /// The waiting-list entry this browser asked to hear about. The same browser can hold both, as two rows.
+  waitlistEntryId    String?            @map("waitlist_entry_id") @db.Uuid
+  endpoint           String             @unique @db.VarChar(500)
+  p256dh             String             @db.VarChar(200)
+  auth               String             @db.VarChar(100)
+  createdAt          DateTime           @default(now()) @map("created_at")
+  lastSeenAt         DateTime           @default(now()) @map("last_seen_at")
   /// The appointment instant this device was last reminded for: a reschedule reminds again, a repeat never does.
-  eveningRemindedFor DateTime? @map("evening_reminded_for") @db.Timestamptz(3)
-  hourRemindedFor    DateTime? @map("hour_reminded_for") @db.Timestamptz(3)
+  eveningRemindedFor DateTime?          @map("evening_reminded_for") @db.Timestamptz(3)
+  hourRemindedFor    DateTime?          @map("hour_reminded_for") @db.Timestamptz(3)
   /// «فاضل ٣ على دورك»: the appointment instant this device was told it is nearly its turn for. Once per visit.
-  queueRemindedFor   DateTime? @map("queue_reminded_for") @db.Timestamptz(3)
-  booking            Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  queueRemindedFor   DateTime?          @map("queue_reminded_for") @db.Timestamptz(3)
+  booking            Booking?           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  waitlistEntry      SlotWaitlistEntry? @relation(fields: [waitlistEntryId], references: [id], onDelete: Cascade)
 
   @@index([bookingId])
+  @@index([waitlistEntryId])
   @@map("patient_push_subscriptions")
 }
 
@@ -1386,6 +1646,17 @@ model DirectoryListing {
    */
   organizationId     String?                 @map("organization_id") @db.Uuid
   organization       Organization?           @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  /**
+   * The branch this place is, once an admin links them.
+   *
+   * A facility with one place needs nothing here: its organisation has one branch and the link to the organisation is
+   * the whole answer. It exists for the chain — a lab with a place in three villages is one organisation with three
+   * branches, and without this column all three pages would show the nearest time of any branch rather than the time at
+   * the place the patient is reading about. Null means nobody said which branch, which is every place linked before the
+   * column existed.
+   */
+  branchId           String?                 @map("branch_id") @db.Uuid
+  branch             Branch?                 @relation(fields: [branchId], references: [id], onDelete: SetNull)
   verificationStatus VerificationStatus      @default(UNVERIFIED) @map("verification_status")
   /**
    * Whether the public pages show this place at all: the owner's one switch beside it in the admin panel. It is kept
@@ -1412,6 +1683,7 @@ model DirectoryListing {
   @@index([isPublished, verificationStatus, villageNameAr])
   @@index([isPublished, verificationStatus, kind])
   @@index([organizationId])
+  @@index([branchId])
   @@map("directory_listings")
 }
 
@@ -1671,29 +1943,34 @@ model SiteText {
 }
 
 model PlatformRule {
-  id                         String   @id @default("rules") @db.VarChar(20)
-  maxActiveBookingsPerPhone  Int?     @map("max_active_bookings_per_phone")
-  maxBookingsPerPhonePerHour Int?     @map("max_bookings_per_phone_per_hour")
-  pendingRequestTtlHours     Int?     @map("pending_request_ttl_hours")
-  waitlistHoldMinutes        Int?     @map("waitlist_hold_minutes")
-  defaultCancelCutoffHours   Int?     @map("default_cancel_cutoff_hours")
-  reminderFromMinute         Int?     @map("reminder_from_minute")
-  reminderToMinute           Int?     @map("reminder_to_minute")
-  eveningFromMinute          Int?     @map("evening_from_minute")
-  eveningToMinute            Int?     @map("evening_to_minute")
-  reminderMinLeadMinutes     Int?     @map("reminder_min_lead_minutes")
-  maxLiveAnnouncements       Int?     @map("max_live_announcements")
-  sessionHours               Int?     @map("session_hours")
-  maxFailedLogins            Int?     @map("max_failed_logins")
-  passwordMinLength          Int?     @map("password_min_length")
-  patientEntryPerHour        Int?     @map("patient_entry_per_hour")
-  patientGooglePerHour       Int?     @map("patient_google_per_hour")
-  patientEmailStartPerHour   Int?     @map("patient_email_start_per_hour")
-  patientEmailStartPerPhonePerHour Int? @map("patient_email_start_per_phone_per_hour")
-  patientEmailConfirmPerHour Int?     @map("patient_email_confirm_per_hour")
-  patientClinicConfirmPerHour Int?    @map("patient_clinic_confirm_per_hour")
-  updatedAt                  DateTime @updatedAt @map("updated_at")
-  updatedBy                  String?  @map("updated_by") @db.Uuid
+  id                               String   @id @default("rules") @db.VarChar(20)
+  maxActiveBookingsPerPhone        Int?     @map("max_active_bookings_per_phone")
+  maxBookingsPerPhonePerHour       Int?     @map("max_bookings_per_phone_per_hour")
+  pendingRequestTtlHours           Int?     @map("pending_request_ttl_hours")
+  waitlistHoldMinutes              Int?     @map("waitlist_hold_minutes")
+  defaultCancelCutoffHours         Int?     @map("default_cancel_cutoff_hours")
+  reminderFromMinute               Int?     @map("reminder_from_minute")
+  reminderToMinute                 Int?     @map("reminder_to_minute")
+  eveningFromMinute                Int?     @map("evening_from_minute")
+  eveningToMinute                  Int?     @map("evening_to_minute")
+  reminderMinLeadMinutes           Int?     @map("reminder_min_lead_minutes")
+  maxLiveAnnouncements             Int?     @map("max_live_announcements")
+  sessionHours                     Int?     @map("session_hours")
+  maxFailedLogins                  Int?     @map("max_failed_logins")
+  passwordMinLength                Int?     @map("password_min_length")
+  patientEntryPerHour              Int?     @map("patient_entry_per_hour")
+  patientGooglePerHour             Int?     @map("patient_google_per_hour")
+  patientEmailStartPerHour         Int?     @map("patient_email_start_per_hour")
+  patientEmailStartPerPhonePerHour Int?     @map("patient_email_start_per_phone_per_hour")
+  patientEmailConfirmPerHour       Int?     @map("patient_email_confirm_per_hour")
+  patientClinicConfirmPerHour      Int?     @map("patient_clinic_confirm_per_hour")
+  /// «المنشأة الجديدة تبدأ إزاي»: the booking policy every new facility opens with. AUTO means the patient picks a
+  /// published time and the appointment is confirmed on the spot; CONFIRM means a request the clinic confirms later.
+  /// Null means AUTO, the promise «ميعاد» makes, so a database that never saved this rule behaves like the product.
+  /// It decides new rows only. No existing facility's policy is read from here or rewritten by it.
+  newFacilityBookingAcceptance     String?  @map("new_facility_booking_acceptance") @db.VarChar(10)
+  updatedAt                        DateTime @updatedAt @map("updated_at")
+  updatedBy                        String?  @map("updated_by") @db.Uuid
 
   @@map("platform_rules")
 }
@@ -1745,10 +2022,10 @@ model ClinicPlanSettings {
 /// page. The words of every page live in the texts table; this row holds only publication. A null column reads as
 /// published, so a fresh database, a rollback and a row nobody saved all show the pages the live site shows today.
 model LegalSettings {
-  id       String   @id @default("legal") @db.VarChar(20)
-  privacy  Boolean?
-  terms    Boolean?
-  deletion Boolean?
+  id        String   @id @default("legal") @db.VarChar(20)
+  privacy   Boolean?
+  terms     Boolean?
+  deletion  Boolean?
   updatedAt DateTime @updatedAt @map("updated_at")
   updatedBy String?  @map("updated_by") @db.Uuid
 
@@ -1816,23 +2093,23 @@ model ReportSettings {
 /// render the same site. The values become CSS custom properties on every page, so nothing that reads a token has to
 /// know they changed.
 model SiteAppearanceSettings {
-  id              String   @id @default("look") @db.VarChar(20)
+  id             String   @id @default("look") @db.VarChar(20)
   /// The primary teal: buttons, links, the mark. White text on it is checked before it is saved.
-  brandColor      String?  @map("brand_color") @db.VarChar(7)
+  brandColor     String?  @map("brand_color") @db.VarChar(7)
   /// The darker end of the brand: headings on soft surfaces, the gradient's first stop.
-  brandDarkColor  String?  @map("brand_dark_color") @db.VarChar(7)
+  brandDarkColor String?  @map("brand_dark_color") @db.VarChar(7)
   /// The one colour that means "this is the action".
-  accentColor     String?  @map("accent_color") @db.VarChar(7)
+  accentColor    String?  @map("accent_color") @db.VarChar(7)
   /// The page and the band a section stands on.
-  pageColor       String?  @map("page_color") @db.VarChar(7)
-  bandColor       String?  @map("band_color") @db.VarChar(7)
+  pageColor      String?  @map("page_color") @db.VarChar(7)
+  bandColor      String?  @map("band_color") @db.VarChar(7)
   /// The hero, the numbers band, the invitation band and the footer: a gradient from one colour to the other.
-  gradientStart   String?  @map("gradient_start") @db.VarChar(7)
-  gradientEnd     String?  @map("gradient_end") @db.VarChar(7)
+  gradientStart  String?  @map("gradient_start") @db.VarChar(7)
+  gradientEnd    String?  @map("gradient_end") @db.VarChar(7)
   /// His own logo, as a URL. Null keeps the mark drawn in the code.
-  logoUrl         String?  @map("logo_url") @db.VarChar(500)
-  updatedAt       DateTime @updatedAt @map("updated_at")
-  updatedBy       String?  @map("updated_by") @db.Uuid
+  logoUrl        String?  @map("logo_url") @db.VarChar(500)
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  updatedBy      String?  @map("updated_by") @db.Uuid
 
   @@map("site_appearance_settings")
 }
@@ -1881,18 +2158,18 @@ model HomepageSettings {
   /// What he asks for a paid placement, in EGP. These numbers never create a placement: a place appears in a paid
   /// position only when he marks it featured, and these fields only decide what that position would cost. Null means
   /// no price is set, and the panel says so rather than inventing one.
-  featuredSlotPriceEgp    Int?     @map("featured_slot_price_egp")
-  bannerPriceEgp          Int?     @map("banner_price_egp")
+  featuredSlotPriceEgp       Int?     @map("featured_slot_price_egp")
+  bannerPriceEgp             Int?     @map("banner_price_egp")
   /// The same two placements paid for a year. Null is «غير محدد» and the panel says so instead of multiplying the
   /// monthly figure; these two never reach a visitor's page, because a placement price is between the owner and a clinic.
-  featuredSlotYearlyPriceEgp Int? @map("featured_slot_yearly_price_egp")
-  bannerYearlyPriceEgp    Int?     @map("banner_yearly_price_egp")
-  bookingFeeEgp           Int?     @map("booking_fee_egp")
-  bookingFeeCapEgp        Int?     @map("booking_fee_cap_egp")
+  featuredSlotYearlyPriceEgp Int?     @map("featured_slot_yearly_price_egp")
+  bannerYearlyPriceEgp       Int?     @map("banner_yearly_price_egp")
+  bookingFeeEgp              Int?     @map("booking_fee_egp")
+  bookingFeeCapEgp           Int?     @map("booking_fee_cap_egp")
   /// Direct booking stays free until this many clinics take online bookings: a rule, not a price, so he can move it.
-  freeBookingUntilClinics Int?     @map("free_booking_until_clinics")
-  updatedAt               DateTime @updatedAt @map("updated_at")
-  updatedBy               String?  @map("updated_by") @db.Uuid
+  freeBookingUntilClinics    Int?     @map("free_booking_until_clinics")
+  updatedAt                  DateTime @updatedAt @map("updated_at")
+  updatedBy                  String?  @map("updated_by") @db.Uuid
 
   @@map("homepage_settings")
 }
@@ -2110,6 +2387,21 @@ model BookingCodeSettings {
   @@map("booking_code_settings")
 }
 
+/// «واتساب مباشر»: the four messages the site and the desk open WhatsApp with, written once for the whole platform.
+///
+/// Nothing here sends a message and nothing here needs an account: a template is the words that a wa.me link carries,
+/// so the patient or the desk presses send from their own WhatsApp. A key the row does not carry keeps the sentence
+/// the code ships, which is what makes a fresh database and a rollback read the same.
+model WhatsappMessageSettings {
+  id        String   @id @default("whatsapp-messages") @db.VarChar(20)
+  /// { clinicIntro, bookingConfirm, deskConfirm, deskReminder }, each a string with {holes} the server fills.
+  templates Json?
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  @@map("whatsapp_message_settings")
+}
+
 /// «ظهور على جوجل»: the words each collection page carries — a specialty page («أطباء الأسنان»), and a specialty inside
 /// one village («أطباء الأسنان في مطوبس») — written by the owner in the panel instead of in the code.
 ///
@@ -2174,23 +2466,23 @@ enum DentalCaseStatus {
 /// «حساب الحالة»: the money on one visit — what the patient paid, what the materials and the lab cost, and what is
 /// left. Written by the clinic itself; the patient label is the clinic's own word for the case, never a full record.
 model DentalCase {
-  id             String                  @id @default(uuid()) @db.Uuid
-  organizationId String                  @map("organization_id") @db.Uuid
-  branchId       String                  @map("branch_id") @db.Uuid
+  id             String                   @id @default(uuid()) @db.Uuid
+  organizationId String                   @map("organization_id") @db.Uuid
+  branchId       String                   @map("branch_id") @db.Uuid
   /// The booking the case belongs to, when it was opened from one. Optional: a walk-in case is still a case.
-  bookingId      String?                 @map("booking_id") @db.Uuid
-  templateId     String?                 @map("template_id") @db.Uuid
-  procedureAr    String                  @map("procedure_ar") @db.VarChar(160)
-  patientLabel   String?                 @map("patient_label") @db.VarChar(120)
-  price          Decimal                 @default(0) @db.Decimal(10, 2)
-  materialCost   Decimal                 @default(0) @map("material_cost") @db.Decimal(10, 2)
-  labCost        Decimal                 @default(0) @map("lab_cost") @db.Decimal(10, 2)
-  otherCost      Decimal                 @default(0) @map("other_cost") @db.Decimal(10, 2)
-  status         DentalCaseStatus        @default(OPEN)
-  notesAr        String?                 @map("notes_ar") @db.VarChar(500)
-  createdAt      DateTime                @default(now()) @map("created_at")
-  updatedAt      DateTime                @updatedAt @map("updated_at")
-  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookingId      String?                  @map("booking_id") @db.Uuid
+  templateId     String?                  @map("template_id") @db.Uuid
+  procedureAr    String                   @map("procedure_ar") @db.VarChar(160)
+  patientLabel   String?                  @map("patient_label") @db.VarChar(120)
+  price          Decimal                  @default(0) @db.Decimal(10, 2)
+  materialCost   Decimal                  @default(0) @map("material_cost") @db.Decimal(10, 2)
+  labCost        Decimal                  @default(0) @map("lab_cost") @db.Decimal(10, 2)
+  otherCost      Decimal                  @default(0) @map("other_cost") @db.Decimal(10, 2)
+  status         DentalCaseStatus         @default(OPEN)
+  notesAr        String?                  @map("notes_ar") @db.VarChar(500)
+  createdAt      DateTime                 @default(now()) @map("created_at")
+  updatedAt      DateTime                 @updatedAt @map("updated_at")
+  organization   Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   template       DentalProcedureTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, createdAt])
@@ -2261,4 +2553,230 @@ model PhysioSession {
 
   @@unique([planId, number])
   @@map("physio_sessions")
+}
+
+/// «تذكير المتابعة»: the doctor says this visit needs a follow-up after a number of days, and the patient gets one free
+/// browser reminder on that day.
+///
+/// One row per visit, editable after the visit is closed and cancellable by the clinic, by the patient or by the owner.
+/// Nothing here sends anything: the job reads the rows that came due and hands them to the same Web Push channel the
+/// evening and hour reminders already use, so a follow-up costs nothing and needs no SMS account.
+model VisitFollowUp {
+  id                String    @id @default(uuid()) @db.Uuid
+  bookingId         String    @unique @map("booking_id") @db.Uuid
+  organizationId    String    @map("organization_id") @db.Uuid
+  branchId          String    @map("branch_id") @db.Uuid
+  doctorId          String?   @map("doctor_id") @db.Uuid
+  /// How many days after the visit the patient should come back. The doctor picks it; the panel sets the default.
+  intervalDays      Int       @map("interval_days")
+  /// The Cairo day the reminder goes out, stored so a later change to the interval never rewrites an agreed date by
+  /// accident, and so the panel's list can be read without arithmetic.
+  dueOn             DateTime  @map("due_on") @db.Date
+  noteAr            String?   @map("note_ar") @db.VarChar(300)
+  createdByUserId   String?   @map("created_by_user_id") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  /// The instant this reminder was pushed, once. A rescheduled reminder clears it and pushes again on its new day.
+  sentAt            DateTime? @map("sent_at") @db.Timestamptz(3)
+  /// The patient, the clinic or the owner cancelled it. The row stays as the record of what was scheduled.
+  cancelledAt       DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  cancelledByUserId String?   @map("cancelled_by_user_id") @db.Uuid
+  cancelReason      String?   @map("cancel_reason") @db.VarChar(300)
+  booking           Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([dueOn, sentAt, cancelledAt])
+  @@index([organizationId, dueOn])
+  @@map("visit_follow_ups")
+}
+
+/// The numbers and the words behind «تذكير المتابعة», written in the panel. One row, like the other settings tables; a
+/// missing row reads as the values the code ships with, so a fresh database behaves like the live site.
+model FollowUpSettings {
+  id                  String   @id @default("follow-up") @db.VarChar(20)
+  /// The interval the doctor's screen offers first, in days. The doctor may change it on the visit.
+  defaultIntervalDays Int?     @map("default_interval_days")
+  /// The shortest and longest interval the screen offers and the server accepts.
+  minIntervalDays     Int?     @map("min_interval_days")
+  maxIntervalDays     Int?     @map("max_interval_days")
+  /// The reminder as the patient reads it, with {clinic}, {service} and {days} replaced on the server.
+  titleAr             String?  @map("title_ar") @db.VarChar(120)
+  bodyAr              String?  @map("body_ar") @db.VarChar(400)
+  updatedAt           DateTime @updatedAt @map("updated_at")
+  updatedBy           String?  @map("updated_by") @db.Uuid
+
+  @@map("follow_up_settings")
+}
+
+/// «مرفقات الزيارة»: the prescription, the lab result or the scan a clinic files against one visit.
+///
+/// The bytes live in the database, like a facility photo, because the platform runs on free hosting with no file store.
+/// They are never reachable by a URL: every read is a request the API checks, and the answer carries the bytes for that
+/// one caller. The row names the clinic that filed it, and that clinic is the only clinic that reads it back. The
+/// patient reads their own through the booking's own reference and management code, the same pair the manage page
+/// already asks for, and nobody else reads it at all.
+///
+/// The feature sits behind two switches: the platform's VISIT_ATTACHMENTS, off by default, and the clinic's own
+/// `attachmentsEnabled`. Both must be open before a single byte is stored or read.
+model VisitAttachment {
+  id               String              @id @default(uuid()) @db.Uuid
+  bookingId        String              @map("booking_id") @db.Uuid
+  /// The clinic that filed the file. No other clinic reads the row, ever.
+  organizationId   String              @map("organization_id") @db.Uuid
+  branchId         String              @map("branch_id") @db.Uuid
+  kind             VisitAttachmentKind @default(OTHER)
+  /// What the clinic calls it, when the file name is not enough («روشتة»، «تحاليل صورة دم»).
+  titleAr          String?             @map("title_ar") @db.VarChar(120)
+  /// The name the clinic's own device gave the file, so a download lands with a name it recognises.
+  fileName         String              @map("file_name") @db.VarChar(180)
+  /// Always the type the bytes actually are, never the type the browser claimed.
+  mimeType         String              @map("mime_type") @db.VarChar(60)
+  byteSize         Int                 @map("byte_size")
+  /// The hash of the stored bytes, so the same file filed twice is visible and a file can be checked later.
+  sha256           String              @db.VarChar(64)
+  /// Where the bytes live in the private bucket. The database never holds the file itself: ten files of two megabytes
+  /// per visit would fill the free database, so the object store carries the bytes and this row carries the record.
+  storageKey       String              @map("storage_key") @db.VarChar(220)
+  uploadedByUserId String?             @map("uploaded_by_user_id") @db.Uuid
+  createdAt        DateTime            @default(now()) @map("created_at")
+  /// A removed file keeps its row — who removed it, when and why — and loses its bytes, so the record outlives the file.
+  deletedAt        DateTime?           @map("deleted_at") @db.Timestamptz(3)
+  deletedByUserId  String?             @map("deleted_by_user_id") @db.Uuid
+  deleteReason     String?             @map("delete_reason") @db.VarChar(300)
+  /// Set only when the bucket refused to let go of the object, after a removal or a withdrawal: the bytes are still in
+  /// the private bucket with nothing pointing at them. One query on this column lists everything left to clean up.
+  orphanedAt       DateTime?           @map("orphaned_at") @db.Timestamptz(3)
+  orphanedReason   String?             @map("orphaned_reason") @db.VarChar(60)
+  booking          Booking             @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, deletedAt, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([orphanedAt])
+  @@map("visit_attachments")
+}
+
+enum VisitAttachmentKind {
+  PRESCRIPTION
+  LAB
+  RADIOLOGY
+  OTHER
+}
+
+enum VisitAttachmentConsentChannel {
+  /// Recorded by the desk or the doctor, who heard the patient agree. The person who recorded it is named.
+  STAFF_ATTESTED
+  /// Recorded by the patient themselves on their own booking page.
+  PATIENT_PAGE
+}
+
+/// One agreement about one visit's files, kept the way a booking's agreement is kept: which version of the Arabic text
+/// was on screen, the exact text of that version, and the instant of the agreement. A withdrawal writes a date instead
+/// of deleting the row, and the files of that visit lose their bytes at the same moment.
+model VisitAttachmentConsent {
+  id               String                        @id @default(uuid()) @db.Uuid
+  bookingId        String                        @map("booking_id") @db.Uuid
+  version          String                        @db.VarChar(40)
+  textAr           String                        @map("text_ar")
+  textSha256       String                        @map("text_sha256") @db.VarChar(64)
+  channel          VisitAttachmentConsentChannel
+  /// The staff member who recorded the patient's spoken agreement. Null when the patient agreed on their own page.
+  attestedByUserId String?                       @map("attested_by_user_id") @db.Uuid
+  acceptedAt       DateTime                      @default(now()) @map("accepted_at") @db.Timestamptz(3)
+  revokedAt        DateTime?                     @map("revoked_at") @db.Timestamptz(3)
+  booking          Booking                       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, revokedAt])
+  @@map("visit_attachment_consents")
+}
+
+/// «نموذج التخصص»: the fields a doctor's visit screen shows for one specialty, written by the owner in the panel and
+/// never in code. Two switches decide whether it reaches a screen: the platform switch (`SPECIALTY_VISIT_FORMS`) and
+/// this row's own `isEnabled`; both must hold. A specialty with no row has no form, which is what a fresh database has.
+model SpecialtyForm {
+  id          String   @id @default(uuid()) @db.Uuid
+  specialtyId String   @unique @map("specialty_id") @db.Uuid
+  /// The owner's own switch for this specialty. Off until he turns it on, even when the platform switch is on.
+  isEnabled   Boolean  @default(false) @map("is_enabled")
+  /// Where the specialty sits in the panel's list, low first.
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  specialty   Specialty             @relation(fields: [specialtyId], references: [id], onDelete: Cascade)
+  sections    SpecialtyFormSection[]
+  entries     VisitFormEntry[]
+
+  @@index([isEnabled, sortOrder])
+  @@map("specialty_forms")
+}
+
+/// One block of the visit screen — «القياسات», «التطعيمات», «الخطة». Hiding a section keeps its fields and every answer
+/// already written under them; it only stops drawing it on a new visit.
+model SpecialtyFormSection {
+  id        String   @id @default(uuid()) @db.Uuid
+  formId    String   @map("form_id") @db.Uuid
+  titleAr   String   @map("title_ar") @db.VarChar(120)
+  /// The name a repeating section's answers are stored under. Minted once and never changed, so a renamed section
+  /// keeps the rows already written in it.
+  sectionKey String  @default(dbgenerated("'s' || substr(md5(random()::text), 1, 8)")) @map("section_key") @db.VarChar(40)
+  /// A section that holds a list — the visits of a pregnancy, one row per twin — instead of one set of answers.
+  isRepeatable Boolean @default(false) @map("is_repeatable")
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  form      SpecialtyForm        @relation(fields: [formId], references: [id], onDelete: Cascade)
+  fields    SpecialtyFormField[]
+
+  @@unique([formId, sectionKey])
+  @@index([formId, sortOrder])
+  @@map("specialty_form_sections")
+}
+
+/// One question on the visit screen. Its shape is one of six the code knows; its label, unit, choices and place are the
+/// owner's. `fieldKey` is the name an answer is stored under and never changes, so renaming a label keeps the answers
+/// already written under the old wording.
+model SpecialtyFormField {
+  id         String   @id @default(uuid()) @db.Uuid
+  sectionId  String   @map("section_id") @db.Uuid
+  fieldKey   String   @map("field_key") @db.VarChar(40)
+  labelAr    String   @map("label_ar") @db.VarChar(120)
+  /// NUMBER, TEXT, SELECT, BOOLEAN, DATE or TOOTH_MAP. Checked in the service, never by the database.
+  fieldType  String   @map("field_type") @db.VarChar(20)
+  unitAr     String?  @map("unit_ar") @db.VarChar(30)
+  /// The choices of a SELECT, and the states of a TOOTH_MAP. Empty on every other shape.
+  options    String[] @default([])
+  /// DERIVED only: the rule that works the value out, and the field it reads it from. Both null on every other shape,
+  /// and a derived value is never stored — it is read again from its source whenever the screen or a report needs it.
+  ruleKey    String?  @map("rule_key") @db.VarChar(40)
+  sourceFieldKey String? @map("source_field_key") @db.VarChar(40)
+  helpAr     String?  @map("help_ar") @db.VarChar(300)
+  isRequired Boolean  @default(false) @map("is_required")
+  sortOrder  Int      @default(0) @map("sort_order")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  section    SpecialtyFormSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([sectionId, fieldKey])
+  @@index([sectionId, sortOrder])
+  @@map("specialty_form_fields")
+}
+
+/// What the doctor answered on one visit. One row per booking, keyed by the field's own key, so a field the owner later
+/// deletes or hides never takes a written answer with it. The row is health data about one patient: it is read back on
+/// that visit only, and every save is written to the audit log.
+model VisitFormEntry {
+  id          String   @id @default(uuid()) @db.Uuid
+  bookingId   String   @unique @map("booking_id") @db.Uuid
+  specialtyId String?  @map("specialty_id") @db.Uuid
+  formId      String?  @map("form_id") @db.Uuid
+  answers     Json     @map("answers_json")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  booking     Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  specialty   Specialty?      @relation(fields: [specialtyId], references: [id], onDelete: SetNull)
+  form        SpecialtyForm?  @relation(fields: [formId], references: [id], onDelete: SetNull)
+
+  @@index([specialtyId])
+  @@map("visit_form_entries")
 }

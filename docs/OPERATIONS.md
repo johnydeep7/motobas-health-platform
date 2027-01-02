@@ -8,19 +8,40 @@
 
 ## A database from nothing
 
-`npm run db:deploy` on an empty database stops at `20261222120000_feature_switch_copy`: that release wrote the switch
-copy into a `VARCHAR(400)` column and one Arabic paragraph is longer, so it fails on a fresh database. The release stays
-as it is — it is applied on the live database, and editing an applied migration breaks its checksum and blocks every
-deploy after it — so a new environment takes a baseline first: run `npx prisma migrate resolve --applied
-20261222120000_feature_switch_copy` once, then `npm run db:deploy`, which applies everything after it (including
-`20261225120000_feature_switch_description_text`, which widens the column to `TEXT`). A restore of the daily dump needs
-none of this.
+`npm run db:deploy` builds the whole schema on an empty database and needs nothing else: no baseline, no `migrate
+resolve`, no `db push`. That is the second way back when the daily dump is gone, so it has to work on its own.
+
+The one release that used to stop it is fixed where it fails: `20261222115000_feature_switch_description_text` widens
+`feature_switches.description_ar` to `TEXT` before `20261222120000_feature_switch_copy` writes the panel's Arabic copy
+into it. It sits earlier in the directory on purpose — the copy release is applied on the live database, so its bytes
+stay untouched and its checksum still matches — and it does nothing on a database that already ran
+`20261225120000_feature_switch_description_text`, which carries the same widening later.
+
+What a `VARCHAR(400)` allows depends on the encoding: 400 characters on a UTF-8 database, but 400 **bytes** on one
+created with a C locale (`SQL_ASCII`), where the Arabic paragraph is about twice as long. The live database counts
+characters — the copy release fitted there — and a cluster built with a C locale does not, which is where it stops at
+"value too long for type character varying(400)". Build a new environment as UTF-8 (`initdb -E UTF8 --locale=C.UTF-8`)
+and check it before loading anything: `psql -c 'show server_encoding'` has to answer `UTF8`.
+
+`.github/workflows/migrations-from-empty.yml` builds both encodings from the migrations on every pull request that
+touches `prisma/`, so the next release that overflows a column is caught there instead of on a restore.
+
+`npx prisma migrate resolve` has one use: a database that already failed mid-migration, where `db:deploy` stops with
+`P3009 migrate found failed migrations in the target database`. Mark the failed release rolled back and deploy again:
+
+    npx prisma migrate resolve --rolled-back 20261222120000_feature_switch_copy
+    npm run db:deploy
+
+Never `--applied` on a release that did not run. It records the migration as done while its SQL never executed, so its
+rows are missing and the next release that needs them fails instead — `--applied 20261222120000_feature_switch_copy`
+moved this very failure to `20261222160000_patient_accounts`, which is what an earlier version of this page told you to
+do. A restore of the daily dump needs none of this.
 
 ## Production checklist
 - Run behind HTTPS reverse proxy; set `NODE_ENV=production`, `TRUST_PROXY=1`, explicit `WEB_ORIGIN`.
 - Production refuses `MESSAGING_PROVIDER=console`. Use `webhook` and point it at a small adapter for WhatsApp Cloud API or an SMS gateway (JSON: to, text, channel, kind). Without a provider OTP requests return 503 and no one can book.
 - Never publish Postgres/Redis ports. Compose binds them to 127.0.0.1 only.
-- Backups: nightly encrypted dump pushed to the private `motobas-db-backups` repository, 30 days kept, from `.github/workflows/backup-db.yml`; a restore is proven by `.github/workflows/restore-verify.yml`. Details in `docs/BACKUPS.md`. `scripts/backup-db.sh` is only for a self-hosted database.
+- Backups: nightly encrypted dump pushed to the private `motobas-db-backups` repository, 30 days kept, from `.github/workflows/backup-db.yml`; a restore is proven by `.github/workflows/restore-verify.yml`, which runs every Monday at 03:30 UTC and compares the restored database with the row counts inside the backup file. The verified runs are listed in `docs/BACKUPS.md`. `scripts/backup-db.sh` is only for a self-hosted database.
 - Monitoring: poll `GET /healthz` from an uptime service; it answers only when the site and the API behind it can reach the database. `GET /api/v1/health` (checks the database) stays available for a probe that wants the API alone. Alert on non-200. Both are served by one Render service since the merge in `docs/SINGLE-SERVICE.md`.
 - Outbox: failed messages retry with backoff up to 6 attempts; inspect `notification_outbox` rows where `last_error IS NOT NULL`.
 - Rate limits: the counters live in PostgreSQL (`rate_limit_counters`, created on first use, one row per bucket) so every API instance and every restart counts into the same bucket. The free hosting tier has no Redis, so the platform database is what makes the limits hold. `REDIS_URL` overrides it when a Redis exists, and `RATE_LIMIT_STORE=memory` forces per-process counters for a local run. If the store is unreachable the API logs a warning and falls back to per-process counters; it never turns limits off. The per-phone and OTP limits live in their own tables and always work across instances. See "Rate limits and the visitor address" below.
@@ -143,6 +164,142 @@ left with nobody who can manage it.
 **What outlives an account**: one `audit_logs` row with `action = 'USER_ACCOUNT_DELETED'` and the user id in
 `entity_id`, no name, email or phone. It exists so the clinic can see why an account disappeared. Everything else that
 identified the person is deleted, not deactivated.
+
+## Data retention (bookings, messages, accounts)
+
+The published privacy policy states three periods, in the reader's own words, and `RetentionJobs`
+(`apps/api/src/retention/`) is the job behind all three. Every period lives in one place, `retention.policy.ts`, beside
+the sentence it comes from; a second copy of "24" or "90" in a query is how the promise drifts away from the page:
+
+| §11 line | Period | Rule |
+| --- | --- | --- |
+| `privacy.b13.l1`, `privacy.b13.l1b` | 24 months from the appointment | the booking, its visit note, its form, its attachments |
+| `privacy.b13.l3` | 90 days from deactivation | a staff account whose access ended |
+| `privacy.b13.l4` | 12 months from the last reply | contact and partner messages, «طلبات الاستلام» |
+
+The text of each is in `packages/contracts/src/texts.ts` and the owner can edit it in «النصوص»; the periods below are
+the ones the published text states as of version ٢٫٢, and changing one without changing the other is a bug.
+
+**The age.** The appointment is the confirmed time, else the time the patient asked for, else the moment the request was
+made. The period is 24 calendar months in UTC, clamped to the last day of a shorter month, so 29 February never rolls
+the boundary into March. A booking whose appointment is exactly at the boundary is still inside the period; only
+strictly older is deleted.
+
+**What goes with a booking.** Its visit note and visit form, its attachment rows and their consents, the booking consent,
+the booking events, the WhatsApp code, the follow-up reminder, the slot holds, the staff notifications and the push
+subscriptions. Every one of those is a cascade in `prisma/schema.prisma`, so the delete is a single statement per booking
+and the tables cannot drift apart.
+
+**What the job never touches, whatever the switch says:**
+
+- a booking with a payment of any status, a dental case or a physiotherapy plan. Money outlives the booking, and a case
+  that still carries a price and a cost is the clinic's book of work. Payments are filtered in the query; the two case
+  tables name a booking with a plain column and no foreign key, so the job reads that list first and excludes it.
+- a booking younger than the period.
+- a booking whose stored files the bucket refused to delete. Its row waits for the next pass instead of leaving bytes in
+  the private bucket with nothing pointing at them. `visit_attachments.orphaned_at` is where the existing per-file path
+  records the same failure.
+- a patient profile. The profile is the patient's own file and the policy says «الملف الطبي بيفضل لحد ما تمسحه إنت». The
+  dry run counts the profiles that would be left with no booking, so the gap is visible in the numbers instead of being
+  discovered later.
+
+## The other two periods
+
+**Messages and claim requests (`privacy.b13.l4`).** «رسائل التواصل والشراكة وطلبات الاستلام: ١٢ شهر من آخر رد عليها،
+وبعدها بتتمسح.» A contact or partner message is aged from its `answered_at` — the moment he marked it ANSWERED in the
+inbox, and a second answer moves it, which is exactly «آخر رد» — and a «طلب استلام» from its `decided_at`, the moment it
+was approved or rejected. Twelve calendar months, in UTC, the same clamped arithmetic as the booking period; a row
+exactly at the boundary is still inside, only strictly older is deleted.
+
+**الرسالة اللي محدش رد عليها بتتحسب من تاريخ وصولها، وده أشد من النص المنشور مش أخف.** The sentence is a ceiling on how
+long a message is held, not a promise to hold it for ever: a message with no reply is aged from `created_at`, and so is
+a claim request nobody decided. That reading was the owner's decision on 30 December 2026, and it is deliberately the
+stricter side of the published words. The counts still carry those rows apart from the rest — `unanswered` and
+`undecidedClaims` — so the volume of mail nobody ever answered is visible on every pass.
+
+**Accounts (`privacy.b13.l3`).** «حساب العيادة أو الموظف: طول ما الحساب شغال، وبيتشال بعد ٩٠ يوم من إيقافه.» Access ends in
+one of two ways, and the platform records the instant of each:
+
+- **a clinic revokes the membership**: `organization_memberships.revoked_at`, cleared if the membership is restored;
+- **the platform suspends the facility**: `organizations.suspended_at`, stamped by the admin panel on the suspension
+  itself. A suspension closes the door for everybody working there, so their accounts are closed by the same rule.
+
+An account is past the period when it has at least one membership, every one of them ended before the cutoff, and the
+newest end is older than 90 days — an account that lost one clinic long ago but was working at another last week is not
+idle for the period. Ninety days is 90 × 24 h in UTC, and a row exactly at the boundary is still inside.
+
+**What goes is the login, and only the login.** The account, its sessions, its refresh tokens, its device tokens and its
+memberships. **The facility is not touched**: its row, its page, its directory listing, its branches and every booking,
+visit note and attachment stay exactly as the suspension left them, so nothing a clinic recorded is removed by this
+rule and §11's 24-month sentence stays the only thing that deletes a booking. A doctor profile keeps its page with no
+login behind it, and a booking consent that names the person who took it keeps its row with `attested_by_user_id` set to
+null. The one row written is an `audit_logs` entry, `USER_ACCOUNT_DELETED` with `deletedBy: 'RETENTION_90_DAYS'`,
+carrying no name, email or phone — the same shape the staff member's own self-service deletion writes.
+
+**Two kinds of account are counted and never deleted:**
+
+- **an account that is also a patient's own account**, because in the schema the staff login and the patient account are
+  one row: deleting it would take the patient's access to their file with it, and §11 keeps the file «لحد ما تمسحه إنت».
+  Reported as `held-patient` on the heartbeat, and **these need a person to look at them**: a patient who was once staff
+  keeps a login the policy would otherwise close, and the number is the list.
+- **an owner account whose facility is suspended but carries no `suspended_at`**, so the ninety days have no instant to
+  count from. Reported as `held-owner`. The column is stamped on every suspension from the migration that added it, so
+  this should stay at zero; it exists so a row that slips through is counted instead of being deleted early.
+
+**Deletion is off until the owner opens it.** `RETENTION_DELETE_ENABLED` has to be the exact string `true`; unset, empty,
+`1`, `yes` and `TRUE` all leave the job counting only. With it closed every pass is a dry run: it counts and logs, and
+writes nothing at all.
+
+**Batches.** `RETENTION_BATCH_SIZE` (default 200) rows per batch and `RETENTION_MAX_BATCHES` (default 20) batches per
+pass, for each of the three rules. A large backlog ends over a few passes rather than holding locks on the clinic's
+tables for one long delete.
+
+**Cadence.** Every `RETENTION_INTERVAL_MS` (default 6 hours), with a first pass `RETENTION_BOOT_DELAY_MS` (default 5
+minutes) after the process starts, because the free server sleeps when nobody visits it and a run fixed at 03:00 would
+be missed. `DISABLE_RETENTION_JOB=true` switches it off entirely.
+
+**Where the numbers are.** Three log lines per pass (`retention pass trigger=… mode=…`, one for each rule), and the
+pass is a beat named `data-retention` in the admin panel's «حالة الأتمتة» list. The beat's own line carries all three
+counts and the oldest date (`dry-run: N bookings, N notes, N files, N messages, N claims, N accounts, oldest
+YYYY-MM-DD`), so the number is readable from the panel without opening a log, and a stopped job shows as a stale beat
+rather than as silence. One rule failing does not stop the other two; the beat then carries `failed N` and the log says
+which rule and why. The panel shows this job and never switches it: opening the delete side stays a deploy.
+
+To open the delete side, after the dry-run numbers have been read and approved, set on the API service:
+
+    RETENTION_DELETE_ENABLED=true
+
+Then read the first delete pass in the log: it prints counted, deleted, failed, kept-for-money and profiles-left. Remove
+the variable to go back to counting only; the next pass is a dry run again.
+
+To see the same boundary by hand from a database console:
+
+    -- the boundary the job uses: 24 months before now, money bookings excluded
+    SELECT count(*) FROM bookings b
+    WHERE COALESCE(b.confirmed_start_at, b.preferred_start_at, b.created_at) < (now() AT TIME ZONE 'UTC') - interval '24 months'
+      AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.booking_id = b.id)
+      AND NOT EXISTS (SELECT 1 FROM dental_cases d WHERE d.booking_id = b.id)
+      AND NOT EXISTS (SELECT 1 FROM physio_plans p WHERE p.booking_id = b.id);
+
+    -- messages and claim requests: 12 months from the last reply, or from arrival when nobody replied
+    SELECT count(*) FROM inbound_messages
+    WHERE answered_at < (now() AT TIME ZONE 'UTC') - interval '12 months'
+       OR (answered_at IS NULL AND created_at < (now() AT TIME ZONE 'UTC') - interval '12 months');
+    SELECT count(*) FROM inbound_messages WHERE answered_at IS NULL;
+    SELECT count(*) FROM directory_claims
+    WHERE decided_at < (now() AT TIME ZONE 'UTC') - interval '12 months'
+       OR (decided_at IS NULL AND created_at < (now() AT TIME ZONE 'UTC') - interval '12 months');
+
+    -- accounts: 90 days from the newest end of access, never a patient account
+    SELECT count(*) FROM users u
+    WHERE EXISTS (SELECT 1 FROM organization_memberships m WHERE m.user_id = u.id)
+      AND NOT EXISTS (SELECT 1 FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id
+                      WHERE m.user_id = u.id
+                        AND NOT ((m.status = 'REVOKED' AND m.revoked_at < (now() AT TIME ZONE 'UTC') - interval '90 days')
+                              OR (o.verification_status = 'SUSPENDED'
+                                  AND o.suspended_at IS NOT NULL
+                                  AND o.suspended_at < (now() AT TIME ZONE 'UTC') - interval '90 days')))
+      AND NOT EXISTS (SELECT 1 FROM patient_accounts p WHERE p.user_id = u.id);
 
 ## Bookings in the admin panel
 `/admin/manage` → الحجوزات lists every booking on the platform across all clinics: one search box (reference, patient name or phone, service, doctor, clinic), and filters for status, clinic and a Cairo date range. Cancelling there is the clinic's own cancellation, so the slot goes back to available and any payment is settled the same way. Deleting needs a reason and the booking's reference typed, and is refused while the booking still holds a time (cancel first) or has a paid or refund-due payment; the audit entry keeps the reference, the patient, the clinic and the status it had. The public booking flow and the clinic panel are unchanged.

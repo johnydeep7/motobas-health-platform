@@ -235,10 +235,22 @@ test('the visibility switch in «الظهور» publishes and hides the page, an
   const published = await success(await call(path, 'POST', { published: true }, ctx.token));
   assert.equal(published.published, true);
   assert.equal((await call(patient())).status, 200, 'the public page is open');
+  // The sitemap reads this list, so a published page has to be in it and a hidden one has to leave it.
+  const listed = await success(await call('/directory/doctor-pages'));
+  assert.ok(
+    listed.items.some((row) => row.id === ctx.doctor.id),
+    'a published page is in the list the sitemap builds from',
+  );
 
   const hidden = await success(await call(path, 'POST', { published: false }, ctx.token));
   assert.equal(hidden.published, false);
   assert.equal((await call(patient())).status, 404, 'and closed again');
+  const afterHiding = await success(await call('/directory/doctor-pages'));
+  assert.equal(
+    afterHiding.items.some((row) => row.id === ctx.doctor.id),
+    false,
+    'a hidden page is not offered to the sitemap',
+  );
   assert.ok(
     (await prisma.auditLog.count({ where: { action: 'DOCTOR_UPDATED', entityId: ctx.doctor.id } })) >= 2,
     'both switches are audited',

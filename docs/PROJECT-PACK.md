@@ -128,3 +128,5 @@ the places that publish bookable services. It is not a marketplace and it does n
 - **Adding or changing an endpoint:** `05`, then `07` for who may call it, then `10`.
 - **Shipping or debugging production:** `08`, then `09`.
 - **Deciding what to build next:** `11`, and nothing from it is approved until the owner says so.
+
+**مفاتيح الميزات:** الجدول الكامل لكل مفتاح (اسمه في اللوحة، حالته الافتراضية، المرحلة اللي بيفتح فيها، واللي بيعمله) في `docs/project-pack/13-feature-switches.md`.

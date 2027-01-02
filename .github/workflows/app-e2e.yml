@@ -20,7 +20,8 @@
 # version-controlled copy is quality/e2e/app-e2e.workflow.yml: edit that one, then paste it here.
 name: app-e2e
 
-# Runs itself again: on a push to main that touches the app or these flows, nightly at 04:30 Cairo, and by hand. While
+# Runs itself again: on a push to main that touches the app or these flows, on a pull request that touches the app,
+# nightly at 04:30 Cairo, and by hand. While
 # the repository was private an emulator run cost about 7 of the free Actions minutes and the app build in front of it
 # 15-20 more, so the trigger was temporarily manual only; minutes are free now that the repository is public.
 on:
@@ -40,6 +41,10 @@ on:
       - 'quality/e2e/**'
       - 'apps/mobile/**'
       - '.github/workflows/app-e2e.yml'
+  # A pull request that touches the app builds the APK before it can merge. That is the check that was missing on
+  # 26 December 2026, when a react-native 0.89 bump passed every check a pull request runs, reached main, and broke
+  # the Android build (an unresolved BuildConfig.fabricEnabled in the generated MainActivity) - because nothing on a
+  # pull request had ever built the APK. The gate reads this run: see the app-suite-on-head step in e2e-gate.yml.
   pull_request:
     paths:
       - 'quality/e2e/**'
@@ -65,7 +70,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # The flows target testIDs that the shipped release APK (apk-1.0.6) predates, so this job builds the APK from
       # the commit it is testing. It is a release build signed with the Expo template's debug keystore: self-contained,
@@ -73,7 +78,7 @@ jobs:
       # workflow file, so it runs only when one of them changes and every other run restores it in seconds.
       - name: Restore the APK built from this commit's app source
         id: apk-cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .apk-cache
           # The workflow file is in the key because the API address the build bakes in lives in this file. On
@@ -83,13 +88,13 @@ jobs:
 
       - name: Set up Node 22 for the build
         if: steps.apk-cache.outputs.cache-hit != 'true'
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
 
       - name: Set up JDK 17 for the build
         if: steps.apk-cache.outputs.cache-hit != 'true'
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '17'
@@ -140,7 +145,7 @@ jobs:
           echo "the bundle carries $expected"
 
       - name: Keep the APK for the emulator job
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: app-apk
           path: .apk-cache/app.apk
@@ -155,7 +160,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install maestro-runner (npm, no JVM, no account)
         run: |
@@ -168,7 +173,7 @@ jobs:
         run: maestro-runner lint quality/e2e/flows
 
       - name: Fetch the APK built from this commit
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: app-apk
           path: /tmp/apk-download
@@ -192,7 +197,7 @@ jobs:
           /usr/local/lib/android/sdk/emulator/emulator -accel-check || true
 
       - name: Install the app and run the flows on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 31
           arch: x86_64
@@ -211,7 +216,7 @@ jobs:
             find reports -maxdepth 2 -type f | sort | head -40
 
       - name: Keep the report and the screenshots
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: app-e2e-report
@@ -221,9 +226,9 @@ jobs:
   web:
     name: Arabic web flows at three sizes (maestro-runner)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install maestro-runner (npm, no JVM, no account)
         run: |
@@ -253,19 +258,49 @@ jobs:
           done
 
       - name: Run the seven Arabic flows at phone and desktop sizes
+        # Two things the runner does make its own exit code useless as a verdict, and both are handled here.
+        #
+        # It answers 124 when it cannot shut its browser down after the tests have finished and the report is already
+        # on disk: on 2026-12-28 all seven flows passed at two sizes and the step still failed. And a size that stops
+        # answering used to hold this job for its whole limit and then report "cancelled", which reads like nothing
+        # happened at all. So each size is bounded to six minutes (more than twice the longest it has ever taken), and
+        # the verdict comes from the size's own JUnit report: it passes only when it wrote one and nothing in it failed.
+        # A size that writes no report at all is retried once: that is a runner that stopped answering, not a flow that
+        # failed, and a second run is cheap next to a red gate nobody believes. A report that says a flow failed is a
+        # verdict and is never retried, so a real break still fails the job.
         run: |
           set -uo pipefail
           rc=0
+          # 412x915 داخل اللوب. الصفحة كانت بايظة على المقاس ده واتصلحت في #596 — شيب «اختر اليوم» كان
+          # بيتغطّى بشريط الإرسال اللاصق، والضغطة عليه كانت بتروح للزر. لو الرنر علّق تاني من غير تقرير
+          # (زي ٢٨ ديسمبر، والـrun ساعتها كان على الموقع القديم قبل النشر) فده سؤال تاني مستقل: باج في
+          # الرنر مش في الصفحة. التفاصيل في docs/TESTING.md.
           for size in 412x915 390x844 1280x800; do
-            echo "== $size"
-            maestro-runner --platform web test quality/e2e/flows/web --window-size "$size" \
-              --format junit --output "reports/web-$size.xml" --test-output-dir "reports/full-$size" || rc=$?
+            for attempt in 1 2; do
+              echo "== $size (attempt $attempt)"
+              rm -f "reports/web-$size.xml"
+              timeout 360 maestro-runner --platform web test quality/e2e/flows/web --window-size "$size" \
+                --format junit --output "reports/web-$size.xml" --test-output-dir "reports/full-$size" || true
+              if grep -q 'failures="0"' "reports/web-$size.xml" 2>/dev/null; then
+                echo "== $size passed"
+                break
+              fi
+              # A report with a failure in it is the suite answering: that is the verdict, and a second run would only
+              # make a red flow take twice as long to say so.
+              if [ -s "reports/web-$size.xml" ]; then
+                echo "== $size failed: a flow in it failed"
+                rc=1
+                break
+              fi
+              echo "== $size wrote no report: the runner stopped answering (attempt $attempt of 2)"
+              if [ "$attempt" = "2" ]; then rc=1; fi
+            done
           done
           find reports -maxdepth 2 -type f | sort | head -40
           exit $rc
 
       - name: Keep the reports
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: web-e2e-report
@@ -278,7 +313,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install conductor and maestro-runner
         run: |
@@ -336,7 +371,7 @@ jobs:
           /usr/local/lib/android/sdk/emulator/emulator -accel-check || true
 
       - name: Drive the app step by step and record the flow
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 31
           arch: x86_64
@@ -354,7 +389,7 @@ jobs:
             find reports -maxdepth 2 -type f | sort | head -20
 
       - name: Keep the screenshots and the recorded flow
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: conductor-recording
@@ -370,10 +405,10 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: The JVM path needs Java, which is the point of the comparison
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '17'
@@ -410,7 +445,7 @@ jobs:
           /usr/local/lib/android/sdk/emulator/emulator -accel-check || true
 
       - name: Time both runners on one emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 31
           arch: x86_64
@@ -423,7 +458,7 @@ jobs:
             bash quality/e2e/bench/compare.sh /tmp/app.apk || true
 
       - name: Keep the numbers
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: benchmark

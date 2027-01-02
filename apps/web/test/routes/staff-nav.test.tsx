@@ -65,6 +65,24 @@ describe('the staff panel, walked chip by chip', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'مواعيد النهاردة' })).toBeInTheDocument();
   });
 
+  it('does not offer «تقارير المرضى» to a pharmacy: the tab opens and the API refuses it', async () => {
+    const pharmacy = { ...membership, role: 'OWNER', organization: { name: 'صيدلية الشفاء', type: 'PHARMACY' } };
+    mockFetch((url) => {
+      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'csrf-1', user: { memberships: [pharmacy] } } };
+      if (url.endsWith('/organizations/o1')) return { body: { branches: [{ id: 'b1', name: 'الفرع الرئيسي' }] } };
+      if (url.includes('/day'))
+        return { body: { date: '', totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} }, bookings: [] } };
+      if (url.includes('/bookings/organizations/')) return { body: { bookings: [] } };
+      return { body: {} };
+    });
+    render(<StaffPage />);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'مواعيد النهاردة' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'تقارير المرضى' })).toBeNull();
+    // The rest of the reports group is still there: only the clinic's own reports screen is withheld.
+    expect(screen.getByRole('button', { name: 'التقارير والإحصائيات' })).toBeInTheDocument();
+  });
+
   it('keeps the three day screens in the first group, and the day screen is the one it opens on', async () => {
     mockFetch((url) => {
       if (url.endsWith('/auth/me')) return { body: { csrfToken: 'csrf-1', user: { memberships: [membership] } } };

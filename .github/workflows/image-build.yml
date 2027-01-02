@@ -1,6 +1,6 @@
-# Builds the merged service into a container image and deploys it to Render, so shipping costs no Render
-# pipeline minutes. GitHub Actions minutes are free on this public repository; Render's 500 monthly build
-# minutes are not, and they ran out on 15 December 2026.
+# Builds the merged service into a container image and, only when the workflow is dispatched by hand, deploys it
+# to Render, so shipping costs no Render pipeline minutes. GitHub Actions minutes are free on this public
+# repository; Render's 500 monthly build minutes are not, and they ran out on 15 December 2026.
 #
 # Each build is tagged twice: the commit sha, and the moving tag :main. A deploy names the immutable sha, so a
 # rollback re-pulls exactly the code it rolled back to. render.yaml names :main, so a Blueprint sync deploys the
@@ -25,7 +25,6 @@ on:
 permissions:
   contents: read
   actions: read
-  packages: write
 
 # One deploy at a time, in the order the runs started. Without this, two runs that finish close together deploy
 # in whatever order they finish: on 15 December 2026 run #6's older image replaced run #7's, and the site served a
@@ -37,19 +36,23 @@ concurrency:
 jobs:
   image:
     runs-on: ubuntu-latest
+    # الصلاحية الوحيدة اللي الكتابة محتاجةها: دفتر الصور على ghcr.io. باقي الـworkflow بيقرا بس.
+    permissions:
+      contents: read
+      packages: write
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           platforms: linux/amd64
@@ -61,7 +64,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Manual only: a push to main builds and tags the image, but never deploys. Shipping is a decision, taken by
+      # dispatching this workflow (Actions -> Image build -> Run workflow -> the branch or sha to ship).
       - name: Deploy this commit's image to Render
+        if: github.event_name == 'workflow_dispatch'
         env:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

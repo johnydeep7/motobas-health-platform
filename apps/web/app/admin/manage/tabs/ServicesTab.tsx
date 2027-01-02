@@ -101,8 +101,16 @@ export function ServicesTab({ setMsg }: { setMsg: (m: string) => void }) {
                   { key: 'description', label: 'الوصف', value: s.description },
                   { key: 'category', label: 'النوع', value: s.category, type: 'select', options: Object.entries(CATEGORIES) },
                 ]}
+                clearable={['nameEn', 'description']}
                 onSave={async (c, reason) => {
-                  const r = await api(`/manage/medical-services/${s.id}`, 'PATCH', c);
+                  // The Arabic name is required, so it is not clearable. The English name and the description can be
+                  // emptied: an emptied box goes as null, and the service stores «no value» instead of an empty string.
+                  const body = {
+                    ...c,
+                    ...(c.nameEn === '' ? { nameEn: null } : {}),
+                    ...(c.description === '' ? { description: null } : {}),
+                  };
+                  const r = await api(`/manage/medical-services/${s.id}`, 'PATCH', body);
                   if (!r.ok) return errOf(r.data as Json);
                   setMsg('اتحفظ التعديل.');
                   void load();

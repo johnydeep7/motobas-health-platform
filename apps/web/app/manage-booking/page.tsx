@@ -10,10 +10,16 @@ import { track } from '../_lib/track';
 import { serverErrorText } from '../_lib/server-error';
 import AddToCalendar from '../_components/AddToCalendar';
 import PatientReminders from '../_components/PatientReminders';
+import PatientFollowUp from '../_components/PatientFollowUp';
+import PatientVisitAttachments from '../_components/PatientVisitAttachments';
 import { addressMapLink, phoneDisplay } from '../_lib/clinic';
 import { formatPrice, PRICE_UNVERIFIED_AR } from '../_lib/facility';
 import SiteHeader from '../_components/SiteHeader';
+import Breadcrumbs from '../_components/Breadcrumbs';
 import { doctorName } from '../_lib/names';
+import BookingPrint from '../_components/BookingPrint';
+import { renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
+import { useWhatsappTemplates } from '../_lib/whatsapp-client';
 
 const api = apiClient();
 
@@ -33,7 +39,11 @@ type ManagedBooking = {
     name: string;
     doctorName: string | null;
     clinicName: string;
+    /** The clinic's own name, beside the branch's, for the confirmation the patient sends. */
+    clinicOrganization?: string | null;
     clinicPhone: string | null;
+    /** «واتساب»: the number the confirmation opens, from the branch's own record; null = no button. */
+    clinicWhatsapp?: string | null;
     address: string;
     price?: number | null;
     priceUnverified?: boolean;
@@ -112,6 +122,8 @@ import BookingCodeCard from '../_components/BookingCodeCard';
 import LiveTurn from '../_components/LiveTurn';
 
 export default function ManageBookingPage() {
+  // «واتساب»: the words the confirmation opens with, read once for the page.
+  const whatsapp = useWhatsappTemplates();
   const [reference, setReference] = useState('');
   const [token, setToken] = useState('');
   const [booking, setBooking] = useState<ManagedBooking | null>(null);
@@ -335,9 +347,10 @@ export default function ManageBookingPage() {
   }
 
   return (
-    <main className="shell manage-page">
-      <SiteHeader />
-      <section className="manage-panel">
+    <main className={`shell manage-page${booking ? ' has-ticket' : ''}`}>
+      <SiteHeader back={false} />
+      <Breadcrumbs items={[{ label: 'الرئيسية', href: '/' }, { label: 'متابعة الحجز' }]} />
+      <section className="manage-panel ticket-panel">
         <h1 className="page-title">متابعة الحجز</h1>
         {fromSaved && (
           <div className="manage-message" role="status">
@@ -403,7 +416,19 @@ export default function ManageBookingPage() {
               <strong>رقم الحجز:</strong> <bdi>{booking.publicReference}</bdi>{' '}
               <button className="btn btn-ghost" type="button" onClick={() => void copyLink()}>
                 انسخ رابط المتابعة
-              </button>
+              </button>{' '}
+              {/* «نسخة للطباعة»: the same card on paper, for a patient who wants the number and the code in their hand. */}
+              <BookingPrint
+                reference={booking.publicReference}
+                token={token}
+                clinicName={booking.service?.clinicOrganization ?? booking.service?.clinicName ?? null}
+                branchName={booking.service?.clinicName ?? null}
+                address={booking.service?.address ?? null}
+                when={date(booking.confirmedStartAt ?? booking.preferredStartAt)}
+                status={statusLabels[booking.status] ?? booking.status}
+                serviceName={booking.service?.name ?? null}
+                doctorName={booking.service?.doctorName ?? null}
+              />
             </p>
             <p>
               <strong>الحالة:</strong>{' '}
@@ -458,6 +483,28 @@ export default function ManageBookingPage() {
                     location={booking.service?.address}
                     description={`رقم الحجز: ${booking.publicReference}`}
                   />
+                  {/* «واتساب»: the confirmation the patient sends the clinic, written for them. It only appears when
+                      the clinic has a number WhatsApp can open; otherwise the page does not offer a dead button. */}
+                  {booking.service?.clinicWhatsapp && (
+                    <a
+                      className="chip"
+                      href={whatsappLink(
+                        booking.service.clinicWhatsapp,
+                        renderWhatsappMessage(whatsapp.bookingConfirm, {
+                          clinic: booking.service.clinicOrganization ?? booking.service.clinicName,
+                          branch: booking.service.clinicName,
+                          service: booking.service.name,
+                          reference: booking.publicReference,
+                          when: date(booking.confirmedStartAt),
+                        }),
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-manage-whatsapp
+                    >
+                      ابعت التأكيد للعيادة على واتساب
+                    </a>
+                  )}
                 </>
               )}
             </p>
@@ -633,6 +680,8 @@ export default function ManageBookingPage() {
                 </ol>
               </div>
             )}
+            {reference && token ? <PatientFollowUp reference={reference} token={token} /> : null}
+            {reference && token ? <PatientVisitAttachments reference={reference} token={token} /> : null}
             <p className="security-note">هذه الصفحة لا تعرض اسم المريض أو رقم هاتفه. لا تحفظ رمز الإدارة على جهاز مشترك.</p>
             <p className="note">
               عايز تشوف كل زياراتك في كل العيادات في مكان واحد؟ <a href="/my-record">اعمل حساب المريض</a> وخلي العيادة تأكد رقمك أول زيارة.

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import BookingCodesPanel from '../../app/_components/BookingCodesPanel';
 
 /**
@@ -29,7 +29,7 @@ const reads = () => ({ ok: true, status: 200, data: settings });
 describe('the WhatsApp code section of the admin panel', () => {
   it('says the switch is off, shows the counts, and saves the settings it was given', async () => {
     const call = vi.fn(async (path: string, method?: string) => {
-      if (!method) return reads();
+      if (!method || method === 'GET') return reads();
       if (path.endsWith('/preview')) return { ok: true, status: 200, data: { message: 'كود 482913 لحجز MTB-1' } };
       return { ok: true, status: 200, data: { ...settings, changed: 1 } };
     });
@@ -47,7 +47,7 @@ describe('the WhatsApp code section of the admin panel', () => {
   it('asks before opening the switch, and flips it through the same endpoint the other switches use', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const call = vi.fn(async (path: string, method?: string) => {
-      if (!method) return reads();
+      if (!method || method === 'GET') return reads();
       return { ok: true, status: 200, data: { ...settings, isOpen: true } };
     });
     render(<BookingCodesPanel call={call} />);
@@ -110,6 +110,26 @@ describe('the WhatsApp code section of the admin panel', () => {
     expect(screen.getByText('٨ دقايق')).toBeInTheDocument();
     // The digits were never stored, so the panel cannot print them — and says so instead of pretending.
     expect(screen.getByText(/الأرقام مش متخزنة عندنا/)).toBeInTheDocument();
+
+    // On a phone each waiting booking becomes a card: the reference leads it and every other cell names its column.
+    const table = screen.getByRole('table');
+    expect(table).toHaveClass('table-cards');
+    expect(table.parentElement).toHaveClass('table-cards-wrap');
+    const row = within(table)
+      .getAllByRole('row')
+      .find((r) => within(r).queryByText('MTB-81C21A3998'))!;
+    const cells = within(row).getAllByRole('cell');
+    expect(cells).toHaveLength(7);
+    expect(cells[0]).toHaveAttribute('data-card-title');
+    expect(cells.map((c) => c.getAttribute('data-label'))).toEqual([
+      null,
+      'المريض',
+      'التليفون',
+      'العيادة',
+      'الميعاد',
+      'الكود بيخلص',
+      'الحالة',
+    ]);
   });
 
   it('says there is nothing waiting when the list is empty', async () => {

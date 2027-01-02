@@ -1,4 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ERASED_NAME } from '../booking/booking.service';
+import { medicalRecordAccess } from '../medical-record/medical-record-access';
 import { PrismaService } from '../prisma/prisma.service';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
 import { FeaturesService } from '../growth/features.service';
@@ -102,6 +104,7 @@ export class DoctorDashboardService {
         mode: true,
         confirmedStartAt: true,
         preferredStartAt: true,
+        createdAt: true,
         branchService: {
           select: {
             price: true,
@@ -131,6 +134,14 @@ export class DoctorDashboardService {
       status: r.status,
       mode: r.mode,
       checkedIn: r.status === 'CHECKED_IN',
+      // «الملف الطبي»: the same rule the API enforces, handed to the screen so the button is drawn from the server.
+      medicalRecord: medicalRecordAccess({
+        status: r.status,
+        erased: r.patientNameSnapshot === ERASED_NAME,
+        confirmedStartAt: r.confirmedStartAt,
+        preferredStartAt: r.preferredStartAt,
+        createdAt: r.createdAt,
+      }),
       service: r.branchService.medicalService.nameAr,
       branch: r.branchService.branch.name,
       branchId: r.branchService.branch.id,
@@ -263,10 +274,15 @@ export class DoctorDashboardService {
         mode: true,
         confirmedStartAt: true,
         preferredStartAt: true,
+        createdAt: true,
         branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
         visitNote: { select: { bodyAr: true, updatedAt: true, diagnosisTag: { select: { id: true, nameAr: true } } } },
+        // «نموذج التخصص»: what he answered on this visit, handed back with the visit so the screen opens filled. The
+        // values are his own patient's, on his own booking; with the master switch off they are not sent at all.
+        formEntry: { select: { answers: true } },
       },
     });
+    const formOpen = await this.features.isOn('SPECIALTY_VISIT_FORMS');
     return {
       count: rows.length,
       bookings: rows.map((r) => ({
@@ -280,11 +296,19 @@ export class DoctorDashboardService {
         mode: r.mode,
         time: r.confirmedStartAt ?? r.preferredStartAt,
         checkedIn: r.status === 'CHECKED_IN',
+        medicalRecord: medicalRecordAccess({
+          status: r.status,
+          erased: r.patientNameSnapshot === ERASED_NAME,
+          confirmedStartAt: r.confirmedStartAt,
+          preferredStartAt: r.preferredStartAt,
+          createdAt: r.createdAt,
+        }),
         service: r.branchService.medicalService.nameAr,
         branch: r.branchService.branch.name,
         note: r.visitNote?.bodyAr ?? null,
         noteUpdatedAt: r.visitNote?.updatedAt ?? null,
         diagnosisTag: r.visitNote?.diagnosisTag ? { id: r.visitNote.diagnosisTag.id, nameAr: r.visitNote.diagnosisTag.nameAr } : null,
+        formAnswers: formOpen ? ((r.formEntry?.answers as Record<string, unknown> | undefined) ?? null) : null,
       })),
       dayEnd: dayEnd.toISOString(),
     };

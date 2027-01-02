@@ -8,6 +8,54 @@ import { DoctorProfileEditor } from './DoctorProfileEditor';
 import DoctorVideosPanel from '../../../_components/DoctorVideosPanel';
 import { doctorName } from '../../../_lib/names';
 
+/**
+ * A doctor's specialties as chips: what he practises is shown on every row and set from the row itself, so an existing
+ * doctor is fixed in the same place a new one is added, without opening his profile editor.
+ */
+function SpecialtyChips({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: Specialty[];
+  value: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const nameOf = (id: string) => options.find((s) => s.id === id)?.nameAr ?? id;
+  const addable = options.filter((s) => s.kind === 'SPECIALITY' && s.isActive && !value.includes(s.id));
+  return (
+    <div className="admin-specialties" role="group" aria-label={label}>
+      <span className="note">{label}:</span> {value.length === 0 && <span className="admin-specialties-none">لسه مش محدد</span>}
+      {value.map((id) => (
+        <span className="chip on" key={id}>
+          {nameOf(id)}
+          <button type="button" aria-label={`شيل تخصص ${nameOf(id)}`} onClick={() => onChange(value.filter((x) => x !== id))}>
+            ×
+          </button>
+        </span>
+      ))}
+      {value.length < 10 && (
+        <select
+          aria-label={`${label}: أضف تخصص`}
+          value=""
+          onChange={(e) => {
+            if (e.target.value) onChange([...value, e.target.value]);
+          }}
+        >
+          <option value="">أضف تخصص...</option>
+          {addable.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.nameAr}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+}
+
 export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [items, setItems] = useState<Doctor[]>([]);
   const [orgs, setOrgs] = useState<Org[]>([]);
@@ -24,6 +72,7 @@ export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
     orgId: '',
     branchId: '',
     minutes: '20',
+    specialtyIds: [] as string[],
   });
   // The doctor's income basis, typed per doctor and saved on its own: one setting, one place the number comes from.
   const [share, setShare] = useState<Record<string, string>>({});
@@ -124,6 +173,12 @@ export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
               )),
             )}
         </select>
+        <SpecialtyChips
+          label="تخصصات الطبيب"
+          options={specialties}
+          value={f.specialtyIds}
+          onChange={(ids) => setF({ ...f, specialtyIds: ids })}
+        />
         <button
           type="button"
           className="admin-submit"
@@ -140,6 +195,9 @@ export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
               organizationId: f.orgId || undefined,
               branchId: f.branchId || undefined,
               defaultAppointmentMinutes: f.minutes ? Number(f.minutes) : undefined,
+              // A doctor without a specialty reaches patients as «بدون تخصص مسجل» and cannot be found by the section he
+              // practises. The API always took this; the form was not sending it, so every doctor added here came out bare.
+              specialtyIds: f.specialtyIds.length ? f.specialtyIds : undefined,
             });
             if (!r.ok) {
               setMsg(errOf(r.data as Json));
@@ -161,6 +219,7 @@ export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
               orgId: '',
               branchId: '',
               minutes: '20',
+              specialtyIds: [],
             });
             void load();
           }}
@@ -224,6 +283,16 @@ export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   )),
                 )}
               </select>
+              <SpecialtyChips
+                label="تخصصات الطبيب"
+                options={specialties}
+                value={d.specialties.map((s) => s.specialty.id)}
+                onChange={async (ids) => {
+                  const r = await api(`/manage/doctors/${d.id}`, 'PATCH', { specialtyIds: ids });
+                  setMsg(r.ok ? 'اتحفظت تخصصات الطبيب.' : errOf(r.data as Json));
+                  void load();
+                }}
+              />
               <label className="admin-field">
                 <span>دخل الطبيب (قرارك: سعر الكشف كامل)</span>
                 <select
@@ -276,8 +345,16 @@ export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
                   { key: 'credentialRef', label: 'رقم الترخيص/المرجع', value: d.credentialRef },
                   { key: 'photoUrl', label: 'رابط الصورة', value: d.photoUrl },
                 ]}
+                clearable={['professionalBio', 'credentialRef', 'photoUrl']}
                 onSave={async (c, reason) => {
-                  const r = await api(`/manage/doctors/${d.id}`, 'PATCH', c);
+                  // The name stays required. The bio and the licence reference go as null when emptied; the photo link
+                  // is emptied as it is, because the API turns an empty link into «no photo» on its own.
+                  const body = {
+                    ...c,
+                    ...(c.professionalBio === '' ? { professionalBio: null } : {}),
+                    ...(c.credentialRef === '' ? { credentialRef: null } : {}),
+                  };
+                  const r = await api(`/manage/doctors/${d.id}`, 'PATCH', body);
                   if (!r.ok) return errOf(r.data as Json);
                   setMsg('اتحفظ التعديل.');
                   void load();

@@ -23,6 +23,7 @@ import {
   catalogHeading,
   cairoWeekdayToday,
   facilityShape,
+  facilityWord,
   formatPrice,
   groupItems,
   hoursToShow,
@@ -33,8 +34,13 @@ import {
 import type { ClinicPageData } from '../_lib/facility-data';
 import { BOOKING_MODE_AR } from '../_lib/labels';
 import SiteHeader from './SiteHeader';
+import Breadcrumbs from './Breadcrumbs';
 import MapOnTap from './MapOnTap';
 import { PlaceName } from '../_lib/place-name';
+import LabRequestForm from './LabRequestForm';
+import { sampleLabel, turnaroundLabel } from '@motobas/contracts';
+import { WHATSAPP_TEMPLATE_DEFAULTS, renderWhatsappMessage, whatsappLink } from '@motobas/contracts';
+import type { WhatsappTemplates } from '../_lib/whatsapp';
 
 const CATEGORY_AR: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
 const slotFmt = new Intl.DateTimeFormat('ar-EG', {
@@ -51,7 +57,16 @@ const slotFmt = new Intl.DateTimeFormat('ar-EG', {
  * for a visitor (and for Google) before any JavaScript runs; this component only adds the live touches:
  * the view counter and the share link.
  */
-export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageData; pageUrl: string }) {
+export default function ClinicView({
+  clinic: c,
+  pageUrl,
+  whatsapp = WHATSAPP_TEMPLATE_DEFAULTS,
+}: {
+  clinic: ClinicPageData;
+  pageUrl: string;
+  /** «واتساب مباشر»: the words the button opens with, from the panel. */
+  whatsapp?: WhatsappTemplates;
+}) {
   const [today] = useState(() => cairoWeekdayToday());
 
   useEffect(() => {
@@ -59,7 +74,13 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
   }, [c.organization.id]);
 
   const facility = c.facility;
+  // A suspended facility keeps its page and loses only the booking. An older API answer carries no field at all, and a
+  // page that treated a missing field as "closed" would close every facility the moment this shipped.
+  const acceptsBookings = c.acceptsBookings !== false;
   const shape = facilityShape(c.organization.type);
+  // The word the page uses for the place itself. A laboratory's page must not tell a patient to "contact the clinic";
+  // a clinic's own word is «العيادة», so its page reads exactly as it did before.
+  const placeWord = facilityWord(c.organization.type);
   const shown = useMemo(() => hoursToShow(facility?.publishedHours, c.hours), [facility, c]);
   const todayHours = useMemo(() => hoursForDay(shown.rows, today), [shown, today]);
   const gallery = useMemo(() => {
@@ -70,6 +91,17 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
   const items = facility?.items ?? [];
   const offers = facility?.offers ?? [];
   const shareText = `${c.organization.name} - ${c.name}، ${c.village.nameAr}\n${pageUrl}`;
+  // «واتساب»: one tap opens a chat with this clinic, the message already naming the place, its section and its village —
+  // so a clinic that answers WhatsApp gets a patient who does not have to explain where they found it. The number comes
+  // from the branch's own record; a branch that named none, or switched the buttons off, gets no button.
+  const specialtyAr = c.doctors.flatMap((d) => d.specialties)[0] ?? c.services[0]?.medicalService.category ?? '';
+  const introMessage = renderWhatsappMessage(whatsapp.clinicIntro, {
+    clinic: c.organization.name,
+    branch: c.name,
+    specialty: specialtyAr,
+    village: c.village.nameAr,
+    link: pageUrl,
+  });
   const typeLabel = FACILITY_TYPE_AR[c.organization.type] ?? 'منشأة صحية';
 
   const catalog =
@@ -77,6 +109,9 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
       <section id="catalog" className="result-card stack-card" key="catalog">
         <h2>{catalogHeading(shape).title}</h2>
         <p className="note">{catalogHeading(shape).hint}</p>
+        {shape === 'TESTS' && (
+          <LabRequestForm branchId={c.id} labName={c.organization.name} tests={items.filter((item) => item.isAvailable !== false)} />
+        )}
         {groupItems(items).map((group) => (
           <div key={group.category ?? 'other'} className="catalog-group">
             {group.category && <h3>{group.category}</h3>}
@@ -89,7 +124,16 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
                   </div>
                   <div className="catalog-side">
                     <span className="catalog-price">{formatPrice(item.price, item.currency)}</span>
-                    <span className={`facility-badge${item.isAvailable ? ' ok' : ' off'}`}>{item.isAvailable ? 'متوفر' : 'غير متوفر'}</span>
+                    <span className={`facility-badge${item.isAvailable ? ' ok' : ' off'}`}>
+                      {item.isAvailable ? (shape === 'TESTS' ? 'متاح' : 'متوفر') : shape === 'TESTS' ? 'مش متاح' : 'غير متوفر'}
+                    </span>
+                    {/* «المعمل»: a test's sample and how long its result takes are the two things a patient asks before
+                        he comes, so they are on the card and not in a note at the bottom of the page. */}
+                    {shape === 'TESTS' && (
+                      <span className="catalog-lab-facts">
+                        {sampleLabel(item.sampleType)} · {turnaroundLabel(item.turnaroundHours)}
+                      </span>
+                    )}
                   </div>
                 </article>
               ))}
@@ -122,7 +166,8 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
                   <strong>السعر:</strong> {servicePrice(s.price, s.currency, Boolean(s.priceVerifiedAt))}
                 </p>
                 <p>
-                  <strong>طريقة الحجز:</strong> {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode}
+                  <strong>طريقة الحجز:</strong>{' '}
+                  {s.bookingMode === 'CONTACT_ONLY' ? `تواصل مع ${placeWord}` : (BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode)}
                   {s.durationMinutes ? ` · مدة الكشف نحو ${arabicDigits(s.durationMinutes)} دقيقة` : ''}
                 </p>
                 {state === 'BOOKABLE' && s.nextSlotAt ? (
@@ -133,7 +178,9 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
                   <p className="note">{cta.note}</p>
                 )}
                 <div className="result-meta">
-                  <span>{s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع نقدًا أو إلكترونيًا' : 'الحجز مجاني، والدفع نقدًا في العيادة'}</span>
+                  <span>
+                    {s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع نقدًا أو إلكترونيًا' : `الحجز مجاني، والدفع نقدًا في ${placeWord}`}
+                  </span>
                   <div className="result-links">
                     {cta.href ? <a href={cta.href}>{cta.label}</a> : c.phone ? <a href={`tel:${c.phone}`}>{cta.label}</a> : null}
                     <a href={`/provider?id=${s.id}`}>تفاصيل الخدمة</a>
@@ -159,7 +206,17 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
 
   return (
     <main className="shell search-page facility-page">
-      <SiteHeader />
+      <SiteHeader back={false} />
+      <div data-clinic-breadcrumb>
+        <Breadcrumbs
+          items={[
+            { label: 'الرئيسية', href: '/' },
+            { label: 'ميعادك', href: '/directory' },
+            { label: c.village.nameAr, href: `/directory/village/${encodeURIComponent(c.village.nameAr)}` },
+            { label: c.organization.name },
+          ]}
+        />
+      </div>
       <section className="clinic-head clinic-hero">
         {c.organization.logoUrl ? (
           <img className="clinic-logo" src={c.organization.logoUrl} alt={`شعار ${c.organization.name}`} width={76} height={76} />
@@ -172,6 +229,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
           <p className="place-head-address">
             {c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}
           </p>
+          {!acceptsBookings && <p className="place-head-status">المكان مش بيستقبل حجز إلكتروني حاليًا. كلمه على التليفون أو واتساب.</p>}
           {todayHours.length ? (
             <p className="place-head-status is-open">اليوم: {todayHours.map(blockLabel).join('، ')}</p>
           ) : shown.source === 'none' ? (
@@ -182,11 +240,23 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         </div>
         {/* The facility's page keeps the same one-lead-action shape as the place page: booking first, the rest quiet. */}
         <div className="place-actions">
-          {c.services.some((s) => ['BOOKABLE', 'REQUEST'].includes(bookingState(s))) && (
+          {/* A suspended facility keeps its page and loses only the booking: the lead action becomes the phone, and the
+              line above it says why, so nobody thinks the place is closed or gone. */}
+          {acceptsBookings && c.services.some((s) => ['BOOKABLE', 'REQUEST'].includes(bookingState(s))) && (
             <a className="btn btn-accent" href="#services">
               احجز
             </a>
           )}
+          {!acceptsBookings &&
+            (c.phone ? (
+              <a className="btn btn-accent" href={`tel:${c.phone}`}>
+                تواصل مع المكان
+              </a>
+            ) : c.whatsapp ? (
+              <a className="btn btn-accent" href={whatsappLink(c.whatsapp, introMessage)} target="_blank" rel="noopener noreferrer">
+                تواصل مع المكان
+              </a>
+            ) : null)}
           {items.length > 0 && (
             <a className="btn btn-ghost" href="#catalog">
               {shape === 'PRODUCTS' ? 'المنتجات' : 'الأقسام'}
@@ -195,6 +265,17 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
           {c.phone && (
             <a className="btn btn-ghost" href={`tel:${c.phone}`}>
               اتصل
+            </a>
+          )}
+          {c.whatsapp && (
+            <a
+              className="btn btn-ghost"
+              href={whatsappLink(c.whatsapp, introMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-clinic-whatsapp
+            >
+              واتساب
             </a>
           )}
           {/* A share sheet with no recipient is "share", not "message this clinic": the call and WhatsApp chips do that. */}

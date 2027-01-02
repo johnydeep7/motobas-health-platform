@@ -286,7 +286,7 @@ export function AuditTab() {
                           </p>
                           {details[e.id].reason && <p>السبب: {details[e.id].reason}</p>}
                           {metaRows(details[e.id].metadata).length ? (
-                            <table className="clinic-hours">
+                            <table className="clinic-hours table-pairs">
                               <tbody>
                                 {metaRows(details[e.id].metadata).map(([k, v]) => (
                                   <tr key={k}>

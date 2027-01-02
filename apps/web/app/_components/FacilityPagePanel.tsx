@@ -1,15 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
 import PhotoUploader from './PhotoUploader';
 import { UndoToast, useDeferredDelete } from './UndoToast';
 import type { UploadedPhoto } from './PhotoUploader';
 import { parseCoords } from './ClinicProfilePanel';
 import { clinicPath } from '../_lib/safe-links';
 import { formatPrice, offerValidity } from '../_lib/facility';
+import { LAB_SAMPLE_AR, LAB_SAMPLE_KEYS, sampleLabel, turnaroundLabel } from '@motobas/contracts';
 import DatePicker from './DatePicker';
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Item = {
   id: string;
   nameAr: string;
@@ -20,6 +27,9 @@ type Item = {
   isAvailable: boolean;
   isVisible: boolean;
   position: number;
+  /** «نوع العينة» and «مدة النتيجة»: a laboratory's two extra facts about a test. Empty on anything that is not a test. */
+  sampleType: string | null;
+  turnaroundHours: number | null;
 };
 type Offer = { id: string; titleAr: string; details: string | null; startsOn: string | null; endsOn: string | null; isVisible: boolean };
 /** What Google reads on the page, field by field, and whether the facility has filled it in. */
@@ -33,7 +43,7 @@ type Seo = {
 };
 type Page = { items: Item[]; offers: Offer[]; photos: UploadedPhoto[]; seo?: Seo };
 
-const emptyItem = { nameAr: '', categoryAr: '', price: '', description: '' };
+const emptyItem = { nameAr: '', categoryAr: '', price: '', description: '', sampleType: '', turnaroundHours: '' };
 const emptyOffer = { titleAr: '', details: '', startsOn: '', endsOn: '' };
 
 /**
@@ -47,12 +57,19 @@ export default function FacilityPagePanel({
   organizationId,
   admin,
   title,
+  lab = false,
 }: {
   call: Call;
   branchId: string;
   organizationId?: string;
   admin?: boolean;
   title?: string;
+  /**
+   * «المعمل»: the same catalogue, with the two facts a test needs and a product does not. One panel rather than a
+   * second one, because the lab's tests are the place's catalogue and two screens editing one table is how the two
+   * disagree about a price.
+   */
+  lab?: boolean;
 }) {
   const paths = admin ? `/branches/${branchId}` : `/organizations/${organizationId}/branches/${branchId}`;
   const [page, setPage] = useState<Page | null>(null);
@@ -60,35 +77,45 @@ export default function FacilityPagePanel({
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(emptyItem);
   const [offerForm, setOfferForm] = useState(emptyOffer);
-  const [edit, setEdit] = useState<{ id: string; nameAr: string; categoryAr: string; price: string; description: string } | null>(null);
+  const [edit, setEdit] = useState<{
+    id: string;
+    nameAr: string;
+    categoryAr: string;
+    price: string;
+    description: string;
+    sampleType: string;
+    turnaroundHours: string;
+  } | null>(null);
   const [seoForm, setSeoForm] = useState({ about: '', address: '', phone: '', mapLink: '' });
 
-  const load = useCallback(async () => {
-    const r = await call(`${paths}/page`);
-    if (r.ok) {
-      const data = r.data as Page;
-      setPage(data);
-      if (data.seo) {
-        setSeoForm({
-          about: data.seo.values.about,
-          address: data.seo.values.address,
-          phone: data.seo.values.phone,
-          mapLink:
-            data.seo.values.latitude !== null && data.seo.values.longitude !== null
-              ? `${data.seo.values.latitude}, ${data.seo.values.longitude}`
-              : '',
-        });
-      }
-    } else setMsg('مقدرناش نحمّل بيانات صفحة المكان.');
-  }, [call, paths]);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const r = await call(`${paths}/page`, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      if (r.ok) {
+        const data = r.data as Page;
+        setPage(data);
+        if (data.seo) {
+          setSeoForm({
+            about: data.seo.values.about,
+            address: data.seo.values.address,
+            phone: data.seo.values.phone,
+            mapLink:
+              data.seo.values.latitude !== null && data.seo.values.longitude !== null
+                ? `${data.seo.values.latitude}, ${data.seo.values.longitude}`
+                : '',
+          });
+        }
+      } else setMsg('مقدرناش نحمّل بيانات صفحة المكان.');
+    },
+    [call, paths],
+  );
+  useCancelledRead(load);
 
   async function addItem() {
     setMsg('');
     if (form.nameAr.trim().length < 2) {
-      setMsg('اكتب اسم المنتج أو الخدمة.');
+      setMsg(lab ? 'اكتب اسم التحليل.' : 'اكتب اسم المنتج أو الخدمة.');
       return;
     }
     const price = form.price.trim() === '' ? null : Number(form.price);
@@ -102,6 +129,8 @@ export default function FacilityPagePanel({
       ...(form.categoryAr.trim() ? { categoryAr: form.categoryAr.trim() } : {}),
       ...(form.description.trim() ? { description: form.description.trim() } : {}),
       ...(price === null ? {} : { price }),
+      ...(lab && form.sampleType ? { sampleType: form.sampleType } : {}),
+      ...(lab && form.turnaroundHours.trim() !== '' ? { turnaroundHours: Number(form.turnaroundHours) } : {}),
     });
     setBusy(false);
     if (r.ok) {
@@ -326,10 +355,13 @@ export default function FacilityPagePanel({
         onChanged={(photos) => setPage((cur) => (cur ? { ...cur, photos } : cur))}
       />
 
-      <h3>المنتجات والأقسام ({page.items.length})</h3>
+      <h3>
+        {lab ? 'التحاليل والأسعار' : 'المنتجات والأقسام'} ({page.items.length})
+      </h3>
       <p className="hint">
-        صيدلية تكتب منتجاتها وأسعارها، مجمع طبي يكتب أقسامه، عيادة تكتب خدمات إضافية. علّم كل حاجة «متوفر» أو «غير متوفر» — المرضى بيشوفوا
-        الحالة على طول.
+        {lab
+          ? 'كل تحليل هنا بيظهر على صفحة المعمل باسمه وسعره ونوع العينة ومدة النتيجة، والمرضى بيطلبوها من نفس الصفحة. رتّبهم بالترتيب اللي تحب المرضى يشوفوهم بيه، وعلّم أي تحليل «متاح» أو «مش متاح».'
+          : 'صيدلية تكتب منتجاتها وأسعارها، مجمع طبي يكتب أقسامه، عيادة تكتب خدمات إضافية. علّم كل حاجة «متوفر» أو «غير متوفر» — المرضى بيشوفوا الحالة على طول.'}
       </p>
       {page.items.length ? (
         <div className="facility-admin-list">
@@ -374,6 +406,36 @@ export default function FacilityPagePanel({
                       onChange={(e) => setEdit({ ...edit, description: e.target.value })}
                     />
                   </label>
+                  {lab && (
+                    <>
+                      <label>
+                        العينة{' '}
+                        <select
+                          aria-label={`نوع عينة ${item.nameAr}`}
+                          value={edit.sampleType}
+                          onChange={(e) => setEdit({ ...edit, sampleType: e.target.value })}
+                        >
+                          <option value="">مش محدد</option>
+                          {LAB_SAMPLE_KEYS.map((key) => (
+                            <option key={key} value={key}>
+                              {LAB_SAMPLE_AR[key]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        مدة النتيجة بالساعات{' '}
+                        <input
+                          aria-label={`مدة نتيجة ${item.nameAr}`}
+                          inputMode="numeric"
+                          dir="ltr"
+                          value={edit.turnaroundHours}
+                          onChange={(e) => setEdit({ ...edit, turnaroundHours: e.target.value.replace(/[^0-9]/g, '') })}
+                          placeholder="24"
+                        />
+                      </label>
+                    </>
+                  )}
                   <div className="facility-row-actions">
                     <button
                       type="button"
@@ -389,6 +451,12 @@ export default function FacilityPagePanel({
                           categoryAr: edit.categoryAr.trim() || null,
                           description: edit.description.trim() || null,
                           price,
+                          ...(lab
+                            ? {
+                                sampleType: edit.sampleType || null,
+                                turnaroundHours: edit.turnaroundHours.trim() === '' ? null : Number(edit.turnaroundHours),
+                              }
+                            : {}),
                         });
                       }}
                     >
@@ -406,6 +474,11 @@ export default function FacilityPagePanel({
                     {item.categoryAr && <span className="result-type">{item.categoryAr}</span>}
                     <span className="facility-price">{formatPrice(item.price, item.currency)}</span>
                   </div>
+                  {lab && (
+                    <p className="hint" data-lab-test-facts>
+                      العينة: {sampleLabel(item.sampleType)} · النتيجة: {turnaroundLabel(item.turnaroundHours)}
+                    </p>
+                  )}
                   {item.description && <p className="hint">{item.description}</p>}
                   <div className="facility-row-actions">
                     <span className={`facility-badge${item.isVisible ? '' : ' off'}`}>{item.isVisible ? 'ظاهر' : 'مخفي'}</span>
@@ -420,6 +493,8 @@ export default function FacilityPagePanel({
                           categoryAr: item.categoryAr ?? '',
                           price: item.price === null ? '' : String(item.price),
                           description: item.description ?? '',
+                          sampleType: item.sampleType ?? '',
+                          turnaroundHours: item.turnaroundHours === null ? '' : String(item.turnaroundHours),
                         })
                       }
                     >
@@ -462,15 +537,19 @@ export default function FacilityPagePanel({
           ))}
         </div>
       ) : (
-        <p className="hint">لسه مفيش منتجات أو أقسام. ضيف أول واحدة تحت.</p>
+        <p className="hint">
+          {lab
+            ? 'لسه مفيش تحاليل. ضيف أول تحليل تحت — من غيره المرضى مش هيقدروا يطلبوا حاجة.'
+            : 'لسه مفيش منتجات أو أقسام. ضيف أول واحدة تحت.'}
+        </p>
       )}
       {hidden > 0 && <p className="hint">فيه {hidden} عنصر مخفي مش ظاهر للمرضى.</p>}
 
-      <h3>إضافة منتج أو قسم</h3>
+      <h3>{lab ? 'إضافة تحليل' : 'إضافة منتج أو قسم'}</h3>
       <div className="facility-add">
         <input
-          aria-label="اسم المنتج أو الخدمة"
-          placeholder="مثلا: جهاز قياس ضغط"
+          aria-label={lab ? 'اسم التحليل' : 'اسم المنتج أو الخدمة'}
+          placeholder={lab ? 'مثلا: صورة دم كاملة' : 'مثلا: جهاز قياس ضغط'}
           value={form.nameAr}
           onChange={(e) => setForm({ ...form, nameAr: e.target.value })}
         />
@@ -493,6 +572,26 @@ export default function FacilityPagePanel({
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />
+        {lab && (
+          <>
+            <select aria-label="نوع العينة" value={form.sampleType} onChange={(e) => setForm({ ...form, sampleType: e.target.value })}>
+              <option value="">نوع العينة (اختياري)</option>
+              {LAB_SAMPLE_KEYS.map((key) => (
+                <option key={key} value={key}>
+                  {LAB_SAMPLE_AR[key]}
+                </option>
+              ))}
+            </select>
+            <input
+              aria-label="مدة النتيجة بالساعات"
+              placeholder="مدة النتيجة بالساعات (اختياري) مثلا 24"
+              inputMode="numeric"
+              dir="ltr"
+              value={form.turnaroundHours}
+              onChange={(e) => setForm({ ...form, turnaroundHours: e.target.value.replace(/[^0-9]/g, '') })}
+            />
+          </>
+        )}
         <button type="button" disabled={busy} onClick={() => void addItem()}>
           إضافة
         </button>

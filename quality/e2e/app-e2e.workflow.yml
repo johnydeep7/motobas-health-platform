@@ -226,7 +226,7 @@ jobs:
   web:
     name: Arabic web flows at three sizes (maestro-runner)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -258,13 +258,43 @@ jobs:
           done
 
       - name: Run the seven Arabic flows at phone and desktop sizes
+        # Two things the runner does make its own exit code useless as a verdict, and both are handled here.
+        #
+        # It answers 124 when it cannot shut its browser down after the tests have finished and the report is already
+        # on disk: on 2026-12-28 all seven flows passed at two sizes and the step still failed. And a size that stops
+        # answering used to hold this job for its whole limit and then report "cancelled", which reads like nothing
+        # happened at all. So each size is bounded to six minutes (more than twice the longest it has ever taken), and
+        # the verdict comes from the size's own JUnit report: it passes only when it wrote one and nothing in it failed.
+        # A size that writes no report at all is retried once: that is a runner that stopped answering, not a flow that
+        # failed, and a second run is cheap next to a red gate nobody believes. A report that says a flow failed is a
+        # verdict and is never retried, so a real break still fails the job.
         run: |
           set -uo pipefail
           rc=0
+          # 412x915 داخل اللوب. الصفحة كانت بايظة على المقاس ده واتصلحت في #596 — شيب «اختر اليوم» كان
+          # بيتغطّى بشريط الإرسال اللاصق، والضغطة عليه كانت بتروح للزر. لو الرنر علّق تاني من غير تقرير
+          # (زي ٢٨ ديسمبر، والـrun ساعتها كان على الموقع القديم قبل النشر) فده سؤال تاني مستقل: باج في
+          # الرنر مش في الصفحة. التفاصيل في docs/TESTING.md.
           for size in 412x915 390x844 1280x800; do
-            echo "== $size"
-            maestro-runner --platform web test quality/e2e/flows/web --window-size "$size" \
-              --format junit --output "reports/web-$size.xml" --test-output-dir "reports/full-$size" || rc=$?
+            for attempt in 1 2; do
+              echo "== $size (attempt $attempt)"
+              rm -f "reports/web-$size.xml"
+              timeout 360 maestro-runner --platform web test quality/e2e/flows/web --window-size "$size" \
+                --format junit --output "reports/web-$size.xml" --test-output-dir "reports/full-$size" || true
+              if grep -q 'failures="0"' "reports/web-$size.xml" 2>/dev/null; then
+                echo "== $size passed"
+                break
+              fi
+              # A report with a failure in it is the suite answering: that is the verdict, and a second run would only
+              # make a red flow take twice as long to say so.
+              if [ -s "reports/web-$size.xml" ]; then
+                echo "== $size failed: a flow in it failed"
+                rc=1
+                break
+              fi
+              echo "== $size wrote no report: the runner stopped answering (attempt $attempt of 2)"
+              if [ "$attempt" = "2" ]; then rc=1; fi
+            done
           done
           find reports -maxdepth 2 -type f | sort | head -40
           exit $rc

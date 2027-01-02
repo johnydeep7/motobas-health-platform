@@ -143,7 +143,12 @@ describe('book page, after submit', () => {
     expect(screen.getByRole('button', { name: 'مشاركة بيانات الإدارة الخاصة' })).toBeInTheDocument();
     const manage = screen.getByRole('link', { name: 'افتح صفحة إدارة الحجز (لتغيير الميعاد أو الإلغاء)' });
     expect(manage).toHaveAttribute('href', '/manage-booking#r=MTB-1234567890&t=tok-abcdef');
-    expect(screen.getByRole('link', { name: 'أرسل رقم الحجز على واتساب' }).getAttribute('href')).toContain('MTB-1234567890');
+    // «شارك»: the branch has no number WhatsApp can open, so the button shares the booking number to whoever the
+    // patient chooses instead of pretending to open a chat with the clinic.
+    const share = screen.getByRole('link', { name: 'شارك رقم الحجز على واتساب' });
+    const shareHref = share.getAttribute('href') ?? '';
+    expect(shareHref.startsWith('https://wa.me/?text=')).toBe(true);
+    expect(decodeURIComponent(shareHref.split('?text=')[1])).toContain('MTB-1234567890');
     expect(screen.getByText('رسالة واتساب تحمل رقم الحجز فقط. رمز الإدارة سري ولا يُرسل فيها.')).toBeInTheDocument();
 
     const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');

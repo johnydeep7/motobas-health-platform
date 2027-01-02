@@ -60,7 +60,7 @@ describe('«الشكل والهوية» - what the owner sees', () => {
     // The ratio is measured and printed beside the colour it belongs to.
     expect(screen.getByText('4.9:1')).toBeInTheDocument();
     expect(screen.getByText('3.1:1')).toBeInTheDocument();
-    expect(call).toHaveBeenCalledWith('/manage/site-appearance');
+    expect(call).toHaveBeenCalledWith('/manage/site-appearance', 'GET', undefined, expect.any(AbortSignal));
   });
 
   it('says the colours could not be read, and offers no form to edit', async () => {

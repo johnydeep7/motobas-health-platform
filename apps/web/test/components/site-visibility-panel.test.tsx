@@ -28,7 +28,7 @@ const DATA: Record<string, unknown> = {
 
 const fake = () =>
   vi.fn(async (path: string, method?: string) => {
-    if (method) return { ok: true, status: 200, data: {} };
+    if (method && method !== 'GET') return { ok: true, status: 200, data: {} };
     return { ok: true, status: 200, data: DATA[path] ?? [] };
   });
 
@@ -36,7 +36,7 @@ describe('the visibility screen', () => {
   it('shows the four lists with how many of each are hidden', async () => {
     const call = fake();
     render(<SiteVisibilityPanel call={call} />);
-    await waitFor(() => expect(call).toHaveBeenCalledWith('/manage/directory-listings'));
+    await waitFor(() => expect(call).toHaveBeenCalledWith('/manage/directory-listings', 'GET', undefined, expect.any(AbortSignal)));
     expect(await screen.findByText(/الأماكن/)).toBeInTheDocument();
     // The doctor is not published, so the count says one is hidden.
     expect(screen.getByText(/مخفي 1/)).toBeInTheDocument();

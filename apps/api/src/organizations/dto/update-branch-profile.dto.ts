@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsInt,
   IsNumber,
   IsOptional,
@@ -13,7 +14,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { PHONE_INPUT } from '../../common/phone-input';
+import { PHONE_INPUT, PHONE_INPUT_OR_EMPTY } from '../../common/phone-input';
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** Photos and the logo are links the clinic already hosts somewhere public; nothing is uploaded or copied here. */
@@ -43,6 +44,17 @@ export class UpdateBranchProfileDto {
   photoUrls?: string[];
   @IsOptional() @IsString() @Length(2, 300) addressLine?: string | null;
   @IsOptional() @IsString() @Matches(PHONE_INPUT, { message: 'phone must be digits, spaces or + only' }) phone?: string | null;
+  /**
+   * «واتساب المكان»: the number this branch answers WhatsApp on. Empty means «use the branch's own phone when it is a
+   * mobile», which is what every branch did before the field existed; a landline here is refused by the page, not saved
+   * as a link that cannot open.
+   */
+  @IsOptional()
+  @IsString()
+  @Matches(PHONE_INPUT_OR_EMPTY, { message: 'whatsappNumber must be digits, spaces or + only, or empty' })
+  whatsappNumber?: string | null;
+  /** Whether the branch shows WhatsApp buttons at all. Off hides them everywhere the branch appears. */
+  @IsOptional() @IsBoolean() whatsappEnabled?: boolean;
   @IsOptional() @IsString() @MaxLength(500) directions?: string | null;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number | null;
   @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number | null;

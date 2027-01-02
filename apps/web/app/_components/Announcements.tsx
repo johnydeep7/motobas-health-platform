@@ -17,6 +17,16 @@ import { INSTALL_PROMPT_EVENT, isInstallOfferVisible } from '../_lib/prompts';
  */
 const PUBLIC_ONLY = ['/admin', '/staff'];
 
+/**
+ * A strip over the content is friction in the middle of a task, so the booking form does not get one.
+ *
+ * Measured on 2026-12-28 at 412x915, on /book as a first-time visitor opens it: the app-install bar above the page pushed
+ * the day picker down to 845-897, while the sticky «أرسل طلب الحجز» bar starts at 827. The chips sat behind the submit
+ * button, and a tap on a day hit the button instead of the day. With the bar gone the same chips sit at 782-834, clear of
+ * it. The flow is two screens: the visitor meets the bar again on the page they came from.
+ */
+const NO_BAR = ['/book'];
+
 export default function Announcements() {
   const [items, setItems] = useState<Announcement[]>([]);
   const [closed, setClosed] = useState<string[]>([]);
@@ -33,8 +43,11 @@ export default function Announcements() {
   }, []);
 
   useEffect(() => {
-    // The owner's own panel and the staff pages are not the audience for a public announcement.
-    if (PUBLIC_ONLY.some((path) => window.location.pathname === path || window.location.pathname.startsWith(`${path}/`))) return;
+    // The owner's own panel and the staff pages are not the audience for a public announcement, and a page in the
+    // middle of a task keeps its screen to itself.
+    const here = window.location.pathname;
+    const under = (base: string) => here === base || here.startsWith(`${base}/`);
+    if (PUBLIC_ONLY.some(under) || NO_BAR.some(under)) return;
     let live = true;
     const gone = dismissedAnnouncementIds();
     void fetchLiveAnnouncements('web').then((list) => {

@@ -30,9 +30,16 @@ import { arabicDateTime } from '../_lib/digits';
 import { doctorName } from '../_lib/names';
 import DateField from '../_components/DateField';
 import QueueCodePanel from '../_components/QueueCodePanel';
+import WaitlistPanel from '../_components/WaitlistPanel';
 import QueueDeskPanel from '../_components/QueueDeskPanel';
 import ClinicModulesPanel from '../_components/ClinicModulesPanel';
+import ClinicWhatsappPanel from '../_components/ClinicWhatsappPanel';
+import { useWhatsappTemplates } from '../_lib/whatsapp-client';
+import ClinicPhoneNav from '../_components/ClinicPhoneNav';
+import LabOrdersPanel from '../_components/LabOrdersPanel';
 import { staffPageTitle } from './page-title';
+import { checkSession } from '../_lib/session-check';
+import { useConfirm } from '../_lib/use-confirm';
 
 type Membership = {
   organizationId: string;
@@ -56,6 +63,10 @@ type Booking = {
   branchServiceId: string;
   doctorId?: string | null;
   doctorName?: string | null;
+  // The server stamps every booking with its creation time; the list falls back to it when a booking has no slot yet.
+  createdAt?: string;
+  // Filled in by the desk itself on «كل الفروع»: the branch a row came from, since the list holds several at once.
+  branchName?: string;
 };
 type BranchDoctor = { id: string; fullName: string; specialties: string[] };
 type Slot = {
@@ -90,10 +101,34 @@ const ROLE_AR: Record<string, string> = { OWNER: 'المالك', MANAGER: 'ال�
 /**
  * Where a facility account starts. A clinic starts on its day; a place that sells products rather than takes
  * appointments (a pharmacy, an optics shop) has no day to open, so it starts on its page, where its catalogue lives.
+ * A laboratory starts on its incoming requests: its work is a request that has to be answered, and a lab that lands
+ * anywhere else has to go looking for the reason it signed in.
  */
-function landingView(type: string | undefined): 'today' | 'facility' {
+function landingView(type: string | undefined): 'today' | 'facility' | 'labInbox' {
+  if (type === 'LABORATORY') return 'labInbox';
   return facilityShape(type) === 'PRODUCTS' ? 'facility' : 'today';
 }
+
+/**
+ * The screens a laboratory does not have. A lab takes no appointments, holds no clinic day, keeps no visit note and
+ * has no patient report, so a lab account that opens one of these is shown its own queue instead of an empty screen
+ * that reads as «no patients yet». The list is by exception on purpose: a screen added to the panel later belongs to
+ * the clinic until someone says otherwise, and the lab never inherits a screen it was not given.
+ */
+const CLINIC_ONLY_VIEWS = [
+  'today',
+  'list',
+  'reports',
+  'patientReports',
+  'reportSettings',
+  'phone',
+  'services',
+  'schedule',
+  'queue',
+  'modules',
+  'clinicHome',
+  'payments',
+];
 
 function scopeLabel(
   m: { organization: { name: string }; role: string; branchId: string | null; branchName?: string | null },
@@ -175,18 +210,49 @@ function PasswordPanel({
   );
 }
 
+/**
+ * The longest the desk waits on the API before the screen stops waiting for it.
+ *
+ * A cold API or a dropped connection used to leave «لحظة، بنشوف لو إنت داخل بالفعل...» on the login screen for ever: the
+ * session was created on the server, the reply never arrived, and the form looked dead until the page was reloaded. Six
+ * seconds is longer than a normal answer and shorter than a person's patience: whatever has not answered by then is
+ * treated as «no answer», so the form opens and the next attempt can be made.
+ */
+const API_WAIT_MS = 6000;
+const withinWait = <T,>(work: Promise<T>): Promise<T> =>
+  Promise.race([work, new Promise<T>((_, reject) => setTimeout(() => reject(new Error('api-timeout')), API_WAIT_MS))]);
+
 export default function StaffPage() {
   const [checking, setChecking] = useState(true);
+  const { confirm, dialog } = useConfirm();
   // The platform decides whether the desk may write «تاريخ الميلاد» و«النوع»; the server refuses it either way.
   const [factsOpen, setFactsOpen] = useState(false);
+  // «تذكير المتابعة»: the platform switch. The clinic's own switch is the server's answer when the panel asks.
+  const [followUpsOpen, setFollowUpsOpen] = useState(false);
+  // «مرفقات الزيارة»: the platform switch. The clinic's own switch is the server's answer when the panel asks.
+  const [attachmentsOpen, setAttachmentsOpen] = useState(false);
+  const [patientCodesOpen, setPatientCodesOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
     void fetch(`${apiBase}/public/features`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean } } | null) => {
-        if (alive) setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
-      })
+      .then(
+        (
+          d: {
+            switches?: { VISIT_BIRTH_FACTS?: boolean; VISIT_FOLLOW_UP?: boolean; VISIT_ATTACHMENTS?: boolean; PATIENT_ACCOUNT?: boolean };
+          } | null,
+        ) => {
+          if (alive) {
+            setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
+            setFollowUpsOpen(d?.switches?.VISIT_FOLLOW_UP === true);
+            setAttachmentsOpen(d?.switches?.VISIT_ATTACHMENTS === true);
+            // «كود للمريض» writes a code the patient signs in with: with the platform's patient accounts closed the call
+            // is refused every time, so the desk is not offered the button at all.
+            setPatientCodesOpen(d?.switches?.PATIENT_ACCOUNT === true);
+          }
+        },
+      )
       .catch(() => {});
     return () => {
       alive = false;
@@ -201,6 +267,9 @@ export default function StaffPage() {
   const [unlinked, setUnlinked] = useState(false);
   const [scope, setScope] = useState('');
   const [bookings, setBookings] = useState<Booking[]>([]);
+  // The list has no data on its first render, which used to draw «مفيش حجوزات لسه» for a moment before the bookings
+  // landed. This flag lets the list show the shape of what is coming instead of an answer that is not true yet.
+  const [bookingsLoading, setBookingsLoading] = useState(false);
   // The doctors who work in the branch on screen: the list reception hands a visit to.
   const [doctors, setDoctors] = useState<BranchDoctor[]>([]);
   const [status, setStatus] = useState('');
@@ -215,6 +284,8 @@ export default function StaffPage() {
     return () => mq.removeEventListener('change', sync);
   }, []);
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
+  // «واتساب»: the four messages the desk sends, read once for the panel.
+  const whatsappTemplates = useWhatsappTemplates();
   const [view, setView] = useState<
     | 'today'
     | 'list'
@@ -228,8 +299,13 @@ export default function StaffPage() {
     | 'services'
     | 'profile'
     | 'facility'
+    | 'whatsapp'
     | 'queue'
     | 'modules'
+    | 'clinicHome'
+    | 'labInbox'
+    | 'labWorking'
+    | 'labReady'
     | 'password'
   >('today');
   // True while the account is running on a password the platform admin set: the panel asks for its own password.
@@ -237,11 +313,16 @@ export default function StaffPage() {
   // On a phone the menu shows only the group the desk is working in, and «كل الأدوات» opens the rest. The first screen
   // then belongs to the first booking, not to sixteen buttons; nothing is removed, it is one tap away.
   const [allTools, setAllTools] = useState(false);
+  // The bell's own unread count, handed up so the phone's bookings tab can carry the same number the bell does.
+  const [unread, setUnread] = useState(0);
   useEffect(() => {
     // Choosing a screen closes «كل الأدوات»: the next look at the menu is the group the desk is now in.
     setAllTools(false);
   }, [view]);
-  const navGroupOf: Record<string, 'day' | 'reports' | 'clinic' | 'voice' | 'account'> = {
+  const navGroupOf: Record<string, 'day' | 'reports' | 'clinic' | 'voice' | 'account' | 'lab'> = {
+    labInbox: 'lab',
+    labWorking: 'lab',
+    labReady: 'lab',
     today: 'day',
     list: 'day',
     phone: 'day',
@@ -254,6 +335,7 @@ export default function StaffPage() {
     facility: 'clinic',
     queue: 'clinic',
     modules: 'clinic',
+    clinicHome: 'clinic',
     reviews: 'voice',
     payments: 'account',
     password: 'account',
@@ -266,18 +348,64 @@ export default function StaffPage() {
   const [focusBooking, setFocusBooking] = useState('');
   const [branches, setBranches] = useState<{ id: string; name: string; organizationId: string }[]>([]);
   const [panelBranch, setPanelBranch] = useState('');
+  // «المعمل»: the place's kind, kept where the first read can see it. A laboratory has no bookings, and asking for them
+  // is what put «مقدرناش نحمّل الحجوزات» on a lab's own screen — the API refused, and the panel read the refusal as a
+  // broken day rather than as a request it should never have made.
+  const membershipsRef = useRef<Membership[] | null>(null);
+  membershipsRef.current = memberships;
 
   const load = useCallback(async (s: string, st: string) => {
     const [org, branch] = s.split('|');
     if (!org || !branch) return;
-    if (branch === 'ALL') {
+    // A laboratory keeps no day and no bookings, so it is not asked for them. The three queues load from the lab panel
+    // itself, and the request that used to go out here came back refused on every visit.
+    const placeIsLab = membershipsRef.current?.find((m) => m.organizationId === org)?.organization.type === 'LABORATORY';
+    if (placeIsLab) {
       setBookings([]);
-      if (!pwPromptRef.current) setView('reports');
+      setDoctors([]);
+      setBookingsLoading(false);
       return;
     }
+    if (branch === 'ALL') {
+      // «كل الفروع»: this membership covers the whole clinic, so the desk's day is every branch's bookings together.
+      // The API already treats a membership with no branch as covering every branch of its clinic (listForStaff), so
+      // this is a fan-out over the branches the place has, merged in the order the desk reads them.
+      setBookingsLoading(true);
+      const o = await api(`/organizations/${org}`);
+      const list = o.ok ? (o.data as { branches: { id: string; name: string }[] }).branches : [];
+      if (!list.length) {
+        // A clinic with no branch yet has no bookings to fan out over: the clinic-wide screens are what it has, which
+        // is where this choice has always landed.
+        setBookings([]);
+        if (!pwPromptRef.current) setView('reports');
+        return;
+      }
+      // A few at a time, not all at once: this is the first request a page makes, the database sleeps between
+      // visitors, and ten branches fired together would make the desk's first paint the slowest one of the day.
+      const perBranch: Booking[][] = [];
+      for (let i = 0; i < list.length; i += 5) {
+        const chunk = list.slice(i, i + 5);
+        perBranch.push(
+          ...(await Promise.all(
+            chunk.map(async (b) => {
+              const r = await api(`/bookings/organizations/${org}/branches/${b.id}${st ? `?status=${st}` : ''}`);
+              if (!r.ok) return [];
+              return (r.data as { bookings: Booking[] }).bookings.map((row) => ({ ...row, branchName: b.name }));
+            }),
+          )),
+        );
+      }
+      const when = (row: Booking) => row.confirmedStartAt ?? row.preferredStartAt ?? row.createdAt ?? '';
+      setBookings(perBranch.flat().sort((a, b) => when(a).localeCompare(when(b))));
+      setBookingsLoading(false);
+      setDoctors([]);
+      return;
+    }
+    setBookingsLoading(true);
     const r = await api(`/bookings/organizations/${org}/branches/${branch}${st ? `?status=${st}` : ''}`);
     if (r.ok) setBookings((r.data as { bookings: Booking[] }).bookings);
     else setMsg('مقدرناش نحمّل الحجوزات.');
+    setBookingsLoading(false);
     const d = await api(`/organizations/${org}/branches/${branch}/doctors`);
     if (d.ok) setDoctors(d.data as BranchDoctor[]);
   }, []);
@@ -290,7 +418,12 @@ export default function StaffPage() {
         setPwPrompt(true);
         setView('password');
       }
-      const ms = user.memberships.filter((m) => m.branchId || ['OWNER', 'MANAGER'].includes(m.role));
+      // Every membership the API gave back is a place this person works: one bound to a branch, or one bound to
+      // the clinic as a whole. A clinic-wide membership is «all the branches», not a broken account — the branch
+      // lookup below turns it into the clinic's branches and lands on the first of them, exactly as it already did
+      // for an owner or a manager. Dropping it here is what told a receptionist who works across the clinic that
+      // their account was not linked to any place.
+      const ms = user.memberships;
       // A doctor's own page is the doctor's screen: his day, his patients and his numbers, not the desk's booking list.
       if (ms.length > 0 && ms.every((m) => m.role === 'DOCTOR')) {
         try {
@@ -300,6 +433,9 @@ export default function StaffPage() {
           /* a renderer without navigation still shows the list */
         }
       }
+      // The first read runs below, in this same turn: it has to see the memberships that were just set, or it asks for
+      // a laboratory's bookings before the panel knows the place is a laboratory.
+      membershipsRef.current = ms;
       setMemberships(ms);
       // No branch and no facility to run. Everything below needs a branch, so the panel says the one true thing here
       // instead of rendering an empty list or a request that fails and asks the owner to try again.
@@ -310,6 +446,9 @@ export default function StaffPage() {
       setUnlinked(false);
       const start = `${ms[0].organizationId}|${ms[0].branchId ?? 'ALL'}`;
       setScope(start);
+      // A laboratory opens on its incoming queue, set here and not in an effect after the first paint: until the screen
+      // is chosen, the panel below renders the clinic's day and asks for bookings that a laboratory does not have.
+      if (!pwPromptRef.current && ms[0]?.organization.type === 'LABORATORY') setView('labInbox');
       void load(start, '');
       // A membership with no branch is the whole clinic, not a broken account. Owners and managers of a whole
       // clinic also get one entry per branch, so they can run schedules, phone bookings and services there.
@@ -327,10 +466,28 @@ export default function StaffPage() {
           }
         }
         setBranches(list);
-        if (!extra.length) return;
+        if (!extra.length) {
+          // Nothing to open: the clinic has no branch at all. An owner or a manager still reaches the desk through the
+          // clinic itself, which is what the payment and report panels hang off. A receptionist whose only membership
+          // is the whole clinic has no branch to land on, and that is the case that really is an unlinked account.
+          const reachesClinic = ms.some((m) => m.branchId || ['OWNER', 'MANAGER'].includes(m.role));
+          if (!reachesClinic) setUnlinked(true);
+          return;
+        }
         setMemberships([...ms, ...extra]);
         setPanelBranch((cur) => cur || extra[0].branchId || '');
         if (start.endsWith('|ALL')) {
+          // Reception and the doctor work the whole clinic when their membership names no branch: they stay on
+          // «كل الفروع» and the day screen shows every branch's bookings. Owners and managers keep landing on the
+          // first branch, because services, hours and the clinic page belong to one.
+          const deskSeesEveryBranch = ms.some((m) => !m.branchId && ['RECEPTION', 'DOCTOR'].includes(m.role));
+          if (deskSeesEveryBranch) {
+            setStatus('');
+            // The desk's list is the screen that can hold several branches' rows: the day panels below belong to one
+            // branch and stay closed while the scope covers them all.
+            if (!pwPromptRef.current) setView('list');
+            return;
+          }
           const landed = `${start.split('|')[0]}|${extra[0].branchId}`;
           setScope((cur) => (cur === start ? landed : cur));
           setStatus('');
@@ -390,22 +547,27 @@ export default function StaffPage() {
   }, [focusBooking, bookings]);
 
   // Reload or reopen the page: pick the session up again instead of asking for the password.
+  //
+  // The check runs under a deadline (see _lib/session-check): a request that never answers must not leave a person on
+  // «لحظة، بنشوف لو إنت داخل بالفعل...» for ever, so at the deadline the door opens and the form is usable. A late
+  // answer still signs them in — the deadline ends the waiting, not the session.
   useEffect(() => {
     let alive = true;
-    void (async () => {
-      try {
-        const r = await api('/auth/me');
-        if (alive && r.ok) {
-          setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
-          enter((r.data as { user: { memberships: Membership[] } }).user);
-        }
-      } catch {
-        /* not signed in */
-      }
-      if (alive) setChecking(false);
-    })();
+
+    const stop = checkSession(api('/auth/me'), {
+      onAnswer: (r) => {
+        if (!alive || !r.ok) return;
+        setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
+        enter((r.data as { user: { memberships: Membership[] } }).user);
+      },
+      onSettled: () => {
+        if (alive) setChecking(false);
+      },
+    });
+
     return () => {
       alive = false;
+      stop();
     };
   }, [enter]);
 
@@ -413,20 +575,23 @@ export default function StaffPage() {
     setMsg('');
     let r: Awaited<ReturnType<typeof api>>;
     try {
-      r = await api('/auth/login', 'POST', { identifier, password });
+      r = await withinWait(api('/auth/login', 'POST', { identifier, password }));
     } catch {
       return { ok: false, status: 0, networkError: true };
     }
+    const data = r.data as { csrfToken?: string; user?: { memberships: Membership[] }; totpChallenge?: string } | null;
     if (!r.ok) return { ok: false, status: r.status };
-    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
-    enter((r.data as { user: { memberships: Membership[] } }).user);
+    // The password was accepted and the account wants a code. This door has no code step (the staff API has no second
+    // factor at all), so the challenge is handed back instead of being dropped: the form says so out loud rather than
+    // swallowing the answer and looking like a button that did nothing.
+    if (data?.totpChallenge) return { ok: false, status: r.status, totpChallenge: data.totpChallenge };
+    setCsrfToken(data?.csrfToken ?? '');
+    enter(data!.user!);
     return { ok: true, status: r.status };
   }
   async function act(b: Booking, action: 'cancel' | 'reissue-token' | 'complete' | 'no-show') {
     const [org, branch] = scope.split('|');
     setMsg('');
-    if (action === 'cancel' && !window.confirm(`إلغاء الحجز ${b.publicReference}؟`)) return;
-    if (action === 'no-show' && !window.confirm(`تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`)) return;
     const r = await api(`/bookings/organizations/${org}/branches/${branch}/${b.id}/${action}`, 'POST');
     if (!r.ok) {
       // The same two rules the day screen reports: closing a visit more than an hour early, or closing one that is no
@@ -498,11 +663,30 @@ export default function StaffPage() {
   // A place that sells products does not book slots: its own tab is the catalogue, and the services tab is the
   // appointment-based side it may or may not use.
   const servicesTabWord = facilityShape(placeType) === 'PRODUCTS' ? 'خدمات بمواعيد' : 'الخدمات والأسعار';
+  // Patient reports are a clinic's work: a pharmacy or a lab opens the tab and the API refuses it, which reads as a
+  // broken screen. The place that sells products or runs tests is not offered it.
+  const patientReportsHere = !['PRODUCTS', 'TESTS'].includes(facilityShape(placeType));
+  // «المعمل»: the place's kind decides the screens, and the role decides how much of them. A lab's owner and manager
+  // also edit the catalogue and the page; the lab's own role works the queues and reads the catalogue. Neither sees a
+  // patient report or a visit note — the API refuses them, so the panel does not offer them.
+  const isLab = placeType === 'LABORATORY';
+  const orgRole = memberships?.find((m) => m.organizationId === scope.split('|')[0] && !m.branchId)?.role ?? currentScope?.role;
+  const canWorkLab = !!memberships?.some(
+    (m) => m.organizationId === scope.split('|')[0] && ['OWNER', 'MANAGER', 'LABORATORY'].includes(m.role),
+  );
+  const [labCounts, setLabCounts] = useState<Record<string, number>>({ REQUESTED: 0, IN_PROGRESS: 0, READY: 0 });
   // The title names the screen you are on. It used to read «الحجوزات» over every screen, including a pharmacy's
   // products page, which is the same kind of untrue label as an empty list on an unlinked account.
   // The heading lives in its own function: a missing case here used to put the password screen's title over the
   // report switches, the door code and the patient reviews, and the switch there now fails the build instead.
   const pageTitle = staffPageTitle(view, { place: placeWord, services: servicesTabWord });
+  // The one rule that keeps a laboratory out of a clinic's screens: whatever landed it there — an old link, the reports
+  // fallback for a place with no branch, a scope switch — it is put back on its own queue instead of being shown an
+  // empty day it has no use for.
+  useEffect(() => {
+    if (!isLab) return;
+    if (CLINIC_ONLY_VIEWS.includes(view)) setView('labInbox');
+  }, [isLab, view]);
   // One read, once the account is open: the name of the package behind each place this person belongs to.
   useEffect(() => {
     if (!memberships || !memberships.length) return;
@@ -529,7 +713,10 @@ export default function StaffPage() {
     };
   }, [memberships]);
 
-  const api3 = useCallback((path: string, method?: string, body?: unknown) => api(path, method, body), []);
+  const api3 = useCallback(
+    (path: string, method?: string, body?: unknown, signal?: AbortSignal) => api(path, method, body, undefined, signal),
+    [],
+  );
   const clinicWide = scope.endsWith('|ALL');
   const canBook = !!memberships?.some(
     (m) => m.organizationId === scope.split('|')[0] && ['OWNER', 'MANAGER', 'RECEPTION'].includes(m.role),
@@ -537,7 +724,7 @@ export default function StaffPage() {
   const canManage = !!memberships?.some((m) => m.organizationId === scope.split('|')[0] && ['OWNER', 'MANAGER'].includes(m.role));
   // Services, hours, the clinic page and phone bookings belong to a branch. A clinic-wide member picks which branch here.
   const orgBranches = branches.filter((b) => b.organizationId === scope.split('|')[0]);
-  const branchPanel = ['services', 'schedule', 'profile', 'facility', 'phone'].includes(view);
+  const branchPanel = ['services', 'schedule', 'profile', 'facility', 'phone', 'labInbox', 'labWorking', 'labReady'].includes(view);
   const panelBranchId = clinicWide ? panelBranch : scope.split('|')[1];
   // The code at the door belongs to a real branch: on the clinic-wide scope the first branch of the place is the one
   // whose door the code goes on, and a place with no branch yet gets no code.
@@ -545,7 +732,15 @@ export default function StaffPage() {
   function pickScope(value: string) {
     setScope(value);
     const [org, branch] = value.split('|');
-    if (branch === 'ALL') setPanelBranch(branches.find((b) => b.organizationId === org)?.id ?? '');
+    if (branch === 'ALL') {
+      setPanelBranch(branches.find((b) => b.organizationId === org)?.id ?? '');
+      // The desk that works every branch reads the bookings list; an owner or a manager picking the whole clinic is
+      // after the clinic-wide reports, which is where this choice has always landed them.
+      const deskCoversEveryBranch = !!memberships?.some(
+        (m) => m.organizationId === org && !m.branchId && ['RECEPTION', 'DOCTOR'].includes(m.role),
+      );
+      setView(deskCoversEveryBranch ? 'list' : 'reports');
+    }
     void load(value, status);
   }
   async function logout() {
@@ -562,9 +757,11 @@ export default function StaffPage() {
   }
 
   return (
-    <main className="shell manage-page">
+    <main className="shell manage-page staff-page">
       <SiteHeader nav="none" cta={false}>
-        {memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}
+        {memberships && (
+          <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} onUnreadChange={setUnread} />
+        )}
       </SiteHeader>
       {!memberships ? (
         <LoginForm
@@ -616,25 +813,30 @@ export default function StaffPage() {
         </section>
       ) : (
         <section className="results-head page-head">
-          <h1>{pageTitle}</h1>
-          {packageNames[scope.split('|')[0]] && (
-            <p className="note" data-package-line>
-              أنت على باقة {packageNames[scope.split('|')[0]]}.
-            </p>
-          )}
-          <div className="scope-row">
-            <select
-              value={scope}
-              onChange={(e) => pickScope(e.target.value)}
-              title={memberships.map((m) => `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})`).join(' / ')}
-            >
-              {memberships.map((m) => (
-                <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>
-                  {scopeLabel(m, narrow)}
-                </option>
-              ))}
-            </select>
-            {narrow && currentScope && <p className="scope-branch">{currentScope.branchName || 'كل الفروع'}</p>}
+          {/* The title, the plan line and the branch picker are the first row of the same column the cards sit in, so
+              they share one wrapper and one width: on a desk screen that column is centred against the list, and a
+              title left at the page's own width would start somewhere else than the cards under it. */}
+          <div className="staff-head">
+            <h1>{pageTitle}</h1>
+            {packageNames[scope.split('|')[0]] && (
+              <p className="note" data-package-line>
+                أنت على باقة {packageNames[scope.split('|')[0]]}.
+              </p>
+            )}
+            <div className="scope-row">
+              <select
+                value={scope}
+                onChange={(e) => pickScope(e.target.value)}
+                title={memberships.map((m) => `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})`).join(' / ')}
+              >
+                {memberships.map((m) => (
+                  <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>
+                    {scopeLabel(m, narrow)}
+                  </option>
+                ))}
+              </select>
+              {narrow && currentScope && <p className="scope-branch">{currentScope.branchName || 'كل الفروع'}</p>}
+            </div>
           </div>
           {/* One screen, five jobs. The desk's day, its reports, the clinic's own settings, how it looks to a patient
               outside, and the account: the same grouping the admin panel uses, so a person who runs one of them is not
@@ -645,48 +847,124 @@ export default function StaffPage() {
               <button type="button" className="staff-nav-toggle" aria-expanded={allTools} onClick={() => setAllTools((open) => !open)}>
                 {allTools ? 'أقل الأدوات' : 'كل الأدوات'}
               </button>
-              <div className="staff-nav-group is-active">
-                <h3>النهاردة</h3>
-                <div className="chips">
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-pressed={view === 'today'}
-                    onClick={() => {
-                      setView('today');
-                      setMsg('');
-                    }}
-                  >
-                    مواعيد النهاردة
-                  </button>
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-pressed={view === 'list'}
-                    onClick={() => {
-                      setView('list');
-                      setMsg('');
-                    }}
-                  >
-                    كل الحجوزات
-                  </button>
-                  {canBook && (
+              {/* «المعمل»: three queues and the catalogue. The work is a request that moves from one list to the next,
+                  so the groups the clinic reads are not drawn at all — a lab offered «مواعيد النهاردة» is being told to
+                  look for something it does not have. */}
+              {isLab && (
+                <div className="staff-nav-group is-active">
+                  <h3>المعمل</h3>
+                  <div className="chips">
                     <button
                       type="button"
                       className="chip"
-                      aria-pressed={view === 'phone'}
-                      onClick={() => setView(view === 'phone' ? 'list' : 'phone')}
+                      aria-pressed={view === 'labInbox'}
+                      onClick={() => {
+                        setView('labInbox');
+                        setMsg('');
+                      }}
                     >
-                      حجز بالتليفون
+                      طلبات واردة
+                      {labCounts.REQUESTED ? ` (${labCounts.REQUESTED})` : ''}
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'labWorking'}
+                      onClick={() => {
+                        setView('labWorking');
+                        setMsg('');
+                      }}
+                    >
+                      شغال عليها
+                      {labCounts.IN_PROGRESS ? ` (${labCounts.IN_PROGRESS})` : ''}
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'labReady'}
+                      onClick={() => {
+                        setView('labReady');
+                        setMsg('');
+                      }}
+                    >
+                      جاهزة للتسليم
+                      {labCounts.READY ? ` (${labCounts.READY})` : ''}
+                    </button>
+                    {canManage && (
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'facility'}
+                        onClick={() => setView(view === 'facility' ? 'labInbox' : 'facility')}
+                      >
+                        التحاليل والأسعار
+                      </button>
+                    )}
+                    {canManage && (
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'profile'}
+                        onClick={() => setView(view === 'profile' ? 'labInbox' : 'profile')}
+                      >
+                        بيانات المعمل
+                      </button>
+                    )}
+                  </div>
+                  <p className="staff-nav-note">
+                    «طلبات واردة» طلبات جديدة محتاجة تتدخل الشغل. «شغال عليها» العينات اللي النتيجة لسه. «جاهزة للتسليم» نتائج مستنية
+                    صاحبها. {canManage ? '«التحاليل والأسعار» كتالوج المعمل وصفحته.' : ''}
+                  </p>
                 </div>
-                <p className="staff-nav-note">
-                  «مواعيد النهاردة» طابور اليوم. «كل الحجوزات» بحث بالتاريخ والحالة. «حجز بالتليفون» لمريض بيتصل.
-                </p>
-              </div>
+              )}
 
-              {canManage && (
+              {/* A laboratory has no day and no bookings, so this group is not drawn for it. `hidden` was not enough:
+                  the panel's own stylesheet shows every group while «كل الأدوات» is open, so the attribute lost and a
+                  lab read «مواعيد النهاردة» and «كل الحجوزات» under its queues. */}
+              {!isLab && (
+                <div className="staff-nav-group is-active">
+                  <h3>النهاردة</h3>
+                  <div className="chips">
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'today'}
+                      onClick={() => {
+                        setView('today');
+                        setMsg('');
+                      }}
+                    >
+                      مواعيد النهاردة
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'list'}
+                      onClick={() => {
+                        setView('list');
+                        setMsg('');
+                      }}
+                    >
+                      كل الحجوزات
+                    </button>
+                    {canBook && (
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'phone'}
+                        onClick={() => setView(view === 'phone' ? 'list' : 'phone')}
+                      >
+                        حجز بالتليفون
+                      </button>
+                    )}
+                  </div>
+                  <p className="staff-nav-note">
+                    «مواعيد النهاردة» طابور اليوم. «كل الحجوزات» بحث بالتاريخ والحالة. «حجز بالتليفون» لمريض بيتصل.
+                  </p>
+                </div>
+              )}
+
+              {canManage && !isLab && (
                 <div className={activeGroup === 'reports' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
                   <h3>التقارير</h3>
                   <div className="chips">
@@ -698,14 +976,16 @@ export default function StaffPage() {
                     >
                       التقارير والإحصائيات
                     </button>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={view === 'patientReports'}
-                      onClick={() => setView(view === 'patientReports' ? 'list' : 'patientReports')}
-                    >
-                      تقارير المرضى
-                    </button>
+                    {patientReportsHere && (
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-pressed={view === 'patientReports'}
+                        onClick={() => setView(view === 'patientReports' ? 'list' : 'patientReports')}
+                      >
+                        تقارير المرضى
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="chip"
@@ -718,7 +998,7 @@ export default function StaffPage() {
                 </div>
               )}
 
-              {canManage && (
+              {canManage && !isLab && (
                 <div className={activeGroup === 'clinic' ? 'staff-nav-group is-active' : 'staff-nav-group'}>
                   <h3>العيادة</h3>
                   <div className="chips">
@@ -753,6 +1033,14 @@ export default function StaffPage() {
                       onClick={() => setView(view === 'facility' ? 'list' : 'facility')}
                     >
                       صفحة المكان
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={view === 'whatsapp'}
+                      onClick={() => setView(view === 'whatsapp' ? 'list' : 'whatsapp')}
+                    >
+                      واتساب
                     </button>
                     <button
                       type="button"
@@ -801,7 +1089,7 @@ export default function StaffPage() {
                       فريق العمل
                     </a>
                   )}
-                  {isOwner && (
+                  {isOwner && !isLab && (
                     <button
                       type="button"
                       className="chip"
@@ -906,14 +1194,35 @@ export default function StaffPage() {
                     المكان ملوش فروع لسه. لازم يبقى فيه فرع قبل ما تنشر خدمات أو مواعيد. اطلب من إدارة ميعاد تضيف فرع.
                   </p>
                 ))}
-              {view === 'today' && panelBranchId && !clinicWide ? (
+              {!isLab && view === 'today' && panelBranchId && !clinicWide ? (
                 <TodayPanel
                   call={api3}
                   organizationId={scope.split('|')[0]}
                   branchId={panelBranchId}
                   canConfirm={canBook}
                   factsOpen={factsOpen}
+                  followUpsOpen={followUpsOpen}
+                  attachmentsOpen={attachmentsOpen}
+                  patientCodesOpen={patientCodesOpen}
                   clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''}
+                  whatsapp={whatsappTemplates}
+                  onChanged={() => void load(scope, status)}
+                />
+              ) : null}
+              {(view === 'labInbox' || view === 'labWorking' || view === 'labReady') && canWorkLab && panelBranchId ? (
+                <LabOrdersPanel
+                  call={api3}
+                  organizationId={scope.split('|')[0]}
+                  branchId={panelBranchId}
+                  queue={view === 'labInbox' ? 'REQUESTED' : view === 'labWorking' ? 'IN_PROGRESS' : 'READY'}
+                  onCounts={setLabCounts}
+                />
+              ) : null}
+              {!isLab && view === 'today' && panelBranchId && !clinicWide ? (
+                <WaitlistPanel
+                  call={api3}
+                  organizationId={scope.split('|')[0]}
+                  branchId={panelBranchId}
                   onChanged={() => void load(scope, status)}
                 />
               ) : null}
@@ -936,8 +1245,17 @@ export default function StaffPage() {
               {view === 'profile' && canManage && panelBranchId ? (
                 <ClinicProfilePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} />
               ) : null}
+              {view === 'whatsapp' && canManage && panelBranchId ? (
+                <ClinicWhatsappPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} />
+              ) : null}
               {view === 'facility' && canManage && panelBranchId ? (
-                <FacilityPagePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
+                <FacilityPagePanel
+                  call={api3}
+                  organizationId={scope.split('|')[0]}
+                  branchId={panelBranchId}
+                  lab={isLab}
+                  title={isLab ? 'التحاليل والأسعار وصفحة المعمل' : undefined}
+                />
               ) : null}
               {view === 'payments' && isOwner ? <PaymentsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
               {view === 'reviews' && canManage ? <ClinicReviewsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
@@ -971,7 +1289,7 @@ export default function StaffPage() {
                   <QueueCodePanel branchId={queueBranchId} />
                 </>
               ) : null}
-              {view === 'patientReports' && canManage ? (
+              {view === 'patientReports' && canManage && patientReportsHere ? (
                 <PatientReportsPanel
                   load={api2}
                   base={
@@ -1011,7 +1329,17 @@ export default function StaffPage() {
               ) : null}
               {view === 'list' && (
                 <div className="results-list bookings-list">
-                  {bookings.length ? (
+                  {bookingsLoading && bookings.length === 0 ? (
+                    <div aria-busy="true" role="status" aria-label="جاري تحميل الحجوزات" data-skeleton="staff-bookings">
+                      {[0, 1, 2].map((i) => (
+                        <article className="card booking-card" key={i}>
+                          <span className="skeleton-line is-mid" />
+                          <span className="skeleton-line is-short" style={{ marginTop: 10 }} />
+                          <span className="skeleton-line" style={{ marginTop: 6 }} />
+                        </article>
+                      ))}
+                    </div>
+                  ) : bookings.length ? (
                     bookings.map((b) => (
                       <article
                         className={`card booking-card${focusBooking === b.id ? ' result-card-focus' : ''}`}
@@ -1043,6 +1371,13 @@ export default function StaffPage() {
                                 : ''}
                           </p>
                           <p className="note">الدكتور: {b.doctorName ? `د. ${doctorName(b.doctorName)}` : 'لسه مش محدد'}</p>
+                          {/* On «كل الفروع» the rows of several branches sit in one list: the branch is what tells
+                              them apart. A membership bound to one branch never draws this line. */}
+                          {b.branchName && (
+                            <p className="note" data-booking-branch>
+                              الفرع: {b.branchName}
+                            </p>
+                          )}
                         </div>
                         {canBook && ['PENDING', 'CONFIRMED'].includes(b.status) && doctors.length > 0 && (
                           <div className="inline-actions">
@@ -1086,15 +1421,51 @@ export default function StaffPage() {
                             </button>
                             {b.status === 'CONFIRMED' && (
                               <>
-                                <button type="button" onClick={() => void act(b, 'complete')}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    confirm({
+                                      title: `تأكيد إن زيارة ${b.patientNameSnapshot} خلصت؟`,
+                                      description: 'الزيارة هتتقفل وتنزل في تقارير العيادة، ومش هترجع مفتوحة تاني.',
+                                      confirmLabel: 'أيوة، خلصت',
+                                      cancelLabel: 'سيبها',
+                                      onConfirm: () => act(b, 'complete'),
+                                    })
+                                  }
+                                >
                                   خلصت
                                 </button>
-                                <button type="button" onClick={() => void act(b, 'no-show')}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    confirm({
+                                      title: `تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`,
+                                      description: 'الحجز هيتسجل غياب، ودوره هيمشي للي بعده.',
+                                      confirmLabel: 'أيوة، ماحضرش',
+                                      cancelLabel: 'سيبها',
+                                      danger: true,
+                                      onConfirm: () => act(b, 'no-show'),
+                                    })
+                                  }
+                                >
                                   مجاش
                                 </button>
                               </>
                             )}
-                            <button type="button" className="btn btn-ghost btn-sm btn-logout" onClick={() => void act(b, 'cancel')}>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm btn-logout"
+                              onClick={() =>
+                                confirm({
+                                  title: `إلغاء الحجز ${b.publicReference}؟`,
+                                  description: 'الميعاد هيفضى، والمريض محتاج يعرف إن حجزه اتلغى.',
+                                  confirmLabel: 'أيوة، الغيه',
+                                  cancelLabel: 'سيبها',
+                                  danger: true,
+                                  onConfirm: () => act(b, 'cancel'),
+                                })
+                              }
+                            >
                               إلغاء
                             </button>
                           </div>
@@ -1124,10 +1495,29 @@ export default function StaffPage() {
                   )}
                 </div>
               )}
+              {/* The phone's own navigation: five tabs at the bottom, and «المزيد» as a sheet. It draws nothing on a
+                  wide screen, where the side list above is the navigation. */}
+              <ClinicPhoneNav
+                view={view}
+                unread={unread}
+                canManage={canManage}
+                isOwner={isOwner}
+                hasDoctor={!!memberships?.some((m) => m.role === 'DOCTOR')}
+                placeWord={placeWord}
+                servicesTabWord={servicesTabWord}
+                lab={isLab}
+                labCounts={labCounts}
+                onView={(next) => {
+                  setView(next as typeof view);
+                  setMsg('');
+                }}
+                onLogout={() => void logout()}
+              />
             </div>
           </div>
         </section>
       )}
+      {dialog}
     </main>
   );
 }

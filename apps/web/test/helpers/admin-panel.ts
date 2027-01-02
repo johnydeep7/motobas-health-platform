@@ -1,4 +1,5 @@
 import { mockFetch } from './fetch';
+import type { SectionCounts } from '../../app/admin/manage/groups';
 
 /**
  * The manage panel's API, stubbed once.
@@ -31,7 +32,11 @@ export type AdminRows = {
   analytics?: unknown;
   users?: unknown[];
   audit?: unknown;
+  sectionCounts?: SectionCounts;
 };
+
+/** Nothing waiting anywhere: the answer the panel reads on a quiet day. */
+export const ADMIN_NO_COUNTS: SectionCounts = { inbox: 0, bookings: 0, claims: 0, review: 0 };
 
 /** The governorate tree the places tab reads: one governorate, one district, one village. */
 export const ADMIN_PLACES = [
@@ -71,6 +76,7 @@ export function adminPanelFetch(rows: AdminRows = {}, overrides: AdminOverrides 
     if (url.includes('/platform-admin/manage/analytics')) return { body: rows.analytics ?? ADMIN_ANALYTICS_EMPTY };
     if (url.includes('/platform-admin/audit-log')) return { body: rows.audit ?? ADMIN_AUDIT_EMPTY };
     if (url.includes('/platform-admin/manage/users')) return { body: rows.users ?? [] };
+    if (url.endsWith('/platform-admin/manage/section-counts')) return { body: rows.sectionCounts ?? ADMIN_NO_COUNTS };
     return { body: {} };
   });
 }

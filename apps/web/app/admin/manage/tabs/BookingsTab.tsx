@@ -100,8 +100,8 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
         )}
       </div>
       {!loaded ? (
-        <div className="table-scroll">
-          <table className="bookings-table" aria-busy="true">
+        <div className="table-scroll table-cards-wrap">
+          <table className="bookings-table table-cards" aria-busy="true">
             <thead>
               <tr>
                 <th>المريض</th>
@@ -114,10 +114,30 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
               </tr>
             </thead>
             <tbody>
+              {/* Seven cells, not one wide one: the loading table has to have the shape of the loaded one, so the
+                  header, the column widths and the row height stay put when the rows arrive. */}
               {[0, 1, 2, 3].map((i) => (
                 <tr key={i} className="skeleton-row">
-                  <td colSpan={7}>
+                  <td>
+                    <span className="skeleton-line is-mid" />
+                  </td>
+                  <td>
+                    <span className="skeleton-line is-short" />
+                  </td>
+                  <td>
+                    <span className="skeleton-line is-mid" />
+                  </td>
+                  <td>
                     <span className="skeleton-line" />
+                  </td>
+                  <td>
+                    <span className="skeleton-line is-short" />
+                  </td>
+                  <td className="num">
+                    <span className="skeleton-line is-short" />
+                  </td>
+                  <td>
+                    <span className="skeleton-line is-mid" />
                   </td>
                 </tr>
               ))}
@@ -125,8 +145,8 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
           </table>
         </div>
       ) : items.length ? (
-        <div className="table-scroll">
-          <table className="bookings-table">
+        <div className="table-scroll table-cards-wrap">
+          <table className="bookings-table table-cards">
             <thead>
               <tr>
                 <th>المريض</th>
@@ -145,7 +165,7 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                 const amount = amountOf(b);
                 return (
                   <tr key={b.id}>
-                    <td>
+                    <td data-card-title>
                       <strong>{b.patientNameSnapshot}</strong>
                       <div className="cell-sub" dir="ltr">
                         {b.patientPhoneSnapshot}
@@ -154,22 +174,24 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                         {b.publicReference}
                       </div>
                     </td>
-                    <td>
+                    <td data-label="العيادة">
                       {b.clinic.name}
                       <div className="cell-sub">{b.branch.name}</div>
                     </td>
-                    <td>
+                    <td data-label="الخدمة">
                       {b.service}
-                      {b.doctor ? <div className="cell-sub">د. {b.doctor}</div> : null}
+                      {/* The API sends the doctor's display name already titled («د. مني حسن سعد»), so the cell adds the
+                          title only when it is not there: it printed «د. د. مني حسن سعد» in the bookings table. */}
+                      {b.doctor ? <div className="cell-sub">{/^د\.?\s/.test(b.doctor) ? b.doctor : `د. ${b.doctor}`}</div> : null}
                       {b.operationalNote ? <div className="cell-sub">ملاحظة: {b.operationalNote}</div> : null}
                     </td>
-                    <td>
+                    <td data-label="الميعاد">
                       {at ? fmt.format(new Date(at)) : 'من غير ميعاد محدد'}
                       <div className="cell-sub">
                         {b.mode === 'DIRECT' ? 'ميعاد محدد' : 'طلب ميعاد'} · {BOOKING_SOURCE[b.source] ?? 'غير معروف'}
                       </div>
                     </td>
-                    <td>
+                    <td data-label="الحالة">
                       <span className={`status-pill is-${b.status.toLowerCase()}`}>{BOOKING_STATUS[b.status] ?? 'حالة غير معروفة'}</span>
                       {b.payment ? (
                         <div className="cell-sub">
@@ -178,8 +200,10 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                       ) : null}
                       {b.cancellationReason ? <div className="cell-sub">سبب الإلغاء: {b.cancellationReason}</div> : null}
                     </td>
-                    <td className="num">{amount === null ? '—' : formatPrice(amount, b.payment?.currency ?? b.currency)}</td>
-                    <td>
+                    <td className="num" data-label="المبلغ">
+                      {amount === null ? '—' : formatPrice(amount, b.payment?.currency ?? b.currency)}
+                    </td>
+                    <td data-label="إجراءات">
                       <div className="row-actions">
                         <ConsentView bookingId={b.id} />
                         {canCancel && (

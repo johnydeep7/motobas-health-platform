@@ -63,17 +63,20 @@ jobs:
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up the API
         uses: ./.github/actions/api-setup
 
-      # The suite spawns the built API and exercises it over HTTP; it writes coverage/lcov.info.
-      - name: Run this shard of the integration suite with coverage
+      # Two suites, one measurement: the integration files spawn the built API and exercise it over HTTP, and the unit
+      # files test the same built code directly. Both run under c8, because a unit test that never runs is a test nobody
+      # can trust: until 27 December 2026 this line listed only the integration files, so every *.unit.test.mjs in
+      # apps/api/test was never executed in CI and never counted in coverage.
+      - name: Run this shard of the API suite with coverage
         run: |
           set -euo pipefail
           shard=${{ matrix.shard }}
-          files=$(ls apps/api/test/*.integration.test.mjs | awk -v s="$shard" -v n=4 'NR % n == s % n')
+          files=$(ls apps/api/test/*.integration.test.mjs apps/api/test/*.unit.test.mjs | awk -v s="$shard" -v n=4 'NR % n == s % n')
           echo "shard $shard runs:"; echo "$files"
           test -n "$files" || { echo "shard $shard has no files"; exit 1; }
           npx c8 --reporter=lcov --reporter=text-summary --report-dir=coverage \
@@ -82,7 +85,7 @@ jobs:
 
       - name: Keep this shard's coverage for the scan
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lcov-shard-${{ matrix.shard }}
           path: coverage/lcov.info
@@ -99,13 +102,13 @@ jobs:
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Full history, so SonarQube can attribute new code and new lines correctly.
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: npm
@@ -120,7 +123,7 @@ jobs:
 
       - name: Collect the integration coverage from every shard
         if: always()
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: lcov-shard-*
           path: coverage-shards
@@ -151,6 +154,6 @@ jobs:
       # Runs even if a suite failed, so the coverage that did exist is still published.
       - name: SonarQube Cloud scan
         if: always()
-        uses: SonarSource/sonarqube-scan-action@v9
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

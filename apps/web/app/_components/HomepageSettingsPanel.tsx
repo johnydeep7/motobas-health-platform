@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useCancelledRead } from '../_lib/use-cancelled-read';
+import { usePanelRead } from '../_lib/use-panel-read';
 import { CHIP_SECTIONS, MAX_CHIPS, type QuickChipKind } from '../_lib/homepage';
 import { AdForm, AdRowView, PLACEMENT_SWITCH, type AdRow } from './GrowthPanel';
 
@@ -80,7 +82,12 @@ const EMPTY_PRICING: Pricing = {
   bookingFeeCapEgp: null,
   freeBookingUntilClinics: null,
 };
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const LABELS: Record<string, string> = {
   widget: 'عندك حجز؟',
@@ -145,26 +152,18 @@ const EMPTY: Settings = {
 
 export default function HomepageSettingsPanel({ call }: { call: Call }) {
   const [form, setForm] = useState<Settings>(EMPTY);
-  const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = useCallback(async () => {
-    setBusy(true);
-    setErr('');
-    const r = await call('/manage/homepage');
-    setBusy(false);
-    if (!r.ok) {
-      setErr('مقدرتش أجيب إعدادات الرئيسية. جرّب تحديث الصفحة.');
-      return;
-    }
-    setForm({ ...EMPTY, ...(r.data as Settings) });
-  }, [call]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const { busy } = usePanelRead<Settings>(
+    call,
+    '/manage/homepage',
+    (data) => setForm({ ...EMPTY, ...data }),
+    'مقدرتش أجيب إعدادات الرئيسية. جرّب تحديث الصفحة.',
+    setErr,
+    () => setErr(''),
+  );
 
   const set = (patch: Partial<Settings>) => setForm((current) => ({ ...current, ...patch }));
   const setSection = (index: number, patch: Partial<Section>) =>
@@ -276,7 +275,8 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
           <label htmlFor="home-headline">العنوان الرئيسي (السطر الأول والأكبر)</label>
           <input id="home-headline" value={form.headlineAr} onChange={(e) => set({ headlineAr: e.target.value })} />
           <p className="hint">
-            سيبه فاضي ليرجع للعنوان المعتمد. اسم المدينة مش لازم يكون هنا، هو في عنوان الصفحة ووصفها والبيانات المنظمة.
+            سيبه فاضي ومش هيظهر خالص، والعنوان المعتمد مش هيرجع لوحده. اسم المدينة مش لازم يكون هنا، هو في عنوان الصفحة ووصفها والبيانات
+            المنظمة.
           </p>
 
           <label htmlFor="home-subline">السطر الثاني، تحت العنوان</label>
@@ -288,7 +288,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
 
           <label htmlFor="home-kicker">السطر الرابع، أصغرهم</label>
           <input id="home-kicker" value={form.kickerAr} onChange={(e) => set({ kickerAr: e.target.value })} />
-          <p className="hint">سطر الدليل تحت الترحيب، زي «دليل مطوبس الطبي». سيبه فاضي ليرجع للمعتمد.</p>
+          <p className="hint">سطر الدليل تحت الترحيب، زي «دليل مطوبس الطبي». سيبه فاضي لو مش عايزه يظهر.</p>
 
           <label htmlFor="home-placeholder">نص مربع البحث</label>
           <input id="home-placeholder" value={form.searchPlaceholderAr} onChange={(e) => set({ searchPlaceholderAr: e.target.value })} />
@@ -828,14 +828,17 @@ function ChipsBanner({ call }: { call: Call }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    const [s, a] = await Promise.all([call('/manage/features'), call('/manage/ads')]);
-    if (s.ok) setSwitches(Array.isArray(s.data) ? (s.data as Array<{ key: string; isEnabled: boolean }>) : []);
-    if (a.ok) setAds((a.data as { items?: AdRow[] }).items ?? []);
-  }, [call]);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const [s, a] = await Promise.all([call('/manage/features', 'GET', undefined, signal), call('/manage/ads', 'GET', undefined, signal)]);
+      if (signal?.aborted) return;
+      if (s.ok) setSwitches(Array.isArray(s.data) ? (s.data as Array<{ key: string; isEnabled: boolean }>) : []);
+      if (a.ok) setAds((a.data as { items?: AdRow[] }).items ?? []);
+    },
+    [call],
+  );
+  // The banner block is dropped with the tab that holds it: both of its reads go with it.
+  useCancelledRead(load);
 
   const open = switches.find((row) => row.key === PLACEMENT_SWITCH.HOME_CHIPS_BANNER)?.isEnabled === true;
 

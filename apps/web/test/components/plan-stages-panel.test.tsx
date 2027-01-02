@@ -187,3 +187,37 @@ describe('«المراحل والميزات»', () => {
     expect(screen.getByText(/عيادات على مستوى مش مربوط بمرحلة \(مش داخلة في الحساب\): 1/)).toBeInTheDocument();
   });
 });
+
+describe('«حدود الباقة المجانية» في اللوحة', () => {
+  it('saves the free stage branch cap', async () => {
+    const { call, calls } = harness();
+    render(<PlanStagesPanel call={call} />);
+
+    const field = await screen.findByLabelText(/عدد الفروع/);
+    fireEvent.change(field, { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ حد الفروع' }));
+
+    await waitFor(() => expect(calls.some((entry) => entry.method === 'PATCH')).toBe(true));
+    const body = calls.find((entry) => entry.method === 'PATCH')!.body as { freeBranchCap?: number | null };
+    expect(body.freeBranchCap).toBe(2);
+  });
+
+  it('saves the free stage staff cap, and an empty field puts the shipped default back', async () => {
+    const { call, calls } = harness();
+    render(<PlanStagesPanel call={call} />);
+
+    const field = await screen.findByLabelText(/حسابات الفريق/);
+    fireEvent.change(field, { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ حد حسابات الفريق' }));
+    await waitFor(() => expect(calls.some((entry) => entry.method === 'PATCH')).toBe(true));
+    const first = calls.find((entry) => entry.method === 'PATCH')!.body as { freeStaffCap?: number | null };
+    expect(first.freeStaffCap).toBe(5);
+
+    // Empty means «ارجع للافتراضي اللي بنشحن بيه», not zero.
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ حد حسابات الفريق' }));
+    await waitFor(() => expect(calls.filter((entry) => entry.method === 'PATCH')).toHaveLength(2));
+    const second = calls.filter((entry) => entry.method === 'PATCH')[1].body as { freeStaffCap?: number | null };
+    expect(second.freeStaffCap).toBeNull();
+  });
+});

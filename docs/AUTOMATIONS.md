@@ -12,6 +12,7 @@ Everything here runs inside the API or on GitHub's free runners: no paid service
 | Appointment reminder | 24h before the visit | `OutboxDispatcher.enqueueReminders` | A booking made less than `REMINDER_MIN_AGE_HOURS` (default 3) ago is skipped: the patient just got the confirmation. |
 | New-booking push to the clinic | on booking | `OutboxDispatcher.pushToStaff` | Expo Push, free. Reaches staff phones that signed in to the app. |
 | Daily digest | on a 10-minute cadence, first tick ~20s after boot | `AutomationJobs` | Saves the day that ended. Idempotent, so a sleeping free server catches up instead of losing the day. |
+| Data retention | every 6 hours, first pass ~5 min after boot | `RetentionJobs` | Counts the three periods the published privacy policy states: bookings, visit notes and attachments past 24 months; contact and partner messages and «طلبات الاستلام» past 12 months from the last reply, or from arrival when nobody replied; accounts past 90 days from the last end of access (a revocation or a facility suspension). Deletes only with `RETENTION_DELETE_ENABLED=true`. A booking with a payment, a dental case or a physio plan is never deleted; an account that is also a patient's own is counted as `held-patient` and never deleted; a suspension with no date is counted as `held-owner`. Removing an account removes the login only, never the facility. See `docs/OPERATIONS.md`. |
 | Nightly database backup | 02:00 UTC (04:00 Cairo) | `.github/workflows/backup-db.yml` | Custom-format dump kept as a private artifact for 30 days. |
 | Uptime and database check | every 5 minutes | UptimeRobot → `/api/v1/health` | The health endpoint runs `SELECT 1`, so a database outage fails the check too. |
 
@@ -56,6 +57,12 @@ WhatsApp with the reminder already written, which is how most local clinics alre
 | `AUTOMATION_INTERVAL_MS` | `600000` | Daily digest check interval. |
 | `AUTOMATION_BOOT_DELAY_MS` | `20000` | First digest check after the process starts. |
 | `DISABLE_OUTBOX_DISPATCHER`, `DISABLE_BOOKING_EXPIRY_JOB`, `DISABLE_AUTOMATION_JOBS` | unset | Switch a job off (tests use these). |
+| `RETENTION_DELETE_ENABLED` | unset | `true` opens the delete side of the retention job, for all three periods. Anything else keeps it counting only. |
+| `RETENTION_INTERVAL_MS` | `21600000` | Retention pass interval (6 hours). |
+| `RETENTION_BOOT_DELAY_MS` | `300000` | First retention pass after the process starts. |
+| `RETENTION_BATCH_SIZE` | `200` | Rows deleted per batch, for each of the three periods. |
+| `RETENTION_MAX_BATCHES` | `20` | Batches per retention pass. |
+| `DISABLE_RETENTION_JOB` | unset | Switch the retention job off (tests use this). |
 
 ## Checking it by hand
 

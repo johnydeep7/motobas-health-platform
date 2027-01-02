@@ -56,6 +56,21 @@ export class PublicDoctorProfilesService {
     return { items: rows.map((row) => doctorSummary(row, videosOn)) };
   }
 
+  /**
+   * Every doctor who has a public page, for the sitemap: the ids and nothing else.
+   *
+   * The profile table carries no `updatedAt`, so the sitemap cannot offer a last-modified date for these pages. An
+   * honest absence beats an invented date: a wrong lastmod is noise Google learns to ignore.
+   */
+  async pages() {
+    const rows = await this.prisma.doctorProfile.findMany({
+      where: publicDoctorWhere,
+      orderBy: [{ id: 'asc' }],
+      select: { id: true },
+    });
+    return { count: rows.length, items: rows.map((row) => ({ id: row.id })) };
+  }
+
   async detail(id: string) {
     const videosOn = await this.features.isOn('DOCTOR_VIDEOS');
     const row = await this.prisma.doctorProfile.findFirst({

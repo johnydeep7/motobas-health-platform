@@ -141,8 +141,12 @@ export function SpecialtiesTab({ setMsg }: { setMsg: (m: string) => void }) {
                     ],
                   },
                 ]}
+                clearable={['nameEn']}
                 onSave={async (c) => {
                   const body: Record<string, unknown> = { nameAr: s.nameAr, nameEn: s.nameEn, kind: s.kind, ...c };
+                  // The Arabic name is required; the English one can be emptied, and an emptied box goes as null so the
+                  // section shows one name instead of an empty line.
+                  if (c.nameEn === '') body.nameEn = null;
                   if (typeof c.aliases === 'string')
                     body.aliases = c.aliases
                       .split(/[,،]/)

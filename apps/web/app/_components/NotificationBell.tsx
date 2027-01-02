@@ -45,10 +45,13 @@ export default function NotificationBell({
   call,
   organizationId,
   onOpen,
+  onUnreadChange,
 }: {
   call: Call;
   organizationId?: string;
   onOpen: (item: StaffNotification) => void;
+  /** The same unread count the bell draws, for a screen that shows it somewhere else too. */
+  onUnreadChange?: (unread: number) => void;
 }) {
   const [items, setItems] = useState<StaffNotification[]>([]);
   const [unread, setUnread] = useState(0);
@@ -67,12 +70,13 @@ export default function NotificationBell({
       setFailed(false);
       setItems(Array.isArray(r.data.items) ? (r.data.items as StaffNotification[]) : []);
       setUnread(Number(r.data.unreadCount ?? 0));
+      onUnreadChange?.(Number(r.data.unreadCount ?? 0));
     } catch {
       // The poll runs on a timer with nobody awaiting it, so a request that never reached the server would surface as
       // an unhandled rejection. It is the same answer as a refused one: the bell could not read, and it says so.
       setFailed(true);
     }
-  }, [call, organizationId]);
+  }, [call, organizationId, onUnreadChange]);
 
   // A quiet poll keeps the count honest while the panel is open; a hidden tab does not poll.
   useEffect(() => {
@@ -167,7 +171,7 @@ export default function NotificationBell({
                   >
                     <span className="notif-item-head">
                       <strong>{item.title}</strong>
-                      <time dateTime={item.createdAt}>{sinceLabel(item.createdAt)}</time>
+                      <time dateTime={new Date(item.createdAt).toISOString()}>{sinceLabel(item.createdAt)}</time>
                     </span>
                     <span className="notif-item-body">{item.body}</span>
                     {item.publicReference && (

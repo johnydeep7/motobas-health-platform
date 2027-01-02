@@ -7,3 +7,6 @@ export * from './labels';
 export * from './facility';
 export * from './texts';
 export * from './text-template';
+export * from './derived-fields';
+export * from './whatsapp';
+export * from './lab';

@@ -23,6 +23,9 @@ import { CreateScheduleRuleDto } from '../scheduling/dto/create-schedule-rule.dt
 import { DoctorVideosService } from '../doctor-profiles/doctor-videos.service';
 import { AddDoctorVideoDto, ReorderDoctorVideosDto, UpdateDoctorVideoDto } from '../doctor-profiles/doctor-videos.dto';
 import { GenerateSlotsDto } from '../scheduling/dto/generate-slots.dto';
+import { SpecialtyFormsService } from '../specialty-forms/specialty-forms.service';
+import { SaveVisitFormDto } from '../specialty-forms/specialty-forms.dto';
+import { MedicalRecordService } from '../medical-record/medical-record.service';
 
 class UpdateDoctorMeDto {
   @IsOptional() @IsString() @MaxLength(1500) professionalBio?: string;
@@ -41,6 +44,8 @@ export class DoctorMeController {
     private readonly scheduling: SchedulingService,
     private readonly dashboard: DoctorDashboardService,
     private readonly videos: DoctorVideosService,
+    private readonly forms: SpecialtyFormsService,
+    private readonly medical: MedicalRecordService,
   ) {}
 
   /**
@@ -66,6 +71,43 @@ export class DoctorMeController {
     @Body() body: { text?: string; diagnosisTagId?: string | null },
   ) {
     return this.dashboard.saveVisitNote(req.authUser!.id, bookingId, body?.text ?? '', body?.diagnosisTagId ?? null);
+  }
+
+  /**
+   * «نموذج التخصص»: the fields his own specialty asks for on a visit — the weight and head circumference a paediatrician
+   * writes, the tooth map a dentist fills. Closed means the owner has it off, and the screen draws nothing.
+   */
+  @Get('visit-form')
+  visitForm(@Req() req: AuthenticatedRequest) {
+    return this.forms.formForDoctor(req.authUser!.id);
+  }
+
+  /** What he already wrote on one of his own visits, so the screen opens filled instead of blank. */
+  @Get('bookings/:bookingId/visit-form')
+  bookingVisitForm(@Req() req: AuthenticatedRequest, @Param('bookingId', new ParseUUIDPipe()) bookingId: string) {
+    return this.forms.answersForBooking(req.authUser!.id, bookingId);
+  }
+
+  /** Saving the form on one of his visits. Only his own, only after the visit, and only while the switches are on. */
+  @Put('bookings/:bookingId/visit-form')
+  saveVisitForm(
+    @Req() req: AuthenticatedRequest,
+    @Param('bookingId', new ParseUUIDPipe()) bookingId: string,
+    @Body() body: SaveVisitFormDto,
+  ) {
+    return this.forms.saveForBooking(req.authUser!.id, bookingId, body?.answers ?? {});
+  }
+
+  /**
+   * «الملف الطبي»: the patient's own file, read on one of his own visits.
+   *
+   * The booking is the whole permission: it is his, it names the number, and it is the reason he is reading anything at
+   * all. The file comes back only when a clinic has confirmed that number with the patient in front of it, and the read
+   * is written to the audit log. Reception has no route here, and neither does another clinic.
+   */
+  @Get('bookings/:bookingId/medical-record')
+  medicalRecord(@Req() req: AuthenticatedRequest, @Param('bookingId', new ParseUUIDPipe()) bookingId: string) {
+    return this.medical.doctorRecord(req.authUser!.id, bookingId);
   }
 
   /** «وسم التشخيص»: the short Arabic list he picks from beside his note, kept by the owner. */

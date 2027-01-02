@@ -4,7 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { PlaceName } from '../_lib/place-name';
 import { formatPrice } from '../_lib/facility';
 
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 type Hour = { weekday: number; opensAt: string; closesAt: string };
 type Payload = {
@@ -132,12 +137,19 @@ export default function ReviewQueuePanel({ call }: { call: Call }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState('');
 
-  const load = useCallback(async () => {
-    const r = await call(`/manage/profile-submissions?status=${status}`);
-    if (r.ok) setRows((r.data as { items?: Row[] }).items ?? []);
-  }, [call, status]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const r = await call(`/manage/profile-submissions?status=${status}`, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      if (r.ok) setRows((r.data as { items?: Row[] }).items ?? []);
+    },
+    [call, status],
+  );
+  // The panel is mounted and dropped as the reviewer moves between sections: its read goes with it.
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   async function decide(row: Row, decision: 'approve' | 'reject', reason: string) {
@@ -246,7 +258,7 @@ function ReviewRow({
       {row.decisionReason && row.status !== 'PENDING' && <p className="hint">قرارك: {row.decisionReason}</p>}
 
       {list.length ? (
-        <table className="review-table">
+        <table className="review-table table-pairs">
           <thead>
             <tr>
               <th>الخانة</th>
@@ -259,9 +271,11 @@ function ReviewRow({
             {list.map((line) => (
               <tr key={line.path} data-review-line={line.path}>
                 <th scope="row">{line.label}</th>
-                <td>{line.live}</td>
-                <td className="review-new">{line.proposed}</td>
-                <td>
+                <td data-label="ظاهر دلوقتي">{line.live}</td>
+                <td className="review-new" data-label="اللي المنشأة طلبته">
+                  {line.proposed}
+                </td>
+                <td data-label="تعديلك قبل الموافقة">
                   {line.editable ? (
                     <input
                       aria-label={`تعديل ${line.label}`}

@@ -27,6 +27,9 @@ export type Branch = {
   addressLine: string;
   isActive: boolean;
   phone: string | null;
+  /** «واتساب»: the number this branch's buttons open, and the switch that shows them. */
+  whatsappNumber?: string | null;
+  whatsappEnabled?: boolean;
   directions: string | null;
   village: { id: string; nameAr: string; district: { id: string; nameAr: string } };
   services: BranchSvc[];
@@ -51,6 +54,10 @@ export type Org = {
   modulePhysio?: boolean;
   /** «الطابور الحي»: the clinic's own switch, off until the owner opens it here. */
   queueEnabled?: boolean;
+  /** «تذكير المتابعة»: the clinic's own switch, off until the owner opens it here. */
+  followUpsEnabled?: boolean;
+  /** «مرفقات الزيارة»: the clinic's own switch, off until the owner opens it here. */
+  attachmentsEnabled?: boolean;
   branches: Branch[];
   _count: { memberships: number };
   isFeatured?: boolean;
@@ -104,9 +111,13 @@ export type Listing = {
   verificationStatus: string;
   /** The owner's online switch. A row without it is visible, which is how every place starts. */ isPublished?: boolean;
   organizationId: string | null;
+  /** The branch this place is, when an admin named one: what the place page answers with for a facility that has more
+   * than one address. Null on a single-place facility, which is complete without it. */
+  branchId?: string | null;
   isFeatured?: boolean;
   featuredRank?: number | null;
   organization: { id: string; name: string } | null;
+  branch?: { id: string; name: string } | null;
   hours: { note: string | null; checkedAt: string | null; days: DayHours[] } | null;
   sources: Array<{ url?: string | null; label?: string | null }> | null;
 };

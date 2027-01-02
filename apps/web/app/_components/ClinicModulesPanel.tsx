@@ -12,7 +12,12 @@ import { formatPrice } from '../_lib/facility';
  * clinic's own — so this panel asks first what is open and draws only that. A closed module is one line saying why, not
  * an empty screen that looks broken.
  */
-type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
+type Call = (
+  path: string,
+  method?: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
 
 type State = {
   kind: 'DENTAL' | 'PHYSIO' | null;
@@ -66,14 +71,21 @@ export default function ClinicModulesPanel({ call, organizationId, branchId }: {
   const [msg, setMsg] = useState('');
   const base = `/organizations/${organizationId}/modules`;
 
-  const loadState = useCallback(async () => {
-    const r = await call(base);
-    if (r.ok) setState(r.data as unknown as State);
-    else setMsg('مقدرناش نقرا وحدات العيادة دلوقتي.');
-  }, [base, call]);
+  const loadState = useCallback(
+    async (signal?: AbortSignal) => {
+      const r = await call(base, 'GET', undefined, signal);
+      if (signal?.aborted) return;
+      if (r.ok) setState(r.data as unknown as State);
+      else setMsg('مقدرناش نقرا وحدات العيادة دلوقتي.');
+    },
+    [base, call],
+  );
 
+  // The desk moves between panels all day: the read of the clinic's modules goes with the panel.
   useEffect(() => {
-    void loadState();
+    const controller = new AbortController();
+    void loadState(controller.signal);
+    return () => controller.abort();
   }, [loadState]);
 
   if (!state) return <p className="note">بنقرا وحدات العيادة…</p>;
@@ -455,13 +467,22 @@ function PhysioSection({ call, base, branchId, setMsg }: { call: Call; base: str
   const [pack, setPack] = useState({ nameAr: '', sessionsCount: '10', price: '' });
   const [plan, setPlan] = useState({ patientLabel: '', totalSessions: '10', packageId: '', diagnosisAr: '', price: '' });
 
-  const load = useCallback(async () => {
-    const [p, l] = await Promise.all([call(`${base}/physio/packages`), call(`${base}/physio/plans`)]);
-    if (p.ok) setPackages(p.data as unknown as Pack[]);
-    if (l.ok) setPlans(l.data as unknown as Plan[]);
-  }, [base, call]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const [p, l] = await Promise.all([
+        call(`${base}/physio/packages`, 'GET', undefined, signal),
+        call(`${base}/physio/plans`, 'GET', undefined, signal),
+      ]);
+      if (signal?.aborted) return;
+      if (p.ok) setPackages(p.data as unknown as Pack[]);
+      if (l.ok) setPlans(l.data as unknown as Plan[]);
+    },
+    [base, call],
+  );
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   async function addPackage() {
