@@ -42,6 +42,7 @@ export const FEATURE_KEYS = [
   'PATIENT_RATINGS',
   'PLACE_OFFERS',
   'PRESCRIPTIONS',
+  'PHARMACY_ORDERS',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
@@ -207,6 +208,11 @@ export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: 
     labelAr: 'الروشتة الإلكترونية',
     descriptionAr:
       'الدكتور بيكتب روشتة على الزيارة: التشخيص، والأدوية بالجرعة والمدة، وملاحظاته. المريض بيلاقيها في حسابه — الجديدة والقديمة — مربوطة بالزيارة. لو مقفول، شاشة الروشتة مش بتظهر والمسارات بترجع «مش موجود»، والروشتات اللي اتكتبت قبل كده بتفضل محفوظة.',
+  },
+  PHARMACY_ORDERS: {
+    labelAr: 'طلبات الصيدلية',
+    descriptionAr:
+      'المريض يطلب من كتالوج الصيدلية، والطلب يوصل لشاشة الصيدلية تمشي فيه: جاري التحضير، جاهز، اتسلم. لو مقفول، شاشة الطلبات مش بتفتح والطلبات الجديدة مش بتتقبل، والطلبات القديمة بتفضل محفوظة.',
   },
   PLACE_OFFERS: {
     labelAr: 'العروض والمنتجات على صفحة المكان',

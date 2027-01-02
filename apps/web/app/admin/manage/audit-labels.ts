@@ -67,6 +67,7 @@ const ENTITY_AR: Record<string, string> = {
   VisitNote: 'ملاحظة زيارة',
   // «الروشتة الإلكترونية»: the doctor's prescription on one visit.
   Prescription: 'روشتة',
+  PharmacyOrder: 'طلب صيدلية',
   VisitReview: 'تقييم زيارة',
   // «تذكير المتابعة»: the reminder a clinic put on a visit, and the panel's own numbers behind it.
   VisitFollowUp: 'تذكير متابعة',
@@ -212,6 +213,7 @@ const ACTION_AR: Record<string, string> = {
   VISIT_NOTE_SAVED: 'حفظ ملاحظة زيارة',
   PRESCRIPTION_SAVED: 'حفظ روشتة',
   PRESCRIPTION_DISPENSED: 'تسجيل صرف دوا من الروشتة',
+  PHARMACY_ORDER_MOVED: 'تحريك طلب صيدلية',
   VISIT_NOTE_CLEARED: 'مسح ملاحظة زيارة',
   BOOKING_CHECKED_IN: 'تسجيل وصول المريض',
   PATIENT_ACCOUNT_VERIFIED: 'توثيق حساب مريض',
