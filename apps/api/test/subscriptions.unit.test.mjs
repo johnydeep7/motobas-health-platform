@@ -63,3 +63,90 @@ test('reminders flag the 7, 3 and 1 day marks and leave other days alone', async
     ],
   );
 });
+
+test('recording a period closes an earlier active one and stores what was agreed', async () => {
+  const created = [];
+  const prisma = {
+    organization: { findUnique: async () => ({ id: 'org1' }) },
+    clinicSubscription: {
+      updateMany: async () => ({ count: 1 }),
+      create: async ({ data }) => {
+        created.push(data);
+        return { id: 'new', ...data };
+      },
+    },
+    $transaction: async (fn) => fn(prisma),
+  };
+  const service = new SubscriptionsService(prisma);
+  const row = await service.record('admin1', {
+    organizationId: 'org1',
+    stageKey: ' BASIC ',
+    startsAt: '2027-01-01T00:00:00Z',
+    endsAt: '2027-02-01T00:00:00Z',
+    amountEgp: 249,
+    graceDays: 7,
+    noteAr: '  ',
+  });
+  assert.equal(row.stageKey, 'BASIC');
+  assert.equal(row.amountEgp, 249);
+  assert.equal(row.noteAr, null);
+  assert.equal(created[0].createdBy, 'admin1');
+});
+
+test('recording refuses a period that ends before it starts, and an unknown clinic', async () => {
+  const prisma = {
+    organization: { findUnique: async () => null },
+    clinicSubscription: { updateMany: async () => ({ count: 0 }), create: async () => ({}) },
+    $transaction: async (fn) => fn(prisma),
+  };
+  const service = new SubscriptionsService(prisma);
+  await assert.rejects(
+    () => service.record('a', { organizationId: 'o', stageKey: 'S', startsAt: '2027-02-01T00:00:00Z', endsAt: '2027-01-01T00:00:00Z' }),
+    /بعد البداية/,
+  );
+  await assert.rejects(
+    () => service.record('a', { organizationId: 'o', stageKey: 'S', startsAt: '2027-01-01T00:00:00Z', endsAt: '2027-02-01T00:00:00Z' }),
+    /مش موجودة/,
+  );
+});
+
+test('markPaid writes the date only, and end closes the period', async () => {
+  const updates = [];
+  const prisma = {
+    clinicSubscription: {
+      findUnique: async () => ({ id: 's1' }),
+      update: async ({ data }) => {
+        updates.push(data);
+        return { id: 's1', ...data };
+      },
+    },
+  };
+  const service = new SubscriptionsService(prisma);
+  await service.markPaid('s1', '2027-01-02T10:00:00Z');
+  assert.equal(updates[0].paidAt.toISOString(), '2027-01-02T10:00:00.000Z');
+  await service.end('s1');
+  assert.deepEqual(updates[1], { status: 'ENDED' });
+});
+
+test('list and arrears return the clinic name beside each period', async () => {
+  const row = {
+    id: 's1',
+    organizationId: 'o1',
+    stageKey: 'BASIC',
+    status: 'GRACE',
+    startsAt: new Date(),
+    endsAt: new Date(),
+    graceDays: 7,
+    graceUntil: null,
+    amountEgp: 249,
+    paidAt: null,
+    noteAr: null,
+    organization: { id: 'o1', name: 'عيادة' },
+  };
+  const prisma = { clinicSubscription: { findMany: async () => [row] } };
+  const service = new SubscriptionsService(prisma);
+  const list = await service.list();
+  assert.equal(list[0].organizationName, 'عيادة');
+  const arrears = await service.arrears();
+  assert.equal(arrears[0].status, 'GRACE');
+});
