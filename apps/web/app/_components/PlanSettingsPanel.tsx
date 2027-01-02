@@ -25,6 +25,17 @@ type Settings = {
   trialDays: number;
   trialDaysDefault?: number;
   trialDaysIsDefault?: boolean;
+  freeBookingsPerMonth?: number;
+  freeBookingsPerMonthDefault?: number;
+  freeBookingsPerMonthIsDefault?: boolean;
+  freeBookingsPerMonthMax?: number;
+  freeBookingsOveragePercent?: number;
+  freeBookingsOveragePercentDefault?: number;
+  freeBookingsOveragePercentIsDefault?: boolean;
+  freeBookingsOveragePercentMax?: number;
+  freeBookingCapAction?: 'STOP' | 'WARN';
+  freeBookingCapActionDefault?: 'STOP' | 'WARN';
+  freeBookingCapActionIsDefault?: boolean;
   levels: Level[];
   limits?: { trialDaysMin?: number; trialDaysMax?: number; nameMax?: number; featuresMax?: number };
 };
@@ -50,6 +61,10 @@ const errOf = (data: unknown): string => serverErrorText(data, 'الحفظ فش�
 export default function PlanSettingsPanel({ call }: { call: Call }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [trialDays, setTrialDays] = useState('');
+  /** «سقف الحجوزات في الباقة المجانية»: the number, the margin past it, and what happens at the cap. */
+  const [freeBookings, setFreeBookings] = useState('');
+  const [overagePercent, setOveragePercent] = useState('');
+  const [capAction, setCapAction] = useState<'' | 'STOP' | 'WARN'>('');
   const [rows, setRows] = useState<Draft[]>([]);
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
@@ -59,6 +74,9 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
   const apply = useCallback((data: Settings) => {
     setSettings(data);
     setTrialDays(data.trialDaysIsDefault ? '' : String(data.trialDays ?? ''));
+    setFreeBookings(data.freeBookingsPerMonthIsDefault ? '' : String(data.freeBookingsPerMonth ?? ''));
+    setOveragePercent(data.freeBookingsOveragePercentIsDefault ? '' : String(data.freeBookingsOveragePercent ?? ''));
+    setCapAction(data.freeBookingCapActionIsDefault ? '' : (data.freeBookingCapAction ?? ''));
     setRows(
       ORDER.map((plan) => {
         const level = data.levels?.find((row) => row.plan === plan);
@@ -89,6 +107,9 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
     setSaving(true);
     const body = {
       trialDays: trialDays.trim() === '' ? null : Number(trialDays),
+      freeBookingsPerMonth: freeBookings.trim() === '' ? null : Number(freeBookings),
+      freeBookingsOveragePercent: overagePercent.trim() === '' ? null : Number(overagePercent),
+      freeBookingCapAction: capAction === '' ? null : capAction,
       levels: rows.map((row) => ({
         plan: row.plan,
         nameAr: row.nameAr,
@@ -138,6 +159,56 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
           <p className="hint">
             الافتراضي {settings?.trialDaysDefault ?? 28} يوم، وسيبها فاضية ترجع ليه. الرقم ده هو اللي بتقوله للعيادة عن مدة التجربة، ومش
             بيقفل حاجة لوحده.
+          </p>
+
+          <label htmlFor="plan-free-bookings">سقف الحجوزات الشهرية في الباقة المجانية</label>
+          <input
+            id="plan-free-bookings"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={settings?.freeBookingsPerMonthMax ?? 100000}
+            value={freeBookings}
+            placeholder={String(settings?.freeBookingsPerMonthDefault ?? 300)}
+            onChange={(e) => setFreeBookings(e.target.value)}
+            aria-label="سقف الحجوزات الشهرية في الباقة المجانية"
+          />
+          <p className="hint">
+            الافتراضي {settings?.freeBookingsPerMonthDefault ?? 300} حجز في الشهر، وسيبها فاضية ترجع ليه. العيادة اللي على باقة مدفوعة مش
+            عليها سقف.
+          </p>
+
+          <label htmlFor="plan-overage">الهامش فوق السقف (٪)</label>
+          <input
+            id="plan-overage"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={settings?.freeBookingsOveragePercentMax ?? 100}
+            value={overagePercent}
+            placeholder={String(settings?.freeBookingsOveragePercentDefault ?? 10)}
+            onChange={(e) => setOveragePercent(e.target.value)}
+            aria-label="الهامش فوق السقف (٪)"
+          />
+          <p className="hint">
+            الافتراضي {settings?.freeBookingsOveragePercentDefault ?? 10}٪، وسيبها فاضية ترجع ليه. يعني السقف بيتعدّى بالهامش ده قبل ما السقف
+            يشتغل.
+          </p>
+
+          <label htmlFor="plan-cap-action">السلوك عند تعدي السقف</label>
+          <select
+            id="plan-cap-action"
+            value={capAction}
+            onChange={(e) => setCapAction(e.target.value as '' | 'STOP' | 'WARN')}
+            aria-label="السلوك عند تعدي السقف"
+          >
+            <option value="">الافتراضي (إيقاف عند السقف)</option>
+            <option value="STOP">إيقاف عند السقف — الحجز الجديد يتوقف</option>
+            <option value="WARN">تنبيه بس — الحجز يكمّل</option>
+          </select>
+          <p className="hint">
+            «إيقاف عند السقف» بيوقف الحجز الجديد بس، والعيادة والمواعيد اللي محجوزة بتفضل زي ما هي. «تنبيه بس» بيسمح بالحجز وبيظهر التنبيه
+            في اللوحة.
           </p>
 
           <p className="hint">

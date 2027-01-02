@@ -11,10 +11,18 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanSettingsService } from '../plan-settings/plan-settings.service';
-import { checkBranchLimit, checkStaffLimit, type ClinicLimitCheck, type ClinicLimitSubject } from './clinic-limits';
+import {
+  bookingCapStatus,
+  checkBookingCap,
+  checkBranchLimit,
+  checkStaffLimit,
+  type BookingCapStatus,
+  type ClinicLimitCheck,
+  type ClinicLimitSubject,
+} from './clinic-limits';
 
 /** The delegates this file reads: a transaction client and the root client both satisfy it. */
-type CountableClient = Pick<Prisma.TransactionClient, 'branch' | 'organizationMembership' | 'organization'>;
+type CountableClient = Pick<Prisma.TransactionClient, 'branch' | 'organizationMembership' | 'organization' | 'booking'>;
 
 @Injectable()
 export class ClinicLimitsService {
@@ -69,6 +77,39 @@ export class ClinicLimitsService {
     const check = await this.staffCheck(organizationId, client);
     if (!check.allowed) {
       throw new BadRequestException({ code: 'STAFF_LIMIT', messageAr: check.messageAr });
+    }
+  }
+
+  /**
+   * «سقف الحجوزات»: how many bookings a free clinic has taken this calendar month, against the cap the panel set.
+   *
+   * The month is counted in UTC, the same clock the rows are written with. A paid stage answers `applies: false` and
+   * never refuses anything.
+   */
+  async bookingCap(organizationId: string, client?: CountableClient): Promise<BookingCapStatus> {
+    const db = client ?? this.prisma;
+    const [organization, settings] = await Promise.all([
+      db.organization.findUnique({ where: { id: organizationId }, select: { planStageKey: true } }),
+      this.plans.read(),
+    ]);
+    const now = new Date();
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const used = await db.booking.count({
+      where: { createdAt: { gte: monthStart }, branchService: { branch: { organizationId } } },
+    });
+    return bookingCapStatus(organization?.planStageKey ?? null, used, {
+      freeBookingsPerMonth: settings.freeBookingsPerMonth,
+      freeBookingsOveragePercent: settings.freeBookingsOveragePercent,
+      freeBookingCapAction: settings.freeBookingCapAction,
+    });
+  }
+
+  /** Refuses a booking when the free stage is past its cap and the owner chose «إيقاف عند السقف». */
+  async assertBookingAllowed(organizationId: string, client?: CountableClient): Promise<void> {
+    const status = await this.bookingCap(organizationId, client);
+    const check = checkBookingCap(status);
+    if (!check.allowed) {
+      throw new BadRequestException({ code: 'BOOKING_MONTHLY_CAP', messageAr: check.messageAr, message: check.messageAr });
     }
   }
 }

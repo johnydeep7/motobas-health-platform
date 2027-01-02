@@ -2114,6 +2114,13 @@ model PlanSettings {
   /// «حسابات الفريق في الباقة المجانية»: how many memberships a clinic on the free stage may have. Null means the
   /// shipped 3, counting the owner. A clinic already above it keeps its people; the cap only refuses a new membership.
   freeStaffCap     Int?     @map("free_staff_cap")
+  /// «سقف الحجوزات في الباقة المجانية»: how many bookings a clinic on the free stage may take in one month. Null means
+  /// the shipped 300. A clinic above it keeps every booking it has; the cap only stops or warns on new ones.
+  freeBookingsPerMonth Int? @map("free_bookings_per_month")
+  /// «الهامش»: how far past the cap a clinic may go before anything happens, as a percentage. Null means the shipped 10.
+  freeBookingsOveragePercent Int? @map("free_bookings_overage_percent")
+  /// «السلوك عند تعدي السقف»: STOP refuses a new booking, WARN lets it through and only warns. Null means the shipped STOP.
+  freeBookingCapAction String? @map("free_booking_cap_action") @db.VarChar(10)
   updatedAt        DateTime @updatedAt @map("updated_at")
   updatedBy        String?  @map("updated_by") @db.Uuid
 

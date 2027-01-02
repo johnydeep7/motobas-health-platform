@@ -73,3 +73,54 @@ export const checkBranchLimit = (subject: ClinicLimitSubject, caps: ClinicLimitC
 
 export const checkStaffLimit = (subject: ClinicLimitSubject, caps: ClinicLimitCaps): ClinicLimitCheck =>
   checkClinicLimit('staff', subject, caps);
+
+/**
+ * «سقف الحجوزات في الباقة المجانية»: a free clinic takes a number of bookings a month, and may cross it by a margin the
+ * owner sets before the cap acts. On a paid stage no cap applies at all.
+ *
+ * Two answers, because the owner decides what happens at the cap: `STOP` refuses a new booking, `WARN` lets it through.
+ * Either way the clinic keeps every booking it already has, and the answer says how many it has used so a screen can
+ * say «وصلت للسقف» before a patient is told no.
+ */
+export type BookingCapCaps = {
+  freeBookingsPerMonth: number;
+  freeBookingsOveragePercent: number;
+  freeBookingCapAction: 'STOP' | 'WARN';
+};
+
+export type BookingCapStatus = {
+  applies: boolean;
+  used: number;
+  cap: number;
+  /** The cap plus the margin: the number a booking is refused at when the action is STOP. */
+  limit: number;
+  action: 'STOP' | 'WARN';
+  /** True once the clinic has used its cap (inside the margin): the screen warns, the booking still goes through. */
+  overCap: boolean;
+  /** True once it has used the margin too: a STOP clinic refuses the next booking here. */
+  overLimit: boolean;
+};
+
+export function bookingCapStatus(stage: string | null, used: number, caps: BookingCapCaps): BookingCapStatus {
+  const cap = Math.max(0, Math.floor(caps.freeBookingsPerMonth));
+  const pct = Math.max(0, Math.min(100, Math.floor(caps.freeBookingsOveragePercent)));
+  const limit = cap + Math.floor((cap * pct) / 100);
+  const applies = stage === FREE_STAGE;
+  return {
+    applies,
+    used,
+    cap,
+    limit,
+    action: caps.freeBookingCapAction,
+    overCap: applies && used >= cap,
+    overLimit: applies && used >= limit,
+  };
+}
+
+/** Whether one more booking may be created, and what to tell the patient when it may not. */
+export function checkBookingCap(status: BookingCapStatus): { allowed: boolean; messageAr: string | null } {
+  if (!status.applies) return { allowed: true, messageAr: null };
+  if (status.action === 'WARN') return { allowed: true, messageAr: null };
+  if (!status.overLimit) return { allowed: true, messageAr: null };
+  return { allowed: false, messageAr: 'العيادة مش بتستقبل حجوزات أونلاين دلوقتي، كلمها.' };
+}

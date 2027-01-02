@@ -3,6 +3,12 @@ import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CLINIC_PLANS,
+  FREE_BOOKINGS_OVERAGE_PERCENT_DEFAULT,
+  FREE_BOOKINGS_OVERAGE_PERCENT_MAX,
+  FREE_BOOKINGS_PER_MONTH_DEFAULT,
+  FREE_BOOKINGS_PER_MONTH_MAX,
+  FREE_BOOKING_CAP_ACTION_DEFAULT,
+  FREE_BOOKING_CAP_ACTIONS,
   FREE_BRANCH_CAP_DEFAULT,
   FREE_BRANCH_CAP_MAX,
   FREE_STAFF_CAP_DEFAULT,
@@ -23,6 +29,7 @@ import {
   reportsUpgradeMessage,
   setupFeeText,
   type ClinicPlanKey,
+  type FreeBookingCapAction,
   type PlanLevel,
 } from './plan-settings.defaults';
 import type { UpdatePlanSettingsDto } from './plan-settings.dto';
@@ -67,6 +74,10 @@ export class PlanSettingsService {
     freeBranchCap: number;
     /** The free stage's staff cap, with the shipped default applied. */
     freeStaffCap: number;
+    /** «سقف الحجوزات»: the monthly bookings a free clinic may take, the margin past it, and what happens at the cap. */
+    freeBookingsPerMonth: number;
+    freeBookingsOveragePercent: number;
+    freeBookingCapAction: FreeBookingCapAction;
     levels: PlanLevel[];
   }> {
     const [settings, rows] = await Promise.all([
@@ -80,6 +91,15 @@ export class PlanSettingsService {
       freePilotClinics: typeof settings?.freePilotClinics === 'number' ? settings.freePilotClinics : null,
       freeBranchCap: typeof settings?.freeBranchCap === 'number' ? settings.freeBranchCap : FREE_BRANCH_CAP_DEFAULT,
       freeStaffCap: typeof settings?.freeStaffCap === 'number' ? settings.freeStaffCap : FREE_STAFF_CAP_DEFAULT,
+      freeBookingsPerMonth:
+        typeof settings?.freeBookingsPerMonth === 'number' ? settings.freeBookingsPerMonth : FREE_BOOKINGS_PER_MONTH_DEFAULT,
+      freeBookingsOveragePercent:
+        typeof settings?.freeBookingsOveragePercent === 'number'
+          ? settings.freeBookingsOveragePercent
+          : FREE_BOOKINGS_OVERAGE_PERCENT_DEFAULT,
+      freeBookingCapAction: FREE_BOOKING_CAP_ACTIONS.includes(settings?.freeBookingCapAction as FreeBookingCapAction)
+        ? (settings!.freeBookingCapAction as FreeBookingCapAction)
+        : FREE_BOOKING_CAP_ACTION_DEFAULT,
       levels: buildPlanLevels(rows),
     };
   }
@@ -113,6 +133,23 @@ export class PlanSettingsService {
       freeStaffCapDefault: FREE_STAFF_CAP_DEFAULT,
       freeStaffCapIsDefault: typeof settings?.freeStaffCap !== 'number',
       freeStaffCapMax: FREE_STAFF_CAP_MAX,
+      freeBookingsPerMonth:
+        typeof settings?.freeBookingsPerMonth === 'number' ? settings.freeBookingsPerMonth : FREE_BOOKINGS_PER_MONTH_DEFAULT,
+      freeBookingsPerMonthDefault: FREE_BOOKINGS_PER_MONTH_DEFAULT,
+      freeBookingsPerMonthIsDefault: typeof settings?.freeBookingsPerMonth !== 'number',
+      freeBookingsPerMonthMax: FREE_BOOKINGS_PER_MONTH_MAX,
+      freeBookingsOveragePercent:
+        typeof settings?.freeBookingsOveragePercent === 'number'
+          ? settings.freeBookingsOveragePercent
+          : FREE_BOOKINGS_OVERAGE_PERCENT_DEFAULT,
+      freeBookingsOveragePercentDefault: FREE_BOOKINGS_OVERAGE_PERCENT_DEFAULT,
+      freeBookingsOveragePercentIsDefault: typeof settings?.freeBookingsOveragePercent !== 'number',
+      freeBookingsOveragePercentMax: FREE_BOOKINGS_OVERAGE_PERCENT_MAX,
+      freeBookingCapAction: FREE_BOOKING_CAP_ACTIONS.includes(settings?.freeBookingCapAction as FreeBookingCapAction)
+        ? (settings!.freeBookingCapAction as FreeBookingCapAction)
+        : FREE_BOOKING_CAP_ACTION_DEFAULT,
+      freeBookingCapActionDefault: FREE_BOOKING_CAP_ACTION_DEFAULT,
+      freeBookingCapActionIsDefault: !FREE_BOOKING_CAP_ACTIONS.includes(settings?.freeBookingCapAction as FreeBookingCapAction),
       levels: levels.map((level) => {
         const row = rows.find((candidate) => candidate.plan === level.plan);
         return {
@@ -237,6 +274,8 @@ export class PlanSettingsService {
     const capFields = [
       { field: 'freeBranchCap', fallback: FREE_BRANCH_CAP_DEFAULT },
       { field: 'freeStaffCap', fallback: FREE_STAFF_CAP_DEFAULT },
+      { field: 'freeBookingsPerMonth', fallback: FREE_BOOKINGS_PER_MONTH_DEFAULT },
+      { field: 'freeBookingsOveragePercent', fallback: FREE_BOOKINGS_OVERAGE_PERCENT_DEFAULT },
     ] as const;
     for (const { field, fallback } of capFields) {
       const next = dto[field];
@@ -249,6 +288,23 @@ export class PlanSettingsService {
         field,
         from: before[field],
         to: next ?? fallback,
+      });
+    }
+
+    // «السلوك عند تعدي السقف»: a word rather than a number, so it is checked against the two the code knows.
+    if (
+      dto.freeBookingCapAction !== undefined &&
+      dto.freeBookingCapAction !== null &&
+      dto.freeBookingCapAction !== before.freeBookingCapAction
+    ) {
+      platform.freeBookingCapAction = dto.freeBookingCapAction;
+      platformCreate.freeBookingCapAction = dto.freeBookingCapAction;
+      changes.push({
+        entityType: 'PlanSettings',
+        entityId: PLAN_SETTINGS_ID,
+        field: 'freeBookingCapAction',
+        from: before.freeBookingCapAction,
+        to: dto.freeBookingCapAction,
       });
     }
 

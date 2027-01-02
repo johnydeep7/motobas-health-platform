@@ -1,6 +1,11 @@
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min, ValidateIf } from 'class-validator';
+import { IsIn } from 'class-validator';
 import {
+  FREE_BOOKINGS_OVERAGE_PERCENT_MAX,
+  FREE_BOOKINGS_PER_MONTH_MAX,
+  FREE_BOOKING_CAP_ACTIONS,
+  type FreeBookingCapAction,
   FREE_BRANCH_CAP_MAX,
   FREE_PILOT_CLINICS_MAX,
   FREE_STAFF_CAP_MAX,
@@ -45,4 +50,19 @@ export class FreeStageLimitsDto {
   @Type(() => Number)
   @WholeCountField('حد حسابات الفريق في الباقة المجانية', FREE_STAFF_CAP_MAX)
   freeStaffCap?: number | null;
+
+  /** «سقف الحجوزات في الباقة المجانية»: how many bookings a free clinic may take in one month. Null is the shipped 300. */
+  @Type(() => Number)
+  @WholeCountField('سقف الحجوزات في الباقة المجانية', FREE_BOOKINGS_PER_MONTH_MAX)
+  freeBookingsPerMonth?: number | null;
+
+  /** «الهامش فوق السقف»: how far past the cap a clinic may go before the cap acts, as a percentage. Null is 10. */
+  @Type(() => Number)
+  @WholeCountField('الهامش فوق السقف', FREE_BOOKINGS_OVERAGE_PERCENT_MAX)
+  freeBookingsOveragePercent?: number | null;
+
+  /** «السلوك عند تعدي السقف»: STOP refuses a new booking, WARN only warns. Null is the shipped STOP. */
+  @IsOptional()
+  @IsIn(FREE_BOOKING_CAP_ACTIONS as unknown as string[], { message: 'السلوك عند تعدي السقف لازم يكون STOP أو WARN.' })
+  freeBookingCapAction?: FreeBookingCapAction | null;
 }
