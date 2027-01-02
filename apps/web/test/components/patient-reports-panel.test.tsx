@@ -164,11 +164,11 @@ describe('«تقارير العيادة» على الباقة المجانية',
         : { ok: true, data: { tags: [] } },
     );
 
-    expect(await screen.findByText('٣٧')).toBeInTheDocument();
+    expect(await screen.findByText('37')).toBeInTheDocument();
     expect(screen.getByText('زيارة الشهر ده')).toBeInTheDocument();
-    expect(screen.getByText('٤')).toBeInTheDocument();
+    expect(screen.getByText('4')).toBeInTheDocument();
     expect(screen.getByText('ما حضروش')).toBeInTheDocument();
-    expect(screen.getByText('١٨')).toBeInTheDocument();
+    expect(screen.getByText('18')).toBeInTheDocument();
     expect(screen.getByText('متوسط الانتظار (دقيقة)')).toBeInTheDocument();
     expect(screen.getByText(/التقارير والبيانات متاحة من المستوى الأول/)).toBeInTheDocument();
     // No full report on the free plan: no visits list, no download buttons.
