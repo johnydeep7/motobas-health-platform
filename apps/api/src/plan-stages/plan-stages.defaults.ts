@@ -156,20 +156,21 @@ export const FEATURE_STAGE_DEFAULT: Partial<Record<FeatureKey, StageKey>> = {
   // it changes the site for everyone, it is not something a clinic buys, and promising it inside a package made the
   // cards say a clinic was paying for what every other clinic already had.
   BOOKING_WHATSAPP_CODE: 'START',
+  // «ميعاد أساسي» (٢٤٩): التقارير وسجل الزيارات والملف الطبي وحساب المريض والروشتة وتذكير المتابعة.
   HOURLY_REPORTS: 'SUBSCRIBER',
   VISIT_LOG: 'SUBSCRIBER',
-  FACILITY_REVIEW: 'SUBSCRIBER',
-  PATIENT_ACCOUNT: 'SUPPORT',
-  VISIT_BIRTH_FACTS: 'SUPPORT',
-  VISIT_DIAGNOSIS_TAG: 'SUPPORT',
+  PATIENT_ACCOUNT: 'SUBSCRIBER',
+  PATIENT_MEDICAL_RECORD: 'SUBSCRIBER',
+  VISIT_BIRTH_FACTS: 'SUBSCRIBER',
+  VISIT_DIAGNOSIS_TAG: 'SUBSCRIBER',
+  PRESCRIPTIONS: 'SUBSCRIBER',
+  VISIT_FOLLOW_UP: 'SUBSCRIBER',
+  // «ميعاد نمو» (٤٤٩): المرفقات ونماذج التخصصات وفيديو الطبيب.
   DOCTOR_VIDEOS: 'YOURS',
-  // مفتاح جديد مالوش مكان محدّد من المالك لسه: بينزل على آخر مرحلة (الأغلى) زي أي مفتاح جديد،
-  // ويتحرك من اللوحة من غير كود أول ما يقرر.
-  PRESCRIPTIONS: 'YOURS',
-  PATIENT_MEDICAL_RECORD: 'SUPPORT',
-  VISIT_FOLLOW_UP: 'SUPPORT',
-  VISIT_ATTACHMENTS: 'SUPPORT',
-  SPECIALTY_VISIT_FORMS: 'SUPPORT',
+  VISIT_ATTACHMENTS: 'YOURS',
+  SPECIALTY_VISIT_FORMS: 'YOURS',
+  // «ميعاد كامل» (٦٩٩): مخفي، ومراجعة تعديلات المنشآت لسه عليها.
+  FACILITY_REVIEW: 'SUBSCRIBER',
   // المكان بيديرهم بنفسه، فأول مرحلة: مفيش مكان شغال دلوقتي بيتقفل، والمفاتيح فوق بتقفلهم لو احتاج.
   LAB_QUEUES: 'START',
   DIRECT_WHATSAPP: 'START',

@@ -89,7 +89,10 @@ test('every feature starts in a real stage, so nothing is promised outside the f
   // Every key that has a default stage at all must name a stage the code carries.
   for (const [key, stage] of Object.entries(FEATURE_STAGE_DEFAULT)) assert.ok(STAGE_KEYS.includes(stage), key);
   const features = buildFeatures();
-  for (const stage of STAGE_KEYS) assert.ok(featuresOfStage(features, stage).length > 0, `${stage} holds features`);
+  // A hidden stage may hold nothing: «ميعاد كامل» is hidden and the split put nothing on it. Every visible stage carries
+  // at least one line, because a card with no line promises nothing.
+  for (const stage of STAGE_KEYS.filter((key) => key !== 'SUPPORT'))
+    assert.ok(featuresOfStage(features, stage).length > 0, `${stage} holds features`);
 });
 
 test('a feature the code gains later lands in the last stage, never the first', () => {
@@ -177,12 +180,19 @@ test('clinics on no stage, or on a stage the code no longer carries, are counted
   assert.equal(revenue.expectedMonthlyEgp, buildStages().find((stage) => stage.key === 'SUBSCRIBER').monthlyPriceEgp);
 });
 
-// الأربعة دول بيتبيعوا جوه «ميعاد نمو» (SUPPORT): الملف الطبي، تذكير المتابعة، مرفقات الزيارة، ونماذج التخصصات.
-// كلهم مقفولين على مستوى المنصة دلوقتي؛ المرحلة هي اللي بتحدد مين يفتحهم يوم ما المالك يفتح المفتاح.
-test('the four «ميعاد نمو» keys are sold from SUPPORT and sit there in the panel', () => {
-  for (const key of ['PATIENT_MEDICAL_RECORD', 'VISIT_FOLLOW_UP', 'VISIT_ATTACHMENTS', 'SPECIALTY_VISIT_FORMS']) {
-    assert.equal(SOLD_FEATURE_STAGE[key], 'SUPPORT', `${key} is sold from SUPPORT`);
-    assert.equal(FEATURE_STAGE_DEFAULT[key], 'SUPPORT', `${key} sits on SUPPORT in the panel`);
+// التقسيم اللي أحمد وافقه: «ميعاد أساسي» (٢٤٩) فيها الملف الطبي وتذكير المتابعة والروشتة وحساب المريض والتقارير،
+// و«ميعاد نمو» (٤٤٩) فيها المرفقات ونماذج التخصصات وفيديو الطبيب.
+test('the basic package sells the record, the follow-up, the prescription and the account', () => {
+  for (const key of ['PATIENT_MEDICAL_RECORD', 'VISIT_FOLLOW_UP', 'PRESCRIPTIONS', 'PATIENT_ACCOUNT', 'HOURLY_REPORTS']) {
+    assert.equal(SOLD_FEATURE_STAGE[key], 'SUBSCRIBER', `${key} is sold from SUBSCRIBER`);
+    assert.equal(FEATURE_STAGE_DEFAULT[key], 'SUBSCRIBER', `${key} sits on SUBSCRIBER in the panel`);
+  }
+});
+
+test('the growth package sells the attachments, the specialty forms and the doctor video', () => {
+  for (const key of ['VISIT_ATTACHMENTS', 'SPECIALTY_VISIT_FORMS', 'DOCTOR_VIDEOS']) {
+    assert.equal(SOLD_FEATURE_STAGE[key], 'YOURS', `${key} is sold from YOURS`);
+    assert.equal(FEATURE_STAGE_DEFAULT[key], 'YOURS', `${key} sits on YOURS in the panel`);
   }
 });
 

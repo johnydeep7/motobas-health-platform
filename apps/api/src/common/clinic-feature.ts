@@ -25,22 +25,22 @@ const STAGE_OF_PLAN: Record<string, string> = { FREE: 'START', TIER_1: 'SUBSCRIB
  */
 export const SOLD_FEATURE_STAGE: Record<string, string> = {
   BOOKING_WHATSAPP_CODE: 'START',
+  // «ميعاد أساسي» (٢٤٩): التقارير وسجل الزيارات والملف الطبي وحساب المريض والروشتة وتذكير المتابعة.
   HOURLY_REPORTS: 'SUBSCRIBER',
   VISIT_LOG: 'SUBSCRIBER',
-  FACILITY_REVIEW: 'SUBSCRIBER',
-  PATIENT_ACCOUNT: 'SUPPORT',
-  VISIT_BIRTH_FACTS: 'SUPPORT',
-  VISIT_DIAGNOSIS_TAG: 'SUPPORT',
+  PATIENT_ACCOUNT: 'SUBSCRIBER',
+  PATIENT_MEDICAL_RECORD: 'SUBSCRIBER',
+  VISIT_BIRTH_FACTS: 'SUBSCRIBER',
+  VISIT_DIAGNOSIS_TAG: 'SUBSCRIBER',
+  PRESCRIPTIONS: 'SUBSCRIBER',
+  VISIT_FOLLOW_UP: 'SUBSCRIBER',
+  // «ميعاد نمو» (٤٤٩): المرفقات ونماذج التخصصات وفيديو الطبيب.
   DOCTOR_VIDEOS: 'YOURS',
-  PRESCRIPTIONS: 'YOURS',
-  // الأربعة دول بيتبيعوا جوه «ميعاد نمو»: الملف الطبي وتذكير المتابعة والمرفقات ونماذج التخصصات. المفتاح العام
-  // (feature_switches) بيفصل الأول، وبعده الباقة، فعيادة على «بداية ميعاد» أو «ميعاد أساسي» مش بتفتحهم.
-  PATIENT_MEDICAL_RECORD: 'SUPPORT',
-  VISIT_FOLLOW_UP: 'SUPPORT',
-  VISIT_ATTACHMENTS: 'SUPPORT',
-  SPECIALTY_VISIT_FORMS: 'SUPPORT',
-  // دول أدوات المكان نفسه، وبيبدأوا من أول مرحلة عشان مفيش عيادة تخسر حاجة شغالة عندها دلوقتي، وبرضه لهم مرحلة
-  // يقدر يتحركوا منها بعدين من غير كود.
+  VISIT_ATTACHMENTS: 'YOURS',
+  SPECIALTY_VISIT_FORMS: 'YOURS',
+  // «ميعاد كامل» (٦٩٩): مخفي، ومراجعة تعديلات المنشآت لسه عليها.
+  FACILITY_REVIEW: 'SUBSCRIBER',
+  // أدوات المكان نفسه، أول مرحلة: مفيش مكان شغال دلوقتي بيتقفل.
   LAB_QUEUES: 'START',
   DIRECT_WHATSAPP: 'START',
   PLACE_OFFERS: 'START',

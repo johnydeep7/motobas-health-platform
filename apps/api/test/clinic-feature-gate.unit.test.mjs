@@ -28,7 +28,7 @@ test('a clinic on «مشترك ميعاد» gets it, and keeps everything below 
   const prisma = prismaFor({ plan: 'TIER_1', planStageKey: 'SUBSCRIBER' });
   assert.equal(await clinicFeatureOpen(prisma, 'org-1', 'HOURLY_REPORTS'), true);
   assert.equal(await clinicFeatureOpen(prisma, 'org-1', 'VISIT_LOG'), true);
-  assert.equal(await clinicFeatureOpen(prisma, 'org-1', 'PATIENT_ACCOUNT'), false, 'a support-stage feature is still above it');
+  assert.equal(await clinicFeatureOpen(prisma, 'org-1', 'SPECIALTY_VISIT_FORMS'), false, 'a growth-stage feature is still above it');
 });
 
 test('the stage the panel saved beats the stage the code ships', async () => {
