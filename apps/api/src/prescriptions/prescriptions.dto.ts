@@ -25,6 +25,9 @@ export class SavePrescriptionDto {
    * The medicines, in the order he wrote them. Empty is a real answer: a doctor who saved a prescription and then
    * removed every line means «no medicines», and the row stays so the visit does not silently look unwritten.
    */
-  @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => PrescriptionItemDto)
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => PrescriptionItemDto)
   items!: PrescriptionItemDto[];
 }
