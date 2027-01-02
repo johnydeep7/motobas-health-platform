@@ -1,0 +1,132 @@
+# «نسخة مقروءة من بيانات الدليل»: a plain CSV + JSON copy of the directory, once a month, kept outside the
+# database in the private backup repository (johnydeep7/motobas-db-backups, folder directory/).
+#
+# The nightly backup is an encrypted dump of the whole database: it restores everything and nobody can read it
+# without the passphrase. This export is the readable half — the places, their hours and the villages — written by
+# scripts/export-directory.sh and pushed to the private repository over the same deploy key.
+#
+# Every run proves the copy reads back: the CSVs are loaded into a throw-away PostgreSQL 18 container and the row
+# count of every file is compared with export.json. A file that does not load, or a count that does not match, fails
+# the run before anything is pushed.
+#
+# Runs on the first of every month, and by hand: Actions -> this workflow -> Run.
+name: Directory export
+
+on:
+  schedule:
+    - cron: '0 3 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: directory-export
+  cancel-in-progress: false
+
+env:
+  BACKUP_REPO: johnydeep7/motobas-db-backups
+  PGBIN: /usr/lib/postgresql/18/bin
+  KEEP_MONTHS: 12
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: directory-export-only
+          POSTGRES_DB: directory_restore
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Refuse to run if this workflow would publish the export as an artifact
+        run: |
+          if grep -nE 'upload-artifac[t]|actions/uploa[d]' .github/workflows/directory-export.yml; then
+            echo 'This workflow must never upload the export as an artifact: the repository is public.' >&2
+            exit 1
+          fi
+          echo 'no artifact upload in this workflow'
+
+      - name: Install the PostgreSQL 18 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18
+
+      - name: Write the readable export
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PSQL: /usr/lib/postgresql/18/bin/psql
+        run: |
+          set -euo pipefail
+          echo "STAMP=$(date -u +%Y%m%d)" >> "$GITHUB_ENV"
+          bash scripts/export-directory.sh "$RUNNER_TEMP/export"
+          ls -l "$RUNNER_TEMP/export"
+
+      - name: Prove the copy reads back
+        env:
+          PGPASSWORD: directory-export-only
+        run: |
+          set -euo pipefail
+          P="$PGBIN/psql -h localhost -U postgres -d directory_restore -v ON_ERROR_STOP=1 -q"
+          $P <<'SQL'
+          create table directory_listings (
+            key text, kind text, name_ar text, specialty_ar text, village_name_ar text, address_text text, phone text,
+            verification_status text, is_published boolean, latitude double precision, longitude double precision,
+            hours_note text, is_featured boolean, verified_at timestamp, updated_at timestamp
+          );
+          create table directory_listing_hours (
+            listing_key text, weekday int, is_closed boolean, opens_at text, closes_at text, ends_next_day boolean
+          );
+          create table villages (governorate text, district text, village text);
+          SQL
+          $P -c "\copy directory_listings from '$RUNNER_TEMP/export/directory-listings.csv' with (format csv, header true)"
+          $P -c "\copy directory_listing_hours from '$RUNNER_TEMP/export/directory-hours.csv' with (format csv, header true)"
+          $P -c "\copy villages from '$RUNNER_TEMP/export/villages.csv' with (format csv, header true)"
+          RESTORED=$($P -At -F '|' -c "select (select count(*) from directory_listings), (select count(*) from directory_listing_hours), (select count(*) from villages)")
+          EXPECTED=$(jq -r '[.files["directory-listings.csv"], .files["directory-hours.csv"], .files["villages.csv"]] | join("|")' "$RUNNER_TEMP/export/export.json")
+          echo "export.json says $EXPECTED; the CSVs loaded $RESTORED"
+          test "$RESTORED" = "$EXPECTED" || { echo 'the readable copy did not load back to the rows export.json promises' >&2; exit 1; }
+          echo 'every row of the export came back from the CSV files'
+
+      - name: Open the private backup repository
+        env:
+          BACKUP_REPO_DEPLOY_KEY: ${{ secrets.BACKUP_REPO_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$BACKUP_REPO_DEPLOY_KEY" > ~/.ssh/backup_key
+          chmod 600 ~/.ssh/backup_key
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new' \
+            git clone --depth 1 "git@github.com:${BACKUP_REPO}.git" "$RUNNER_TEMP/backups"
+
+      - name: Push the export and keep the last year
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/backups"
+          git config user.name 'motobas-directory-export'
+          git config user.email 'actions@users.noreply.github.com'
+          mkdir -p directory
+          for f in "$RUNNER_TEMP/export"/*.csv; do
+            cp "$f" "directory/$(basename "$f" .csv)-${STAMP}.csv"
+          done
+          cp "$RUNNER_TEMP/export/export.json" "directory/export-${STAMP}.json"
+          # One copy per month; keep a year.
+          ls -1 directory | grep -oE '[0-9]{8}' | sort -u | head -n -"$KEEP_MONTHS" | while read -r old; do
+            rm -f directory/*-"$old".*
+          done
+          git add -A directory
+          if git diff --cached --quiet; then echo 'nothing changed'; exit 0; fi
+          git commit -m "directory export ${STAMP}"
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new' \
+            git push origin HEAD

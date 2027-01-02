@@ -79,6 +79,29 @@ patient_profiles 53, analytics_events 9,329, audit_logs 4,028, and 84 applied mi
 `_prisma_migrations`. The 37 tables that were empty are empty in production too (payments, patient accounts,
 physio and dental tables, Telegram, visit notes); nothing was empty that should have held rows.
 
+## The readable directory export
+
+The nightly backup restores everything, but it is encrypted: nobody reads it without the passphrase. The directory
+data — the 159 places, their hours and the 27 villages — also has a plain copy that a person can open.
+
+`scripts/export-directory.sh` writes `directory-listings.csv`, `directory-hours.csv`, `villages.csv` and
+`export.json` (when it was taken and the row count of every file). It reads only the directory tables, never a
+booking or a patient, so the copy holds nothing private.
+
+`.github/workflows/directory-export.yml` runs it on the first of every month (and by hand from Actions), loads the
+three CSV files into a throw-away PostgreSQL 18 container, and fails unless every row the files hold matches
+`export.json`. Only then does it push them to `johnydeep7/motobas-db-backups`, folder `directory/`, one set per
+month, keeping the last 12.
+
+To run it by hand against any database:
+
+```bash
+DATABASE_URL=postgres://... scripts/export-directory.sh directory-export
+```
+
+A readable copy was taken on 2026-01-02 against production: 159 listings, 160 hour rows, 27 villages, and all three
+CSV files parsed back to those counts.
+
 ## The old cron script
 
 `scripts/backup-db.sh` still works for a self-hosted database (it keeps 14 days in a local directory). It
