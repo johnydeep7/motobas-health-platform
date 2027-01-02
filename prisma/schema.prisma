@@ -263,6 +263,8 @@ model User {
   // Set when the platform admin gives an account its password. The panel asks that person to choose their own at the
   // next sign-in, and the flag clears when they do. It never blocks the password that was set.
   passwordChangeRequired  Boolean                  @default(false) @map("password_change_required")
+  /// When the address was confirmed by a code sent to it. Null until then.
+  emailVerifiedAt         DateTime?                @map("email_verified_at") @db.Timestamptz(3)
   status                  UserStatus               @default(INVITED)
   displayName             String                   @map("display_name") @db.VarChar(120)
   createdAt               DateTime                 @default(now()) @map("created_at")
@@ -2131,6 +2133,20 @@ model ClinicSubscription {
   @@index([organizationId, endsAt])
   @@index([status, endsAt])
   @@map("clinic_subscriptions")
+}
+
+/// A six-digit code sent to an email to confirm it: one row per code, the hash only, and the attempts against it.
+model EmailVerificationCode {
+  id         String    @id @default(uuid()) @db.Uuid
+  email      String    @db.VarChar(254)
+  codeHash   String    @map("code_hash") @db.VarChar(64)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  attempts   Int       @default(0)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([email, createdAt])
+  @@map("email_verification_codes")
 }
 
 model PlanSettings {
