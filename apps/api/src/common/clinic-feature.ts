@@ -32,6 +32,12 @@ export const SOLD_FEATURE_STAGE: Record<string, string> = {
   VISIT_BIRTH_FACTS: 'SUPPORT',
   VISIT_DIAGNOSIS_TAG: 'SUPPORT',
   DOCTOR_VIDEOS: 'YOURS',
+  // الأربعة دول بيتبيعوا جوه «ميعاد نمو»: الملف الطبي وتذكير المتابعة والمرفقات ونماذج التخصصات. المفتاح العام
+  // (feature_switches) بيفصل الأول، وبعده الباقة، فعيادة على «بداية ميعاد» أو «ميعاد أساسي» مش بتفتحهم.
+  PATIENT_MEDICAL_RECORD: 'SUPPORT',
+  VISIT_FOLLOW_UP: 'SUPPORT',
+  VISIT_ATTACHMENTS: 'SUPPORT',
+  SPECIALTY_VISIT_FORMS: 'SUPPORT',
   // دول أدوات المكان نفسه، وبيبدأوا من أول مرحلة عشان مفيش عيادة تخسر حاجة شغالة عندها دلوقتي، وبرضه لهم مرحلة
   // يقدر يتحركوا منها بعدين من غير كود.
   LAB_QUEUES: 'START',
