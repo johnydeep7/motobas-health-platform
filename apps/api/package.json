@@ -16,7 +16,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1199.0",
     "@motobas/contracts": "*",
-    "@nestjs/common": "^11.0.11",
+    "@nestjs/common": "^12.8.0",
     "@nestjs/core": "^11.0.11",
     "@nestjs/platform-express": "^11.0.11",
     "@prisma/adapter-pg": "7.10.1",
