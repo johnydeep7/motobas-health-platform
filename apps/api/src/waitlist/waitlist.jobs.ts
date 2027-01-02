@@ -3,12 +3,12 @@ import { JobHeartbeatService } from '../common/job-heartbeat';
 import { WaitlistService } from './waitlist.service';
 
 /**
- * The minute's sweep for «قايمة الانتظار»: an offer whose window ran out stops keeping its time, and the time goes on to
+ * The sweep for «قايمة الانتظار»: an offer whose window ran out stops keeping its time, and the time goes on to
  * the next people in line before it returns to everyone.
  *
- * A minute is the resolution the product promises — a patient is told «عندك ربع ساعة» — so a sweep that runs late only
- * delays the next person's notification, never the patient's own window: every read compares the deadline with the clock
- * whether this runs or not.
+ * Five minutes, not one: every pass opens a connection and resets Neon's five-minute idle timer, so a faster cadence
+ * keeps the free database awake around the clock. A sweep that runs late only delays the next person's notification,
+ * never the patient's own window: every read compares the deadline with the clock whether this runs or not.
  */
 @Injectable()
 export class WaitlistJobs implements OnModuleInit, OnModuleDestroy {
@@ -35,7 +35,7 @@ export class WaitlistJobs implements OnModuleInit, OnModuleDestroy {
           }
         })();
       },
-      Number(process.env.WAITLIST_INTERVAL_MS) || 60_000,
+      Number(process.env.WAITLIST_INTERVAL_MS) || 5 * 60_000,
     );
     this.timer.unref();
   }

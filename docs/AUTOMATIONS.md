@@ -53,7 +53,8 @@ WhatsApp with the reminder already written, which is how most local clinics alre
 | `EXPO_ACCESS_TOKEN` | unset | Optional, only if Expo push security is enabled. |
 | `REMINDER_HOURS` | `24` | How far ahead a reminder is queued. |
 | `REMINDER_MIN_AGE_HOURS` | `3` | Bookings younger than this do not get a reminder. |
-| `OUTBOX_INTERVAL_MS` | `30000` | Queue pass interval. |
+| `OUTBOX_INTERVAL_MS` | `300000` | Queue pass interval (5 min: a faster pass keeps the free Neon compute awake). New bookings still dispatch at once through `kick()`. |
+| `WAITLIST_INTERVAL_MS` | `300000` | Waitlist expiry sweep interval (5 min, same reason). |
 | `AUTOMATION_INTERVAL_MS` | `600000` | Daily digest check interval. |
 | `AUTOMATION_BOOT_DELAY_MS` | `20000` | First digest check after the process starts. |
 | `DISABLE_OUTBOX_DISPATCHER`, `DISABLE_BOOKING_EXPIRY_JOB`, `DISABLE_AUTOMATION_JOBS` | unset | Switch a job off (tests use these). |
