@@ -54,15 +54,7 @@ const toDraft = (prescription: PrescriptionView | null): DraftItem[] =>
       }))
     : [emptyRow()];
 
-export default function PrescriptionPanel({
-  bookingId,
-  call,
-  onSaved,
-}: {
-  bookingId: string;
-  call: Call;
-  onSaved?: () => void;
-}) {
+export default function PrescriptionPanel({ bookingId, call, onSaved }: { bookingId: string; call: Call; onSaved?: () => void }) {
   const [view, setView] = useState<PrescriptionViewResponse | null>(null);
   const [diagnosis, setDiagnosis] = useState('');
   const [notes, setNotes] = useState('');
@@ -134,9 +126,7 @@ export default function PrescriptionPanel({
   return (
     <div className="rx-panel">
       <strong>الروشتة</strong>
-      {!editable && (
-        <p className="note">الروشتة بتتكتب بعد ما الزيارة تخلص. الزيارة دي لسه مفتوحة، فالشاشة للقراءة بس.</p>
-      )}
+      {!editable && <p className="note">الروشتة بتتكتب بعد ما الزيارة تخلص. الزيارة دي لسه مفتوحة، فالشاشة للقراءة بس.</p>}
       {editable ? (
         <>
           <label className="field">

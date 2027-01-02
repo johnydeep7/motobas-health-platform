@@ -170,7 +170,9 @@ export class PrescriptionsService {
       });
       const kept = new Map(existing.map((line) => [line.nameAr.trim(), line]));
       const keepIds = items.map((item) => kept.get(item.nameAr)?.id).filter((id): id is string => Boolean(id));
-      await tx.prescriptionItem.deleteMany({ where: { prescriptionId: row.id, id: { notIn: keepIds.length ? keepIds : ['00000000-0000-0000-0000-000000000000'] } } });
+      await tx.prescriptionItem.deleteMany({
+        where: { prescriptionId: row.id, id: { notIn: keepIds.length ? keepIds : ['00000000-0000-0000-0000-000000000000'] } },
+      });
       for (const [index, item] of items.entries()) {
         const id = kept.get(item.nameAr)?.id;
         if (id) await tx.prescriptionItem.update({ where: { id }, data: { ...item, position: index } });
@@ -290,7 +292,14 @@ export class PrescriptionsService {
     createdAt: Date;
     updatedAt: Date;
     booking: { doctor: { fullName: string } | null; branchService: { branch: { name: string; organization: { name: string } } } };
-    items: { id: string; nameAr: string; doseAr: string | null; durationAr: string | null; instructionsAr: string | null; dispensedAt: Date | null }[];
+    items: {
+      id: string;
+      nameAr: string;
+      doseAr: string | null;
+      durationAr: string | null;
+      instructionsAr: string | null;
+      dispensedAt: Date | null;
+    }[];
   }): PatientPrescription {
     return {
       id: row.id,

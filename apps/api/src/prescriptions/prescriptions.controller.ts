@@ -24,11 +24,7 @@ export class DoctorPrescriptionsController {
   /** One save, whole. The screen sends every line; the service decides what changed. */
   @Put()
   @Header('Cache-Control', 'no-store')
-  save(
-    @Req() req: AuthenticatedRequest,
-    @Param('bookingId', new ParseUUIDPipe()) bookingId: string,
-    @Body() body: SavePrescriptionDto,
-  ) {
+  save(@Req() req: AuthenticatedRequest, @Param('bookingId', new ParseUUIDPipe()) bookingId: string, @Body() body: SavePrescriptionDto) {
     return this.prescriptions.saveForDoctor(req.authUser!.id, bookingId, body);
   }
 }

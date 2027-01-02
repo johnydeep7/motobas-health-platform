@@ -178,7 +178,11 @@ export default function MyBookingsScreen() {
                       {line.dispensed ? ' · اتصرفت' : ''}
                     </T>
                   ))}
-                  {rx[item.ref]!.notes ? <T muted size={14}>{rx[item.ref]!.notes}</T> : null}
+                  {rx[item.ref]!.notes ? (
+                    <T muted size={14}>
+                      {rx[item.ref]!.notes}
+                    </T>
+                  ) : null}
                 </View>
               ) : null}
               {['PENDING', 'CONFIRMED'].includes(item.info.status) && (

@@ -38,19 +38,27 @@ const phone = () => '+2012' + String(Math.floor(Math.random() * 1e8)).padStart(8
 
 /** The owner's switch, flipped the way the panel flips it: the tests read the row the product reads. */
 const setSwitch = (key, on) =>
-  prisma.featureSwitch.upsert({ where: { key }, create: { key, labelAr: key, descriptionAr: 'test', isEnabled: on }, update: { isEnabled: on } });
+  prisma.featureSwitch.upsert({
+    where: { key },
+    create: { key, labelAr: key, descriptionAr: 'test', isEnabled: on },
+    update: { isEnabled: on },
+  });
 
 /** A clinic on the top stage, so PRESCRIPTIONS (placed on YOURS) is open for it once the switch is on. */
 async function clinic(name) {
   const org = await prisma.organization.create({
     data: { name, type: 'CLINIC', verificationStatus: 'VERIFIED', plan: 'TIER_2', planStageKey: 'YOURS' },
   });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: ctx.villageId, name: `فرع ${name}`, addressLine: 'شارع' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: ctx.villageId, name: `فرع ${name}`, addressLine: 'شارع' },
+  });
   const hash = await argon2.hash(PW);
   const owner = await prisma.user.create({
     data: { email: `${randomUUID().slice(0, 8)}@t.test`, displayName: `مالك ${name}`, passwordHash: hash, status: 'ACTIVE' },
   });
-  await prisma.organizationMembership.create({ data: { userId: owner.id, organizationId: org.id, branchId: null, role: 'OWNER', status: 'ACTIVE' } });
+  await prisma.organizationMembership.create({
+    data: { userId: owner.id, organizationId: org.id, branchId: null, role: 'OWNER', status: 'ACTIVE' },
+  });
   const doctorUser = await prisma.user.create({
     data: { email: `${randomUUID().slice(0, 8)}@t.test`, displayName: `دكتور ${name}`, passwordHash: hash, status: 'ACTIVE' },
   });
@@ -58,11 +66,24 @@ async function clinic(name) {
     data: { userId: doctorUser.id, organizationId: org.id, branchId: branch.id, role: 'DOCTOR', status: 'ACTIVE' },
   });
   const doctorProfile = await prisma.doctorProfile.create({
-    data: { userId: doctorUser.id, fullName: `د. ${name}`, verification: 'VERIFIED', organizationLinks: { create: { branchId: branch.id } } },
+    data: {
+      userId: doctorUser.id,
+      fullName: `د. ${name}`,
+      verification: 'VERIFIED',
+      organizationLinks: { create: { branchId: branch.id } },
+    },
   });
   const service = await prisma.medicalService.create({ data: { nameAr: `كشف ${name}`, category: 'CONSULTATION' } });
   const offering = await prisma.branchService.create({
-    data: { branchId: branch.id, medicalServiceId: service.id, bookingMode: 'DIRECT', doctorId: doctorProfile.id, price: 150, priceVerifiedAt: new Date(), isActive: true },
+    data: {
+      branchId: branch.id,
+      medicalServiceId: service.id,
+      bookingMode: 'DIRECT',
+      doctorId: doctorProfile.id,
+      price: 150,
+      priceVerifiedAt: new Date(),
+      isActive: true,
+    },
   });
   const doctorSession = await login(API, doctorUser.email);
   return { org, branch, doctorUser, doctorProfile, offering, doctorSession };
@@ -88,14 +109,23 @@ async function completedVisit(clinicCtx, patientPhone, patientName = 'منى ح�
   });
   assert.equal(r.status, 201);
   const booking = await r.json();
-  await prisma.booking.update({ where: { id: booking.id }, data: { status: 'COMPLETED', confirmedStartAt: new Date(Date.now() - 3600_000) } });
+  await prisma.booking.update({
+    where: { id: booking.id },
+    data: { status: 'COMPLETED', confirmedStartAt: new Date(Date.now() - 3600_000) },
+  });
   return booking;
 }
 
 /** A patient account on the number that booked, so the prescription can be read the way the app reads it. */
 async function patientAccount(patientPhone) {
   const user = await prisma.user.create({
-    data: { email: `${randomUUID().slice(0, 8)}@p.test`, displayName: 'مريض', passwordHash: await argon2.hash(PW), status: 'ACTIVE', phone: patientPhone },
+    data: {
+      email: `${randomUUID().slice(0, 8)}@p.test`,
+      displayName: 'مريض',
+      passwordHash: await argon2.hash(PW),
+      status: 'ACTIVE',
+      phone: patientPhone,
+    },
   });
   await prisma.patientAccount.create({
     data: {
@@ -133,7 +163,9 @@ test('the switch is the door: closed means «not found», on both sides', async 
   const read = await call(ctx.clinic.doctorSession, 'GET', `/doctor-me/bookings/${booking.id}/prescription`);
   assert.equal(read.status, 404);
   assert.equal((await read.json()).code, 'PRESCRIPTIONS_CLOSED');
-  const save = await call(ctx.clinic.doctorSession, 'PUT', `/doctor-me/bookings/${booking.id}/prescription`, { items: [{ nameAr: 'بنادول' }] });
+  const save = await call(ctx.clinic.doctorSession, 'PUT', `/doctor-me/bookings/${booking.id}/prescription`, {
+    items: [{ nameAr: 'بنادول' }],
+  });
   assert.equal(save.status, 404);
 });
 
@@ -193,13 +225,17 @@ test('only the doctor on the visit writes it, and only after the visit', async (
   const other = await clinic(`عيادة تانية ${tag}`);
   const patientPhone = phone();
   const booking = await completedVisit(ctx.clinic, patientPhone);
-  const stranger = await call(other.doctorSession, 'PUT', `/doctor-me/bookings/${booking.id}/prescription`, { items: [{ nameAr: 'بنادول' }] });
+  const stranger = await call(other.doctorSession, 'PUT', `/doctor-me/bookings/${booking.id}/prescription`, {
+    items: [{ nameAr: 'بنادول' }],
+  });
   assert.equal(stranger.status, 403);
   assert.equal((await stranger.json()).code, 'PRESCRIPTION_NOT_YOURS');
 
   const pending = await completedVisit(ctx.clinic, phone());
   await prisma.booking.update({ where: { id: pending.id }, data: { status: 'CONFIRMED' } });
-  const early = await call(ctx.clinic.doctorSession, 'PUT', `/doctor-me/bookings/${pending.id}/prescription`, { items: [{ nameAr: 'بنادول' }] });
+  const early = await call(ctx.clinic.doctorSession, 'PUT', `/doctor-me/bookings/${pending.id}/prescription`, {
+    items: [{ nameAr: 'بنادول' }],
+  });
   assert.equal(early.status, 409);
   assert.equal((await early.json()).code, 'PRESCRIPTION_AFTER_VISIT');
 });
