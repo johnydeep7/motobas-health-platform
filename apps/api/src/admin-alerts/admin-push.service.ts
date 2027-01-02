@@ -36,7 +36,7 @@ export class AdminPushService {
    * alerts. The retention job uses it before it deletes anything and again when it has: a job that removes a patient's
    * history on its own is a job whose only witness is the phone in his pocket.
    */
-  async notify(title: string, body: string, data: Record<string, unknown> = {}): Promise<PushResult> {
+  async notify(title: string, body: string, data: Record<string, string> = {}): Promise<PushResult> {
     try {
       if (!this.push.enabled) return { sent: 0, skipped: 'disabled' };
       const devices = await this.prisma.platformAdminDeviceToken.findMany({ select: { token: true } });
