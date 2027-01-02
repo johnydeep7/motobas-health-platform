@@ -145,7 +145,8 @@ test('going back to free closes the reports again and keeps the clinic listed', 
   const r = await fetch(API + planUrl(), { method: 'PATCH', headers: ctx.H, body: JSON.stringify({ plan: 'FREE' }) });
   assert.equal(r.status, 200);
   const closed = await call(ctx.ownerSession, 'GET', reportUrl());
-  assert.equal(closed.status, 403);
+  assert.equal(closed.status, 200);
+  assert.equal((await closed.json()).locked, true, 'free reads the locked summary again, not the report');
   const org = await prisma.organization.findUnique({
     where: { id: ctx.org.id },
     select: { plan: true, verificationStatus: true },
@@ -166,7 +167,9 @@ test('a clinic that does not exist has no plan to change', async () => {
 test('the whole-clinic report route answers to the plan too', async () => {
   const whole = () => `/bookings/organizations/${ctx.org.id}/reports/patients?from=2026-01-01&to=${new Date().toISOString().slice(0, 10)}`;
   await prisma.organization.update({ where: { id: ctx.org.id }, data: { plan: 'FREE' } });
-  assert.equal((await call(ctx.ownerSession, 'GET', whole())).status, 403);
+  const locked = await call(ctx.ownerSession, 'GET', whole());
+  assert.equal(locked.status, 200);
+  assert.equal((await locked.json()).locked, true);
 
   await prisma.organization.update({ where: { id: ctx.org.id }, data: { plan: 'TIER_1' } });
   const open = await call(ctx.ownerSession, 'GET', whole());
