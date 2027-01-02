@@ -74,9 +74,16 @@ export function pastRetention(input: { cutoff: Date; blockedIds?: string[] }): P
   return { AND: and };
 }
 
-/** «مفيش حذف» is a state, not a missing value: only the exact string `true` opens the door. */
+/**
+ * The delete pass runs unless somebody says otherwise.
+ *
+ * The published policy promises the patient that a booking and its visit are deleted after the period, so a switch that
+ * has to be found and set before the promise is kept is a promise waiting on a deploy nobody remembers. The variable
+ * now only closes the door: the exact string `false` (any case, trimmed) turns deletion off, and everything else —
+ * unset, empty, anything else — leaves the job doing what the page says it does.
+ */
 export function retentionDeletionEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.RETENTION_DELETE_ENABLED === 'true';
+  return (env.RETENTION_DELETE_ENABLED ?? '').trim().toLowerCase() !== 'false';
 }
 
 /**

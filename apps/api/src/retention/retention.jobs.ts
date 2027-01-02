@@ -16,11 +16,11 @@ import { RetentionService, type RetentionRun } from './retention.service';
  * nobody visits it, so a run fixed at 03:00 would be missed on most nights. Each pass asks the same question: what is
  * past its period now? So a night the instance slept through is caught up on the first pass after it wakes.
  *
- * Two modes, and the switch between them is the owner's, one switch for all three rules:
- *   - **dry run**, the default: count and say so. Nothing is deleted while `RETENTION_DELETE_ENABLED` is anything but
- *     the exact string `true`, so the numbers can be read for as long as it takes to decide.
- *   - **delete**, when the switch is open: the same passes, in batches, with the counts written to the log and to the
- *     heartbeat the admin panel already shows.
+ * Two modes, one switch for all three rules, and deletion is the one the job does by default because §11 of the
+ * published policy promises it:
+ *   - **delete**: the passes, in batches, with the counts written to the log and to the heartbeat the admin panel shows.
+ *   - **dry run**, only when `RETENTION_DELETE_ENABLED=false`: count and say so, and delete nothing. The owner keeps
+ *     the switch for the day the numbers need watching; leaving it unset is what the policy asks for.
  *
  * One rule failing does not stop the others: a database that is asleep or a bucket that refuses a delete is a red beat
  * and a log line, and the next pass tries again.
